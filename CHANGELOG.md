@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## V1.0.1
+
+- App 0.2.7: presentatoren als tekst, lijst of naamobject verwerken.
+- Integratie 0.5.12: programmanaam tonen als de DJ ontbreekt.
+- Praktijktest met live NPO-data nog vereist.
+
 ## V1.0.0 – 4 december 2026
 
 - Eerste publieke projectrelease, met app 0.2.6 en integratie 0.5.11.
