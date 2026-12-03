@@ -1,3 +1,9 @@
+## Integratie 0.5.11
+
+- API-antwoorden per onderdeel gevalideerd.
+- Sensoren blijven onafhankelijk beschikbaar bij gedeeltelijke uitval.
+- Automatisch herstel bij volgende geslaagde update.
+
 # Wijzigingen
 
 ## Integratie 0.5.10
