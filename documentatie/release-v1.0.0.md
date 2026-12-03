@@ -1,6 +1,6 @@
 # Top 2000 voor Home Assistant – V1.0.0
 
-**Concept – nog niet gepubliceerd.**
+**Gepubliceerd op 4 december 2026.** Zie de [officiële release](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.0.0).
 
 De lijst der lijsten, rechtstreeks in jouw Home Assistant.
 
@@ -35,7 +35,7 @@ De API is uitsluitend bedoeld voor lokaal gebruik en heeft geen eigen authentica
 - Schone installatie bewust overgeslagen; bestaande installatie succesvol getest.
 - [ ] Officiële ranglijst van 2026 geïmporteerd en gecontroleerd.
 - [ ] Live ranglijstverwerking getest.
-- [ ] Definitieve versies en documentatie vastgesteld.
-- [ ] GitHub-release gepubliceerd.
+- [x] Projectversie 1.0.0, app 0.2.6 en integratie 0.5.11 vastgesteld.
+- [x] GitHub-release gepubliceerd.
 
 Dit is een onafhankelijk Nederlandstalig communityproject, niet verbonden aan NPO of Home Assistant.
