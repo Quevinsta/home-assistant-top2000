@@ -2,6 +2,7 @@ import os
 import secrets
 import hmac
 import zipfile
+from functools import wraps
 from io import BytesIO
 import requests
 import re
@@ -20,6 +21,15 @@ from zoneinfo import ZoneInfo
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 6 * 1024 * 1024
 import_lock = threading.Lock()
+database_lock = threading.RLock()
+
+def database_lezer(functie):
+    @wraps(functie)
+    def beschermd(*args, **kwargs):
+        with database_lock:
+            return functie(*args, **kwargs)
+    return beschermd
+
 import_token = secrets.token_urlsafe(32)
 
 TZ = ZoneInfo("Europe/Amsterdam")
@@ -194,17 +204,24 @@ def lees_excel(bestand, jaar):
     from openpyxl import load_workbook
 
     # Herken het werkelijke formaat, ook bij een afwijkende extensie.
-    inhoud = bestand.read() if hasattr(bestand, "read") else Path(bestand).read_bytes()
+    if hasattr(bestand, "read"):
+        inhoud = bestand.read(5 * 1024 * 1024 + 1)
+    else:
+        with Path(bestand).open("rb") as bron:
+            inhoud = bron.read(5 * 1024 * 1024 + 1)
     if len(inhoud) > 5 * 1024 * 1024:
         raise ValueError("Excel-bestand is groter dan 5 MB.")
     if inhoud.startswith(bytes.fromhex("D0CF11E0A1B11AE1")) or inhoud[:2] in (b"\x09\x08", b"\x09\x04", b"\x09\x02"):
         import xlrd
-        oud = xlrd.open_workbook(file_contents=inhoud)
+        oud = xlrd.open_workbook(file_contents=inhoud, on_demand=True)
         from openpyxl import Workbook
         werkboek = Workbook()
         werkboek.remove(werkboek.active)
         try:
-            for blad in oud.sheets():
+            if oud.nsheets > 20:
+                raise ValueError("Te veel Excel-bladen.")
+            for index in range(oud.nsheets):
+                blad = oud.sheet_by_index(index)
                 if blad.nrows > 10000 or blad.ncols > 100:
                     raise ValueError("Excel-blad is te groot.")
                 nieuw = werkboek.create_sheet()
@@ -215,10 +232,14 @@ def lees_excel(bestand, jaar):
     else:
         with zipfile.ZipFile(BytesIO(inhoud)) as archief:
             delen = archief.infolist()
+            if any(d.flag_bits & 1 for d in delen):
+                raise ValueError("Versleutelde Excel-bestanden worden niet ondersteund.")
             if len(delen) > 1000 or sum(d.file_size for d in delen) > 32 * 1024 * 1024:
                 raise ValueError("Uitgepakte Excel-inhoud is te groot.")
         werkboek = load_workbook(BytesIO(inhoud), read_only=True, data_only=True, keep_links=False)
     try:
+        if len(werkboek.sheetnames) > 20:
+            raise ValueError("Te veel Excel-bladen.")
         for blad in werkboek:
             if (blad.max_row or 0) > 10000 or (blad.max_column or 0) > 100:
                 raise ValueError("Excel-blad is te groot.")
@@ -256,7 +277,7 @@ def lees_excel(bestand, jaar):
                 titel, artiest = tekst(titel), tekst(artiest)
                 if not titel or not artiest:
                     raise ValueError(f"Titel of artiest ontbreekt bij notering {int(rang)}")
-                nummer = {"position": int(positie), "artist": artiest.strip(), "title": titel.strip()}
+                nummer = {"position": int(rang), "artist": artiest.strip(), "title": titel.strip()}
                 if "jaartal" in kolommen:
                     nummer["release_year"] = rij[kolommen["jaartal"]]
                 nummers.append(nummer)
@@ -278,7 +299,7 @@ def load_database():
         kandidaten = sorted(p for p in DATA_DIR.glob("*")
                             if p.is_file() and p.suffix.lower() in (".xls", ".xlsx") and re.search(rf"(?<!\d){year}(?!\d)", p.stem)
                             and not p.name.startswith("~$"))
-        kandidaten.sort(key=lambda p: (p.stem != f"top2000_{year}", p.name))
+        kandidaten.sort(key=lambda p: (p.stem != f"top2000_{year}", -p.stat().st_mtime_ns, p.name))
         kandidaten.append(DATA_DIR / f"top2000_{year}.json")
 
         for filename in kandidaten:
@@ -316,9 +337,10 @@ def load_database():
                 ):
                     raise ValueError("Onvolledige ranglijst")
 
-                tracks = loaded
-                positions = ranks
-                list_year = year
+                with database_lock:
+                    tracks = loaded
+                    positions = ranks
+                    list_year = year
 
                 print(
                     f"[TOP2000] Database {year} geladen: "
@@ -341,6 +363,7 @@ def load_database():
     )
 
 
+@database_lezer
 def find_track(artist, title):
 
     if not artist or not title:
@@ -439,6 +462,7 @@ def decode_metadata(data):
             continue
 
 
+@database_lezer
 def repair_metadata(artist, title):
     # Only replace damaged characters when the complete pair uniquely matches.
     def compatible(raw, canonical, artist_field=False):
@@ -624,6 +648,7 @@ def radio_monitor():
             time.sleep(5)
 
 
+@database_lezer
 def ranking_data(artist, title, test=False):
 
     if artist and title:
@@ -764,6 +789,7 @@ def program_endpoint():
 
 
 @app.route("/")
+@database_lezer
 def home():
 
     current = get_radio()
@@ -781,6 +807,7 @@ def home():
 
 
 @app.route("/health")
+@database_lezer
 def health():
 
     current = get_radio()
@@ -801,6 +828,7 @@ def radio2():
 
 
 @app.route("/nowplaying")
+@database_lezer
 def nowplaying():
 
     current = get_radio()
@@ -820,6 +848,7 @@ def nowplaying():
 
 
 @app.route("/test")
+@database_lezer
 def test():
 
     artist = "Billy Joel"
@@ -841,6 +870,7 @@ def test():
 
 
 @app.route("/track/<int:position>")
+@database_lezer
 def track_lookup(position):
 
     track = positions.get(position)
@@ -896,7 +926,7 @@ def beheer():
     melding = ""
     gekozen_jaar = YEAR - 1 if datetime.now(TZ) < START else YEAR
     if request.method == "POST":
-        if not hmac.compare_digest(request.form.get("csrf_token", ""), import_token):
+        if not hmac.compare_digest(request.form.get("csrf_token", "").encode("utf-8"), import_token.encode("ascii")):
             return "Ongeldig verzoek. Open de beheerpagina opnieuw.", 403
         if not import_lock.acquire(blocking=False):
             return "Er loopt al een import. Probeer het opnieuw.", 409
@@ -921,10 +951,23 @@ def beheer():
             nummers = gegevens["tracks"]
             if len(nummers) != 2000 or {n["position"] for n in nummers} != set(range(1, 2001)):
                 raise ValueError("De lijst moet alle 2000 unieke posities bevatten.")
-            tijdelijk.replace(DATA_DIR / f"top2000_{jaar}{extensie}")
+            # Bereid alle gegevens voor voordat de bestaande lijst wordt vervangen.
+            geladen = [{**n, "_artist": normalize_artist(n["artist"]), "_title": normalize(n["title"])} for n in nummers]
+            rangen = {n["position"]: n for n in geladen}
+            doel = DATA_DIR / f"top2000_{jaar}{extensie}"
             andere_extensie = ".xlsx" if extensie == ".xls" else ".xls"
-            (DATA_DIR / f"top2000_{jaar}{andere_extensie}").unlink(missing_ok=True)
-            load_database()
+            alternatief = DATA_DIR / f"top2000_{jaar}{andere_extensie}"
+            # Bewaar de vorige bestanden; een mislukte vervanging mag ze niet wissen.
+            import shutil
+            for oud_pad in (doel, alternatief):
+                if oud_pad.exists():
+                    shutil.copy2(oud_pad, oud_pad.with_suffix(oud_pad.suffix + ".bak"))
+            tijdelijk.replace(doel)
+            # Bij twee canonieke bestanden krijgt de laatst gewijzigde voorrang.
+            with database_lock:
+                global tracks, positions, list_year
+                if list_year is None or jaar >= list_year:
+                    tracks, positions, list_year = geladen, rangen, jaar
             melding = f"Ranglijst {jaar} geïmporteerd. Actieve editie: {list_year}."
         except Exception as fout:
             print(f"[TOP2000] Importfout: {type(fout).__name__}: {fout}", flush=True)
