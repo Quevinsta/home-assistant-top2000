@@ -1,0 +1,19 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Top 2000 verbinden",
+        "description": "Vul het lokale adres van de Top 2000-app of Docker-server in.",
+        "data": {
+          "url": "Serveradres"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Kan geen verbinding maken met de Top 2000-server."
+    },
+    "abort": {
+      "already_configured": "Deze server is al toegevoegd."
+    }
+  }
+}
