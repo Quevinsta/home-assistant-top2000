@@ -187,7 +187,24 @@ def cover_worker():
 def lees_excel(bestand, jaar):
     from openpyxl import load_workbook
 
-    werkboek = load_workbook(bestand, read_only=True, data_only=True)
+    # Herken het werkelijke formaat, ook bij een afwijkende extensie.
+    inhoud = bestand.read() if hasattr(bestand, "read") else Path(bestand).read_bytes()
+    if inhoud.startswith(bytes.fromhex("D0CF11E0A1B11AE1")) or inhoud[:2] in (b"\x09\x08", b"\x09\x04", b"\x09\x02"):
+        import xlrd
+        oud = xlrd.open_workbook(file_contents=inhoud)
+        from openpyxl import Workbook
+        werkboek = Workbook()
+        werkboek.remove(werkboek.active)
+        try:
+            for blad in oud.sheets():
+                nieuw = werkboek.create_sheet()
+                for rij in range(blad.nrows):
+                    nieuw.append([v if v != "" else None for v in blad.row_values(rij)])
+        finally:
+            oud.release_resources()
+    else:
+        from io import BytesIO
+        werkboek = load_workbook(BytesIO(inhoud), read_only=True, data_only=True)
     try:
         for blad in werkboek:
             kolommen = None
@@ -230,8 +247,8 @@ def load_database():
 
     for year in (YEAR, YEAR - 1):
 
-        kandidaten = sorted(p for p in DATA_DIR.glob("*.xlsx")
-                            if re.search(rf"(?<!\d){year}(?!\d)", p.stem)
+        kandidaten = sorted(p for p in DATA_DIR.glob("*")
+                            if p.is_file() and p.suffix.lower() in (".xls", ".xlsx") and re.search(rf"(?<!\d){year}(?!\d)", p.stem)
                             and not p.name.startswith("~$"))
         kandidaten.append(DATA_DIR / f"top2000_{year}.json")
 
@@ -240,7 +257,7 @@ def load_database():
                 continue
 
             try:
-                if filename.suffix.lower() == ".xlsx":
+                if filename.suffix.lower() in (".xls", ".xlsx"):
                     data = lees_excel(filename, year)
                 else:
                     with filename.open(encoding="utf-8-sig") as file:
@@ -856,8 +873,9 @@ def beheer():
             if jaar not in (YEAR, YEAR - 1):
                 raise ValueError("Kies de huidige of vorige editie.")
             bestand = request.files["bestand"]
-            if not bestand.filename.lower().endswith(".xlsx"):
-                raise ValueError("Selecteer een Excel-bestand (.xlsx).")
+            extensie = Path(bestand.filename).suffix.lower()
+            if extensie not in (".xls", ".xlsx"):
+                raise ValueError("Selecteer een Excel-bestand (.xls of .xlsx).")
             with tempfile.NamedTemporaryFile(dir=DATA_DIR, suffix=".tmp", delete=False) as tmp:
                 tijdelijk = Path(tmp.name)
                 bestand.save(tmp)
@@ -868,7 +886,9 @@ def beheer():
             nummers = gegevens["tracks"]
             if len(nummers) != 2000 or {n["position"] for n in nummers} != set(range(1, 2001)):
                 raise ValueError("De lijst moet alle 2000 unieke posities bevatten.")
-            tijdelijk.replace(DATA_DIR / f"top2000_{jaar}.xlsx")
+            tijdelijk.replace(DATA_DIR / f"top2000_{jaar}{extensie}")
+            andere_extensie = ".xlsx" if extensie == ".xls" else ".xls"
+            (DATA_DIR / f"top2000_{jaar}{andere_extensie}").unlink(missing_ok=True)
             load_database()
             melding = f"Ranglijst {jaar} geïmporteerd. Actieve editie: {list_year}."
         except Exception:
@@ -883,7 +903,7 @@ def beheer():
 <main><h1>TOP 2000 | Beheer</h1><section><p>Geladen editie: {{ editie or 'Geen' }}</p><p>Aantal nummers: {{ aantal }} / 2000</p>
 <p>{{ melding }}</p><form method="post" enctype="multipart/form-data">
 <label for="jaar">Editie</label><select id="jaar" name="jaar"><option>{{ jaar }}</option><option>{{ jaar-1 }}</option></select>
-<label for="bestand">Officieel Excel-bestand</label><input id="bestand" name="bestand" type="file" accept=".xlsx" required>
+<label for="bestand">Officieel Excel-bestand</label><input id="bestand" name="bestand" type="file" accept=".xls,.xlsx" required>
 <button type="submit">Ranglijst importeren</button></form></section></main></html>""", editie=list_year, aantal=len(tracks), jaar=YEAR, melding=melding)
 
 
