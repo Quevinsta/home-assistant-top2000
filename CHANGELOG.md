@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## Integratie 0.5.9
+
+- Compacte mobiele header en kaarten, countdown bovenaan en servermonitoring onderaan.
+
 ## Integratie 0.5.8
 
 - Eigen Marketplace-icoon toegevoegd en in de praktijk getest.
