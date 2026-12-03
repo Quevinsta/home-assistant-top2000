@@ -28,6 +28,13 @@
 - Automatische verbinding met de app uit deze repository.
 - Handmatige configuratie voor externe servers.
 
+## App 0.2.4
+
+- Verzoektoken voor imports, bestandslimieten, gelijktijdige imports blokkeren en veilige foutmeldingen.
+- Canonieke Excel-bestanden krijgen voorrang.
+- Hostpoort standaard uitgeschakeld voor nieuwe installaties.
+- Praktijktest nog vereist.
+
 ## App 0.2.3
 
 - Import van officiële Excel-ranglijsten via de beheerpagina; XLS-import van 2025 succesvol getest.
