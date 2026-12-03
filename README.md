@@ -8,7 +8,7 @@
 
 ![Integratie](https://img.shields.io/badge/integratie-0.5.11-06434b)
 ![App](https://img.shields.io/badge/app-0.2.6-e50914)
-![Status](https://img.shields.io/badge/status-ontwikkelversie-orange)
+[![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 
 [![Privacycontrole](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
@@ -17,7 +17,7 @@
 
 </div>
 
-> Dit is een onafhankelijk Nederlandstalig communityproject in ontwikkeling. App en integratie zijn getest op een bestaande Home Assistant OS-installatie. De live ranglijstverwerking van 2026 moet nog worden getest.
+> Dit is een onafhankelijk Nederlandstalig communityproject. De eerste publieke release V1.0.0 is beschikbaar. App en integratie zijn getest op een bestaande Home Assistant OS-installatie. De live ranglijstverwerking van 2026 moet nog worden getest.
 
 ## In het kort
 
