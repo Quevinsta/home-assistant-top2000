@@ -35,6 +35,13 @@
 - Automatische verbinding met de app uit deze repository.
 - Handmatige configuratie voor externe servers.
 
+## App 0.2.6
+
+- Excel-parser verder begrensd, inclusief aantal werkbladen en versleutelde archieven.
+- Back-up van vorige canonieke ranglijst en gesynchroniseerde databaselezers.
+- Standalone Docker gebruikt dezelfde kerncode.
+- Praktijktest nog vereist.
+
 ## App 0.2.5
 
 - Eigen app-icoon en logo toegevoegd, in dezelfde stijl als de integratie.
