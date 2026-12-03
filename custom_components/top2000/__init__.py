@@ -2,13 +2,13 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from datetime import timedelta
 import asyncio
-import json
 import logging
 from pathlib import Path
 from homeassistant.components import frontend, panel_custom
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.helpers import entity_registry
 from .const import DOMAIN
+from .api import lees_api
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -17,26 +17,16 @@ async def async_setup_entry(hass, entry):
     url = entry.data["url"].rstrip("/")
 
     async def ophalen():
-        async def lees(pad):
-            async with sessie.get(url + "/" + pad, timeout=10, allow_redirects=False) as antwoord:
-                antwoord.raise_for_status()
-                if antwoord.status != 200:
-                    raise ValueError("Onverwachte HTTP-status")
-                inhoud = bytearray()
-                async for deel in antwoord.content.iter_chunked(16384):
-                    inhoud.extend(deel)
-                    if len(inhoud) > 262144:
-                        raise ValueError("API-antwoord te groot")
-                gegevens = json.loads(inhoud)
-                if not isinstance(gegevens, dict):
-                    raise ValueError("Ongeldig API-antwoord")
-                return gegevens
-        try:
-            paden = ("nowplaying", "countdown", "program", "test")
-            waarden = await asyncio.gather(*(lees(pad) for pad in paden))
-            return dict(zip(paden, waarden))
-        except Exception as fout:
-            raise UpdateFailed("Top 2000-server niet bereikbaar") from fout
+        paden = ("nowplaying", "countdown", "program", "test")
+        waarden = await asyncio.gather(
+            *(lees_api(sessie, url, pad) for pad in paden),
+            return_exceptions=True,
+        )
+        gegevens = {pad: waarde for pad, waarde in zip(paden, waarden)
+                    if isinstance(waarde, dict)}
+        if not gegevens:
+            raise UpdateFailed("Top 2000-server niet bereikbaar of ongeldig antwoord")
+        return gegevens
 
     coordinator = DataUpdateCoordinator(hass, _LOGGER, name=DOMAIN,
         update_method=ophalen, update_interval=timedelta(seconds=10))
@@ -55,7 +45,7 @@ async def async_setup_entry(hass, entry):
                 hass.data["top2000_panel_static"] = True
             await panel_custom.async_register_panel(hass, frontend_url_path="top2000-control",
                 webcomponent_name="top2000-panel", sidebar_title="Top 2000 Control Center",
-                sidebar_icon="mdi:radio", module_url="/top2000-panel.js?v=0.5.10",
+                sidebar_icon="mdi:radio", module_url="/top2000-panel.js?v=0.5.11",
                 config={"entities": entiteiten}, require_admin=True)
             hass.data["top2000_panel_owner"] = entry.entry_id
     except Exception:
