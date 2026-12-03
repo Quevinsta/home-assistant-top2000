@@ -865,11 +865,13 @@ def beheer():
     if request.remote_addr != "172.30.32.2":
         return "Alleen toegankelijk via Home Assistant.", 403
     melding = ""
+    gekozen_jaar = YEAR - 1 if datetime.now(TZ) < START else YEAR
     if request.method == "POST":
         tijdelijk = None
         try:
             import tempfile
             jaar = int(request.form["jaar"])
+            gekozen_jaar = jaar
             if jaar not in (YEAR, YEAR - 1):
                 raise ValueError("Kies de huidige of vorige editie.")
             bestand = request.files["bestand"]
@@ -891,8 +893,9 @@ def beheer():
             (DATA_DIR / f"top2000_{jaar}{andere_extensie}").unlink(missing_ok=True)
             load_database()
             melding = f"Ranglijst {jaar} geïmporteerd. Actieve editie: {list_year}."
-        except Exception:
-            melding = "Import mislukt. Controleer het Excel-bestand en het editiejaar."
+        except Exception as fout:
+            print(f"[TOP2000] Importfout: {type(fout).__name__}: {fout}", flush=True)
+            melding = f"Import mislukt: {type(fout).__name__}: {fout}"
         finally:
             if tijdelijk is not None:
                 tijdelijk.unlink(missing_ok=True)
@@ -902,9 +905,9 @@ def beheer():
 <style>body{background:#04131f;color:white;font:16px system-ui;margin:0;padding:24px}main{max-width:600px;margin:auto}section{background:#06434b;padding:24px;border-radius:16px}label,input,select,button{display:block;margin:12px 0;max-width:100%}button{background:#e50914;color:white;border:0;border-radius:8px;padding:12px 20px;font:inherit}h1{color:white}</style>
 <main><h1>TOP 2000 | Beheer</h1><section><p>Geladen editie: {{ editie or 'Geen' }}</p><p>Aantal nummers: {{ aantal }} / 2000</p>
 <p>{{ melding }}</p><form method="post" enctype="multipart/form-data">
-<label for="jaar">Editie</label><select id="jaar" name="jaar"><option>{{ jaar }}</option><option>{{ jaar-1 }}</option></select>
+<label for="jaar">Editie</label><select id="jaar" name="jaar"><option {% if gekozen_jaar == jaar %}selected{% endif %}>{{ jaar }}</option><option {% if gekozen_jaar == jaar-1 %}selected{% endif %}>{{ jaar-1 }}</option></select>
 <label for="bestand">Officieel Excel-bestand</label><input id="bestand" name="bestand" type="file" accept=".xls,.xlsx" required>
-<button type="submit">Ranglijst importeren</button></form></section></main></html>""", editie=list_year, aantal=len(tracks), jaar=YEAR, melding=melding)
+<button type="submit">Ranglijst importeren</button></form></section></main></html>""", editie=list_year, aantal=len(tracks), jaar=YEAR, melding=melding, gekozen_jaar=gekozen_jaar)
 
 
 if __name__ == "__main__":
