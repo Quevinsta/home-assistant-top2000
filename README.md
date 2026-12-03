@@ -9,6 +9,7 @@
 ![Integratie](https://img.shields.io/badge/integratie-0.5.11-06434b)
 ![App](https://img.shields.io/badge/app-0.2.6-e50914)
 ![Status](https://img.shields.io/badge/status-ontwikkelversie-orange)
+[![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 
 [Installatie](#installatie) · [Functies](#functies) · [Screenshots](#screenshots) · [Veelgestelde vragen](#veelgestelde-vragen)
 
@@ -98,6 +99,14 @@ Open Marketplace en voeg deze GitHub-repository toe als aangepaste repository vo
 
 Open **Top 2000 Control Center** in de zijbalk (beschikbaar voor beheerders). Het paneel gebruikt de automatisch aangemaakte entiteiten, ook wanneer hun ID afwijkt. Bestaande dashboards worden niet overschreven. Probeer de testmodus om de ranglijstweergave te bekijken.
 
+## Ondersteunde installaties
+
+| Installatie | Ondersteuning |
+| --- | --- |
+| Home Assistant OS (amd64/aarch64) | Aanbevolen; app en integratie in de praktijk getest |
+| Home Assistant Container met zelfstandige Docker-server | Alternatieve route; definitieve praktijktest volgt |
+| Andere installaties | Niet afzonderlijk getest |
+
 ## Bijwerken
 
 Werk de app bij via Apps en de integratie via Marketplace. Dit zijn afzonderlijke onderdelen met eigen versienummers. Herstart Home Assistant na een integratie-update. Maak voor belangrijke updates een back-up van je configuratie en ranglijst.
@@ -123,6 +132,8 @@ Kloon de repository, open de map `docker` en voer `docker compose up -d --build`
 ## Privacy en veiligheid
 
 De API op poort 5060 heeft geen authenticatie. Bij nieuwe app-installaties is de hostpoort standaard uitgeschakeld. Stel deze niet rechtstreeks bloot aan internet. De app haalt openbare radio- en programmagegevens op; albumhoezen worden gezocht via iTunes. Afbeeldingen, waaronder het officiële logo, kunnen rechtstreeks vanaf externe servers in de browser worden geladen. De ranglijst wordt lokaal opgeslagen. Deel geen persoonlijke configuratie of logboeken met gevoelige gegevens in GitHub-issues. Een definitieve veiligheidscontrole is nog niet afgerond.
+
+Lees ook de [privacy-informatie](documentatie/privacy.md) en de [handleiding voor probleemoplossing](documentatie/probleemoplossing.md).
 
 ## Onafhankelijk project
 
