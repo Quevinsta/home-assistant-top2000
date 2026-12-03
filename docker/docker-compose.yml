@@ -1,0 +1,10 @@
+services:
+  top2000:
+    build: .
+    ports:
+      - "5060:5060"
+    environment:
+      TZ: Europe/Amsterdam
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
