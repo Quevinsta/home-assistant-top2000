@@ -28,6 +28,10 @@
 - Automatische verbinding met de app uit deze repository.
 - Handmatige configuratie voor externe servers.
 
+## App 0.2.5
+
+- Eigen app-icoon en logo toegevoegd, in dezelfde stijl als de integratie.
+
 ## App 0.2.4
 
 - Verzoektoken voor imports, bestandslimieten, gelijktijdige imports blokkeren en veilige foutmeldingen.
