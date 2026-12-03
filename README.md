@@ -6,7 +6,7 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-![Integratie](https://img.shields.io/badge/integratie-0.5.9-06434b)
+![Integratie](https://img.shields.io/badge/integratie-0.5.10-06434b)
 ![App](https://img.shields.io/badge/app-0.2.5-e50914)
 ![Status](https://img.shields.io/badge/status-ontwikkelversie-orange)
 
@@ -122,7 +122,7 @@ Kloon de repository, open de map `docker` en voer `docker compose up -d --build`
 
 ## Privacy en veiligheid
 
-De API op poort 5060 heeft geen authenticatie. Stel deze niet rechtstreeks bloot aan internet. De app haalt openbare radio- en programmagegevens op; albumhoezen worden gezocht via iTunes. Afbeeldingen, waaronder het officiële logo, kunnen rechtstreeks vanaf externe servers in de browser worden geladen. De ranglijst wordt lokaal opgeslagen. Deel geen persoonlijke configuratie of logboeken met gevoelige gegevens in GitHub-issues. Een definitieve veiligheidscontrole is nog niet afgerond.
+De API op poort 5060 heeft geen authenticatie. Bij nieuwe app-installaties is de hostpoort standaard uitgeschakeld. Stel deze niet rechtstreeks bloot aan internet. De app haalt openbare radio- en programmagegevens op; albumhoezen worden gezocht via iTunes. Afbeeldingen, waaronder het officiële logo, kunnen rechtstreeks vanaf externe servers in de browser worden geladen. De ranglijst wordt lokaal opgeslagen. Deel geen persoonlijke configuratie of logboeken met gevoelige gegevens in GitHub-issues. Een definitieve veiligheidscontrole is nog niet afgerond.
 
 ## Onafhankelijk project
 
