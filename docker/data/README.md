@@ -1,3 +1,3 @@
 # Lokale gegevens
 
-Plaats hier je eigen ranglijst als `top2000_2026.json` of `top2000_2025.json`. De albumhoes-cache wordt automatisch aangemaakt. Deel deze gegevens niet via Git.
+Plaats hier het officiële Excel-bestand van NPO Radio 2. De bestandsnaam moet het editiejaar bevatten, bijvoorbeeld `top2000_2026.xlsx`. JSON blijft optioneel. Herstart de container na het plaatsen. De albumhoes-cache wordt automatisch aangemaakt. Deel deze gegevens niet via Git.
