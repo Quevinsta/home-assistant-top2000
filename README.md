@@ -8,7 +8,7 @@ Volg de NPO Radio 2 Top 2000 vanuit Home Assistant, met actuele muziek, albumhoe
 
 - Docker met Docker Compose.
 - Home Assistant met de aangepaste kaart `button-card` (via HACS).
-- Een eigen ranglijstbestand voor de ranglijstfuncties.
+- Het officiële Excel-bestand van NPO Radio 2 voor de ranglijstfuncties.
 
 ## Installatie
 
@@ -22,7 +22,7 @@ Volg de NPO Radio 2 Top 2000 vanuit Home Assistant, met actuele muziek, albumhoe
 
 ## Ranglijst
 
-Plaats een eigen JSON-bestand in `docker/data`, bijvoorbeeld `top2000_2026.json`. De server gebruikt bij ontbreken de lijst van het voorgaande jaar. Het bestand bevat `year` en `tracks`; elk nummer bevat `position`, `artist` en `title`. Alle 2000 unieke posities zijn vereist. Herstart de container na het plaatsen van de lijst. Zonder lijst zijn rangnummers en volgende nummers niet beschikbaar. De testmodus gebruikt Billy Joel – We Didn't Start The Fire; een rangnummer vereist een passende lijst.
+Download het officiële Excel-bestand via [NPO Radio 2 Top 2000](https://www.nporadio2.nl/top2000). Plaats het ongewijzigd in `docker/data`. De bestandsnaam moet het editiejaar bevatten, bijvoorbeeld `top2000_2026.xlsx`. De server leest de kolommen Notering, Titel, Artiest en eventueel Jaartal rechtstreeks in. Alle 2000 unieke posities zijn vereist. De huidige editie heeft voorrang op de vorige; Excel heeft per editie voorrang op JSON. Herstart de container na het plaatsen van de lijst met `docker compose restart`. Zonder geldige lijst blijven rangnummers en volgende nummers niet beschikbaar. JSON blijft optioneel ondersteund.
 
 ## Bijwerken
 
