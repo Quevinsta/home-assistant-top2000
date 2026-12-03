@@ -1,0 +1,52 @@
+title: Top 2000
+views:
+  - title: Top 2000
+    path: top2000
+    icon: mdi:radio
+    cards:
+      - type: markdown
+        content: |
+          # TOP 2000
+          ## NPO Radio 2
+          {% set test = is_state('switch.top_2000_testmodus', 'on') and not state_attr('sensor.top_2000_now_playing', 'ranking_active') %}
+          {% set bron = 'sensor.top_2000_test' if test else 'sensor.top_2000_now_playing' %}
+          {% set hoes = state_attr(bron, 'cover_url') %}
+          {% if hoes %}![Albumhoes]({{ hoes }}){% endif %}
+          ## {{ state_attr(bron, 'artist') or 'Geen actuele artiest' }}
+          {{ state_attr(bron, 'title') or 'Geen actuele titel' }}
+          {% set positie = state_attr(bron, 'position') or state_attr(bron, 'historical_position') %}
+          {% if positie %}**#{{ positie }}** · {{ 'Testmodus' if test else ('Live' if state_attr(bron, 'ranking_active') else 'Historische notering') }}{% endif %}
+      - type: markdown
+        title: Radioprogramma
+        content: |
+          ## {{ state_attr('sensor.npo_radio_2_programma', 'dj_name') or 'Onbekend' }}
+          {{ state_attr('sensor.npo_radio_2_programma', 'program_name') or 'Geen programmagegevens' }}
+
+          **Hierna:** {{ state_attr('sensor.npo_radio_2_programma', 'next_dj') or 'Onbekend' }}
+      - type: markdown
+        title: Volgende nummers in de lijst
+        content: |
+          {% set test = is_state('switch.top_2000_testmodus', 'on') and not state_attr('sensor.top_2000_now_playing', 'ranking_active') %}
+          {% set bron = 'sensor.top_2000_test' if test else 'sensor.top_2000_now_playing' %}
+          {% if not test and not state_attr(bron, 'ranking_active') %}Historische ranglijst, geen voorspelling van de radio-uitzending.{% endif %}
+          {% for nummer in state_attr(bron, 'next_tracks') or [] %}
+          **#{{ nummer.position }}** · {{ nummer.artist }} — {{ nummer.title }}
+
+          {% else %}
+          Geen volgende nummers beschikbaar.
+          {% endfor %}
+      - type: entities
+        title: Countdown en bediening
+        entities:
+          - entity: sensor.top_2000_countdown
+            name: Aftellen
+          - entity: switch.top_2000_testmodus
+            name: Testmodus
+      - type: markdown
+        title: Serverstatus
+        content: |
+          **Radiostream:** {{ 'Verbonden' if state_attr('sensor.top_2000_now_playing', 'connected') else 'Niet verbonden' }}
+
+          **Ranglijst:** {{ state_attr('sensor.top_2000_now_playing', 'list_year') or 'Niet geladen' }}
+
+          **Voortgang:** {{ state_attr('sensor.top_2000_now_playing', 'progress') | default('Niet beschikbaar', true) }}
