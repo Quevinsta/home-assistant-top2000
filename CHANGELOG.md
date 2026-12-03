@@ -1,3 +1,7 @@
+## Projectstructuur
+
+- De zelfstandige Docker-server en oude handmatige REST-configuratie zijn verwijderd. Home Assistant OS is de aanbevolen en ondersteunde installatieroute. De app-Dockerfile blijft behouden.
+
 ## Integratie 0.5.11
 
 - API-antwoorden per onderdeel gevalideerd.

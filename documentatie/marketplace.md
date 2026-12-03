@@ -1,9 +1,5 @@
-# Installatie via de communitywinkel
+# Installatie via Marketplace
 
-De repository bevat de HACS-compatibele distributiemetadata en een integratie onder `custom_components/top2000`.
+Installeer eerst de Top 2000-app via de appwinkel van Home Assistant OS. Voeg vervolgens deze repository als aangepaste integratierepository toe via Marketplace. Installeer Top 2000, herstart Home Assistant en voeg de integratie toe via Apparaten & diensten. De app wordt normaal automatisch gevonden.
 
-Na openbare publicatie kan de repository als aangepaste repository van het type Integratie worden toegevoegd, mits de gebruikte communitywinkel dit formaat ondersteunt. Installeer Top 2000, herstart Home Assistant en voeg de integratie toe via Apparaten & diensten.
-
-De Home Assistant-app wordt afzonderlijk geïnstalleerd via de appwinkel. De integratie vereist een bereikbare Top 2000-server. Automatische adresdetectie en dashboardinstallatie zijn nog niet gereed.
-
-De repository is voorlopig privé. Installatie via de communitywinkel is nog niet gevalideerd.
+Zie de [installatiehandleiding](../README.md) voor de directe installatieknoppen.

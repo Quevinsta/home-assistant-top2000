@@ -2,18 +2,13 @@
 
 ## Doel
 
-Installatie zonder kennis van Docker, Python of YAML.
+Installatie op Home Assistant OS zonder kennis van Docker, Python of YAML.
 
-## Geplande onderdelen
+De app, Excel-import, integratie, automatische adresdetectie en het Control Center zijn in de praktijk getest. De zelfstandige Docker-server en handmatige REST-configuratie worden niet langer aangeboden.
 
-- Home Assistant-app voor Home Assistant OS.
-- Beheerpagina met upload van het officiële Excel-bestand en controle van de ranglijst.
-- Integratie met automatische sensoren en eenvoudige configuratie.
-- Distributie via de Marketplace, na controle van de technische vereisten.
-- Eenvoudig toe te voegen dashboard.
-- Nederlandstalige installatiehandleiding en foutmeldingen.
-- Bestaande Docker-installatie als alternatief.
+## Resterende controles
 
-## Publicatievoorwaarden
-
-De nieuwe onderdelen moeten eerst worden ontwikkeld en getest. Geen persoonlijke configuratie, MQTT, AWTRIX, officiële ranglijstbestanden of onbevestigde beeldrechten opnemen. De repository blijft privé tot de definitieve controle.
+- Volledige privacycontrole van historische bestanden en afbeeldingen.
+- Schone installatie.
+- Live ranglijstverwerking.
+- Voorbereiding van de eerste stabiele release.
