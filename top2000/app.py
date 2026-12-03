@@ -9,11 +9,12 @@ from queue import Queue, Full
 
 from pathlib import Path
 from difflib import SequenceMatcher
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request, render_template_string
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 6 * 1024 * 1024
 
 TZ = ZoneInfo("Europe/Amsterdam")
 YEAR = int(os.environ.get("TOP2000_YEAR", "2026"))
@@ -838,6 +839,52 @@ def countdown():
         "start": START.isoformat(),
         "end": END.isoformat()
     })
+
+
+
+# Beheer uitsluitend via de beveiligde Home Assistant-ingress.
+@app.route("/beheer", methods=["GET", "POST"])
+def beheer():
+    if request.remote_addr != "172.30.32.2":
+        return "Alleen toegankelijk via Home Assistant.", 403
+    melding = ""
+    if request.method == "POST":
+        tijdelijk = None
+        try:
+            import tempfile
+            jaar = int(request.form["jaar"])
+            if jaar not in (YEAR, YEAR - 1):
+                raise ValueError("Kies de huidige of vorige editie.")
+            bestand = request.files["bestand"]
+            if not bestand.filename.lower().endswith(".xlsx"):
+                raise ValueError("Selecteer een Excel-bestand (.xlsx).")
+            with tempfile.NamedTemporaryFile(dir=DATA_DIR, suffix=".tmp", delete=False) as tmp:
+                tijdelijk = Path(tmp.name)
+                bestand.save(tmp)
+            if tijdelijk.stat().st_size > 5 * 1024 * 1024:
+                raise ValueError("Het bestand is groter dan 5 MB.")
+            with tijdelijk.open("rb") as bron:
+                gegevens = lees_excel(bron, jaar)
+            nummers = gegevens["tracks"]
+            if len(nummers) != 2000 or {n["position"] for n in nummers} != set(range(1, 2001)):
+                raise ValueError("De lijst moet alle 2000 unieke posities bevatten.")
+            tijdelijk.replace(DATA_DIR / f"top2000_{jaar}.xlsx")
+            load_database()
+            melding = f"Ranglijst {jaar} geïmporteerd. Actieve editie: {list_year}."
+        except Exception:
+            melding = "Import mislukt. Controleer het Excel-bestand en het editiejaar."
+        finally:
+            if tijdelijk is not None:
+                tijdelijk.unlink(missing_ok=True)
+    return render_template_string("""<!doctype html>
+<html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Top 2000 beheer</title>
+<style>body{background:#04131f;color:white;font:16px system-ui;margin:0;padding:24px}main{max-width:600px;margin:auto}section{background:#06434b;padding:24px;border-radius:16px}label,input,select,button{display:block;margin:12px 0;max-width:100%}button{background:#e50914;color:white;border:0;border-radius:8px;padding:12px 20px;font:inherit}h1{color:white}</style>
+<main><h1>TOP 2000 | Beheer</h1><section><p>Geladen editie: {{ editie or 'Geen' }}</p><p>Aantal nummers: {{ aantal }} / 2000</p>
+<p>{{ melding }}</p><form method="post" enctype="multipart/form-data">
+<label for="jaar">Editie</label><select id="jaar" name="jaar"><option>{{ jaar }}</option><option>{{ jaar-1 }}</option></select>
+<label for="bestand">Officieel Excel-bestand</label><input id="bestand" name="bestand" type="file" accept=".xlsx" required>
+<button type="submit">Ranglijst importeren</button></form></section></main></html>""", editie=list_year, aantal=len(tracks), jaar=YEAR, melding=melding)
 
 
 if __name__ == "__main__":
