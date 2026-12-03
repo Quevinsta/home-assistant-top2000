@@ -21,11 +21,13 @@ class Top2000ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         fouten = {}
         voorstel = DEFAULT_URL
         if user_input is None:
-            # Probeer lokale adressen; externe servers blijven handmatig instelbaar.
-            for adres in ("http://localhost:5060", "http://homeassistant:5060"):
+            # Het eerste adres is de interne DNS-naam van de app uit deze repository.
+            # Bij een andere repository of externe server blijft handmatige invoer mogelijk.
+            for adres in ("http://9ab1dc9c-top2000:5060", "http://localhost:5060", "http://homeassistant:5060"):
                 if await self._bereikbaar(adres):
-                    voorstel = adres
-                    break
+                    await self.async_set_unique_id(adres)
+                    self._abort_if_unique_id_configured()
+                    return self.async_create_entry(title="Top 2000", data={"url": adres})
         else:
             url = user_input["url"].strip().rstrip("/")
             voorstel = url
