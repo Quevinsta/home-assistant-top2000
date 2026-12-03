@@ -31,7 +31,7 @@ De API is uitsluitend bedoeld voor lokaal gebruik en heeft geen eigen authentica
 - [x] Automatische API- en Excel-tests geslaagd.
 - [x] Automatische Gitleaks- en historische bestandsnaamcontrole geslaagd.
 - [ ] Screenshots en afbeeldingsmetadata handmatig gecontroleerd.
-- [ ] Schone installatie getest.
+- [-] Schone installatie bewust overgeslagen; bestaande installatie succesvol getest.
 - [ ] Officiële ranglijst van 2026 geïmporteerd en gecontroleerd.
 - [ ] Live ranglijstverwerking getest.
 - [ ] Definitieve versies en documentatie vastgesteld.
