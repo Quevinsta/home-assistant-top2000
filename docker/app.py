@@ -186,7 +186,24 @@ def cover_worker():
 def lees_excel(bestand, jaar):
     from openpyxl import load_workbook
 
-    werkboek = load_workbook(bestand, read_only=True, data_only=True)
+    # Herken het werkelijke formaat, ook bij een afwijkende extensie.
+    inhoud = bestand.read() if hasattr(bestand, "read") else Path(bestand).read_bytes()
+    if inhoud.startswith(bytes.fromhex("D0CF11E0A1B11AE1")) or inhoud[:2] in (b"\x09\x08", b"\x09\x04", b"\x09\x02"):
+        import xlrd
+        oud = xlrd.open_workbook(file_contents=inhoud)
+        from openpyxl import Workbook
+        werkboek = Workbook()
+        werkboek.remove(werkboek.active)
+        try:
+            for blad in oud.sheets():
+                nieuw = werkboek.create_sheet()
+                for rij in range(blad.nrows):
+                    nieuw.append([v if v != "" else None for v in blad.row_values(rij)])
+        finally:
+            oud.release_resources()
+    else:
+        from io import BytesIO
+        werkboek = load_workbook(BytesIO(inhoud), read_only=True, data_only=True)
     try:
         for blad in werkboek:
             kolommen = None
@@ -229,8 +246,8 @@ def load_database():
 
     for year in (YEAR, YEAR - 1):
 
-        kandidaten = sorted(p for p in DATA_DIR.glob("*.xlsx")
-                            if re.search(rf"(?<!\d){year}(?!\d)", p.stem)
+        kandidaten = sorted(p for p in DATA_DIR.glob("*")
+                            if p.is_file() and p.suffix.lower() in (".xls", ".xlsx") and re.search(rf"(?<!\d){year}(?!\d)", p.stem)
                             and not p.name.startswith("~$"))
         kandidaten.append(DATA_DIR / f"top2000_{year}.json")
 
@@ -239,7 +256,7 @@ def load_database():
                 continue
 
             try:
-                if filename.suffix.lower() == ".xlsx":
+                if filename.suffix.lower() in (".xls", ".xlsx"):
                     data = lees_excel(filename, year)
                 else:
                     with filename.open(encoding="utf-8-sig") as file:
