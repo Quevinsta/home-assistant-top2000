@@ -10,7 +10,7 @@
 ![App](https://img.shields.io/badge/app-0.2.3-e50914)
 ![Status](https://img.shields.io/badge/status-ontwikkelversie-orange)
 
-[Installatie](#installatie) · [Functies](#functies) · [Veelgestelde vragen](#veelgestelde-vragen)
+[Installatie](#installatie) · [Functies](#functies) · [Screenshots](#screenshots) · [Veelgestelde vragen](#veelgestelde-vragen)
 
 </div>
 
@@ -26,6 +26,27 @@
 - Testmodus om het Control Center vooraf te bekijken.
 - Automatisch aangemaakte sensoren en een zelfstandig Control Center in de zijbalk.
 - Import van officiële XLS- en XLSX-ranglijsten via de beheerpagina.
+
+## Screenshots
+
+Het Control Center past zich automatisch aan de schermbreedte aan. Hieronder zie je de mobiele weergave van versie 0.5.9 op een iPhone.
+
+<div align="center">
+<table>
+<tr>
+<th>Control Center</th>
+<th>Volgende noteringen</th>
+<th>Servermonitoring</th>
+</tr>
+<tr>
+<td><img src="documentatie/screenshots/control-center-mobiel.png" width="240" alt="Countdown, actuele muziek en radioprogramma"></td>
+<td><img src="documentatie/screenshots/control-center-noteringen.png" width="240" alt="Volgende vijf historische noteringen"></td>
+<td><img src="documentatie/screenshots/control-center-monitoring.png" width="240" alt="Ranglijstvoortgang en servermonitoring"></td>
+</tr>
+</table>
+</div>
+
+De screenshots zijn gemaakt vóór de live Top 2000 van 2026, met de historische ranglijst van 2025.
 
 ## Installatie
 
