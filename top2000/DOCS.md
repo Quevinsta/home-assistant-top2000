@@ -1,9 +1,11 @@
 # Top 2000-app
 
-Ontwikkelversie 0.2.5. Start de app, open de webinterface en kies het editiejaar van het officiële Excel-bestand. Selecteer het XLS- of XLSX-bestand en klik op **Ranglijst importeren**. Controleer of 2000 / 2000 nummers zijn geladen.
+Ontwikkelversie 0.2.6. Start de app, open de webinterface en kies het editiejaar van het officiële Excel-bestand. Selecteer het XLS- of XLSX-bestand en klik op **Ranglijst importeren**. Controleer of 2000 / 2000 nummers zijn geladen.
 
 Installeer vervolgens de Top 2000-integratie via Marketplace. De app uit deze repository wordt normaal automatisch gevonden. Het Control Center verschijnt in de zijbalk voor beheerders.
 
 De API is intern beschikbaar op poort 5060 en heeft geen authenticatie. De hostpoort is standaard uitgeschakeld bij nieuwe installaties. Schakel deze alleen in voor een externe lokale integratie; controleer bij bestaande installaties de netwerkinstellingen. De interne app-DNS blijft beschikbaar. Stel deze poort niet rechtstreeks open naar internet. De import accepteert maximaal 5 MB en 32 MB uitgepakte XLSX-inhoud. Maak een back-up van de ranglijst in de gedeelde map `share/top2000`.
 
 Zie de [installatiehandleiding](https://github.com/Quevinsta/home-assistant-top2000) voor meer informatie. Dit is een onafhankelijk communityproject.
+
+Bij vervanging van een ranglijst wordt de vorige canonieke Excel-versie bewaard als `.bak` in de gedeelde map. Deze back-up wordt niet automatisch geladen.
