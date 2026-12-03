@@ -1,0 +1,89 @@
+import importlib.util
+import io
+import tempfile
+import unittest
+from pathlib import Path
+from openpyxl import Workbook
+import xlwt
+
+ROOT = Path(__file__).resolve().parents[1]
+
+def laad_module(mapnaam):
+    spec = importlib.util.spec_from_file_location("test_" + mapnaam, ROOT / mapnaam / "app.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+def excel(jaar, variant="geldig", formaat="xlsx"):
+    rijen = [[f"Top 2000 {jaar}"], ["Notering", "Titel", "Artiest"]]
+    for i in range(1, 2001):
+        if variant == "onvolledig" and i == 2000:
+            continue
+        rang = 1 if variant == "dubbel" and i == 2000 else i
+        titel = "" if variant == "lege_titel" and i == 1 else f"Testnummer {i}"
+        rijen.append([rang, titel, f"Testartiest {i}"])
+    if variant == "kolommen":
+        rijen[1][0] = "Onbekend"
+    if variant == "beschadigd":
+        return b"geen Excel"
+    if variant == "te_groot":
+        return b"x" * (5 * 1024 * 1024 + 1)
+    buffer = io.BytesIO()
+    if formaat == "xls":
+        boek = xlwt.Workbook()
+        blad = boek.add_sheet("Test")
+        for r, rij in enumerate(rijen):
+            for k, waarde in enumerate(rij):
+                blad.write(r, k, waarde)
+        boek.save(buffer)
+    else:
+        boek = Workbook()
+        for rij in rijen:
+            boek.active.append(rij)
+        boek.save(buffer)
+        boek.close()
+    return buffer.getvalue()
+
+class ExcelTests(unittest.TestCase):
+    def test_database_laden(self):
+        for mapnaam in ("top2000", "docker"):
+            module = laad_module(mapnaam)
+            for formaat in ("xls", "xlsx"):
+                for variant in ("geldig", "onvolledig", "dubbel", "lege_titel", "kolommen", "beschadigd", "te_groot", "verkeerd_jaar"):
+                    with self.subTest(map=mapnaam, formaat=formaat, variant=variant), tempfile.TemporaryDirectory() as tmp:
+                        module.DATA_DIR = Path(tmp)
+                        module.tracks, module.positions, module.list_year = [], {}, None
+                        jaar = module.YEAR
+                        inhoud = excel(jaar - 1 if variant == "verkeerd_jaar" else jaar, variant, formaat)
+                        (module.DATA_DIR / f"top2000_{jaar}.{formaat}").write_bytes(inhoud)
+                        module.load_database()
+                        self.assertEqual(len(module.tracks), 2000 if variant == "geldig" else 0)
+                        if variant == "geldig":
+                            self.assertEqual(set(module.positions), set(range(1, 2001)))
+                            self.assertEqual(module.list_year, jaar)
+
+    def test_import_behoud_en_backup(self):
+        module = laad_module("top2000")
+        with tempfile.TemporaryDirectory() as tmp:
+            module.DATA_DIR = Path(tmp)
+            client = module.app.test_client()
+            jaar = module.YEAR
+            def upload(inhoud, token=None):
+                return client.post("/beheer", data={"jaar": str(jaar), "csrf_token": module.import_token if token is None else token, "bestand": (io.BytesIO(inhoud), "test.xlsx")}, environ_overrides={"REMOTE_ADDR": "172.30.32.2"})
+            geldig = excel(jaar)
+            self.assertIn(b"ge\xc3\xafmporteerd", upload(geldig).data)
+            doel = module.DATA_DIR / f"top2000_{jaar}.xlsx"
+            self.assertEqual(doel.read_bytes(), geldig)
+            for variant in ("onvolledig", "dubbel", "lege_titel", "kolommen", "beschadigd", "te_groot", "verkeerd_jaar"):
+                with self.subTest(variant=variant):
+                    self.assertIn(b"Import mislukt", upload(excel(jaar - 1 if variant == "verkeerd_jaar" else jaar, variant)).data)
+                    self.assertEqual(doel.read_bytes(), geldig)
+                    self.assertEqual(len(module.tracks), 2000)
+                    self.assertEqual(list(module.DATA_DIR.glob("*.tmp")), [])
+            self.assertEqual(upload(geldig, "ongeldig").status_code, 403)
+            self.assertEqual(client.get("/beheer").status_code, 403)
+            self.assertIn(b"ge\xc3\xafmporteerd", upload(geldig).data)
+            self.assertEqual(doel.with_suffix(".xlsx.bak").read_bytes(), geldig)
+            module.tracks, module.positions, module.list_year = [], {}, None
+            module.load_database()
+            self.assertEqual(len(module.tracks), 2000)
