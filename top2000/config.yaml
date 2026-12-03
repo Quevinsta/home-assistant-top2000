@@ -1,5 +1,5 @@
 name: Top 2000
-version: '0.2.3'
+version: '0.2.4'
 slug: top2000
 description: Volg de NPO Radio 2 Top 2000 in Home Assistant
 arch:
@@ -9,7 +9,7 @@ startup: application
 boot: auto
 init: false
 ports:
-  5060/tcp: 5060
+  5060/tcp: null
 ports_description:
   5060/tcp: Lokale Top 2000-API
 map:
