@@ -6,8 +6,8 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-![Integratie](https://img.shields.io/badge/integratie-0.5.11-06434b)
-![App](https://img.shields.io/badge/app-0.2.6-e50914)
+![Integratie](https://img.shields.io/badge/integratie-0.5.12-06434b)
+![App](https://img.shields.io/badge/app-0.2.7-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 
@@ -17,11 +17,20 @@
 
 </div>
 
-> Dit is een onafhankelijk Nederlandstalig communityproject. De eerste publieke release V1.0.0 is beschikbaar. App en integratie zijn getest op een bestaande Home Assistant OS-installatie. De live ranglijstverwerking van 2026 moet nog worden getest.
+> Dit is een onafhankelijk Nederlandstalig communityproject. De actuele release [v1.0.1](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.0.1) is beschikbaar. App en integratie zijn getest op een bestaande Home Assistant OS-installatie. De verbeterde presentatorverwerking en de live ranglijstverwerking van 2026 moeten nog in de praktijk worden getest.
 
 ## In het kort
 
 Volg NPO Radio 2 en de Top 2000 vanuit één Control Center op je telefoon, tablet of computer. Je installeert de app en integratie, importeert zelf de officiële ranglijst en opent het paneel in de zijbalk.
+
+## Nieuw in v1.0.1
+
+- Verbeterde verwerking van presentatornamen, ook bij meerdere presentatoren.
+- Het Control Center toont de programmanaam wanneer de DJ-naam ontbreekt, zonder dubbele programmanaam.
+- Bestaande sensoren en attributen blijven behouden.
+- App 0.2.7 en integratie 0.5.12.
+
+Bekijk de [release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.0.1) voor meer informatie.
 
 ## Functies
 
@@ -125,6 +134,8 @@ Werk de app bij via Apps en de integratie via Marketplace. Dit zijn afzonderlijk
 **Zijn de volgende vijf nummers een radiovoorspelling?** Nee. Buiten de live uitzending zijn dit volgende noteringen in de historische lijst.
 
 **Waarom zie ik Radioprogramma in plaats van een artiest?** De stream geeft niet voortdurend muziekmetadata door.
+
+**Waarom zie ik de programmanaam in plaats van de huidige DJ?** De NPO-programmering bevat niet altijd een presentatornaam. Sinds v1.0.1 toont het ingebouwde Control Center dan de programmanaam; het DJ-attribuut blijft leeg.
 
 **Waarom is de volgende DJ onbekend?** De beschikbare programmering bevat niet altijd een volgende uitzending.
 
