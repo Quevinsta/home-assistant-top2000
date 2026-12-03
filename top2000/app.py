@@ -1,0 +1,862 @@
+import os
+import requests
+import re
+import time
+import threading
+import json
+import unicodedata
+from queue import Queue, Full
+
+from pathlib import Path
+from difflib import SequenceMatcher
+from flask import Flask, jsonify
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+app = Flask(__name__)
+
+TZ = ZoneInfo("Europe/Amsterdam")
+YEAR = int(os.environ.get("TOP2000_YEAR", "2026"))
+
+START = datetime(YEAR, 12, 25, 0, 0, tzinfo=TZ)
+END = datetime(YEAR + 1, 1, 1, 0, 0, tzinfo=TZ)
+
+DATA_DIR = Path(os.environ.get("TOP2000_DATA_DIR", "/app/data"))
+
+STREAM_URL = "https://icecast.omroep.nl/radio2-bb-mp3"
+
+HEADERS = {
+    "Icy-MetaData": "1",
+    "User-Agent": "Top2000-Monitor/3.5"
+}
+
+lock = threading.Lock()
+
+radio = {
+    "station": "NPO Radio 2",
+    "artist": None,
+    "title": None,
+    "raw": None,
+    "program": None,
+    "connected": False,
+    "playing_music": False,
+    "last_updated": None,
+    "last_contact": None,
+    "error": None
+}
+
+tracks = []
+positions = {}
+list_year = None
+
+
+def timestamp():
+    return datetime.now(TZ).isoformat()
+
+
+def phase():
+    now = datetime.now(TZ)
+
+    if now < START:
+        return "countdown"
+
+    if now < END:
+        return "live"
+
+    return "finished"
+
+
+def normalize(value):
+
+    value = str(value or "").lower()
+
+    value = unicodedata.normalize("NFKD", value)
+
+    value = "".join(
+        c for c in value
+        if not unicodedata.combining(c)
+    )
+
+    value = value.replace("&", " and ")
+
+    value = re.sub(
+        r"\s*[\(\[]"
+        r"(albumversie|album version|single version|"
+        r"singleversie|radio edit|remastered)"
+        r"[\)\]]",
+        "",
+        value
+    )
+
+    value = re.sub(r"[^a-z0-9]", "", value)
+
+    return value
+
+
+# Explicit aliases only: avoid merging unrelated artists.
+ARTIST_ALIASES = {
+    "zuccherofornaciari": "zucchero",
+    "zuccherosugarfornaciari": "zucchero",
+    "thebeatles": "beatles",
+    "pnk": "pink",
+}
+ARTIST_SEARCH_NAMES = {"zucchero": "Zucchero", "beatles": "The Beatles"}
+
+
+def normalize_artist(value):
+    key = normalize(value)
+    return ARTIST_ALIASES.get(key, key)
+
+
+# Artwork lookup is independent of the radio monitor and HTTP requests.
+COVER_FILE = DATA_DIR / "cover_cache.json"
+cover_lock = threading.Lock()
+cover_cache = {}
+cover_pending = set()
+cover_queue = Queue(maxsize=32)
+
+
+def load_cover_cache():
+    try:
+        data = json.loads(COVER_FILE.read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            cover_cache.update({k: v for k, v in data.items()
+                                if isinstance(v, dict) and v.get("url") and isinstance(v.get("expires"), (int, float))})
+    except (OSError, ValueError):
+        pass
+
+
+def cover_url(artist, title):
+    if not artist or not title:
+        return None
+    key = normalize_artist(artist) + "|" + normalize(title)
+    with cover_lock:
+        entry = cover_cache.get(key, {})
+        if entry.get("expires", 0) > time.time():
+            return entry.get("url")
+        if key not in cover_pending:
+            try:
+                cover_queue.put_nowait((key, artist, title))
+                cover_pending.add(key)
+            except Full:
+                pass
+    return None
+
+
+def cover_worker():
+    while True:
+        key, artist, title = cover_queue.get()
+        url = None
+        ttl = 86400
+        try:
+            response = requests.get(
+                "https://itunes.apple.com/search",
+                params={"term": f"{ARTIST_SEARCH_NAMES.get(normalize_artist(artist), artist)} {title}", "country": "NL",
+                        "media": "music", "entity": "song", "limit": 25},
+                timeout=(5, 10)
+            )
+            response.raise_for_status()
+            for item in response.json().get("results", []):
+                if (normalize_artist(item.get("artistName")) == normalize_artist(artist)
+                        and normalize(item.get("trackName")) == normalize(title)):
+                    candidate = item.get("artworkUrl100", "")
+                    if candidate.startswith("https://"):
+                        url = candidate.replace("100x100bb", "300x300bb")
+                        ttl = 30 * 86400
+                        break
+        except Exception as error:
+            ttl = 300
+            print("[COVER] Lookup error:", error, flush=True)
+        finally:
+            with cover_lock:
+                cover_cache[key] = {"url": url, "expires": time.time() + ttl}
+                cover_pending.discard(key)
+                snapshot = dict(cover_cache)
+            try:
+                DATA_DIR.mkdir(parents=True, exist_ok=True)
+                temp = COVER_FILE.with_suffix(".tmp")
+                temp.write_text(json.dumps(snapshot, ensure_ascii=False), encoding="utf-8")
+                temp.replace(COVER_FILE)
+            except OSError as error:
+                print("[COVER] Cache error:", error, flush=True)
+            cover_queue.task_done()
+            time.sleep(3)
+
+
+def lees_excel(bestand, jaar):
+    from openpyxl import load_workbook
+
+    werkboek = load_workbook(bestand, read_only=True, data_only=True)
+    try:
+        for blad in werkboek:
+            kolommen = None
+            nummers = []
+            editie = None
+            for rij in blad.iter_rows(values_only=True):
+                if kolommen is None:
+                    for cel in rij:
+                        if isinstance(cel, str) and "top 2000" in cel.lower():
+                            gevonden = re.findall(r"\b20\d{2}\b", cel)
+                            if gevonden:
+                                editie = int(gevonden[-1])
+                    kop = {str(v).strip().lower(): i for i, v in enumerate(rij) if v is not None}
+                    if {"notering", "titel", "artiest"} <= kop.keys():
+                        kolommen = kop
+                    continue
+                positie = rij[kolommen["notering"]]
+                if positie is None:
+                    continue
+                titel = rij[kolommen["titel"]]
+                artiest = rij[kolommen["artiest"]]
+                if not isinstance(titel, str) or not titel.strip() or not isinstance(artiest, str) or not artiest.strip():
+                    raise ValueError("Titel of artiest ontbreekt")
+                nummer = {"position": int(positie), "artist": artiest.strip(), "title": titel.strip()}
+                if "jaartal" in kolommen:
+                    nummer["release_year"] = rij[kolommen["jaartal"]]
+                nummers.append(nummer)
+            if kolommen is not None:
+                if editie is not None and editie != jaar:
+                    raise ValueError("Excel-bestand heeft een ander editiejaar")
+                return {"year": jaar, "tracks": nummers}
+        raise ValueError("Kolommen Notering, Titel en Artiest ontbreken")
+    finally:
+        werkboek.close()
+
+
+def load_database():
+
+    global tracks, positions, list_year
+
+    for year in (YEAR, YEAR - 1):
+
+        kandidaten = sorted(p for p in DATA_DIR.glob("*.xlsx")
+                            if re.search(rf"(?<!\d){year}(?!\d)", p.stem)
+                            and not p.name.startswith("~$"))
+        kandidaten.append(DATA_DIR / f"top2000_{year}.json")
+
+        for filename in kandidaten:
+            if not filename.exists():
+                continue
+
+            try:
+                if filename.suffix.lower() == ".xlsx":
+                    data = lees_excel(filename, year)
+                else:
+                    with filename.open(encoding="utf-8-sig") as file:
+                        data = json.load(file)
+
+                if int(data["year"]) != year:
+                    raise ValueError("Onjuist jaartal")
+
+                loaded = []
+
+                for track in data["tracks"]:
+
+                    loaded.append({
+                        **track,
+                        "position": int(track["position"]),
+                        "_artist": normalize_artist(track["artist"]),
+                        "_title": normalize(track["title"])
+                    })
+
+                ranks = {
+                    t["position"]: t for t in loaded
+                }
+
+                if (
+                    len(loaded) != 2000
+                    or set(ranks) != set(range(1, 2001))
+                ):
+                    raise ValueError("Onvolledige ranglijst")
+
+                tracks = loaded
+                positions = ranks
+                list_year = year
+
+                print(
+                    f"[TOP2000] Database {year} geladen: "
+                    f"{len(tracks)} nummers",
+                    flush=True
+                )
+
+                return
+
+            except Exception as error:
+                print(
+                    "[TOP2000] Databasefout:",
+                    error,
+                    flush=True
+                )
+
+    print(
+        "[TOP2000] Geen geldige database gevonden",
+        flush=True
+    )
+
+
+def find_track(artist, title):
+
+    if not artist or not title:
+        return None, None, None
+
+    a = normalize_artist(artist)
+    t = normalize(title)
+
+    if not a or not t:
+        return None, None, None
+
+    exact = [
+        track for track in tracks
+        if track["_artist"] == a
+        and track["_title"] == t
+    ]
+
+    if len(exact) == 1:
+        return exact[0], 100.0, "exact"
+
+    if len(exact) > 1:
+        return None, None, "ambiguous"
+
+    candidates = []
+
+    for track in tracks:
+
+        artist_score = SequenceMatcher(
+            None, a, track["_artist"]
+        ).ratio()
+
+        if artist_score < 0.90:
+            continue
+
+        title_score = SequenceMatcher(
+            None, t, track["_title"]
+        ).ratio()
+
+        if title_score < 0.92:
+            continue
+
+        score = (
+            artist_score * 0.45
+            + title_score * 0.55
+        )
+
+        if score >= 0.94:
+            candidates.append((score, track))
+
+    candidates.sort(
+        key=lambda item: item[0],
+        reverse=True
+    )
+
+    if not candidates:
+        return None, None, None
+
+    if (
+        len(candidates) > 1
+        and candidates[0][0] - candidates[1][0] < 0.03
+    ):
+        return None, None, "ambiguous"
+
+    score, track = candidates[0]
+
+    return track, round(score * 100, 1), "fuzzy"
+
+
+def update_radio(**values):
+
+    with lock:
+        radio.update(values)
+
+
+def get_radio():
+
+    with lock:
+        return radio.copy()
+
+
+def read_exact(stream, length):
+
+    data = stream.read(length)
+
+    if len(data) != length:
+        raise ConnectionError("Stream onderbroken")
+
+    return data
+
+
+def decode_metadata(data):
+    for encoding in ("utf-8", "cp1252", "latin-1"):
+        try:
+            return unicodedata.normalize("NFC", data.decode(encoding))
+        except UnicodeDecodeError:
+            continue
+
+
+def repair_metadata(artist, title):
+    # Only replace damaged characters when the complete pair uniquely matches.
+    def compatible(raw, canonical, artist_field=False):
+        raw = unicodedata.normalize("NFC", raw)
+        canonical = unicodedata.normalize("NFC", canonical)
+        if not any(c in raw for c in "?\ufffd"):
+            fn = normalize_artist if artist_field else normalize
+            return fn(raw) == fn(canonical)
+        pattern = "".join(
+            r"[^\x00-\x7f]" if c in "?\ufffd" else re.escape(c)
+            for c in raw
+        )
+        # A literal question mark is also valid and must not be removed.
+        return (raw.casefold() == canonical.casefold()
+                or re.fullmatch(pattern, canonical, re.IGNORECASE) is not None)
+
+    if not any(c in artist + title for c in "?\ufffd"):
+        return artist, title
+    candidates = [t for t in tracks
+                  if compatible(artist, t["artist"], True)
+                  and compatible(title, t["title"])]
+    if len(candidates) == 1:
+        track = candidates[0]
+        return (track["artist"] if any(c in artist for c in "?\ufffd") else artist,
+                track["title"] if any(c in title for c in "?\ufffd") else title)
+    # Explicit, narrowly scoped artist spelling; works outside the ranking too.
+    if artist.casefold() in ("andr? hazes", "andr\ufffd hazes"):
+        return "André Hazes", title
+    return artist, title
+
+
+def radio_monitor():
+
+    while True:
+
+        try:
+            print("[RADIO2] Verbinden...", flush=True)
+
+            with requests.get(
+                STREAM_URL,
+                headers=HEADERS,
+                stream=True,
+                timeout=(10, 20)
+            ) as response:
+
+                response.raise_for_status()
+
+                interval = int(
+                    response.headers.get("icy-metaint", 0)
+                )
+
+                if interval <= 0:
+                    raise RuntimeError(
+                        "Geen ICY-metadata beschikbaar"
+                    )
+
+                update_radio(
+                    connected=True,
+                    error=None,
+                    playing_music=False,
+                    artist=None,
+                    title=None,
+                    raw=None,
+                    last_updated=None,
+                    last_contact=timestamp()
+                )
+
+                print(
+                    "[RADIO2] Verbonden:",
+                    interval,
+                    flush=True
+                )
+
+                last_metadata = None
+
+                while True:
+
+                    read_exact(response.raw, interval)
+
+                    length = read_exact(response.raw, 1)
+                    metadata_length = length[0] * 16
+
+                    update_radio(
+                        last_contact=timestamp()
+                    )
+
+                    if metadata_length == 0:
+                        continue
+
+                    metadata = read_exact(
+                        response.raw,
+                        metadata_length
+                    ).rstrip(b"\x00")
+
+                    text = decode_metadata(metadata)
+
+                    match = re.search(
+                        r"StreamTitle='(.*?)';",
+                        text
+                    )
+
+                    if not match:
+                        continue
+
+                    full_title = match.group(1).strip()
+
+                    if full_title == last_metadata:
+                        continue
+
+                    last_metadata = full_title
+
+                    values = {
+                        "raw": full_title,
+                        "last_updated": timestamp(),
+                        "playing_music": False,
+                        "artist": None,
+                        "title": None
+                    }
+
+                    if full_title.lower().startswith(
+                        "npo radio 2"
+                    ):
+
+                        values["program"] = full_title
+
+                        print(
+                            "[PROGRAMMA]",
+                            full_title,
+                            flush=True
+                        )
+
+                    else:
+
+                        artist, separator, title = (
+                            full_title.partition(" - ")
+                        )
+
+                        if (
+                            separator
+                            and artist.strip()
+                            and title.strip()
+                        ):
+
+                            artist, title = repair_metadata(artist.strip(), title.strip())
+                            values.update({
+                                "artist": artist,
+                                "title": title,
+                                "playing_music": True
+                            })
+
+                            print(
+                                "[MUZIEK]",
+                                artist,
+                                "-",
+                                title,
+                                flush=True
+                            )
+
+                    if values["playing_music"]:
+                        found, _, method = find_track(values["artist"], values["title"])
+                        if found is None:
+                            print("[GEEN MATCH]", values["artist"], "-", values["title"],
+                                  f"({method or 'niet gevonden'})", flush=True)
+
+                    update_radio(**values)
+
+        except Exception as error:
+
+            update_radio(
+                connected=False,
+                playing_music=False,
+                artist=None,
+                title=None,
+                error=str(error)
+            )
+
+            print(
+                "[RADIO2] Fout:",
+                error,
+                flush=True
+            )
+
+            time.sleep(5)
+
+
+def ranking_data(artist, title, test=False):
+
+    if artist and title:
+        artist, title = repair_metadata(artist, title)
+    track, confidence, method = find_track(
+        artist, title
+    )
+
+    active = (
+        list_year == YEAR
+        and phase() == "live"
+        and not test
+    )
+
+    result = {
+        "list_year": list_year,
+        "matched": track is not None,
+        "match_method": method,
+        "match_confidence": confidence,
+        "historical_position": None,
+        "position": None,
+        "total": 2000,
+        "progress": None,
+        "next_artist": None,
+        "next_title": None,
+        "next_position": None,
+        "next_tracks": [],
+        "ranking_active": active
+    }
+
+    if track is None:
+        return result
+
+    position = track["position"]
+
+    next_track = positions.get(position - 1)
+    result["next_tracks"] = [
+        {k: positions[rank][k] for k in ("position", "artist", "title")}
+        for rank in range(position - 1, max(0, position - 6), -1)
+        if rank in positions
+    ]
+
+    if not active and not test:
+        result["historical_position"] = position
+        if next_track:
+            result.update(next_artist=next_track["artist"],
+                          next_title=next_track["title"],
+                          next_position=next_track["position"])
+        return result
+
+    result.update({
+        "position": position,
+        "progress": round(
+            (2001 - position) / 2000 * 100,
+            2
+        ),
+        "next_artist": (
+            next_track["artist"] if next_track else None
+        ),
+        "next_title": (
+            next_track["title"] if next_track else None
+        ),
+        "next_position": (
+            next_track["position"] if next_track else None
+        )
+    })
+
+    return result
+
+
+PROGRAM_URL = 'https://www.nporadio2.nl/api/broadcasts'
+program_lock = threading.Lock()
+program_schedule = []
+program_updated = None
+program_error = None
+
+
+def parse_schedule(payload):
+    if payload.get('success') is not True or not isinstance(payload.get('data'), list):
+        raise ValueError('Ongeldige programmering')
+    result = []
+    for item in payload['data']:
+        start = datetime.fromisoformat(item['startdatetime'])
+        end = datetime.fromisoformat(item['stopdatetime'])
+        start = start.replace(tzinfo=TZ) if start.tzinfo is None else start.astimezone(TZ)
+        end = end.replace(tzinfo=TZ) if end.tzinfo is None else end.astimezone(TZ)
+        if end <= start:
+            continue
+        result.append(dict(start=start, end=end, name=item['title'].strip(),
+                           dj=(item.get('presenters') or '').strip(),
+                           image=item.get('image_url_200x200') or item.get('image_url')))
+    if not result:
+        raise ValueError('Lege programmering')
+    return sorted(result, key=lambda x: x['start'])
+
+
+def program_worker():
+    global program_schedule, program_updated, program_error
+    while True:
+        try:
+            response = requests.get(PROGRAM_URL, timeout=(5, 10), headers={'User-Agent': 'Top2000-Monitor/3.5'})
+            response.raise_for_status()
+            schedule = parse_schedule(response.json())
+            with program_lock:
+                program_schedule = schedule
+                program_updated = timestamp()
+                program_error = None
+        except Exception as error:
+            with program_lock:
+                program_error = str(error)
+            print('[PROGRAMMA API]', error, flush=True)
+        time.sleep(60)
+
+
+def program_data(now=None):
+    now = now or datetime.now(TZ)
+    with program_lock:
+        schedule = list(program_schedule)
+        updated, error = program_updated, program_error
+    current = next((p for p in schedule if p['start'] <= now < p['end']), None)
+    upcoming = next((p for p in schedule if p['start'] > now), None)
+    return dict(program_name=current['name'] if current else None,
+                dj_name=current['dj'] if current else None,
+                program_image=current['image'] if current else None,
+                program_start=current['start'].isoformat() if current else None,
+                program_end=current['end'].isoformat() if current else None,
+                program_progress=round(100*(now.timestamp()-current['start'].timestamp())/(current['end'].timestamp()-current['start'].timestamp()), 1) if current else None,
+                next_program=upcoming['name'] if upcoming else None,
+                next_dj=upcoming['dj'] if upcoming else None,
+                next_program_start=upcoming['start'].isoformat() if upcoming else None,
+                program_available=current is not None, program_stale=error is not None,
+                program_updated=updated, program_error=error)
+
+
+@app.route('/program')
+def program_endpoint():
+    return jsonify(program_data())
+
+
+@app.route("/")
+def home():
+
+    current = get_radio()
+
+    return jsonify({
+        "service": "Top 2000 Server",
+        "version": "3.5",
+        "status": "online",
+        "year": YEAR,
+        "list_year": list_year,
+        "tracks_loaded": len(tracks),
+        "phase": phase(),
+        "radio_connected": current["connected"]
+    })
+
+
+@app.route("/health")
+def health():
+
+    current = get_radio()
+
+    return jsonify({
+        "status": "healthy",
+        "radio_connected": current["connected"],
+        "last_contact": current["last_contact"],
+        "error": current["error"],
+        "database_loaded": len(tracks) == 2000,
+        "list_year": list_year
+    })
+
+
+@app.route("/radio2")
+def radio2():
+    return jsonify(get_radio())
+
+
+@app.route("/nowplaying")
+def nowplaying():
+
+    current = get_radio()
+
+    return jsonify({
+        **current,
+        **program_data(),
+        "cover_url": cover_url(current["artist"], current["title"]) if current["playing_music"] else None,
+        **ranking_data(
+            current["artist"],
+            current["title"]
+        ),
+        "year": YEAR,
+        "phase": phase(),
+        "mode": "live"
+    })
+
+
+@app.route("/test")
+def test():
+
+    artist = "Billy Joel"
+    title = "We Didn't Start The Fire"
+
+    return jsonify({
+        "station": "NPO Radio 2",
+        "artist": artist,
+        "title": title,
+        "cover_url": cover_url(artist, title),
+        **ranking_data(
+            artist,
+            title,
+            test=True
+        ),
+        "year": list_year,
+        "mode": "test"
+    })
+
+
+@app.route("/track/<int:position>")
+def track_lookup(position):
+
+    track = positions.get(position)
+
+    if not track:
+        return jsonify({
+            "error": "Positie niet gevonden"
+        }), 404
+
+    return jsonify({
+        "year": list_year,
+        **{
+            key: value
+            for key, value in track.items()
+            if not key.startswith("_")
+        }
+    })
+
+
+@app.route("/countdown")
+def countdown():
+
+    now = datetime.now(TZ)
+
+    seconds = max(
+        0,
+        int((START - now).total_seconds())
+    )
+
+    days, remaining = divmod(seconds, 86400)
+    hours, remaining = divmod(remaining, 3600)
+    minutes, seconds = divmod(remaining, 60)
+
+    return jsonify({
+        "year": YEAR,
+        "phase": phase(),
+        "days": days,
+        "hours": hours,
+        "minutes": minutes,
+        "seconds": seconds,
+        "text": f"{days}D {hours:02d}U",
+        "start": START.isoformat(),
+        "end": END.isoformat()
+    })
+
+
+if __name__ == "__main__":
+
+    load_database()
+    load_cover_cache()
+    threading.Thread(target=program_worker, daemon=True).start()
+    threading.Thread(target=cover_worker, daemon=True).start()
+
+    monitor = threading.Thread(
+        target=radio_monitor,
+        daemon=True
+    )
+
+    monitor.start()
+
+    app.run(
+        host="0.0.0.0",
+        port=5060,
+        debug=False,
+        threaded=True
+    )
