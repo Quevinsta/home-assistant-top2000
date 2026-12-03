@@ -1,0 +1,25 @@
+name: Privacycontrole
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  geheimen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Git-geschiedenis controleren op geheimen
+        run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.24.3 git /repo --redact=100 --no-banner
+      - name: Historische bestandsnamen controleren
+        shell: bash
+        run: |
+          git log --all --format= --name-only | sort -u > /tmp/historische-bestanden
+          if grep -Eiq '(^|/)(\.env($|\.)|cover_cache\.json$|top2000_20[0-9]{2}\.json$)|\.(xlsx?|pem|key|bak)$' /tmp/historische-bestanden; then
+            echo "Mogelijk gevoelig historisch bestand gevonden; handmatige controle vereist."
+            exit 1
+          fi
