@@ -14,7 +14,6 @@ body:
       label: Installatietype
       options:
         - Home Assistant OS met app
-        - Zelfstandige Docker-server
         - Anders
     validations:
       required: true

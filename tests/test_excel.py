@@ -46,7 +46,7 @@ def excel(jaar, variant="geldig", formaat="xlsx"):
 
 class ExcelTests(unittest.TestCase):
     def test_database_laden(self):
-        for mapnaam in ("top2000", "docker"):
+        for mapnaam in ("top2000",):
             module = laad_module(mapnaam)
             for formaat in ("xls", "xlsx"):
                 for variant in ("geldig", "onvolledig", "dubbel", "lege_titel", "kolommen", "beschadigd", "te_groot", "verkeerd_jaar"):

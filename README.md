@@ -93,7 +93,7 @@ Download het originele Excel-bestand via [NPO Radio 2](https://www.nporadio2.nl/
 
 Klik op de knop om de repository rechtstreeks in je eigen Home Assistant te openen. Bevestig het toevoegen indien gevraagd en kies Installeren. Je kunt de repository ook handmatig toevoegen:
 
-Open Marketplace en voeg deze GitHub-repository toe als aangepaste repository voor een integratie. Installeer Top 2000 en herstart Home Assistant indien gevraagd. Open de integratie en voeg deze toe. De app uit deze repository wordt normaal automatisch gevonden. Bij een externe server kun je het lokale serveradres handmatig invoeren.
+Open Marketplace en voeg deze GitHub-repository toe als aangepaste repository voor een integratie. Installeer Top 2000 en herstart Home Assistant indien gevraagd. Open de integratie en voeg deze toe. De app uit deze repository wordt normaal automatisch gevonden.
 
 ### 4. Open het Control Center
 
@@ -104,16 +104,13 @@ Open **Top 2000 Control Center** in de zijbalk (beschikbaar voor beheerders). He
 | Installatie | Ondersteuning |
 | --- | --- |
 | Home Assistant OS (amd64/aarch64) | Aanbevolen; app en integratie in de praktijk getest |
-| Home Assistant Container met zelfstandige Docker-server | Alternatieve route; definitieve praktijktest volgt |
 | Andere installaties | Niet afzonderlijk getest |
+
+De twee optionele YAML-dashboards staan in `home-assistant/`. Het ingebouwde Control Center vereist geen YAML.
 
 ## Bijwerken
 
 Werk de app bij via Apps en de integratie via Marketplace. Dit zijn afzonderlijke onderdelen met eigen versienummers. Herstart Home Assistant na een integratie-update. Maak voor belangrijke updates een back-up van je configuratie en ranglijst.
-
-## Alternatief: zelfstandige Docker-server
-
-Kloon de repository, open de map `docker` en voer `docker compose up -d --build` uit. Controleer lokaal `http://localhost:5060/health`. Plaats de officiële ranglijst met editiejaar in de bestandsnaam in `docker/data` en herstart de container. Voeg de integratie toe met het lokale adres van de Docker-server. De bestanden in `home-assistant/` blijven beschikbaar voor handmatige configuratie; het uitgebreide YAML-dashboard vereist button-card.
 
 ## Veelgestelde vragen
 
@@ -127,7 +124,7 @@ Kloon de repository, open de map `docker` en voer `docker compose up -d --build`
 
 **Kan ik de lijst van 2025 gebruiken?** Ja, totdat de editie van 2026 beschikbaar is. Selecteer het juiste editiejaar bij import.
 
-**De server is niet bereikbaar. Wat nu?** Controleer of de app draait. Bekijk de app- en integratielogboeken. Bij een externe Docker-server moet het lokale adres vanuit Home Assistant bereikbaar zijn.
+**De server is niet bereikbaar. Wat nu?** Controleer of de app draait. Bekijk de app- en integratielogboeken.
 
 ## Privacy en veiligheid
 
