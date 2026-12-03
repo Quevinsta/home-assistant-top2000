@@ -8,7 +8,7 @@
 
 ![Integratie](https://img.shields.io/badge/integratie-0.5.12-06434b)
 ![App](https://img.shields.io/badge/app-0.2.7-e50914)
-[![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
+[![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&sort=date&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 
 [![Privacycontrole](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
