@@ -11,11 +11,17 @@
 ![Status](https://img.shields.io/badge/status-ontwikkelversie-orange)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 
+[![Privacycontrole](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
+
 [Installatie](#installatie) · [Functies](#functies) · [Screenshots](#screenshots) · [Veelgestelde vragen](#veelgestelde-vragen)
 
 </div>
 
-> Dit is een onafhankelijk Nederlandstalig communityproject. De installatie is in de praktijk getest; de live ranglijstverwerking van 2026 en de definitieve veiligheidscontrole volgen nog.
+> Dit is een onafhankelijk Nederlandstalig communityproject in ontwikkeling. App en integratie zijn getest op een bestaande Home Assistant OS-installatie. De live ranglijstverwerking van 2026 moet nog worden getest.
+
+## In het kort
+
+Volg NPO Radio 2 en de Top 2000 vanuit één Control Center op je telefoon, tablet of computer. Je installeert de app en integratie, importeert zelf de officiële ranglijst en opent het paneel in de zijbalk.
 
 ## Functies
 
@@ -69,7 +75,7 @@ De screenshots zijn gemaakt vóór de live Top 2000 van 2026, met de historische
 
 ## Installatie
 
-De aanbevolen route gebruikt Home Assistant OS met Apps en Marketplace. Geen handmatige YAML, Docker-commando's, MQTT of button-card nodig. Gebruik een actuele Home Assistant-versie met ondersteuning voor deze functies. De app ondersteunt amd64 en aarch64.
+Je hebt Home Assistant OS met Apps en Marketplace nodig. Geen handmatige YAML, Docker-commando's, MQTT of button-card nodig. Gebruik een actuele Home Assistant-versie met ondersteuning voor deze functies. De app ondersteunt amd64 en aarch64.
 
 ### 1. Installeer de Top 2000-app
 
@@ -128,7 +134,7 @@ Werk de app bij via Apps en de integratie via Marketplace. Dit zijn afzonderlijk
 
 ## Privacy en veiligheid
 
-De API op poort 5060 heeft geen authenticatie. Bij nieuwe app-installaties is de hostpoort standaard uitgeschakeld. Stel deze niet rechtstreeks bloot aan internet. De app haalt openbare radio- en programmagegevens op; albumhoezen worden gezocht via iTunes. Afbeeldingen, waaronder het officiële logo, kunnen rechtstreeks vanaf externe servers in de browser worden geladen. De ranglijst wordt lokaal opgeslagen. Deel geen persoonlijke configuratie of logboeken met gevoelige gegevens in GitHub-issues. Een definitieve veiligheidscontrole is nog niet afgerond.
+De API op poort 5060 heeft geen authenticatie. Bij nieuwe app-installaties is de hostpoort standaard uitgeschakeld. Stel deze niet rechtstreeks bloot aan internet. De app haalt openbare radio- en programmagegevens op; albumhoezen worden gezocht via iTunes. Afbeeldingen, waaronder het officiële logo, kunnen rechtstreeks vanaf externe servers in de browser worden geladen. De ranglijst wordt lokaal opgeslagen. Deel geen persoonlijke configuratie of logboeken met gevoelige gegevens in GitHub-issues. De automatische controles op geheimen en historische bestandsnamen zijn geslaagd. De handmatige controle van afbeeldingen en overige persoonlijke gegevens is nog niet afgerond.
 
 Lees ook de [privacy-informatie](documentatie/privacy.md) en de [handleiding voor probleemoplossing](documentatie/probleemoplossing.md).
 
