@@ -1,5 +1,12 @@
 # Wijzigingen
 
+## Integratie 0.5.10
+
+- API-antwoorden begrensd en gecontroleerd; HTTP-doorverwijzingen geweigerd.
+- Serveradres gecontroleerd en onbeschikbare sensoren niet als actuele gegevens weergegeven.
+- Externe afbeeldingen zonder verwijzende URL; defensieve verwerking van volgende noteringen.
+- Praktijktest nog vereist.
+
 ## Integratie 0.5.9
 
 - Compacte mobiele header en kaarten, countdown bovenaan en servermonitoring onderaan.
