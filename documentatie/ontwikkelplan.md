@@ -9,6 +9,5 @@ De app, Excel-import, integratie, automatische adresdetectie en het Control Cent
 ## Resterende controles
 
 - Volledige privacycontrole van historische bestanden en afbeeldingen.
-- Schone installatie.
 - Live ranglijstverwerking.
 - Voorbereiding van de eerste stabiele release.
