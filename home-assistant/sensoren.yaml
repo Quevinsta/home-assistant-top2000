@@ -1,0 +1,101 @@
+- resource: http://SERVERADRES:5060/nowplaying
+  scan_interval: 5
+  timeout: 10
+  sensor:
+    - name: Top 2000 Now Playing
+      unique_id: top_2000_now_playing
+      value_template: "{{ (value_json.artist ~ ' - ' ~ value_json.title) if value_json.playing_music else ('Radioprogramma' if value_json.connected else 'Offline') }}"
+      json_attributes:
+        - artist
+        - title
+        - cover_url
+        - position
+        - historical_position
+        - list_year
+        - year
+        - total
+        - progress
+        - next_artist
+        - next_title
+        - next_position
+        - next_tracks
+        - connected
+        - playing_music
+        - matched
+        - match_method
+        - match_confidence
+        - ranking_active
+        - last_updated
+        - last_contact
+        - program
+        - phase
+        - mode
+- resource: http://SERVERADRES:5060/test
+  scan_interval: 60
+  timeout: 10
+  sensor:
+    - name: Top 2000 Test
+      unique_id: top_2000_test
+      value_template: "{{ value_json.artist }} - {{ value_json.title }}"
+      json_attributes:
+        - artist
+        - title
+        - cover_url
+        - position
+        - historical_position
+        - list_year
+        - year
+        - total
+        - progress
+        - next_artist
+        - next_title
+        - next_position
+        - next_tracks
+        - connected
+        - playing_music
+        - matched
+        - match_method
+        - match_confidence
+        - ranking_active
+        - last_updated
+        - last_contact
+        - program
+        - phase
+        - mode
+- resource: http://SERVERADRES:5060/countdown
+  scan_interval: 30
+  timeout: 10
+  sensor:
+    - name: Top 2000 Countdown
+      unique_id: top_2000_countdown
+      value_template: "{{ value_json.text }}"
+      json_attributes:
+        - year
+        - phase
+        - days
+        - hours
+        - minutes
+        - seconds
+        - start
+        - end
+- resource: http://SERVERADRES:5060/program
+  scan_interval: 30
+  timeout: 10
+  sensor:
+    - name: NPO Radio 2 Programma
+      unique_id: npo_radio_2_programma
+      value_template: "{{ 'Actief' if value_json.program_available else 'Niet beschikbaar' }}"
+      json_attributes:
+        - dj_name
+        - next_dj
+        - next_program
+        - next_program_start
+        - program_available
+        - program_end
+        - program_error
+        - program_image
+        - program_name
+        - program_progress
+        - program_stale
+        - program_start
+        - program_updated
