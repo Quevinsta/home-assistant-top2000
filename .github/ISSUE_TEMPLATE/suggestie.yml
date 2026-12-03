@@ -1,0 +1,17 @@
+name: Suggestie
+description: Stel een verbetering voor.
+title: "[Suggestie]: "
+body:
+  - type: textarea
+    id: voorstel
+    attributes:
+      label: Wat zou je willen verbeteren?
+    validations:
+      required: true
+  - type: textarea
+    id: reden
+    attributes:
+      label: Waarom is dit nuttig?
+  - type: markdown
+    attributes:
+      value: Deel geen persoonlijke gegevens. Nieuwe functies worden na de eerste stabiele release beoordeeld.
