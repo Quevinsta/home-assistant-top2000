@@ -183,65 +183,110 @@ def cover_worker():
             time.sleep(3)
 
 
+def lees_excel(bestand, jaar):
+    from openpyxl import load_workbook
+
+    werkboek = load_workbook(bestand, read_only=True, data_only=True)
+    try:
+        for blad in werkboek:
+            kolommen = None
+            nummers = []
+            editie = None
+            for rij in blad.iter_rows(values_only=True):
+                if kolommen is None:
+                    for cel in rij:
+                        if isinstance(cel, str) and "top 2000" in cel.lower():
+                            gevonden = re.findall(r"\b20\d{2}\b", cel)
+                            if gevonden:
+                                editie = int(gevonden[-1])
+                    kop = {str(v).strip().lower(): i for i, v in enumerate(rij) if v is not None}
+                    if {"notering", "titel", "artiest"} <= kop.keys():
+                        kolommen = kop
+                    continue
+                positie = rij[kolommen["notering"]]
+                if positie is None:
+                    continue
+                titel = rij[kolommen["titel"]]
+                artiest = rij[kolommen["artiest"]]
+                if not isinstance(titel, str) or not titel.strip() or not isinstance(artiest, str) or not artiest.strip():
+                    raise ValueError("Titel of artiest ontbreekt")
+                nummer = {"position": int(positie), "artist": artiest.strip(), "title": titel.strip()}
+                if "jaartal" in kolommen:
+                    nummer["release_year"] = rij[kolommen["jaartal"]]
+                nummers.append(nummer)
+            if kolommen is not None:
+                if editie is not None and editie != jaar:
+                    raise ValueError("Excel-bestand heeft een ander editiejaar")
+                return {"year": jaar, "tracks": nummers}
+        raise ValueError("Kolommen Notering, Titel en Artiest ontbreken")
+    finally:
+        werkboek.close()
+
+
 def load_database():
 
     global tracks, positions, list_year
 
     for year in (YEAR, YEAR - 1):
 
-        filename = DATA_DIR / f"top2000_{year}.json"
+        kandidaten = sorted(p for p in DATA_DIR.glob("*.xlsx")
+                            if re.search(rf"(?<!\d){year}(?!\d)", p.stem)
+                            and not p.name.startswith("~$"))
+        kandidaten.append(DATA_DIR / f"top2000_{year}.json")
 
-        if not filename.exists():
-            continue
+        for filename in kandidaten:
+            if not filename.exists():
+                continue
 
-        try:
-            with filename.open(
-                encoding="utf-8-sig"
-            ) as file:
-                data = json.load(file)
+            try:
+                if filename.suffix.lower() == ".xlsx":
+                    data = lees_excel(filename, year)
+                else:
+                    with filename.open(encoding="utf-8-sig") as file:
+                        data = json.load(file)
 
-            if int(data["year"]) != year:
-                raise ValueError("Onjuist jaartal")
+                if int(data["year"]) != year:
+                    raise ValueError("Onjuist jaartal")
 
-            loaded = []
+                loaded = []
 
-            for track in data["tracks"]:
+                for track in data["tracks"]:
 
-                loaded.append({
-                    **track,
-                    "position": int(track["position"]),
-                    "_artist": normalize_artist(track["artist"]),
-                    "_title": normalize(track["title"])
-                })
+                    loaded.append({
+                        **track,
+                        "position": int(track["position"]),
+                        "_artist": normalize_artist(track["artist"]),
+                        "_title": normalize(track["title"])
+                    })
 
-            ranks = {
-                t["position"]: t for t in loaded
-            }
+                ranks = {
+                    t["position"]: t for t in loaded
+                }
 
-            if (
-                len(loaded) != 2000
-                or set(ranks) != set(range(1, 2001))
-            ):
-                raise ValueError("Onvolledige ranglijst")
+                if (
+                    len(loaded) != 2000
+                    or set(ranks) != set(range(1, 2001))
+                ):
+                    raise ValueError("Onvolledige ranglijst")
 
-            tracks = loaded
-            positions = ranks
-            list_year = year
+                tracks = loaded
+                positions = ranks
+                list_year = year
 
-            print(
-                f"[TOP2000] Database {year} geladen: "
-                f"{len(tracks)} nummers",
-                flush=True
-            )
+                print(
+                    f"[TOP2000] Database {year} geladen: "
+                    f"{len(tracks)} nummers",
+                    flush=True
+                )
 
-            return
+                return
 
-        except Exception as error:
-            print(
-                "[TOP2000] Databasefout:",
-                error,
-                flush=True
-            )
+            except Exception as error:
+                print(
+                    "[TOP2000] Databasefout:",
+                    error,
+                    flush=True
+                )
 
     print(
         "[TOP2000] Geen geldige database gevonden",
