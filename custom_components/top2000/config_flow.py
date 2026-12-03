@@ -3,6 +3,7 @@ from urllib.parse import urlsplit
 from homeassistant import config_entries
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .const import DOMAIN, DEFAULT_URL
+from .api import lees_api
 
 class Top2000ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
@@ -13,18 +14,8 @@ class Top2000ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if adres.scheme not in ("http", "https") or not adres.hostname or adres.username or adres.password or adres.query or adres.fragment:
                 return False
             _ = adres.port
-            async with async_get_clientsession(self.hass).get(url + "/health", timeout=4, allow_redirects=False) as antwoord:
-                antwoord.raise_for_status()
-                if antwoord.status != 200:
-                    return False
-                import json
-                inhoud = bytearray()
-                async for deel in antwoord.content.iter_chunked(4096):
-                    inhoud.extend(deel)
-                    if len(inhoud) > 65536:
-                        return False
-                gegevens = json.loads(inhoud)
-                return isinstance(gegevens, dict) and "database_loaded" in gegevens and "radio_connected" in gegevens
+            await lees_api(async_get_clientsession(self.hass), url, "health", timeout=4, limiet=65536)
+            return True
         except Exception:
             return False
 
