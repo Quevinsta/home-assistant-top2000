@@ -6,7 +6,7 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-![Integratie](https://img.shields.io/badge/integratie-0.5.8-06434b)
+![Integratie](https://img.shields.io/badge/integratie-0.5.9-06434b)
 ![App](https://img.shields.io/badge/app-0.2.3-e50914)
 ![Status](https://img.shields.io/badge/status-ontwikkelversie-orange)
 
