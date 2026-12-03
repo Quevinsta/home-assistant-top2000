@@ -222,12 +222,25 @@ def lees_excel(bestand, jaar):
                         kolommen = kop
                     continue
                 positie = rij[kolommen["notering"]]
-                if positie is None:
+                if positie is None or positie == "":
+                    continue
+                try:
+                    rang = float(positie)
+                except (ValueError, TypeError):
+                    continue
+                if not rang.is_integer() or not 1 <= rang <= 2000:
                     continue
                 titel = rij[kolommen["titel"]]
                 artiest = rij[kolommen["artiest"]]
-                if not isinstance(titel, str) or not titel.strip() or not isinstance(artiest, str) or not artiest.strip():
-                    raise ValueError("Titel of artiest ontbreekt")
+                def tekst(v):
+                    if v is None:
+                        return ""
+                    if isinstance(v, float) and v.is_integer():
+                        return str(int(v))
+                    return str(v).strip()
+                titel, artiest = tekst(titel), tekst(artiest)
+                if not titel or not artiest:
+                    raise ValueError(f"Titel of artiest ontbreekt bij notering {int(rang)}")
                 nummer = {"position": int(positie), "artist": artiest.strip(), "title": titel.strip()}
                 if "jaartal" in kolommen:
                     nummer["release_year"] = rij[kolommen["jaartal"]]
