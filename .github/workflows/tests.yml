@@ -1,0 +1,21 @@
+name: Automatische controles
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Python-syntaxis controleren
+        run: python -m compileall -q custom_components top2000 docker
+      - name: API-tests uitvoeren
+        run: python -m unittest discover -s tests -v
+      - name: Control Center-syntaxis controleren
+        run: node --check custom_components/top2000/panel.js
