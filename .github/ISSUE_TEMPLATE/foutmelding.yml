@@ -1,0 +1,42 @@
+name: Foutmelding
+description: Meld een probleem met de app, integratie of het Control Center.
+title: "[Fout]: "
+body:
+  - type: input
+    id: versies
+    attributes:
+      label: Versies van Home Assistant, app en integratie
+    validations:
+      required: true
+  - type: dropdown
+    id: installatie
+    attributes:
+      label: Installatietype
+      options:
+        - Home Assistant OS met app
+        - Zelfstandige Docker-server
+        - Anders
+    validations:
+      required: true
+  - type: textarea
+    id: probleem
+    attributes:
+      label: Probleem en stappen om het te reproduceren
+    validations:
+      required: true
+  - type: textarea
+    id: verwacht
+    attributes:
+      label: Verwacht gedrag
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevante, geanonimiseerde logregels
+      description: Verwijder adressen, tokens, wachtwoorden en persoonlijke gegevens. Deel geen volledige ranglijst.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: Ik heb persoonlijke en gevoelige gegevens verwijderd.
+          required: true
