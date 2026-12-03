@@ -726,6 +726,18 @@ program_updated = None
 program_error = None
 
 
+def presenter_names(value):
+    """Normalize presenter names without inventing missing metadata."""
+    if isinstance(value, str):
+        return value.strip()
+    if isinstance(value, dict):
+        return presenter_names(value.get('name'))
+    if isinstance(value, list):
+        names = [presenter_names(item) for item in value]
+        return ', '.join(dict.fromkeys(name for name in names if name))
+    return ''
+
+
 def parse_schedule(payload):
     if payload.get('success') is not True or not isinstance(payload.get('data'), list):
         raise ValueError('Ongeldige programmering')
@@ -738,7 +750,7 @@ def parse_schedule(payload):
         if end <= start:
             continue
         result.append(dict(start=start, end=end, name=item['title'].strip(),
-                           dj=(item.get('presenters') or '').strip(),
+                           dj=presenter_names(item.get('presenters')),
                            image=item.get('image_url_200x200') or item.get('image_url')))
     if not result:
         raise ValueError('Lege programmering')
