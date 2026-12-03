@@ -22,8 +22,14 @@ class Top2000Sensor(CoordinatorEntity, SensorEntity):
         self._attr_icon = "mdi:radio"
 
     @property
+    def available(self):
+        return super().available and self.pad in (self.coordinator.data or {})
+
+    @property
     def native_value(self):
-        data = self.coordinator.data[self.pad]
+        data = (self.coordinator.data or {}).get(self.pad, {})
+        if not data:
+            return None
         if self.pad == "countdown":
             return data.get("text")
         if self.pad == "program":
@@ -34,4 +40,4 @@ class Top2000Sensor(CoordinatorEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self):
-        return self.coordinator.data[self.pad]
+        return (self.coordinator.data or {}).get(self.pad, {})
