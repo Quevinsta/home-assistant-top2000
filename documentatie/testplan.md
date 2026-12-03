@@ -6,6 +6,6 @@
 - Controleer sensoren, testmodus en het Control Center op desktop en mobiel.
 - Controleer automatische GitHub-tests.
 - Controleer bronbestanden, afbeeldingen en Git-geschiedenis op privégegevens.
-- Test een schone installatie en de live-uitzending.
+- Test de live-uitzending. Een afzonderlijke schone installatie is bewust overgeslagen.
 
-App 0.2.6 en integratie 0.5.11 zijn in de praktijk getest. De definitieve privacycontrole, schone installatie en live-test volgen nog.
+App 0.2.6 en integratie 0.5.11 zijn in de praktijk getest. De definitieve privacycontrole, live-test volgen nog.
