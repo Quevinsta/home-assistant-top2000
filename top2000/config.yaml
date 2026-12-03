@@ -1,0 +1,20 @@
+name: Top 2000
+version: '0.1.0'
+slug: top2000
+description: Volg de NPO Radio 2 Top 2000 in Home Assistant
+arch:
+  - amd64
+  - aarch64
+startup: application
+boot: auto
+init: false
+ports:
+  5060/tcp: 5060
+ports_description:
+  5060/tcp: Lokale Top 2000-API
+map:
+  - share:rw
+options:
+  jaar: 2026
+schema:
+  jaar: int(2000,2100)
