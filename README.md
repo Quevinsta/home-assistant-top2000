@@ -49,6 +49,10 @@ Download het originele Excel-bestand via [NPO Radio 2](https://www.nporadio2.nl/
 
 ### 3. Installeer de integratie
 
+[![Voeg toe aan Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Quevinsta&repository=home-assistant-top2000&category=integration)
+
+Klik op de knop om de repository rechtstreeks in je eigen Home Assistant te openen. Bevestig het toevoegen indien gevraagd en kies Installeren. Je kunt de repository ook handmatig toevoegen:
+
 Open Marketplace en voeg deze GitHub-repository toe als aangepaste repository voor een integratie. Installeer Top 2000 en herstart Home Assistant indien gevraagd. Open de integratie en voeg deze toe. De app uit deze repository wordt normaal automatisch gevonden. Bij een externe server kun je het lokale serveradres handmatig invoeren.
 
 ### 4. Open het Control Center
