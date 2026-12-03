@@ -1,4 +1,8 @@
 import os
+import secrets
+import hmac
+import zipfile
+from io import BytesIO
 import requests
 import re
 import time
@@ -15,6 +19,8 @@ from zoneinfo import ZoneInfo
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 6 * 1024 * 1024
+import_lock = threading.Lock()
+import_token = secrets.token_urlsafe(32)
 
 TZ = ZoneInfo("Europe/Amsterdam")
 YEAR = int(os.environ.get("TOP2000_YEAR", "2026"))
@@ -189,6 +195,8 @@ def lees_excel(bestand, jaar):
 
     # Herken het werkelijke formaat, ook bij een afwijkende extensie.
     inhoud = bestand.read() if hasattr(bestand, "read") else Path(bestand).read_bytes()
+    if len(inhoud) > 5 * 1024 * 1024:
+        raise ValueError("Excel-bestand is groter dan 5 MB.")
     if inhoud.startswith(bytes.fromhex("D0CF11E0A1B11AE1")) or inhoud[:2] in (b"\x09\x08", b"\x09\x04", b"\x09\x02"):
         import xlrd
         oud = xlrd.open_workbook(file_contents=inhoud)
@@ -197,20 +205,27 @@ def lees_excel(bestand, jaar):
         werkboek.remove(werkboek.active)
         try:
             for blad in oud.sheets():
+                if blad.nrows > 10000 or blad.ncols > 100:
+                    raise ValueError("Excel-blad is te groot.")
                 nieuw = werkboek.create_sheet()
                 for rij in range(blad.nrows):
                     nieuw.append([v if v != "" else None for v in blad.row_values(rij)])
         finally:
             oud.release_resources()
     else:
-        from io import BytesIO
-        werkboek = load_workbook(BytesIO(inhoud), read_only=True, data_only=True)
+        with zipfile.ZipFile(BytesIO(inhoud)) as archief:
+            delen = archief.infolist()
+            if len(delen) > 1000 or sum(d.file_size for d in delen) > 32 * 1024 * 1024:
+                raise ValueError("Uitgepakte Excel-inhoud is te groot.")
+        werkboek = load_workbook(BytesIO(inhoud), read_only=True, data_only=True, keep_links=False)
     try:
         for blad in werkboek:
+            if (blad.max_row or 0) > 10000 or (blad.max_column or 0) > 100:
+                raise ValueError("Excel-blad is te groot.")
             kolommen = None
             nummers = []
             editie = None
-            for rij in blad.iter_rows(values_only=True):
+            for rij in blad.iter_rows(max_row=min(blad.max_row or 10000, 10000), max_col=min(blad.max_column or 100, 100), values_only=True):
                 if kolommen is None:
                     for cel in rij:
                         if isinstance(cel, str) and "top 2000" in cel.lower():
@@ -263,6 +278,7 @@ def load_database():
         kandidaten = sorted(p for p in DATA_DIR.glob("*")
                             if p.is_file() and p.suffix.lower() in (".xls", ".xlsx") and re.search(rf"(?<!\d){year}(?!\d)", p.stem)
                             and not p.name.startswith("~$"))
+        kandidaten.sort(key=lambda p: (p.stem != f"top2000_{year}", p.name))
         kandidaten.append(DATA_DIR / f"top2000_{year}.json")
 
         for filename in kandidaten:
@@ -880,6 +896,10 @@ def beheer():
     melding = ""
     gekozen_jaar = YEAR - 1 if datetime.now(TZ) < START else YEAR
     if request.method == "POST":
+        if not hmac.compare_digest(request.form.get("csrf_token", ""), import_token):
+            return "Ongeldig verzoek. Open de beheerpagina opnieuw.", 403
+        if not import_lock.acquire(blocking=False):
+            return "Er loopt al een import. Probeer het opnieuw.", 409
         tijdelijk = None
         try:
             import tempfile
@@ -908,19 +928,22 @@ def beheer():
             melding = f"Ranglijst {jaar} geïmporteerd. Actieve editie: {list_year}."
         except Exception as fout:
             print(f"[TOP2000] Importfout: {type(fout).__name__}: {fout}", flush=True)
-            melding = f"Import mislukt: {type(fout).__name__}: {fout}"
+            melding = "Import mislukt. Controleer het Excel-bestand en het gekozen editiejaar."
         finally:
-            if tijdelijk is not None:
-                tijdelijk.unlink(missing_ok=True)
+            try:
+                if tijdelijk is not None:
+                    tijdelijk.unlink(missing_ok=True)
+            finally:
+                import_lock.release()
     return render_template_string("""<!doctype html>
 <html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Top 2000 beheer</title>
 <style>body{background:#04131f;color:white;font:16px system-ui;margin:0;padding:24px}main{max-width:600px;margin:auto}section{background:#06434b;padding:24px;border-radius:16px}label,input,select,button{display:block;margin:12px 0;max-width:100%}button{background:#e50914;color:white;border:0;border-radius:8px;padding:12px 20px;font:inherit}h1{color:white}</style>
 <main><h1>TOP 2000 | Beheer</h1><section><p>Geladen editie: {{ editie or 'Geen' }}</p><p>Aantal nummers: {{ aantal }} / 2000</p>
-<p>{{ melding }}</p><form method="post" enctype="multipart/form-data">
+<p>{{ melding }}</p><form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 <label for="jaar">Editie</label><select id="jaar" name="jaar"><option {% if gekozen_jaar == jaar %}selected{% endif %}>{{ jaar }}</option><option {% if gekozen_jaar == jaar-1 %}selected{% endif %}>{{ jaar-1 }}</option></select>
 <label for="bestand">Officieel Excel-bestand</label><input id="bestand" name="bestand" type="file" accept=".xls,.xlsx" required>
-<button type="submit">Ranglijst importeren</button></form></section></main></html>""", editie=list_year, aantal=len(tracks), jaar=YEAR, melding=melding, gekozen_jaar=gekozen_jaar)
+<button type="submit">Ranglijst importeren</button></form></section></main></html>""", editie=list_year, aantal=len(tracks), jaar=YEAR, melding=melding, gekozen_jaar=gekozen_jaar, csrf_token=import_token)
 
 
 if __name__ == "__main__":
