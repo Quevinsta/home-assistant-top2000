@@ -29,7 +29,25 @@
 
 ## Screenshots
 
-Het Control Center past zich automatisch aan de schermbreedte aan. Hieronder zie je de mobiele weergave van versie 0.5.9 op een iPhone.
+Het Control Center past zich automatisch aan de schermbreedte aan. De onderstaande screenshots tonen versie 0.5.9.
+
+### Desktop
+
+**Control Center**
+
+![Control Center op desktop](documentatie/screenshots/desktop-control-center.png)
+
+**Testmodus**
+
+![Control Center in testmodus](documentatie/screenshots/desktop-testmodus.png)
+
+**Beheerpagina voor ranglijstimport**
+
+![Beheerpagina met geïmporteerde ranglijst](documentatie/screenshots/desktop-beheer.png)
+
+### Mobiel
+
+Hieronder zie je de mobiele weergave op een iPhone.
 
 <div align="center">
 <table>
