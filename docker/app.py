@@ -1,4 +1,7 @@
 import os
+import zipfile
+from functools import wraps
+from io import BytesIO
 import requests
 import re
 import time
@@ -14,6 +17,16 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 6 * 1024 * 1024
+database_lock = threading.RLock()
+
+def database_lezer(functie):
+    @wraps(functie)
+    def beschermd(*args, **kwargs):
+        with database_lock:
+            return functie(*args, **kwargs)
+    return beschermd
+
 
 TZ = ZoneInfo("Europe/Amsterdam")
 YEAR = int(os.environ.get("TOP2000_YEAR", "2026"))
@@ -21,7 +34,7 @@ YEAR = int(os.environ.get("TOP2000_YEAR", "2026"))
 START = datetime(YEAR, 12, 25, 0, 0, tzinfo=TZ)
 END = datetime(YEAR + 1, 1, 1, 0, 0, tzinfo=TZ)
 
-DATA_DIR = Path("/app/data")
+DATA_DIR = Path(os.environ.get("TOP2000_DATA_DIR", "/app/data"))
 
 STREAM_URL = "https://icecast.omroep.nl/radio2-bb-mp3"
 
@@ -187,29 +200,49 @@ def lees_excel(bestand, jaar):
     from openpyxl import load_workbook
 
     # Herken het werkelijke formaat, ook bij een afwijkende extensie.
-    inhoud = bestand.read() if hasattr(bestand, "read") else Path(bestand).read_bytes()
+    if hasattr(bestand, "read"):
+        inhoud = bestand.read(5 * 1024 * 1024 + 1)
+    else:
+        with Path(bestand).open("rb") as bron:
+            inhoud = bron.read(5 * 1024 * 1024 + 1)
+    if len(inhoud) > 5 * 1024 * 1024:
+        raise ValueError("Excel-bestand is groter dan 5 MB.")
     if inhoud.startswith(bytes.fromhex("D0CF11E0A1B11AE1")) or inhoud[:2] in (b"\x09\x08", b"\x09\x04", b"\x09\x02"):
         import xlrd
-        oud = xlrd.open_workbook(file_contents=inhoud)
+        oud = xlrd.open_workbook(file_contents=inhoud, on_demand=True)
         from openpyxl import Workbook
         werkboek = Workbook()
         werkboek.remove(werkboek.active)
         try:
-            for blad in oud.sheets():
+            if oud.nsheets > 20:
+                raise ValueError("Te veel Excel-bladen.")
+            for index in range(oud.nsheets):
+                blad = oud.sheet_by_index(index)
+                if blad.nrows > 10000 or blad.ncols > 100:
+                    raise ValueError("Excel-blad is te groot.")
                 nieuw = werkboek.create_sheet()
                 for rij in range(blad.nrows):
                     nieuw.append([v if v != "" else None for v in blad.row_values(rij)])
         finally:
             oud.release_resources()
     else:
-        from io import BytesIO
-        werkboek = load_workbook(BytesIO(inhoud), read_only=True, data_only=True)
+        with zipfile.ZipFile(BytesIO(inhoud)) as archief:
+            delen = archief.infolist()
+            if any(d.flag_bits & 1 for d in delen):
+                raise ValueError("Versleutelde Excel-bestanden worden niet ondersteund.")
+            if len(delen) > 1000 or sum(d.file_size for d in delen) > 32 * 1024 * 1024:
+                raise ValueError("Uitgepakte Excel-inhoud is te groot.")
+        werkboek = load_workbook(BytesIO(inhoud), read_only=True, data_only=True, keep_links=False)
     try:
+        if len(werkboek.sheetnames) > 20:
+            raise ValueError("Te veel Excel-bladen.")
         for blad in werkboek:
+            if (blad.max_row or 0) > 10000 or (blad.max_column or 0) > 100:
+                raise ValueError("Excel-blad is te groot.")
             kolommen = None
             nummers = []
             editie = None
-            for rij in blad.iter_rows(values_only=True):
+            for rij in blad.iter_rows(max_row=min(blad.max_row or 10000, 10000), max_col=min(blad.max_column or 100, 100), values_only=True):
                 if kolommen is None:
                     for cel in rij:
                         if isinstance(cel, str) and "top 2000" in cel.lower():
@@ -240,7 +273,7 @@ def lees_excel(bestand, jaar):
                 titel, artiest = tekst(titel), tekst(artiest)
                 if not titel or not artiest:
                     raise ValueError(f"Titel of artiest ontbreekt bij notering {int(rang)}")
-                nummer = {"position": int(positie), "artist": artiest.strip(), "title": titel.strip()}
+                nummer = {"position": int(rang), "artist": artiest.strip(), "title": titel.strip()}
                 if "jaartal" in kolommen:
                     nummer["release_year"] = rij[kolommen["jaartal"]]
                 nummers.append(nummer)
@@ -262,6 +295,7 @@ def load_database():
         kandidaten = sorted(p for p in DATA_DIR.glob("*")
                             if p.is_file() and p.suffix.lower() in (".xls", ".xlsx") and re.search(rf"(?<!\d){year}(?!\d)", p.stem)
                             and not p.name.startswith("~$"))
+        kandidaten.sort(key=lambda p: (p.stem != f"top2000_{year}", -p.stat().st_mtime_ns, p.name))
         kandidaten.append(DATA_DIR / f"top2000_{year}.json")
 
         for filename in kandidaten:
@@ -299,9 +333,10 @@ def load_database():
                 ):
                     raise ValueError("Onvolledige ranglijst")
 
-                tracks = loaded
-                positions = ranks
-                list_year = year
+                with database_lock:
+                    tracks = loaded
+                    positions = ranks
+                    list_year = year
 
                 print(
                     f"[TOP2000] Database {year} geladen: "
@@ -324,6 +359,7 @@ def load_database():
     )
 
 
+@database_lezer
 def find_track(artist, title):
 
     if not artist or not title:
@@ -422,6 +458,7 @@ def decode_metadata(data):
             continue
 
 
+@database_lezer
 def repair_metadata(artist, title):
     # Only replace damaged characters when the complete pair uniquely matches.
     def compatible(raw, canonical, artist_field=False):
@@ -607,6 +644,7 @@ def radio_monitor():
             time.sleep(5)
 
 
+@database_lezer
 def ranking_data(artist, title, test=False):
 
     if artist and title:
@@ -747,6 +785,7 @@ def program_endpoint():
 
 
 @app.route("/")
+@database_lezer
 def home():
 
     current = get_radio()
@@ -764,6 +803,7 @@ def home():
 
 
 @app.route("/health")
+@database_lezer
 def health():
 
     current = get_radio()
@@ -784,6 +824,7 @@ def radio2():
 
 
 @app.route("/nowplaying")
+@database_lezer
 def nowplaying():
 
     current = get_radio()
@@ -803,6 +844,7 @@ def nowplaying():
 
 
 @app.route("/test")
+@database_lezer
 def test():
 
     artist = "Billy Joel"
@@ -824,6 +866,7 @@ def test():
 
 
 @app.route("/track/<int:position>")
+@database_lezer
 def track_lookup(position):
 
     track = positions.get(position)
@@ -868,6 +911,7 @@ def countdown():
         "start": START.isoformat(),
         "end": END.isoformat()
     })
+
 
 
 if __name__ == "__main__":
