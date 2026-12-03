@@ -30,8 +30,9 @@ De API is uitsluitend bedoeld voor lokaal gebruik en heeft geen eigen authentica
 - [x] App 0.2.6 en integratie 0.5.11 in de praktijk getest.
 - [x] Automatische API- en Excel-tests geslaagd.
 - [x] Automatische Gitleaks- en historische bestandsnaamcontrole geslaagd.
-- [ ] Screenshots en afbeeldingsmetadata handmatig gecontroleerd.
-- [-] Schone installatie bewust overgeslagen; bestaande installatie succesvol getest.
+- [x] Zes actuele repository-screenshots visueel gecontroleerd; geen zichtbare privégegevens. PNG-chunks bevatten geen EXIF- of tekstmetadata.
+- [ ] Inhoud van ingebedde kleurprofielen en historische afbeeldingen niet afzonderlijk onderzocht; beeldrechten niet vastgesteld.
+- Schone installatie bewust overgeslagen; bestaande installatie succesvol getest.
 - [ ] Officiële ranglijst van 2026 geïmporteerd en gecontroleerd.
 - [ ] Live ranglijstverwerking getest.
 - [ ] Definitieve versies en documentatie vastgesteld.
