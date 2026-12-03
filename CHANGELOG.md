@@ -1,11 +1,34 @@
 # Wijzigingen
 
-## 1.0.0 – in ontwikkeling
+## Integratie 0.5.8
 
-- Rechtstreekse ondersteuning voor officiële Excel-ranglijsten, zonder conversie.
-- Zelfstandige Docker-server voor NPO Radio 2.
-- Actuele muziek, albumhoezen en radioprogrammering.
-- Countdown, ranglijst, volgende vijf nummers en testmodus.
-- Nederlandstalig Home Assistant-dashboard.
+- Eigen Marketplace-icoon toegevoegd en in de praktijk getest.
 
-De praktijktest en definitieve release volgen nog.
+## Integratie 0.5.7
+
+- NPO Radio 2-logo als alternatief tijdens radioprogramma's; weergave nog te controleren.
+
+## Integratie 0.5.6 – 0.5.2
+
+- Rood-petrol Control Center met albumhoezen, rangnummerbadge, countdown per seconde, programmavoortgang en servermonitoring.
+- Openbaar geladen Top 2000-logo.
+- Afgespeelde en resterende noteringen.
+
+## Integratie 0.5.1
+
+- Automatisch zijbalkpaneel zonder extra kaartafhankelijkheden.
+- Gebruik van de werkelijke entiteits-ID's.
+
+## Integratie 0.3.1
+
+- Automatische verbinding met de app uit deze repository.
+- Handmatige configuratie voor externe servers.
+
+## App 0.2.3
+
+- Import van officiële Excel-ranglijsten via de beheerpagina; XLS-import van 2025 succesvol getest.
+
+## V1.0 – gepland
+
+- Mobiele praktijktest, definitieve privacy- en veiligheidscontrole en documentatie.
+- Live ranglijstverwerking van 2026 nog niet in de uitzending getest.
