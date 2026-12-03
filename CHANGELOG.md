@@ -1,3 +1,11 @@
+# Wijzigingen
+
+## V1.0.0 – 4 december 2026
+
+- Eerste publieke projectrelease, met app 0.2.6 en integratie 0.5.11.
+- Automatische API-, Excel- en privacycontroles geslaagd.
+- Live ranglijstverwerking van 2026 moet nog worden getest.
+
 ## Projectstructuur
 
 - De zelfstandige Docker-server en oude handmatige REST-configuratie zijn verwijderd. Home Assistant OS is de aanbevolen en ondersteunde installatieroute. De app-Dockerfile blijft behouden.
