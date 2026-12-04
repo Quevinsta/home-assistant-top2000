@@ -17,14 +17,14 @@ async def async_setup_entry(hass, entry):
     url = entry.data["url"].rstrip("/")
 
     async def ophalen():
-        paden = ("nowplaying", "countdown", "program", "test")
+        paden = ("nowplaying", "countdown", "program", "test", "health")
         waarden = await asyncio.gather(
             *(lees_api(sessie, url, pad) for pad in paden),
             return_exceptions=True,
         )
         gegevens = {pad: waarde for pad, waarde in zip(paden, waarden)
                     if isinstance(waarde, dict)}
-        if not gegevens:
+        if not any(pad in gegevens for pad in paden if pad != "health"):
             raise UpdateFailed("Top 2000-server niet bereikbaar of ongeldig antwoord")
         return gegevens
 
