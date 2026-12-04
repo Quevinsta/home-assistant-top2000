@@ -17,13 +17,13 @@
 
 </div>
 
-> Dit is een onafhankelijk Nederlandstalig communityproject. De actuele release [v1.0.1](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.0.1) is beschikbaar. App en integratie zijn getest op een bestaande Home Assistant OS-installatie. De verbeterde presentatorverwerking en de live ranglijstverwerking van 2026 moeten nog in de praktijk worden getest.
+> Dit is een onafhankelijk Nederlandstalig communityproject. De actuele release is [v1.1.0](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.1.0). App en integratie, inclusief de 17 nieuwe entiteiten, zijn getest op een bestaande Home Assistant OS-installatie. De live ranglijstverwerking van 2026 moet nog tijdens de uitzending worden getest.
 
 ## In het kort
 
 Volg NPO Radio 2 en de Top 2000 vanuit één Control Center op je telefoon, tablet of computer. Je installeert de app en integratie, importeert zelf de officiële ranglijst en opent het paneel in de zijbalk.
 
-## Nieuw in v1.0.1
+## Eerder toegevoegd in v1.0.1
 
 - Verbeterde verwerking van presentatornamen, ook bij meerdere presentatoren.
 - Het Control Center toont de programmanaam wanneer de DJ-naam ontbreekt, zonder dubbele programmanaam.
@@ -32,9 +32,18 @@ Volg NPO Radio 2 en de Top 2000 vanuit één Control Center op je telefoon, tabl
 
 Bekijk de [release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.0.1) voor meer informatie.
 
-## Nieuwe entiteiten in v1.1.0
+## Nieuw in v1.1.0
 
 De integratie voegt 11 sensoren, 4 binaire sensoren en 2 afbeeldingsentiteiten toe onder het Top 2000-apparaat. De bestaande entiteiten en unieke ID's blijven behouden. Entiteits-ID's kunnen per installatie verschillen. De ranglijstcontrole gebruikt ook de lokale health-API; er zijn geen extra NPO-verzoeken nodig.
+
+| Type | Entiteiten |
+| --- | --- |
+| Sensoren | Artiest, titel, DJ, programma, volgende DJ, positie, lijstjaar, voortgang |
+| Diagnostiek | Laatste contact, matchbetrouwbaarheid, API-fout |
+| Binaire sensoren | Verbonden, live, ranglijstmatch, ranglijst gereed |
+| Afbeeldingen | Albumhoes, programma |
+
+**Waarom eindigt een entiteits-ID op `_2`?** Home Assistant voorkomt dubbele ID's wanneer bijvoorbeeld oude REST-sensoren nog bestaan. Het ingebouwde Control Center gebruikt de werkelijke ID's. Pas eventuele eigen YAML aan de ID's van jouw installatie aan.
 
 ## Functies
 
