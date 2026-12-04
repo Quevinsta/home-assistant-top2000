@@ -1,4 +1,5 @@
-from homeassistant.components.sensor import SensorEntity
+from homeassistant.components.sensor import SensorEntity, SensorDeviceClass
+from homeassistant.util import dt as dt_util
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import DOMAIN
 from homeassistant.helpers.entity import EntityCategory
@@ -57,6 +58,8 @@ class Top2000Detail(CoordinatorEntity, SensorEntity):
         self._attr_icon = icon
         self._attr_native_unit_of_measurement = unit
         self._attr_device_info = {"identifiers": {(DOMAIN, entry.entry_id)}, "name": "Top 2000", "manufacturer": "Top 2000 Community"}
+        if key == "laatste_contact":
+            self._attr_device_class = SensorDeviceClass.TIMESTAMP
         if diagnostic:
             self._attr_entity_category = EntityCategory.DIAGNOSTIC
 
@@ -67,7 +70,14 @@ class Top2000Detail(CoordinatorEntity, SensorEntity):
     @property
     def native_value(self):
         value = (self.coordinator.data or {}).get(self.source, {}).get(self.field)
-        return value[:255] if isinstance(value, str) else value
+        if self.field == "last_contact":
+            parsed = dt_util.parse_datetime(value) if isinstance(value, str) else None
+            return parsed if parsed is not None and parsed.tzinfo is not None else None
+        if self._attr_native_unit_of_measurement == "%":
+            return value if isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value <= 100 else None
+        if self.field == "error":
+            return str(value)[:255] if value else "Geen fout"
+        return (value.strip()[:255] or None) if isinstance(value, str) else value if isinstance(value, (int, float)) else None
 
 DETAILS = (
     ("artiest", "Artiest", "nowplaying", "artist", "mdi:account-music"),
