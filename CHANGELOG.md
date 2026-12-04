@@ -1,5 +1,14 @@
 # Wijzigingen
 
+## V1.1.0 – 4 december 2026
+
+- Integratie 0.6.0: 17 aanvullende entiteiten en apparaatgroepering.
+- Bestaande unieke ID's behouden.
+- Ranglijstcontrole via de lokale health-API.
+- App blijft 0.2.7.
+- Automatische controles en privacycontrole geslaagd; praktijktest van alle nieuwe entiteiten, Control Center en bestaande automatiseringen geslaagd op één installatie.
+- Live ranglijstverwerking van 2026 nog niet tijdens de uitzending getest.
+
 ## V1.0.1
 
 - App 0.2.7: presentatoren als tekst, lijst of naamobject verwerken.
@@ -21,8 +30,6 @@
 - API-antwoorden per onderdeel gevalideerd.
 - Sensoren blijven onafhankelijk beschikbaar bij gedeeltelijke uitval.
 - Automatisch herstel bij volgende geslaagde update.
-
-# Wijzigingen
 
 ## Integratie 0.5.10
 

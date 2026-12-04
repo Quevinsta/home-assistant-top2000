@@ -1,3 +1,4 @@
+from .const import DOMAIN
 from homeassistant.components.switch import SwitchEntity
 
 async def async_setup_entry(hass, entry, async_add_entities):
@@ -10,6 +11,7 @@ class Testmodus(SwitchEntity):
 
     def __init__(self, entry):
         self._attr_unique_id = entry.entry_id + "_testmodus"
+        self._attr_device_info = {"identifiers": {(DOMAIN, entry.entry_id)}, "name": "Top 2000", "manufacturer": "Top 2000 Community"}
         self.entity_id = "switch.top_2000_testmodus"
 
     async def async_turn_on(self, **kwargs):

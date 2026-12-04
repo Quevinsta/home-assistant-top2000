@@ -1,6 +1,8 @@
-from homeassistant.components.sensor import SensorEntity
+from homeassistant.components.sensor import SensorEntity, SensorDeviceClass
+from homeassistant.util import dt as dt_util
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import DOMAIN
+from homeassistant.helpers.entity import EntityCategory
 
 async def async_setup_entry(hass, entry, async_add_entities):
     coordinator = hass.data[DOMAIN][entry.entry_id]
@@ -11,6 +13,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
             ("program", "NPO Radio 2 Programma", "npo_radio_2_programma"),
             ("test", "Top 2000 Test", "top_2000_test"),
         )])
+    async_add_entities([Top2000Detail(coordinator, entry, *spec) for spec in DETAILS])
 
 class Top2000Sensor(CoordinatorEntity, SensorEntity):
     def __init__(self, coordinator, entry, pad, naam, entiteit):
@@ -20,6 +23,7 @@ class Top2000Sensor(CoordinatorEntity, SensorEntity):
         self._attr_unique_id = entry.entry_id + "_" + pad
         self.entity_id = "sensor." + entiteit
         self._attr_icon = "mdi:radio"
+        self._attr_device_info = {"identifiers": {(DOMAIN, entry.entry_id)}, "name": "Top 2000", "manufacturer": "Top 2000 Community"}
 
     @property
     def available(self):
@@ -41,3 +45,50 @@ class Top2000Sensor(CoordinatorEntity, SensorEntity):
     @property
     def extra_state_attributes(self):
         return (self.coordinator.data or {}).get(self.pad, {})
+
+# Additional entities share the existing coordinator and never poll independently.
+class Top2000Detail(CoordinatorEntity, SensorEntity):
+    def __init__(self, coordinator, entry, key, name, source, field, icon, diagnostic=False, unit=None):
+        super().__init__(coordinator)
+        self.source = source
+        self.field = field
+        self._attr_name = "Top 2000 " + name
+        self._attr_unique_id = entry.entry_id + "_detail_" + key
+        self.entity_id = "sensor.top_2000_" + key
+        self._attr_icon = icon
+        self._attr_native_unit_of_measurement = unit
+        self._attr_device_info = {"identifiers": {(DOMAIN, entry.entry_id)}, "name": "Top 2000", "manufacturer": "Top 2000 Community"}
+        if key == "laatste_contact":
+            self._attr_device_class = SensorDeviceClass.TIMESTAMP
+        if diagnostic:
+            self._attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    @property
+    def available(self):
+        return super().available and self.source in (self.coordinator.data or {})
+
+    @property
+    def native_value(self):
+        value = (self.coordinator.data or {}).get(self.source, {}).get(self.field)
+        if self.field == "last_contact":
+            parsed = dt_util.parse_datetime(value) if isinstance(value, str) else None
+            return parsed if parsed is not None and parsed.tzinfo is not None else None
+        if self._attr_native_unit_of_measurement == "%":
+            return value if isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value <= 100 else None
+        if self.field == "error":
+            return str(value)[:255] if value else "Geen fout"
+        return (value.strip()[:255] or None) if isinstance(value, str) else value if isinstance(value, (int, float)) else None
+
+DETAILS = (
+    ("artiest", "Artiest", "nowplaying", "artist", "mdi:account-music"),
+    ("titel", "Titel", "nowplaying", "title", "mdi:music-note"),
+    ("dj", "DJ", "program", "dj_name", "mdi:microphone"),
+    ("programma", "Programma", "program", "program_name", "mdi:radio"),
+    ("volgende_dj", "Volgende DJ", "program", "next_dj", "mdi:microphone"),
+    ("positie", "Positie", "nowplaying", "position", "mdi:format-list-numbered"),
+    ("lijstjaar", "Lijstjaar", "nowplaying", "list_year", "mdi:calendar"),
+    ("voortgang", "Voortgang", "nowplaying", "progress", "mdi:progress-clock", False, "%"),
+    ("laatste_contact", "Laatste contact", "nowplaying", "last_contact", "mdi:clock", True),
+    ("matchbetrouwbaarheid", "Matchbetrouwbaarheid", "nowplaying", "match_confidence", "mdi:check-decagram", True, "%"),
+    ("api_fout", "API-fout", "nowplaying", "error", "mdi:alert-circle", True),
+)
