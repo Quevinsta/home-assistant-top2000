@@ -1,5 +1,13 @@
 # Wijzigingen
 
+## V1.1.1 – 4 december 2026
+
+- Testmodus automatisch uit tijdens de live-uitzending, ook zonder actuele ranglijst.
+- Testknop verborgen tijdens de uitzending; inschakelen via Home Assistant geblokkeerd.
+- Integratie 0.6.1; app blijft 0.2.7.
+- Automatische controles en privacycontrole geslaagd; bèta lijkt goed te functioneren op één installatie.
+- Werkelijke liveovergang nog niet getest.
+
 ## V1.1.0 – 4 december 2026
 
 - Integratie 0.6.0: 17 aanvullende entiteiten en apparaatgroepering.
