@@ -32,7 +32,7 @@ async def async_setup_entry(hass, entry):
         update_method=ophalen, update_interval=timedelta(seconds=10))
     await coordinator.async_config_entry_first_refresh()
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
-    await hass.config_entries.async_forward_entry_setups(entry, ["sensor", "switch"])
+    await hass.config_entries.async_forward_entry_setups(entry, ["sensor", "switch", "binary_sensor", "image"])
     try:
         register = entity_registry.async_get(hass)
         entiteiten = {}
@@ -45,7 +45,7 @@ async def async_setup_entry(hass, entry):
                 hass.data["top2000_panel_static"] = True
             await panel_custom.async_register_panel(hass, frontend_url_path="top2000-control",
                 webcomponent_name="top2000-panel", sidebar_title="Top 2000 Control Center",
-                sidebar_icon="mdi:radio", module_url="/top2000-panel.js?v=0.5.12",
+                sidebar_icon="mdi:radio", module_url="/top2000-panel.js?v=0.6.0",
                 config={"entities": entiteiten}, require_admin=True)
             hass.data["top2000_panel_owner"] = entry.entry_id
     except Exception:
@@ -53,7 +53,7 @@ async def async_setup_entry(hass, entry):
     return True
 
 async def async_unload_entry(hass, entry):
-    gelukt = await hass.config_entries.async_unload_platforms(entry, ["sensor", "switch"])
+    gelukt = await hass.config_entries.async_unload_platforms(entry, ["sensor", "switch", "binary_sensor", "image"])
     if gelukt:
         if hass.data.get("top2000_panel_owner") == entry.entry_id:
             frontend.async_remove_panel(hass, "top2000-control")
