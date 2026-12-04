@@ -1,5 +1,12 @@
 # Wijzigingen
 
+## V1.1.0 (in ontwikkeling)
+
+- Integratie 0.6.0: 17 aanvullende entiteiten en apparaatgroepering.
+- Bestaande unieke ID's behouden.
+- Ranglijstcontrole via de lokale health-API.
+- App blijft 0.2.7.
+
 ## V1.0.1
 
 - App 0.2.7: presentatoren als tekst, lijst of naamobject verwerken.
