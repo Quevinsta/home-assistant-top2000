@@ -6,7 +6,7 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-![Integratie](https://img.shields.io/badge/integratie-0.5.12-06434b)
+![Integratie](https://img.shields.io/badge/integratie-0.6.0-06434b)
 ![App](https://img.shields.io/badge/app-0.2.7-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&sort=date&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
@@ -31,6 +31,10 @@ Volg NPO Radio 2 en de Top 2000 vanuit één Control Center op je telefoon, tabl
 - App 0.2.7 en integratie 0.5.12.
 
 Bekijk de [release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.0.1) voor meer informatie.
+
+## Nieuwe entiteiten in v1.1.0
+
+De integratie voegt 11 sensoren, 4 binaire sensoren en 2 afbeeldingsentiteiten toe onder het Top 2000-apparaat. De bestaande entiteiten en unieke ID's blijven behouden. Entiteits-ID's kunnen per installatie verschillen. De ranglijstcontrole gebruikt ook de lokale health-API; er zijn geen extra NPO-verzoeken nodig.
 
 ## Functies
 
