@@ -1,0 +1,38 @@
+from homeassistant.components.image import ImageEntity
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import dt as dt_util
+from .const import DOMAIN
+
+async def async_setup_entry(hass, entry, async_add_entities):
+    coordinator = hass.data[DOMAIN][entry.entry_id]
+    async_add_entities([
+        Top2000Image(hass, coordinator, entry, "albumhoes", "Albumhoes", "nowplaying", "cover_url"),
+        Top2000Image(hass, coordinator, entry, "programma", "Programma", "program", "program_image"),
+    ])
+
+class Top2000Image(CoordinatorEntity, ImageEntity):
+    def __init__(self, hass, coordinator, entry, key, name, source, field):
+        CoordinatorEntity.__init__(self, coordinator)
+        ImageEntity.__init__(self, hass)
+        self.source = source
+        self.field = field
+        self._attr_name = "Top 2000 " + name
+        self._attr_unique_id = entry.entry_id + "_image_" + key
+        self.entity_id = "image.top_2000_" + key
+        self._attr_device_info = {"identifiers": {(DOMAIN, entry.entry_id)}, "name": "Top 2000", "manufacturer": "Top 2000 Community"}
+        self._refresh_url()
+
+    def _refresh_url(self):
+        url = (self.coordinator.data or {}).get(self.source, {}).get(self.field)
+        url = url if isinstance(url, str) and url.startswith("https://") else None
+        if url != self._attr_image_url:
+            self._attr_image_url = url
+            self._attr_image_last_updated = dt_util.utcnow()
+
+    @property
+    def available(self):
+        return super().available and self.source in (self.coordinator.data or {}) and bool(self._attr_image_url)
+
+    def _handle_coordinator_update(self):
+        self._refresh_url()
+        super()._handle_coordinator_update()
