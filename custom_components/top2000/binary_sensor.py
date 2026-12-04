@@ -25,7 +25,7 @@ class Top2000Binary(CoordinatorEntity, BinarySensorEntity):
 
     @property
     def available(self):
-        return super().available and "nowplaying" in (self.coordinator.data or {})
+        return super().available and ("nowplaying" in (self.coordinator.data or {})) and (self.field is not None or "health" in (self.coordinator.data or {}))
 
     @property
     def is_on(self):
@@ -36,4 +36,5 @@ class Top2000Binary(CoordinatorEntity, BinarySensorEntity):
         year, list_year = data.get("year"), data.get("list_year")
         if year is None or list_year is None:
             return None
-        return year == list_year and data.get("total") == 2000
+        health = (self.coordinator.data or {}).get("health", {})
+        return year == list_year and health.get("database_loaded") is True
