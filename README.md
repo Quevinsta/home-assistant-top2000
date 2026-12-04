@@ -23,15 +23,6 @@
 
 Volg NPO Radio 2 en de Top 2000 vanuit één Control Center op je telefoon, tablet of computer. Je installeert de app en integratie, importeert zelf de officiële ranglijst en opent het paneel in de zijbalk.
 
-## Eerder toegevoegd in v1.0.1
-
-- Verbeterde verwerking van presentatornamen, ook bij meerdere presentatoren.
-- Het Control Center toont de programmanaam wanneer de DJ-naam ontbreekt, zonder dubbele programmanaam.
-- Bestaande sensoren en attributen blijven behouden.
-- App 0.2.7 en integratie 0.5.12.
-
-Bekijk de [release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.0.1) voor meer informatie.
-
 ## Nieuw in v1.1.1
 
 De testmodus wordt automatisch uitgeschakeld tijdens de live-uitzending. De testknop verdwijnt en inschakelen via Home Assistant wordt geblokkeerd. De automatische simulatietests zijn geslaagd; de echte liveovergang is nog niet getest.
@@ -48,6 +39,15 @@ De integratie voegt 11 sensoren, 4 binaire sensoren en 2 afbeeldingsentiteiten t
 | Afbeeldingen | Albumhoes, programma |
 
 **Waarom eindigt een entiteits-ID op `_2`?** Home Assistant voorkomt dubbele ID's wanneer bijvoorbeeld oude REST-sensoren nog bestaan. Het ingebouwde Control Center gebruikt de werkelijke ID's. Pas eventuele eigen YAML aan de ID's van jouw installatie aan.
+
+## Eerder toegevoegd in v1.0.1
+
+- Verbeterde verwerking van presentatornamen, ook bij meerdere presentatoren.
+- Het Control Center toont de programmanaam wanneer de DJ-naam ontbreekt, zonder dubbele programmanaam.
+- Bestaande sensoren en attributen blijven behouden.
+- App 0.2.7 en integratie 0.5.12.
+
+Bekijk de [release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.0.1) voor meer informatie.
 
 ## Functies
 
