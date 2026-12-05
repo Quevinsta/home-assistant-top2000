@@ -2,14 +2,14 @@
 
 ## Installeren en bijwerken
 
-Maak een back-up van Home Assistant en de appgegevens. Werk eerst de Top 2000-app bij naar 0.3.0 en daarna de integratie naar 0.9.1. Herstart Home Assistant en vernieuw de browser. Verwijder bestaande entiteiten of configuraties niet.
+Maak een back-up van Home Assistant en de appgegevens. Werk eerst de Top 2000-app bij naar 0.3.0 en daarna de integratie naar 0.9.2. Herstart Home Assistant en vernieuw de browser. Verwijder bestaande entiteiten of configuraties niet.
 
 ## Stemlijst importeren
 
 1. Open de webinterface van de Top 2000-app (Serverbeheer).
 2. Geef je lijst een herkenbare naam en plak de persoonlijke link uit de officiële NPO-bevestigingsmail. Je kunt ook handmatig invoeren, één regel per nummer: `Artiest | Titel`.
 3. Sla de lijst op. Er zijn maximaal 35 nummers per lijst en tien lijsten per installatie.
-4. Open Mijn stemlijst in het Control Center of voeg de losse kaart toe aan je dashboard.
+4. Open Mijn stemlijst in het Control Center (standaard ingeklapt; klik op de titel) of voeg de losse kaart toe aan je dashboard.
 
 De URL wordt niet opgeslagen. De lijsten zijn gedeeld met gebruikers met toegang tot de lokale API en Home Assistant-entiteiten. Houd de API intern en gebruik geen gevoelige lijstnamen.
 
