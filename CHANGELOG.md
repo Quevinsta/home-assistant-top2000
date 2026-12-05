@@ -1,5 +1,12 @@
 # Wijzigingen
 
+## V1.3.1 – 5 december 2026
+
+- Control Center optioneel zichtbaar in de zijbalk, standaard ingeschakeld.
+- Losse dashboardkaarten en sensoren blijven beschikbaar.
+- Schakelaar in de praktijk getest op één Home Assistant-installatie.
+- Integratie 0.8.5; app 0.2.7 ongewijzigd.
+
 ## V1.3.0 – 5 december 2026
 
 - Acht zelfstandige dashboardkaarten met visuele configuratie.
