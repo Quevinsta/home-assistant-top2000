@@ -33,6 +33,34 @@ Open de webinterface van de Top 2000-app, geef een lijst een naam en plak de per
 
 De nieuwe kaart Mijn stemlijst toont koppelingen aan de officiële ranglijst van hetzelfde jaar. Geen exacte match betekent dat het nummer niet automatisch gekoppeld is, niet noodzakelijk dat het ontbreekt. Meldingen zijn events, onafhankelijk van een geopend dashboard. Maak een Home Assistant-automatisering met eventtype `top2000_stemlijst` en eventgegevens `distance: 1` (of 3, 5, 0 voor nu live). Kies zelf een notificatieactie. Elke combinatie van lijst, editie, notering en afstand wordt maximaal eenmaal gemeld per integratie-installatie. Meldingen zijn gebaseerd op de ranglijstvolgorde, geen gegarandeerde uitzendplanning. Testmodus genereert geen echte meldingen. Beheerders kunnen via de stemlijstkaart een expliciet testevent versturen met een gekozen lijst en afstand; `test: true` onderscheidt dit van echte events (`test: false`). Laat de testfilter weg om beide te ontvangen, of filter op `test: false` voor uitsluitend echte meldingen. Het testevent beïnvloedt de deduplicatie niet.
 
+### Voorbeeld: pushmelding via Home Assistant
+
+Maak een automatisering in de YAML-editor en vervang `notify.telefoon_voorbeeld` door de eigen notificatie-entiteit. Dit voorbeeld meldt het eerstvolgende nummer uit je stemlijst en ontvangt ook testmeldingen.
+
+```yaml
+alias: Top 2000 - Mijn stemlijst
+description: Meld wanneer een gekozen nummer het volgende nummer is
+triggers:
+  - trigger: event
+    event_type: top2000_stemlijst
+    event_data:
+      distance: 1
+conditions: []
+actions:
+  - action: notify.send_message
+    target:
+      entity_id: notify.telefoon_voorbeeld
+    data:
+      title: "Top 2000 – jouw nummer komt eraan!"
+      message: >-
+        {{ trigger.event.data.artist }} – {{ trigger.event.data.title }}
+        (positie {{ trigger.event.data.position | default('onbekend', true) }})
+        uit {{ trigger.event.data.list_name }}.
+mode: queued
+```
+
+Voeg `test: false` toe onder `event_data` als je uitsluitend echte meldingen wilt ontvangen.
+
 Zie de [handleiding stemlijsten en meldingen](documentatie/stemlijsten.md) voor installatie, testen en automatiseringsvoorbeelden.
 
 ## Nieuw in v1.3.3
