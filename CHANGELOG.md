@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## V1.4.1 – 6 december 2026
+
+- Mijn stemlijst opent standaard ingeklapt in het Control Center en behoudt de gekozen openstand tijdens updates. De losse kaart blijft ongewijzigd.
+- Integratie 0.9.2; app blijft 0.3.0.
+
 ## V1.4.0 – 5 december 2026
 
 - Mijn stemlijst: NPO-linkimport en handmatige invoer, lokale opslag, editiegebonden exacte koppeling, dashboardkaart en meldingssensoren.
