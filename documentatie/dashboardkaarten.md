@@ -1,6 +1,6 @@
-# Top 2000-dashboardkaarten (v1.3.0)
+# Top 2000-dashboardkaarten (v1.4.0)
 
-De integratie levert acht losse kaarten. Open Dashboard bewerken → Kaart toevoegen en zoek op Top 2000. Na installatie en herstart vernieuw je de browser. De kaarten worden automatisch geregistreerd; als ze niet verschijnen, voeg als dashboardresource handmatig `/top2000-cards.js?v=0.8.7` toe met type JavaScript-module. Voeg deze resource niet dubbel toe.
+De integratie levert negen losse kaarten. Open Dashboard bewerken → Kaart toevoegen en zoek op Top 2000. Na installatie en herstart vernieuw je de browser. De kaarten worden automatisch geregistreerd; als ze niet verschijnen, voeg als dashboardresource handmatig `/top2000-cards.js?v=0.9.1` toe met type JavaScript-module. Voeg deze resource niet dubbel toe.
 
 | Kaart | YAML-type |
 | --- | --- |
@@ -12,6 +12,7 @@ De integratie levert acht losse kaarten. Open Dashboard bewerken → Kaart toevo
 | Servermonitoring | custom:top2000-status-card |
 | Testmodus | custom:top2000-test-card |
 | Live radio | custom:top2000-radio-card |
+| Mijn stemlijst | custom:top2000-votes-card |
 
 Bij één installatie worden de benodigde entiteiten via hun rol gedetecteerd, ook met een afwijkende entity-ID. Bij meerdere installaties selecteer je de entiteiten expliciet per kaart. Bij het toevoegen van een kaart worden de gevonden entiteiten automatisch ingevuld. De standaardvormgeving sluit aan bij het Control Center; kies `style: theme` om het Home Assistant-thema te gebruiken. De kaart Nu op de radio toont een grotere albumhoes met de notering als badge rechtsonder over de hoes.
 
@@ -38,3 +39,5 @@ Het bestaande Control Center blijft beschikbaar. De kaartkiezer en de weergave v
 Vanaf v1.3.1 kun je het Control Center via de integratieopties uitschakelen zonder de losse kaarten te verwijderen.
 
 Vanaf v1.3.2 kan de beheerder ook toegang voor gewone gebruikers tot het Control Center inschakelen. Dit wijzigt geen Home Assistant-gebruikersrechten.
+
+Zie de [handleiding stemlijsten en meldingen](stemlijsten.md) voor de nieuwe kaart en testmeldingen.
