@@ -37,3 +37,7 @@ test("explicit entity selection",()=>assert.match(card("now-playing",{nowplaying
 test("radio recognizes Music Assistant",()=>assert.match(card("radio",{speaker:"media_player.example"}),/NPO Radio 2 speelt/));
 test("test mode locked during live",()=>assert.match(card("test"),/niet beschikbaar tijdens de uitzending/));
 test("next tracks",()=>assert.match(card("next-tracks"),/#11/));
+
+test("stub auto fills renamed role entities",()=>{const C=classes.get("top2000-now-playing-card");const c=C.getStubConfig({states});assert.equal(c.nowplaying,"sensor.example_nowplaying_2");assert.equal(c.testmodus,"switch.example_2");});
+test("registry fallback ignores legacy REST sensor",()=>{const C=classes.get("top2000-now-playing-card");const id="sensor.top_2000_now_playing_2";const legacy="sensor.top_2000_now_playing";const conf=C.getStubConfig({states:{[id]:{entity_id:id,attributes:{}},[legacy]:{entity_id:legacy,attributes:{}}},entities:{[id]:{platform:"top2000"},[legacy]:{platform:"rest"}}});assert.equal(conf.nowplaying,id);});
+test("brand style is default and theme is optional",()=>{assert.match(card("now-playing"),/linear-gradient\(145deg,#102c35,#071923 75%\)/);assert.doesNotMatch(card("now-playing",{style:"theme"}),/linear-gradient\(145deg,#102c35,#071923 75%\)/);});
