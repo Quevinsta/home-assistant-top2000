@@ -1,5 +1,13 @@
 DOMAIN = "top2000"
-DEFAULT_URL = "http://localhost:5060"
+# Known internal hostnames for the canonical repository and common URL variants.
+DEFAULT_URL = "http://9ab1dc9c-top2000:5060"
+DISCOVERY_URLS = (
+    DEFAULT_URL,
+    "http://e991784f-top2000:5060",
+    "http://12cd960a-top2000:5060",
+    "http://localhost:5060",
+    "http://homeassistant:5060",
+)
 
 CONF_SHOW_CONTROL_CENTER = "show_control_center"
 
