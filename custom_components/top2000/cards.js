@@ -1,0 +1,124 @@
+// Top 2000 Lovelace cards. No external dependencies.
+(() => {
+  const specs = {
+    "now-playing": ["Nu op de radio", ["nowplaying", "test", "testmodus", "countdown"], 3],
+    countdown: ["Countdown", ["countdown"], 2],
+    program: ["DJ en programmering", ["program"], 3],
+    progress: ["Ranglijstvoortgang", ["nowplaying", "test", "testmodus", "countdown"], 2],
+    "next-tracks": ["Volgende nummers", ["nowplaying", "test", "testmodus", "countdown"], 4],
+    status: ["Servermonitoring", ["nowplaying", "program"], 3],
+    test: ["Testmodus", ["testmodus", "nowplaying", "countdown"], 2],
+    radio: ["Live radio", [], 3],
+  };
+  const available = e => e && !["unknown", "unavailable"].includes(e.state);
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const pct = x => Math.max(0, Math.min(100, Number(x) || 0));
+  const bar = x => '<div class="bar"><i style="width:'+pct(x)+'%"></i></div>';
+  const image = x => typeof x === "string" && x.startsWith("https://") ? '<img alt="" referrerpolicy="no-referrer" src="'+esc(x)+'">' : "";
+  const time = x => { const d = new Date(x); return x && Number.isFinite(d.getTime()) ? d.toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Amsterdam"}) : "–"; };
+  const idFor = (hass, config, role) => {
+    if (config[role]) return config[role];
+    const candidates = Object.values(hass.states).filter(e => e.attributes?.top2000_role === role);
+    return candidates.length === 1 ? candidates[0].entity_id : undefined;
+  };
+  const streamUrl = "https://icecast.omroep.nl/radio2-bb-mp3";
+  const isRadio = e => {
+    const a = e?.attributes || {};
+    const station = v => typeof v === "string" && /^(?:npo\s+)?radio\s*2$/i.test(v.trim());
+    let url = String(a.media_content_id || "").trim().replace(/^(?:x-rincon-mp3radio:\/\/|builtin:\/\/radio\/)/i, "");
+    if (/^icecast\.omroep\.nl\//i.test(url)) url = "https://" + url;
+    try { const u = new URL(url); if (["https:","http:"].includes(u.protocol) && u.hostname === "icecast.omroep.nl" && u.pathname === "/radio2-bb-mp3" && !u.username && !u.password) return true; } catch {}
+    return station(a.media_channel) || (String(a.media_content_type).toLowerCase() === "radio" && [a.media_title,a.source,a.media_album_name].some(station));
+  };
+  class TopCard extends HTMLElement {
+    setConfig(config) { this.config = {...config}; this.render(); }
+    set hass(hass) { this._hass = hass; this.render(); }
+    getCardSize() { return specs[this.kind][2]; }
+    connectedCallback() { this.render(); if (this.kind === "countdown") this.timer = setInterval(() => this.render(), 1000); }
+    disconnectedCallback() { clearInterval(this.timer); }
+    async action(domain, service, data) {
+      try { await this._hass.callService(domain, service, data); this.error = ""; }
+      catch { this.error = "Opdracht mislukt. Controleer de entiteit."; }
+      this.render();
+    }
+    render() {
+      if (!this._hass || !this.config) return;
+      const hass = this._hass, c = this.config, kind = this.kind;
+      const state = role => hass.states[idFor(hass,c,role)];
+      const attrs = role => available(state(role)) ? state(role).attributes : {};
+      const live = attrs("nowplaying"), d = attrs("countdown"), p = attrs("program");
+      const locked = live.ranking_active || live.phase === "live" || d.phase === "live";
+      const test = !locked && state("testmodus")?.state === "on";
+      const a = test ? attrs("test") : live;
+      const rank = a.position ?? a.historical_position;
+      const total = Number(a.total) || 2000;
+      const activeRank = (test || live.ranking_active) && a.position != null ? Number(a.position) : null;
+      const played = activeRank !== null && Number.isInteger(activeRank) && activeRank >= 1 && activeRank <= total ? total-activeRank : d.phase === "countdown" && !test ? 0 : null;
+      const missing = "<p class='muted'>Geen gegevens beschikbaar. Controleer de kaartconfiguratie.</p>";
+      let body = "", player, canStop;
+      switch (kind) {
+        case "now-playing":
+          if (!available(state(test?"test":"nowplaying"))) { body = missing; break; }
+          body = '<div class="media"><div><h2>'+esc(a.artist || (live.connected?"Radioprogramma":"Geen verbinding"))+'</h2><p>'+esc(a.title || "")+'</p><small>'+esc(test?"Testmodus":live.ranking_active?"Live ranglijst":rank!=null?"Historische notering "+(a.list_year||""):"NPO Radio 2")+'</small>'+(rank!=null&&c.show_rank!==false?'<b class="rank">#'+esc(rank)+'</b>':"")+'</div>'+(c.show_cover!==false?image(a.cover_url):"")+'</div>'; break;
+        case "countdown": {
+          if (!available(state("countdown"))) { body = missing; break; }
+          const seconds = Math.max(0, Math.floor((Date.parse(d.start)-Date.now())/1000));
+          const values = Number.isFinite(seconds)?[Math.floor(seconds/86400),Math.floor(seconds/3600)%24,Math.floor(seconds/60)%60,seconds%60]:[d.days,d.hours,d.minutes,d.seconds];
+          body = d.phase==="countdown"?'<div class="clock">'+values.map((v,i)=>'<div><strong>'+esc(v==null?"–":String(v).padStart(2,"0"))+'</strong><small>'+["DAGEN","UREN","MIN","SEC"][i]+'</small></div>').join("")+'</div><small>Start: 25 december · 00:00</small>':"<h2>"+esc(state("countdown").state)+"</h2>"; break;
+        }
+        case "program":
+          if (!available(state("program"))) { body = missing; break; }
+          body = '<div class="media"><div><h2>'+esc(p.dj_name||p.program_name||"Niet beschikbaar")+'</h2><p>'+esc(p.dj_name?p.program_name:"")+'</p><small>'+time(p.program_start)+' – '+time(p.program_end)+'</small></div>'+(c.show_cover!==false?image(p.program_image):"")+'</div>'+(p.program_progress!=null?bar(p.program_progress):"")+'<p class="muted">Hierna: '+esc(p.next_dj||p.next_program||"Nog niet bekend")+'</p>'; break;
+        case "progress":
+          if (!available(state(test?"test":"nowplaying"))) { body = missing; break; }
+          body = '<h2>'+esc(a.progress!=null&&(test||live.ranking_active)?a.progress+"%":played===0?"0 / "+total:"Nog niet actief")+'</h2>'+bar(test||live.ranking_active?a.progress:0)+'<div class="counts"><span>Afgespeeld <b>'+esc(played??"–")+'</b></span><span>Resterend <b>'+esc(played===null?"–":total-played)+'</b></span></div>'; break;
+        case "next-tracks": {
+          const n = Math.max(1,Math.min(5,Number(c.count)||5));
+          body = (Array.isArray(a.next_tracks)?a.next_tracks.filter(t=>t&&typeof t==="object").slice(0,n):[]).map(t=>'<div class="track"><b>#'+esc(t.position)+'</b><div>'+esc(t.artist)+'<small>'+esc(t.title)+'</small></div></div>').join("")||missing;
+          body += '<small>'+esc(test?"Testlijst":live.ranking_active?"Volgende noteringen":"Historische lijst, geen radiovoorspelling")+'</small>'; break;
+        }
+        case "status":
+          if (!available(state("nowplaying"))) { body = missing; break; }
+          body = [["Radiostream",live.connected?"Verbonden":"Offline"],["Ranglijst",live.list_year||"Niet geladen"],["Nummers",live.total??"–"],["Programma-API",p.program_available&&!p.program_stale?"Actief":"Niet actueel"],["Laatste contact",time(live.last_contact)],["Matchpercentage",a.match_confidence==null?"–":a.match_confidence+"%"]].map(([k,v])=>'<div class="status"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>').join(""); break;
+        case "test":
+          body = !available(state("testmodus"))?missing:locked?'<p>Testmodus niet beschikbaar tijdens de uitzending.</p>':'<button id="test">'+(test?"Testmodus uitschakelen":"Testmodus inschakelen")+'</button>'; break;
+        case "radio": {
+          const players = Object.values(hass.states).filter(e=>e.entity_id.startsWith("media_player.")&&available(e)&&(Number(e.attributes.supported_features)&512)&&(!Array.isArray(c.speakers)||c.speakers.length===0||c.speakers.includes(e.entity_id))).sort((a,b)=>(a.attributes.friendly_name||a.entity_id).localeCompare(b.attributes.friendly_name||b.entity_id,"nl"));
+          player = players.find(e=>e.entity_id===(this.selected??c.speaker));
+          const features = Number(player?.attributes.supported_features)||0;
+          canStop = player?.state==="playing" && !!(features&4097);
+          body = '<label for="speaker">Afspelen op</label><select id="speaker"><option value="">Kies een speaker</option>'+players.map(e=>'<option value="'+esc(e.entity_id)+'" '+(e===player?"selected":"")+'>'+esc((e.attributes.friendly_name||e.entity_id)+" ("+e.entity_id+")")+'</option>').join("")+'</select><div class="buttons"><button id="play" '+(!player?"disabled":"")+'>▶ Luisteren</button><button id="stop" '+(!canStop?"disabled":"")+'>■ Stop</button></div><small>'+esc(player?.state==="playing"&&isRadio(player)?"NPO Radio 2 speelt":player?"Speakerstatus: "+player.state:"Selecteer een speaker")+'</small>'+((features&4)&&Number.isFinite(player.attributes.volume_level)?'<label for="volume">Volume '+Math.round(player.attributes.volume_level*100)+'%</label><input id="volume" type="range" min="0" max="100" value="'+Math.round(player.attributes.volume_level*100)+'">':""); break;
+        }
+      }
+      const html = '<style>:host{display:block}ha-card{padding:16px;color:var(--primary-text-color);background:var(--ha-card-background,var(--card-background-color));box-sizing:border-box}h2,p{margin:4px 0;overflow-wrap:anywhere}h2{font-size:20px;line-height:1.2}small,.muted,label{color:var(--secondary-text-color);font-size:12px}small{display:block}.heading{font-size:13px;font-weight:600;margin-bottom:12px;color:var(--secondary-text-color)}.media{display:flex;gap:12px;align-items:center;justify-content:space-between}.media>div{min-width:0}.media img{width:76px;height:76px;object-fit:cover;border-radius:8px}.rank{display:inline-block;background:#c90920;color:white;padding:3px 8px;border-radius:6px;margin-top:6px}.bar{height:7px;background:var(--divider-color);border-radius:5px;overflow:hidden;margin:12px 0}.bar i{display:block;height:100%;background:var(--primary-color,#c90920)}.clock,.counts,.buttons{display:flex;gap:8px;justify-content:space-between}.clock div{flex:1;min-width:0;text-align:center;background:var(--secondary-background-color);border-radius:8px;padding:6px 2px}.clock strong{font-size:clamp(16px,4vw,25px)}.clock small{font-size:10px}.counts b{display:block;font-size:20px}.track,.status{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--divider-color)}.track b{color:var(--primary-color)}.status{justify-content:space-between}.status b{text-align:right}button,select{font:inherit;padding:9px;border-radius:8px;border:1px solid var(--divider-color);width:100%;box-sizing:border-box}button{cursor:pointer;background:var(--primary-color);color:var(--text-primary-color,#fff);margin:8px 0}button:disabled{opacity:.45;cursor:default}select{background:var(--card-background-color);color:var(--primary-text-color);margin:5px 0}input[type=range]{width:100%;accent-color:var(--primary-color)}.warn{color:var(--error-color)}</style><ha-card><div class="heading">'+esc(c.title||specs[kind][0])+'</div>'+body+(this.error?'<p class="warn" role="status">'+esc(this.error)+'</p>':"")+'</ha-card>';
+      if (html === this.html) return;
+      this.html = html;
+      const root = this.shadowRoot || this.attachShadow({mode:"open"}); root.innerHTML=html;
+      const on=(id,event,fn)=>{const el=root.getElementById(id);if(el)el[event]=fn;};
+      on("test","onclick",()=>{const id=idFor(this._hass,c,"testmodus");if(id)this.action("switch",this._hass.states[id]?.state==="on"?"turn_off":"turn_on",{entity_id:id});});
+      on("speaker","onchange",e=>{this.selected=e.target.value;this.error="";this.render();});
+      on("play","onclick",async()=>{if(!player)return; let url=streamUrl;try{const r=await this._hass.callWS({type:"config/entity_registry/get",entity_id:player.entity_id});if(r.platform==="sonos")url="x-rincon-mp3radio://icecast.omroep.nl/radio2-bb-mp3";}catch{if(String(player.attributes.media_content_id||"").startsWith("x-rincon-"))url="x-rincon-mp3radio://icecast.omroep.nl/radio2-bb-mp3";}await this.action("media_player","play_media",{entity_id:player.entity_id,media_content_id:url,media_content_type:"music"});});
+      on("stop","onclick",()=>{if(!player)return;const e=this._hass.states[player.entity_id],f=Number(e?.attributes?.supported_features)||0;if(e?.state==="playing"&&(f&4097)&&(isRadio(e)||window.confirm("De actieve radiostream kan niet worden herkend. Wil je de huidige weergave stoppen?")))this.action("media_player",f&4096?"media_stop":"media_pause",{entity_id:player.entity_id});});
+      on("volume","onchange",e=>{if(player)this.action("media_player","volume_set",{entity_id:player.entity_id,volume_level:Number(e.target.value)/100});});
+    }
+  }
+  for (const [kind,[name,roles]] of Object.entries(specs)) {
+    const tag = "top2000-"+kind+"-card";
+    if (customElements.get(tag)) continue;
+    class Card extends TopCard {
+      get kind() {return kind;}
+      static getStubConfig() {return {};}
+      static getConfigForm() {
+        const schema = [{name:"title",selector:{text:{}}},...roles.map(role=>({name:role,selector:{entity:{domain:role==="testmodus"?"switch":"sensor",integration:"top2000"}}}))];
+        if (["now-playing","program"].includes(kind)) schema.push({name:"show_cover",selector:{boolean:{}}});
+        if (kind==="now-playing") schema.push({name:"show_rank",selector:{boolean:{}}});
+        if (kind==="next-tracks") schema.push({name:"count",selector:{number:{min:1,max:5,mode:"box"}}});
+        if (kind==="radio") schema.push({name:"speaker",selector:{entity:{domain:"media_player"}}},{name:"speakers",selector:{entity:{domain:"media_player",multiple:true}}});
+        return {schema};
+      }
+    }
+    customElements.define(tag,Card);
+    window.customCards = window.customCards || [];
+    window.customCards.push({type:tag,name:"Top 2000 – "+name,description:"Losse Top 2000-kaart voor je eigen dashboard.",preview:false,documentationURL:"https://github.com/Quevinsta/home-assistant-top2000"});
+  }
+})();
