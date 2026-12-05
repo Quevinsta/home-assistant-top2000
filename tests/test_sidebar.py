@@ -1,0 +1,74 @@
+"""Exercise sidebar lifecycle with mocked Home Assistant frontend APIs."""
+import ast
+import asyncio
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import IsolatedAsyncioTestCase
+from unittest.mock import AsyncMock, Mock
+
+SOURCE = Path(__file__).resolve().parents[1] / "custom_components/top2000/__init__.py"
+
+
+class SidebarTests(IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.entries = {"a": SimpleNamespace(entry_id="a", options={})}
+        self.panels = set()
+        self.frontend = SimpleNamespace(
+            async_panel_exists=lambda hass, path: path in self.panels,
+            async_remove_panel=Mock(side_effect=lambda hass, path: self.panels.remove(path)),
+        )
+
+        async def register(hass, **kwargs):
+            self.panels.add(kwargs["frontend_url_path"])
+
+        self.register = AsyncMock(side_effect=register)
+        self.hass = SimpleNamespace(
+            data={"top2000": {"a": object()}},
+            config_entries=SimpleNamespace(async_get_entry=self.entries.get),
+            http=SimpleNamespace(async_register_static_paths=AsyncMock()),
+        )
+        registry = SimpleNamespace(async_get_entity_id=lambda platform, domain, uid: platform + "." + uid)
+        tree = ast.parse(SOURCE.read_text())
+        selected = [node for node in tree.body if isinstance(node, ast.AsyncFunctionDef)
+                    and node.name in ("async_sync_panel", "async_update_options", "async_unload_entry")]
+        namespace = dict(asyncio=asyncio, DOMAIN="top2000", CONF_SHOW_CONTROL_CENTER="show_control_center",
+                         frontend=self.frontend, panel_custom=SimpleNamespace(async_register_panel=self.register),
+                         entity_registry=SimpleNamespace(async_get=lambda hass: registry),
+                         StaticPathConfig=lambda *args: args, Path=Path, __file__=str(SOURCE), _LOGGER=Mock())
+        exec(compile(ast.Module(body=selected, type_ignores=[]), str(SOURCE), "exec"), namespace)
+        self.sync = namespace["async_sync_panel"]
+        self.update = namespace["async_update_options"]
+        self.unload = namespace["async_unload_entry"]
+
+    async def test_default_and_toggle(self):
+        await self.sync(self.hass)
+        self.assertIn("top2000-control", self.panels)
+        self.assertTrue(self.register.call_args.kwargs["require_admin"])
+        self.entries["a"].options = {"show_control_center": False}
+        await self.update(self.hass, self.entries["a"])
+        self.assertFalse(self.panels)
+        self.assertIn("a", self.hass.data["top2000"])
+        self.entries["a"].options = {"show_control_center": True}
+        await self.update(self.hass, self.entries["a"])
+        self.assertIn("top2000-control", self.panels)
+        self.hass.http.async_register_static_paths.assert_awaited_once()
+
+    async def test_disabled_at_startup(self):
+        self.entries["a"].options = {"show_control_center": False}
+        await self.sync(self.hass)
+        self.register.assert_not_awaited()
+        self.assertFalse(self.panels)
+
+    async def test_owner_handover_and_unload(self):
+        await self.sync(self.hass)
+        self.entries["b"] = SimpleNamespace(entry_id="b", options={})
+        self.hass.data["top2000"]["b"] = object()
+        await self.sync(self.hass)
+        self.register.assert_awaited_once()
+        self.entries["a"].options = {"show_control_center": False}
+        await self.update(self.hass, self.entries["a"])
+        self.assertEqual(self.hass.data["top2000_panel_owner"], "b")
+        self.hass.config_entries.async_unload_platforms = AsyncMock(return_value=True)
+        self.assertTrue(await self.unload(self.hass, self.entries["b"]))
+        self.assertFalse(self.panels)
+        self.assertIn("a", self.hass.data["top2000"])
