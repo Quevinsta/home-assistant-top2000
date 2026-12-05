@@ -930,6 +930,162 @@ def countdown():
 
 
 
+
+# Personal vote lists: only artist/title and a local label are persisted.
+vote_lock = threading.Lock()
+VOTE_LIMIT = 10
+VOTE_URL = re.compile(r"https://npo\.nl/luister/stem/npo-radio-2-top-2000-(\d{4})/inzending/([0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})")
+
+def clean_votes(items):
+    if not isinstance(items, list) or not 1 <= len(items) <= 35:
+        raise ValueError("Kies 1 tot 35 nummers.")
+    result = []
+    seen = set()
+    for item in items:
+        if not isinstance(item, dict):
+            raise ValueError("Ongeldig nummer.")
+        artist, title = item.get("artist"), item.get("title")
+        if not all(isinstance(v, str) and 0 < len(v.strip()) <= 300 for v in (artist, title)):
+            raise ValueError("Ongeldige artiest of titel.")
+        key = (normalize_artist(artist), normalize(title))
+        if not all(key) or key in seen:
+            raise ValueError("Dubbel of ongeldig nummer.")
+        seen.add(key)
+        result.append(dict(artist=artist.strip(), title=title.strip()))
+    return result
+
+def parse_vote_page(html, submission):
+    from html.parser import HTMLParser
+    class Payload(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.in_script = False
+            self.parts = []
+        def handle_starttag(self, tag, attrs):
+            if tag == "script":
+                self.in_script = True
+        def handle_endtag(self, tag):
+            if tag == "script":
+                self.in_script = False
+        def handle_data(self, data):
+            if not self.in_script:
+                return
+            match = re.fullmatch(r"\s*self\.__next_f\.push\((\[.*\])\)\s*;?\s*", data, re.S)
+            if match:
+                frame = json.loads(match.group(1))
+                if len(frame) >= 2 and frame[0] == 1 and isinstance(frame[1], str):
+                    self.parts.append(frame[1])
+    parser = Payload()
+    parser.feed(html)
+    def walk(obj, depth=0):
+        if depth > 80:
+            return
+        if isinstance(obj, dict):
+            if obj.get("submissionUuid") == submission and isinstance(obj.get("tracks"), list):
+                yield obj["tracks"]
+            for value in obj.values():
+                yield from walk(value, depth + 1)
+        elif isinstance(obj, list):
+            for value in obj:
+                yield from walk(value, depth + 1)
+    found = []
+    for line in "".join(parser.parts).splitlines():
+        _, _, raw = line.partition(":")
+        try:
+            value = json.loads(raw)
+        except ValueError:
+            continue
+        found.extend(walk(value))
+    if len(found) != 1:
+        raise ValueError("Stemlijst niet herkenbaar. Gebruik handmatige invoer.")
+    return clean_votes(found[0])
+
+def fetch_vote_list(url):
+    match = VOTE_URL.fullmatch(url.strip())
+    if not match or int(match[1]) != YEAR:
+        raise ValueError("Gebruik een officiële NPO-stemlijstlink voor de ingestelde editie.")
+    # Fixed host/path only, no redirects, cookies or credentials.
+    with requests.get(match[0], timeout=(5, 10), stream=True, allow_redirects=False) as response:
+        if response.status_code != 200:
+            raise ValueError("Stemlijst niet beschikbaar.")
+        data = bytearray()
+        for chunk in response.iter_content(16384):
+            data.extend(chunk)
+            if len(data) > 2 * 1024 * 1024:
+                raise ValueError("Stemlijstpagina te groot.")
+    return parse_vote_page(data.decode("utf-8"), match[2])
+
+def read_votes():
+    path = DATA_DIR / "stemlijsten.json"
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return []
+
+def save_votes(lists):
+    import tempfile
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=DATA_DIR, delete=False) as tmp:
+        path = Path(tmp.name)
+        try:
+            json.dump(lists, tmp, ensure_ascii=False)
+            tmp.flush()
+            os.fsync(tmp.fileno())
+            path.replace(DATA_DIR / "stemlijsten.json")
+        finally:
+            path.unlink(missing_ok=True)
+
+def manage_votes(form):
+    action = form.get("vote_action")
+    if action == "delete":
+        with vote_lock:
+            save_votes([v for v in read_votes() if v["id"] != form.get("vote_id")])
+        return "Stemlijst verwijderd."
+    label = form.get("vote_label", "").strip()
+    if not 1 <= len(label) <= 60:
+        raise ValueError("Geef de stemlijst een naam (maximaal 60 tekens).")
+    if action == "import":
+        items = fetch_vote_list(form.get("vote_url", ""))
+    elif action == "manual":
+        lines = [line.split(" | ", 1) for line in form.get("vote_manual", "").splitlines() if line.strip()]
+        if any(len(line) != 2 for line in lines):
+            raise ValueError("Gebruik per regel Artiest | Titel.")
+        items = clean_votes([dict(artist=a, title=t) for a,t in lines])
+    else:
+        raise ValueError("Onbekende actie.")
+    with vote_lock:
+        lists = read_votes()
+        existing = next((v for v in lists if v["year"] == YEAR and v["label"] == label), None)
+        if existing:
+            existing["tracks"] = items
+        else:
+            if len(lists) >= VOTE_LIMIT:
+                raise ValueError("Maximaal tien stemlijsten; verwijder eerst een lijst.")
+            lists.append(dict(id=secrets.token_hex(12), label=label, year=YEAR, tracks=items))
+        save_votes(lists)
+    return "Stemlijst opgeslagen."
+
+@app.route("/votes")
+@database_lezer
+def votes_endpoint():
+    with vote_lock:
+        lists = read_votes()
+    ready = list_year == YEAR and len(tracks) == 2000
+    index = {}
+    if ready:
+        for track in tracks:
+            index.setdefault((normalize_artist(track["artist"]), normalize(track["title"])), []).append(track["position"])
+    output = []
+    for vote in lists:
+        if vote["year"] != YEAR:
+            continue
+        entries = []
+        for item in vote["tracks"]:
+            ranks = index.get((normalize_artist(item["artist"]), normalize(item["title"])), [])
+            position = ranks[0] if len(ranks) == 1 else None
+            entries.append(dict(**item, position=position, ambiguous=len(ranks)>1))
+        output.append(dict(id=vote["id"], label=vote["label"], tracks=entries))
+    return jsonify(year=YEAR, ready=ready, lists=output)
+
 # Beheer uitsluitend via de beveiligde Home Assistant-ingress.
 @app.route("/beheer", methods=["GET", "POST"])
 def beheer():
@@ -940,6 +1096,13 @@ def beheer():
     if request.method == "POST":
         if not hmac.compare_digest(request.form.get("csrf_token", "").encode("utf-8"), import_token.encode("ascii")):
             return "Ongeldig verzoek. Open de beheerpagina opnieuw.", 403
+        if request.form.get("vote_action"):
+            try:
+                melding = manage_votes(request.form)
+            except Exception:
+                # Do not log request URLs, personal votes or exception text.
+                melding = "Stemlijstactie mislukt. Controleer de link of voer nummers handmatig in."
+            return beheer_page(melding, gekozen_jaar)
         if not import_lock.acquire(blocking=False):
             return "Er loopt al een import. Probeer het opnieuw.", 409
         tijdelijk = None
@@ -990,8 +1153,16 @@ def beheer():
                     tijdelijk.unlink(missing_ok=True)
             finally:
                 import_lock.release()
+    return beheer_page(melding, gekozen_jaar)
+
+def beheer_page(melding, gekozen_jaar):
     with database_lock:
         editie, aantal = list_year, len(tracks)
+    with vote_lock:
+        try:
+            vote_lists = read_votes()
+        except (OSError, ValueError):
+            vote_lists = []
     current = get_radio()
     return render_template_string("""<!doctype html>
 <html lang="nl">
@@ -1042,7 +1213,7 @@ footer{text-align:right;color:#b4cbd0;font-size:12px;padding:16px 2px}
 <div class="status"><span>Server</span><strong class="ok">Actief</strong></div>
 <div class="status"><span>Radiostream</span><strong class="{{ 'ok' if verbonden else 'warn' }}">{{ 'Verbonden' if verbonden else 'Niet verbonden' }}</strong></div>
 <div class="status"><span>Laatste contact</span><strong>{{ laatste_contact or 'Onbekend' }}</strong></div>
-<div class="status"><span>Appversie</span><strong>0.2.8</strong></div>
+<div class="status"><span>Appversie</span><strong>0.3.0</strong></div>
 </section></div>
 <section><div class="eyebrow">Ranglijst importeren</div><h2>Officiële Top 2000-lijst</h2>
 <p class="muted">Download de officiële Excel-ranglijst bij <a href="https://www.nporadio2.nl/top2000" target="_blank" rel="noopener noreferrer">NPO Radio 2</a>. Kies het bijbehorende editiejaar. De lijst moet alle 2000 unieke posities bevatten.</p>
@@ -1052,10 +1223,21 @@ footer{text-align:right;color:#b4cbd0;font-size:12px;padding:16px 2px}
 <label for="bestand">Officieel Excel-bestand</label><input id="bestand" name="bestand" type="file" accept=".xls,.xlsx" required aria-describedby="bestand-hulp">
 <p id="bestand-hulp" class="muted">XLS of XLSX · maximaal 5 MB</p>
 <button type="submit">Ranglijst importeren</button></form></section>
-<footer>Top 2000 · Server-app v0.2.8 · Onafhankelijk communityproject</footer>
+<section style="margin-top:14px"><div class="eyebrow">Mijn stemlijst</div>
+<h2>Stemlijst {{ jaar }} importeren</h2><p class="muted">Plak de persoonlijke link uit je NPO-mail. Alleen artiest, titel en de gekozen naam worden opgeslagen. Alle lokale API-gebruikers kunnen de stemlijsten lezen.</p>
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<label for="vote_label">Naam stemlijst</label><input id="vote_label" name="vote_label" maxlength="60" required>
+<label for="vote_url">NPO-stemlijstlink</label><input id="vote_url" name="vote_url" type="url" autocomplete="off" maxlength="300" required>
+<button name="vote_action" value="import">Stemlijst importeren</button></form>
+<details><summary>Handmatig invoeren</summary><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<label>Naam stemlijst<input name="vote_label" maxlength="60" required></label>
+<label>Artiest | Titel (één nummer per regel)<textarea name="vote_manual" rows="6" maxlength="22000" required></textarea></label>
+<button name="vote_action" value="manual">Stemlijst opslaan</button></form></details>
+{% for vote in vote_lists %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="vote_id" value="{{ vote.id }}"><p>{{ vote.label }} · {{ vote.year }} · {{ vote.tracks|length }} nummers</p><button name="vote_action" value="delete">Verwijder deze stemlijst</button></form>{% endfor %}
+</section><footer>Top 2000 · Server-app v0.3.0 · Onafhankelijk communityproject</footer>
 </main></body></html>""", editie=editie, aantal=aantal, jaar=YEAR, melding=melding,
         gekozen_jaar=gekozen_jaar, csrf_token=import_token,
-        verbonden=current["connected"], laatste_contact=current["last_contact"])
+        verbonden=current["connected"], laatste_contact=current["last_contact"], vote_lists=vote_lists)
 
 
 if __name__ == "__main__":
