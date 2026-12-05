@@ -3,14 +3,14 @@
     "step": {
       "user": {
         "title": "Top 2000 verbinden",
-        "description": "Vul het lokale adres van de Top 2000-app of Docker-server in.",
+        "description": "De Top 2000-app is niet automatisch gevonden. Start de app en controleer het interne serveradres, bijvoorbeeld http://9ab1dc9c-top2000:5060. Gebruik bij een andere repository de hostnaam van de app met poort 5060. Voor een externe server gebruik je het volledige lokale URL-adres inclusief poort. Laat de API-poort voor een interne app uitgeschakeld.",
         "data": {
-          "url": "Serveradres"
+          "url": "Serveradres (URL inclusief poort)"
         }
       }
     },
     "error": {
-      "cannot_connect": "Kan geen verbinding maken met de Top 2000-server."
+      "cannot_connect": "Geen verbinding. Controleer of de app draait, de hostnaam en poort kloppen en het adres vanuit Home Assistant bereikbaar is."
     },
     "abort": {
       "already_configured": "Deze server is al toegevoegd."

@@ -7,7 +7,7 @@ Controleer het app-logboek, het ingestelde editiejaar en de beschikbare opslagru
 Download het originele XLS- of XLSX-bestand bij NPO Radio 2. Kies het juiste editiejaar en controleer of 2000 unieke noteringen geladen zijn. Een ongeldige import mag de bestaande lijst niet vervangen. Bewaar ook zelf een kopie van het originele bestand.
 
 ## Integratie vindt de app niet
-Controleer of de app draait. Probeer de integratie opnieuw toe te voegen.
+Controleer of de app draait. Probeer de integratie opnieuw toe te voegen. Als een serveradres gevraagd wordt, zie [Serveradres handmatig instellen / Manual server setup](../README.md#serveradres-handmatig-instellen--manual-server-setup). Laat de hostpoort voor een interne app uitgeschakeld.
 
 ## Control Center ontbreekt
 Controleer of je als beheerder bent aangemeld en de integratie is geladen. Herstart Home Assistant na een integratie-update en vernieuw de browser.
