@@ -6,7 +6,7 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-![Integratie](https://img.shields.io/badge/integratie-0.9.1-06434b)
+![Integratie](https://img.shields.io/badge/integratie-0.9.2-06434b)
 ![App](https://img.shields.io/badge/app-0.3.0-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
@@ -17,11 +17,15 @@
 
 </div>
 
-> Dit is een onafhankelijk Nederlandstalig communityproject. Release v1.4.0 introduceert Mijn stemlijst (app 0.3.0, integratie 0.9.1). App en integratie, inclusief de 17 nieuwe entiteiten, zijn getest op een bestaande Home Assistant OS-installatie. De live ranglijstverwerking van 2026 moet nog tijdens de uitzending worden getest.
+> Dit is een onafhankelijk Nederlandstalig communityproject. Release v1.4.0 introduceert Mijn stemlijst (app 0.3.0, integratie 0.9.2). App en integratie, inclusief de 17 nieuwe entiteiten, zijn getest op een bestaande Home Assistant OS-installatie. De live ranglijstverwerking van 2026 moet nog tijdens de uitzending worden getest.
 
 ## In het kort
 
 Volg NPO Radio 2 en de Top 2000 vanuit één Control Center op je telefoon, tablet of computer. Je installeert de app en integratie, importeert zelf de officiële ranglijst en opent het paneel in de zijbalk.
+
+## Nieuw in v1.4.1
+
+- Mijn stemlijst opent standaard ingeklapt in het Control Center. Klik op de titel om deze uit te klappen.
 
 ## Nieuw in v1.4.0 – Mijn stemlijst
 
@@ -203,7 +207,7 @@ De twee optionele YAML-dashboards staan in `home-assistant/`. Het ingebouwde Con
 
 ## Bijwerken
 
-Maak een back-up. Werk eerst de app bij naar 0.3.0 via Apps en daarna de integratie naar 0.9.1 via Marketplace. Verwijder de bestaande installatie of entiteiten niet. Dit zijn afzonderlijke onderdelen met eigen versienummers. Herstart Home Assistant na een integratie-update. Maak voor belangrijke updates een back-up van je configuratie en ranglijst.
+Maak een back-up. Werk eerst de app bij naar 0.3.0 via Apps en daarna de integratie naar 0.9.2 via Marketplace. Verwijder de bestaande installatie of entiteiten niet. Dit zijn afzonderlijke onderdelen met eigen versienummers. Herstart Home Assistant na een integratie-update. Maak voor belangrijke updates een back-up van je configuratie en ranglijst.
 
 ## Veelgestelde vragen
 
