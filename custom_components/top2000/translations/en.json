@@ -1,0 +1,31 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect Top 2000",
+        "description": "The Top 2000 app was not detected automatically. Start the app and check its internal URL, for example http://9ab1dc9c-top2000:5060. For another repository, use the app hostname and port 5060. For an external server, use its full local URL including the port. Do not enable the host API port for an internal app.",
+        "data": {
+          "url": "Server URL (including port)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot connect. Check that the app is running and that the hostname and port are reachable from Home Assistant."
+    },
+    "abort": {
+      "already_configured": "This server is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Top 2000 settings",
+        "description": "Choose whether the Control Center appears in the sidebar. Dashboard cards and sensors remain available. Allow regular users only if desired.",
+        "data": {
+          "show_control_center": "Show Control Center in sidebar",
+          "allow_non_admin": "Show Control Center to regular users"
+        }
+      }
+    }
+  }
+}
