@@ -16,16 +16,21 @@ async def async_setup_entry(hass, entry):
     sessie = async_get_clientsession(hass)
     url = entry.data["url"].rstrip("/")
 
+    from .votes import VoteEvents
+    vote_events = VoteEvents(hass, entry.entry_id)
+    await vote_events.load()
+
     async def ophalen():
-        paden = ("nowplaying", "countdown", "program", "test", "health")
+        paden = ("nowplaying", "countdown", "program", "test", "health", "votes")
         waarden = await asyncio.gather(
             *(lees_api(sessie, url, pad) for pad in paden),
             return_exceptions=True,
         )
         gegevens = {pad: waarde for pad, waarde in zip(paden, waarden)
                     if isinstance(waarde, dict)}
-        if not any(pad in gegevens for pad in paden if pad != "health"):
+        if not any(pad in gegevens for pad in paden if pad not in ("health", "votes")):
             raise UpdateFailed("Top 2000-server niet bereikbaar of ongeldig antwoord")
+        await vote_events.update(gegevens)
         return gegevens
 
     coordinator = DataUpdateCoordinator(hass, _LOGGER, name=DOMAIN,
@@ -39,7 +44,7 @@ async def async_setup_entry(hass, entry):
                 StaticPathConfig("/top2000-cards.js", str(Path(__file__).with_name("cards.js")), False)
             ])
             hass.data["top2000_cards_static"] = True
-        frontend.add_extra_js_url(hass, "/top2000-cards.js?v=0.8.7")
+        frontend.add_extra_js_url(hass, "/top2000-cards.js?v=0.9.1")
     except Exception:
         _LOGGER.exception("Top 2000-dashboardkaarten konden niet worden geregistreerd")
     entry.async_on_unload(entry.add_update_listener(async_update_options))
@@ -68,6 +73,7 @@ async def async_sync_panel(hass):
                     for pad in ("nowplaying", "countdown", "program", "test", "testmodus")
                 }
                 if all(entities.values()):
+                    entities["votes"] = register.async_get_entity_id("sensor", DOMAIN, entry_id + "_votes")
                     candidates[entry_id] = (entities, not entry.options.get(CONF_ALLOW_NON_ADMIN, False))
             owner = hass.data.get("top2000_panel_owner")
             exists = frontend.async_panel_exists(hass, "top2000-control")
@@ -93,7 +99,7 @@ async def async_sync_panel(hass):
             await panel_custom.async_register_panel(
                 hass, frontend_url_path="top2000-control",
                 webcomponent_name="top2000-panel", sidebar_title="Top 2000 Control Center",
-                sidebar_icon="mdi:radio", module_url="/top2000-panel.js?v=0.8.7",
+                sidebar_icon="mdi:radio", module_url="/top2000-panel.js?v=0.9.1",
                 config={"entities": entities}, require_admin=require_admin)
             hass.data["top2000_panel_owner"] = owner
             hass.data["top2000_panel_require_admin"] = require_admin

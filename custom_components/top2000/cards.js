@@ -9,6 +9,7 @@
     status: ["Servermonitoring", ["nowplaying", "program"], 3],
     test: ["Testmodus", ["testmodus", "nowplaying", "countdown"], 2],
     radio: ["Live radio", [], 3],
+    votes: ["Mijn stemlijst", ["votes"], 5],
   };
   const available = e => e && !["unknown", "unavailable"].includes(e.state);
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -21,7 +22,7 @@
     const candidates = Object.values(hass.states).filter(e => e.attributes?.top2000_role === role);
     if (candidates.length === 1) return candidates[0].entity_id;
     // Registry metadata is authoritative for legacy or renamed entities.
-    const expected = {nowplaying:"top_2000_now_playing",countdown:"top_2000_countdown",program:"npo_radio_2_programma",test:"top_2000_test",testmodus:"top_2000_testmodus"}[role];
+    const expected = {nowplaying:"top_2000_now_playing",countdown:"top_2000_countdown",program:"npo_radio_2_programma",test:"top_2000_test",testmodus:"top_2000_testmodus",votes:"top_2000_stemlijst"}[role];
     const domain = role === "testmodus" ? "switch" : "sensor";
     const matching = Object.values(hass.states).filter(e => {
       const registry = hass.entities?.[e.entity_id];
@@ -97,6 +98,22 @@
           body = [["Radiostream",live.connected?"Verbonden":"Offline"],["Ranglijst",live.list_year||"Niet geladen"],["Nummers",live.total??"–"],["Programma-API",p.program_available&&!p.program_stale?"Actief":"Niet actueel"],["Laatste contact",time(live.last_contact)],["Matchpercentage",a.match_confidence==null?"–":a.match_confidence+"%"]].map(([k,v])=>'<div class="status"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>').join(""); break;
         case "test":
           body = !available(state("testmodus"))?missing:locked?'<p>Testmodus niet beschikbaar tijdens de uitzending.</p>':'<button id="test">'+(test?"Testmodus uitschakelen":"Testmodus inschakelen")+'</button>'; break;
+        case "votes": {
+          if (!available(state("votes"))) { body = missing; break; }
+          const v = attrs("votes");
+          body = (v.ready ? "" : '<p class="muted">Wacht op de officiële ranglijst '+esc(v.year)+'</p>')+
+            (Array.isArray(v.lists)?v.lists:[]).map(list=>'<details open><summary>'+esc(list.label)+' · '+esc(list.tracks.length)+' nummers</summary>'+list.tracks.map(t=>{
+              const r=t.position, current=v.current_position;
+              const status=!v.ready?"Nog onbekend":r==null?(t.ambiguous?"Meerdere matches":"Geen exacte match"):current==null?"Genoteerd":r>current?"Gepasseerd":r===current?"Nu op de radio":r===current-1?"Hierna":"Nog te gaan";
+              return '<div class="track"><b>'+esc(r==null?"–":"#"+r)+'</b><div>'+esc(t.artist)+'<small>'+esc(t.title)+' · '+esc(status)+'</small></div></div>';
+            }).join("")+'</details>').join("");
+          if (!v.lists?.length) body += '<p>Importeer je stemlijst in de Top 2000-app (Serverbeheer).</p>';
+          else if (hass.user?.is_admin === true) {
+            const lists = v.lists.filter(l=>l.tracks?.length);
+            if(lists.length) body += '<div class="status"><span>Testmelding (geen live-uitzending)</span></div><label for="vote-test-list">Stemlijst</label><select id="vote-test-list">'+lists.map(l=>'<option value="'+esc(l.id)+'" '+(l.id===this.voteTestList?"selected":"")+'>'+esc(l.label)+'</option>').join("")+'</select><label for="vote-test-distance">Moment</label><select id="vote-test-distance">'+[1,3,5,0].map(n=>'<option value="'+n+'" '+(n===(this.voteTestDistance??1)?"selected":"")+'>'+(n===0?"Nu live":n+" nummer(s) vooraf")+'</option>').join("")+'</select><button id="vote-test" '+(this.voteTestBusy?"disabled":"")+'>Testmelding versturen</button><small role="status">'+esc(this.voteTestStatus||"Test het event voor je notificatieautomatisering.")+'</small>';
+          }
+          break;
+        }
         case "radio": {
           const players = Object.values(hass.states).filter(e=>e.entity_id.startsWith("media_player.")&&available(e)&&(Number(e.attributes.supported_features)&512)&&(!Array.isArray(c.speakers)||c.speakers.length===0||c.speakers.includes(e.entity_id))).sort((a,b)=>(a.attributes.friendly_name||a.entity_id).localeCompare(b.attributes.friendly_name||b.entity_id,"nl"));
           player = players.find(e=>e.entity_id===(this.selected??c.speaker));
@@ -113,6 +130,26 @@
       this.html = html;
       const root = this.shadowRoot || this.attachShadow({mode:"open"}); root.innerHTML=html;
       const on=(id,event,fn)=>{const el=root.getElementById(id);if(el)el[event]=fn;};
+      if(kind==="votes" && hass.user?.is_admin===true){
+        on("vote-test-list","onchange",e=>{this.voteTestList=e.target.value;});
+        on("vote-test-distance","onchange",e=>{this.voteTestDistance=Number(e.target.value);});
+        on("vote-test","onclick",async()=>{
+          if(this.voteTestBusy || this._hass.user?.is_admin!==true)return;
+          const current=this._hass.states[idFor(this._hass,c,"votes")];
+          if(!available(current))return;
+          const v=current.attributes, lists=(v.lists||[]).filter(l=>l.tracks?.length);
+          const list=lists.find(l=>l.id===this.voteTestList)||lists[0], track=list?.tracks[0];
+          if(!track)return;
+          const distance=this.voteTestDistance??1;
+          if(![0,1,3,5].includes(distance))return;
+          this.voteTestBusy=true;this.voteTestStatus="Testevent versturen…";this.render();
+          try {
+            await this._hass.callWS({type:"fire_event",event_type:"top2000_stemlijst",event_data:{test:true,year:v.year,list_id:list.id,list_name:list.label,artist:track.artist,title:track.title,position:track.position??null,distance}});
+            this.voteTestStatus="Testevent verstuurd. Controleer je notificatieautomatisering.";
+          } catch {this.voteTestStatus="Testevent mislukt. Controleer je rechten en verbinding.";}
+          finally {this.voteTestBusy=false;this.render();}
+        });
+      }
       on("test","onclick",()=>{const id=idFor(this._hass,c,"testmodus");if(id)this.action("switch",this._hass.states[id]?.state==="on"?"turn_off":"turn_on",{entity_id:id});});
       on("speaker","onchange",e=>{this.selected=e.target.value;this.error="";this.render();});
       on("play","onclick",async()=>{if(!player)return; let url=streamUrl,browserMod=isBrowserMod(this._hass,player);try{const r=await this._hass.callWS({type:"config/entity_registry/get",entity_id:player.entity_id});if(r.platform)browserMod=r.platform==="browser_mod";if(r.platform==="sonos")url="x-rincon-mp3radio://icecast.omroep.nl/radio2-bb-mp3";}catch{if(String(player.attributes.media_content_id||"").startsWith("x-rincon-"))url="x-rincon-mp3radio://icecast.omroep.nl/radio2-bb-mp3";}const started=await this.action("media_player","play_media",{entity_id:player.entity_id,media_content_id:url,media_content_type:"music"});const current=this._hass.states[player.entity_id];if(started&&browserMod&&(current?.attributes?.is_volume_muted===true||current?.attributes?.audio_interaction_required===true))await this.action("media_player","volume_mute",{entity_id:player.entity_id,is_volume_muted:false});});

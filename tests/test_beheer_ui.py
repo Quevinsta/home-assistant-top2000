@@ -22,7 +22,7 @@ class BeheerUITest(unittest.TestCase):
             page = self.client.get("/beheer", environ_overrides=self.ingress)
             self.assertEqual(page.status_code, 200)
             html = page.get_data(as_text=True)
-            for item in ("0 / 2000", "Nog niet geladen", "0.2.8", "NPO-Radio-2-Top-2000-Logo-RGB.png", 'name="csrf_token"', 'name="bestand"', 'name="jaar"', 'referrerpolicy="no-referrer"'):
+            for item in ("0 / 2000", "Nog niet geladen", "0.3.0", "NPO-Radio-2-Top-2000-Logo-RGB.png", 'name="csrf_token"', 'name="bestand"', 'name="jaar"', 'referrerpolicy="no-referrer"'):
                 self.assertIn(item, html)
         with patch.object(server, "tracks", [None] * 2000), patch.object(server, "list_year", server.YEAR):
             html = self.client.get("/beheer", environ_overrides=self.ingress).get_data(as_text=True)

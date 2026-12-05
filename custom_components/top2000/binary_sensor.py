@@ -4,6 +4,7 @@ from .const import DOMAIN
 
 async def async_setup_entry(hass, entry, async_add_entities):
     coordinator = hass.data[DOMAIN][entry.entry_id]
+    async_add_entities([VoteBinary(coordinator, entry, distance) for distance in (0,1)])
     async_add_entities([Top2000Binary(coordinator, entry, key, name, field)
         for key, name, field in (
             ("verbonden", "Verbonden", "connected"),
@@ -38,3 +39,19 @@ class Top2000Binary(CoordinatorEntity, BinarySensorEntity):
             return None
         health = (self.coordinator.data or {}).get("health", {})
         return year == list_year and health.get("database_loaded") is True
+
+class VoteBinary(CoordinatorEntity, BinarySensorEntity):
+    def __init__(self, coordinator, entry, distance):
+        super().__init__(coordinator)
+        self.distance = distance
+        key = "live" if distance == 0 else "op_komst"
+        self._attr_name = "Top 2000 Stemlijst " + key.replace("_", " ")
+        self._attr_unique_id = entry.entry_id + "_votes_binary_" + key
+        self.entity_id = "binary_sensor.top_2000_stemlijst_" + key
+    @property
+    def available(self):
+        return super().available and "votes" in (self.coordinator.data or {})
+    @property
+    def is_on(self):
+        from .votes import alerts
+        return any(a["distance"] == self.distance for a in alerts(self.coordinator.data or {}))

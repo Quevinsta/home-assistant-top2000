@@ -29,9 +29,9 @@ function card(kind,config={}) {
   const c=new (classes.get("top2000-"+kind+"-card"))();
   c.setConfig(config);c.hass={states};return c.shadowRoot.innerHTML;
 }
-test("all eight cards register and render",()=>{
-  assert.equal(classes.size,8);assert.equal(window.customCards.length,8);
-  for(const kind of ["now-playing","countdown","program","progress","next-tracks","status","test","radio"])assert.match(card(kind),/<ha-card(?: | >|>)/);
+test("all nine cards register and render",()=>{
+  assert.equal(classes.size,9);assert.equal(window.customCards.length,9);
+  for(const kind of ["now-playing","countdown","program","progress","next-tracks","status","test","radio","votes"])assert.match(card(kind),/<ha-card(?: | >|>)/);
 });
 test("automatic role detection and escaping",()=>assert.match(card("now-playing"),/Example &amp; &lt;artist&gt;/));
 test("explicit entity selection",()=>assert.match(card("now-playing",{nowplaying:"sensor.nonexistent"}),/Geen gegevens beschikbaar/));
@@ -45,7 +45,7 @@ test("brand style is default and theme is optional",()=>{assert.match(card("now-
 
 test("now playing uses Control Center artwork size and rank overlay",()=>{const html=card("now-playing");assert.match(html,/width:140px;height:140px/);assert.match(html,/<div class="art">.*<b class="rank">#12/);assert.doesNotMatch(card("now-playing",{show_cover:false}),/<div class="art">/);});
 
-test("brand surface is isolated from HA card theme across all cards",()=>{for(const kind of ["now-playing","countdown","program","progress","next-tracks","status","test","radio"]){const html=card(kind);assert.match(html,/<ha-card class="top2000-brand"><section class="top2000-surface">/);assert.match(html,/\.top2000-surface\{[^}]*background:linear-gradient/);assert.match(html,/<\/section><\/ha-card>/);assert.doesNotMatch(card(kind,{style:"theme"}),/top2000-surface/);}});
+test("brand surface is isolated from HA card theme across all cards",()=>{for(const kind of ["now-playing","countdown","program","progress","next-tracks","status","test","radio","votes"]){const html=card(kind);assert.match(html,/<ha-card class="top2000-brand"><section class="top2000-surface">/);assert.match(html,/\.top2000-surface\{[^}]*background:linear-gradient/);assert.match(html,/<\/section><\/ha-card>/);assert.doesNotMatch(card(kind,{style:"theme"}),/top2000-surface/);}});
 
 test("Browser Mod unmutes only after successful play and shows fallback",async()=>{
   const id="media_player.browser",calls=[];
@@ -64,4 +64,25 @@ test("Browser Mod unmutes only after successful play and shows fallback",async()
   c.hass={...c._hass,entities:{[id]:{platform:"sonos"}}};
   assert.doesNotMatch(c.shadowRoot.innerHTML,/Geluid inschakelen/);
   await c.nodes.play.onclick();assert.equal(calls.map(x=>x[0]).join(","),"play_media");
+});
+
+test("vote card shows matches and imminent tracks",()=>{
+  states["sensor.votes"]={entity_id:"sensor.votes",state:"1",attributes:{top2000_role:"votes",ready:true,year:2026,current_position:12,lists:[{label:"Example <name>",tracks:[{artist:"Artist",title:"Track",position:11}]}]}};
+  assert.match(card("votes"),/Example &lt;name&gt;/);
+  assert.match(card("votes"),/Hierna/);
+});
+
+test("vote test sends marked event only for admins",async()=>{
+  const id="sensor.votes", calls=[];
+  states[id].attributes.lists[0].id="test";
+  const c=new (classes.get("top2000-votes-card"))();
+  c.setConfig({votes:id}); c.hass={states,user:{is_admin:true},callWS:async msg=>calls.push(msg)};
+  assert.match(c.shadowRoot.innerHTML,/Testmelding versturen/);
+  c.nodes["vote-test-distance"].onchange({target:{value:"3"}});
+  await c.nodes["vote-test"].onclick();
+  assert.equal(calls.length,1);assert.equal(calls[0].type,"fire_event");assert.equal(calls[0].event_type,"top2000_stemlijst");
+  assert.equal(calls[0].event_data.test,true);assert.equal(calls[0].event_data.distance,3);
+  c.hass={...c._hass,user:{is_admin:false}};
+  assert.doesNotMatch(c.shadowRoot.innerHTML,/Testmelding versturen/);
+  await c.nodes["vote-test"].onclick();assert.equal(calls.length,1);
 });

@@ -1,5 +1,12 @@
 # Wijzigingen
 
+## V1.4.0 – 5 december 2026
+
+- Mijn stemlijst: NPO-linkimport en handmatige invoer, lokale opslag, editiegebonden exacte koppeling, dashboardkaart en meldingssensoren.
+- Event `top2000_stemlijst` op 5, 3, 1 en 0 nummers afstand met persistente deduplicatie.
+- Testmelding vanuit de stemlijstkaart voor beheerders, met keuze voor lijst en afstand. Testevents beïnvloeden echte meldingen niet.
+- App 0.3.0, integratie 0.9.1. Bètapraktijktest geslaagd op één installatie; echte live ranglijstverwerking van 2026 nog niet getest.
+
 ## V1.3.3 – 5 december 2026
 
 - Browser Mod: automatisch geluid inschakelen na starten van radio, met handmatige terugvaloptie in beide radiokaarten.
