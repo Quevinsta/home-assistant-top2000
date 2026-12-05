@@ -86,3 +86,49 @@ test("vote test sends marked event only for admins",async()=>{
   assert.doesNotMatch(c.shadowRoot.innerHTML,/Testmelding versturen/);
   await c.nodes["vote-test"].onclick();assert.equal(calls.length,1);
 });
+
+
+test("Control Center vote section starts closed and preserves user choice across refresh",()=>{
+  let Panel;
+  class PanelElement {
+    attachShadow(){
+      let markup="", nodes={};
+      return this.shadowRoot={
+        get innerHTML(){return markup;},
+        set innerHTML(value){
+          markup=value; nodes={};
+          if(value.includes('id="votes-panel"')){
+            nodes["votes-panel"]={open:false};
+            nodes["vote-card"]={setConfig(){},replaceWith(old){nodes["vote-card"]=old;}};
+          }
+          nodes["radio-toggle"]={};
+        },
+        getElementById:id=>nodes[id]||null,
+        querySelector:selector=>selector===".brand-logo"?{addEventListener(){}}:null,
+        querySelectorAll:()=>[]
+      };
+    }
+  }
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8"),{
+    HTMLElement:PanelElement, URL, customElements:{get:()=>undefined,define:(name,cls)=>Panel=cls}
+  });
+  const p=new Panel(), voteId="sensor.votes", nowId="sensor.now";
+  const data={
+    [voteId]:{entity_id:voteId,state:"1",attributes:{}},
+    [nowId]:{entity_id:nowId,state:"Artist",attributes:{artist:"First"}}
+  };
+  p.panel={config:{entities:{votes:voteId,nowplaying:nowId}}};
+  p.hass={states:data};
+  assert.match(p.shadowRoot.innerHTML,/<details class="votes-panel" id="votes-panel"><summary>Mijn stemlijst/);
+  assert.equal(p.shadowRoot.getElementById("votes-panel").open,false);
+  const card=p.shadowRoot.getElementById("vote-card");
+  p.shadowRoot.getElementById("votes-panel").open=true;
+  data[nowId].attributes.artist="Second";
+  p.hass={states:data};
+  assert.equal(p.shadowRoot.getElementById("votes-panel").open,true);
+  assert.equal(p.shadowRoot.getElementById("vote-card"),card);
+  p.shadowRoot.getElementById("votes-panel").open=false;
+  data[nowId].attributes.artist="Third";
+  p.hass={states:data};
+  assert.equal(p.shadowRoot.getElementById("votes-panel").open,false);
+});
