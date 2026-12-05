@@ -30,7 +30,7 @@ function card(kind,config={}) {
 }
 test("all eight cards register and render",()=>{
   assert.equal(classes.size,8);assert.equal(window.customCards.length,8);
-  for(const kind of ["now-playing","countdown","program","progress","next-tracks","status","test","radio"])assert.match(card(kind),/<ha-card>/);
+  for(const kind of ["now-playing","countdown","program","progress","next-tracks","status","test","radio"])assert.match(card(kind),/<ha-card(?: | >|>)/);
 });
 test("automatic role detection and escaping",()=>assert.match(card("now-playing"),/Example &amp; &lt;artist&gt;/));
 test("explicit entity selection",()=>assert.match(card("now-playing",{nowplaying:"sensor.nonexistent"}),/Geen gegevens beschikbaar/));
@@ -43,3 +43,5 @@ test("registry fallback ignores legacy REST sensor",()=>{const C=classes.get("to
 test("brand style is default and theme is optional",()=>{assert.match(card("now-playing"),/linear-gradient\(145deg,#102c35,#071923 75%\)/);assert.doesNotMatch(card("now-playing",{style:"theme"}),/linear-gradient\(145deg,#102c35,#071923 75%\)/);});
 
 test("now playing uses Control Center artwork size and rank overlay",()=>{const html=card("now-playing");assert.match(html,/width:140px;height:140px/);assert.match(html,/<div class="art">.*<b class="rank">#12/);assert.doesNotMatch(card("now-playing",{show_cover:false}),/<div class="art">/);});
+
+test("brand surface is isolated from HA card theme across all cards",()=>{for(const kind of ["now-playing","countdown","program","progress","next-tracks","status","test","radio"]){const html=card(kind);assert.match(html,/<ha-card class="top2000-brand"><section class="top2000-surface">/);assert.match(html,/\.top2000-surface\{[^}]*background:linear-gradient/);assert.match(html,/<\/section><\/ha-card>/);assert.doesNotMatch(card(kind,{style:"theme"}),/top2000-surface/);}});
