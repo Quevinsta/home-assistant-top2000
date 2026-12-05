@@ -71,3 +71,18 @@ test("vote card shows matches and imminent tracks",()=>{
   assert.match(card("votes"),/Example &lt;name&gt;/);
   assert.match(card("votes"),/Hierna/);
 });
+
+test("vote test sends marked event only for admins",async()=>{
+  const id="sensor.votes", calls=[];
+  states[id].attributes.lists[0].id="test";
+  const c=new (classes.get("top2000-votes-card"))();
+  c.setConfig({votes:id}); c.hass={states,user:{is_admin:true},callWS:async msg=>calls.push(msg)};
+  assert.match(c.shadowRoot.innerHTML,/Testmelding versturen/);
+  c.nodes["vote-test-distance"].onchange({target:{value:"3"}});
+  await c.nodes["vote-test"].onclick();
+  assert.equal(calls.length,1);assert.equal(calls[0].type,"fire_event");assert.equal(calls[0].event_type,"top2000_stemlijst");
+  assert.equal(calls[0].event_data.test,true);assert.equal(calls[0].event_data.distance,3);
+  c.hass={...c._hass,user:{is_admin:false}};
+  assert.doesNotMatch(c.shadowRoot.innerHTML,/Testmelding versturen/);
+  await c.nodes["vote-test"].onclick();assert.equal(calls.length,1);
+});
