@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## App 0.3.1
+
+- Leesbare Nederlandse datum en tijd bij Laatste contact in de beheerpagina; API-tijdstempels ongewijzigd.
+
 ## V1.4.1 – 6 december 2026
 
 - Mijn stemlijst opent standaard ingeklapt in het Control Center en behoudt de gekozen openstand tijdens updates. De losse kaart blijft ongewijzigd.
