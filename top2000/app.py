@@ -981,7 +981,7 @@ def parse_vote_page(html, submission):
         if depth > 80:
             return
         if isinstance(obj, dict):
-            if obj.get("submissionUuid") == submission and isinstance(obj.get("tracks"), list):
+            if isinstance(obj.get("tracks"), list) and obj["tracks"] and all(isinstance(t, dict) and "artist" in t and "title" in t for t in obj["tracks"]):
                 yield obj["tracks"]
             for value in obj.values():
                 yield from walk(value, depth + 1)
@@ -989,7 +989,10 @@ def parse_vote_page(html, submission):
             for value in obj:
                 yield from walk(value, depth + 1)
     found = []
-    for line in "".join(parser.parts).splitlines():
+    payload = "".join(parser.parts)
+    if json.dumps(submission) not in payload:
+        raise ValueError("Onbekende inzending.")
+    for line in payload.splitlines():
         _, _, raw = line.partition(":")
         try:
             value = json.loads(raw)
