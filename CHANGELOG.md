@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## V1.4.2
+
+- Uitgebreidere lokale serverdetectie met interne hostnaam als standaardvoorstel.
+- Nederlandstalige en Engelstalige configuratiehulp en installatie-instructies.
+- Integratie 0.9.3; app blijft 0.3.1.
+
 ## App 0.3.1
 
 - Leesbare Nederlandse datum en tijd bij Laatste contact in de beheerpagina; API-tijdstempels ongewijzigd.
