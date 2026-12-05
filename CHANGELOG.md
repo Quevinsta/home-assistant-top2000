@@ -1,5 +1,14 @@
 # Wijzigingen
 
+## V1.3.0 – 5 december 2026
+
+- Acht zelfstandige dashboardkaarten met visuele configuratie.
+- Automatische entiteitsdetectie, inclusief afwijkende ID’s.
+- Rood-petrolvormgeving onafhankelijk van het Home Assistant-thema; thema optioneel.
+- Grotere albumhoes en noteringsbadge over de hoes.
+- Integratie 0.8.3; app blijft 0.2.7.
+- Kaartkiezer en weergave van Nu op de radio getest op één installatie; live ranglijstverwerking nog niet getest.
+
 ## V1.2.0 – 5 december 2026
 
 - Optionele live audio van NPO Radio 2 via Home Assistant-mediaspelers.

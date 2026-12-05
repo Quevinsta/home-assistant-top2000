@@ -44,7 +44,7 @@ class Top2000Sensor(CoordinatorEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self):
-        return (self.coordinator.data or {}).get(self.pad, {})
+        return {**(self.coordinator.data or {}).get(self.pad, {}), "top2000_role": self.pad}
 
 # Additional entities share the existing coordinator and never poll independently.
 class Top2000Detail(CoordinatorEntity, SensorEntity):

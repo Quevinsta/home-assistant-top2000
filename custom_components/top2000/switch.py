@@ -17,6 +17,8 @@ class Testmodus(CoordinatorEntity, SwitchEntity):
         self._attr_device_info = {"identifiers": {(DOMAIN, entry.entry_id)}, "name": "Top 2000", "manufacturer": "Top 2000 Community"}
         self.entity_id = "switch.top_2000_testmodus"
 
+    _attr_extra_state_attributes = {"top2000_role": "testmodus"}
+
     @property
     def _live(self):
         data = self.coordinator.data or {}

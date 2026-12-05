@@ -1,0 +1,36 @@
+# Top 2000-dashboardkaarten (v1.3.0)
+
+De integratie levert acht losse kaarten. Open Dashboard bewerken → Kaart toevoegen en zoek op Top 2000. Na installatie en herstart vernieuw je de browser. De kaarten worden automatisch geregistreerd; als ze niet verschijnen, voeg als dashboardresource handmatig `/top2000-cards.js?v=0.8.3` toe met type JavaScript-module. Voeg deze resource niet dubbel toe.
+
+| Kaart | YAML-type |
+| --- | --- |
+| Nu op de radio | custom:top2000-now-playing-card |
+| Countdown | custom:top2000-countdown-card |
+| DJ en programmering | custom:top2000-program-card |
+| Ranglijstvoortgang | custom:top2000-progress-card |
+| Volgende nummers | custom:top2000-next-tracks-card |
+| Servermonitoring | custom:top2000-status-card |
+| Testmodus | custom:top2000-test-card |
+| Live radio | custom:top2000-radio-card |
+
+Bij één installatie worden de benodigde entiteiten via hun rol gedetecteerd, ook met een afwijkende entity-ID. Bij meerdere installaties selecteer je de entiteiten expliciet per kaart. Bij het toevoegen van een kaart worden de gevonden entiteiten automatisch ingevuld. De standaardvormgeving sluit aan bij het Control Center; kies `style: theme` om het Home Assistant-thema te gebruiken. De kaart Nu op de radio toont een grotere albumhoes met de notering als badge rechtsonder over de hoes.
+
+De kaarteditor biedt een titel, entiteitskeuze en kaartspecifieke opties. De radio-kaart heeft een vaste voorkeursspeaker en optionele lijst met toegestane speakers in de kaartconfiguratie.
+
+Voorbeeld:
+
+```yaml
+type: custom:top2000-now-playing-card
+title: Nu op NPO Radio 2
+show_cover: true
+show_rank: true
+```
+
+```yaml
+type: custom:top2000-radio-card
+speaker: media_player.voorbeeld
+speakers:
+  - media_player.voorbeeld
+```
+
+Het bestaande Control Center blijft beschikbaar. De kaartkiezer en de weergave van Nu op de radio zijn getest op één Home Assistant-installatie. Andere thema’s en installatievarianten zijn niet afzonderlijk getest.

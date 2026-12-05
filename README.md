@@ -6,7 +6,7 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-![Integratie](https://img.shields.io/badge/integratie-0.7.4-06434b)
+![Integratie](https://img.shields.io/badge/integratie-0.8.3-06434b)
 ![App](https://img.shields.io/badge/app-0.2.7-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
@@ -17,13 +17,23 @@
 
 </div>
 
-> Dit is een onafhankelijk Nederlandstalig communityproject. De actuele release is [v1.2.0](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.2.0). App en integratie, inclusief de 17 nieuwe entiteiten, zijn getest op een bestaande Home Assistant OS-installatie. De live ranglijstverwerking van 2026 moet nog tijdens de uitzending worden getest.
+> Dit is een onafhankelijk Nederlandstalig communityproject. De actuele release is [v1.3.0](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.3.0). App en integratie, inclusief de 17 nieuwe entiteiten, zijn getest op een bestaande Home Assistant OS-installatie. De live ranglijstverwerking van 2026 moet nog tijdens de uitzending worden getest.
 
 ## In het kort
 
 Volg NPO Radio 2 en de Top 2000 vanuit één Control Center op je telefoon, tablet of computer. Je installeert de app en integratie, importeert zelf de officiële ranglijst en opent het paneel in de zijbalk.
 
-## Nieuw in v1.2.0
+## Nieuw in v1.3.0
+
+- Acht losse dashboardkaarten voor een eigen dashboardindeling.
+- Automatische entiteitsselectie, ook bij afwijkende ID’s zoals `_2`.
+- Top 2000-stijl of eigen Home Assistant-thema; grotere albumhoes met noteringsbadge.
+- Visuele kaarteditor en optionele speakerkeuze.
+- Integratie 0.8.3, app 0.2.7 (ongewijzigd).
+
+Zie de [handleiding dashboardkaarten](documentatie/dashboardkaarten.md) voor alle kaarten en instellingen.
+
+## Eerder toegevoegd in v1.2.0
 
 - Optionele live radiobediening in het Control Center: NPO Radio 2 afspelen, stoppen en volume regelen via beschikbare Home Assistant-mediaspelers.
 - Kies welke speakers zichtbaar zijn; voorkeuren blijven per browser bewaard.
@@ -138,6 +148,10 @@ Open Marketplace en voeg deze GitHub-repository toe als aangepaste repository vo
 ### 4. Open het Control Center
 
 Open **Top 2000 Control Center** in de zijbalk (beschikbaar voor beheerders). Het paneel gebruikt de automatisch aangemaakte entiteiten, ook wanneer hun ID afwijkt. Bestaande dashboards worden niet overschreven. Probeer de testmodus om de ranglijstweergave te bekijken.
+
+### 5. Maak je eigen dashboard (optioneel)
+
+Open Dashboard bewerken → Kaart toevoegen en zoek op **Top 2000**. Kies een van de acht kaarten. De entiteiten worden automatisch ingevuld waar mogelijk. Zie de [handleiding dashboardkaarten](documentatie/dashboardkaarten.md).
 
 ### Live radio gebruiken
 
