@@ -149,6 +149,10 @@ Open Marketplace en voeg deze GitHub-repository toe als aangepaste repository vo
 
 Open **Top 2000 Control Center** in de zijbalk (beschikbaar voor beheerders). Het paneel gebruikt de automatisch aangemaakte entiteiten, ook wanneer hun ID afwijkt. Bestaande dashboards worden niet overschreven. Probeer de testmodus om de ranglijstweergave te bekijken.
 
+### Control Center in de zijbalk verbergen (v1.3.1)
+
+Open **Instellingen → Apparaten en diensten → Top 2000 → Configureren** en schakel **Control Center in de zijbalk tonen** uit. De losse kaarten, sensoren en automatiseringen blijven werken. De optie staat standaard aan en kan altijd opnieuw worden ingeschakeld.
+
 ### 5. Maak je eigen dashboard (optioneel)
 
 Open Dashboard bewerken → Kaart toevoegen en zoek op **Top 2000**. Kies een van de acht kaarten. De entiteiten worden automatisch ingevuld waar mogelijk. Zie de [handleiding dashboardkaarten](documentatie/dashboardkaarten.md).
