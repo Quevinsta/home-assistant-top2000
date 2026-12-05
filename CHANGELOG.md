@@ -1,5 +1,13 @@
 # Wijzigingen
 
+## V1.2.0 – 5 december 2026
+
+- Optionele live audio van NPO Radio 2 via Home Assistant-mediaspelers.
+- Speakerselectie, lokaal bewaarde voorkeuren, afspelen, stoppen en volume.
+- Streamherkenning voor Sonos en Music Assistant; bevestiging bij onbekende media.
+- Integratie 0.7.4; app blijft 0.2.7.
+- Radiobediening in de praktijk getest op één installatie. De daadwerkelijke liveovergang van de Top 2000 2026 is nog niet getest.
+
 ## V1.1.1 – 4 december 2026
 
 - Testmodus automatisch uit tijdens de live-uitzending, ook zonder actuele ranglijst.

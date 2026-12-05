@@ -6,9 +6,9 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-![Integratie](https://img.shields.io/badge/integratie-0.6.1-06434b)
+![Integratie](https://img.shields.io/badge/integratie-0.7.4-06434b)
 ![App](https://img.shields.io/badge/app-0.2.7-e50914)
-[![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&sort=date&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
+[![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 
 [![Privacycontrole](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
@@ -17,13 +17,20 @@
 
 </div>
 
-> Dit is een onafhankelijk Nederlandstalig communityproject. De actuele release is [v1.1.1](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.1.1). App en integratie, inclusief de 17 nieuwe entiteiten, zijn getest op een bestaande Home Assistant OS-installatie. De live ranglijstverwerking van 2026 moet nog tijdens de uitzending worden getest.
+> Dit is een onafhankelijk Nederlandstalig communityproject. De actuele release is [v1.2.0](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.2.0). App en integratie, inclusief de 17 nieuwe entiteiten, zijn getest op een bestaande Home Assistant OS-installatie. De live ranglijstverwerking van 2026 moet nog tijdens de uitzending worden getest.
 
 ## In het kort
 
 Volg NPO Radio 2 en de Top 2000 vanuit één Control Center op je telefoon, tablet of computer. Je installeert de app en integratie, importeert zelf de officiële ranglijst en opent het paneel in de zijbalk.
 
-## Nieuw in v1.1.1
+## Nieuw in v1.2.0
+
+- Optionele live radiobediening in het Control Center: NPO Radio 2 afspelen, stoppen en volume regelen via beschikbare Home Assistant-mediaspelers.
+- Kies welke speakers zichtbaar zijn; voorkeuren blijven per browser bewaard.
+- Herkenning van de stream bij Sonos en Music Assistant; bij onbekende media vraagt stoppen om bevestiging.
+- Integratie 0.7.4, app 0.2.7 (ongewijzigd). Radiobediening getest op één installatie.
+
+## Eerder toegevoegd in v1.1.1
 
 De testmodus wordt automatisch uitgeschakeld tijdens de live-uitzending. De testknop verdwijnt en inschakelen via Home Assistant wordt geblokkeerd. De automatische simulatietests zijn geslaagd; de echte liveovergang is nog niet getest.
 
@@ -52,6 +59,7 @@ Bekijk de [release notes](https://github.com/Quevinsta/home-assistant-top2000/re
 ## Functies
 
 - Actuele artiest, titel en albumhoes van NPO Radio 2.
+- Optionele live audio via Home Assistant-mediaspelers.
 - Historische notering en tijdens de Top 2000 de actuele ranglijstpositie.
 - Volgende vijf noteringen en ranglijstvoortgang.
 - Radioprogramma, presentator, uitzendtijden en programmavoortgang.
@@ -131,6 +139,10 @@ Open Marketplace en voeg deze GitHub-repository toe als aangepaste repository vo
 
 Open **Top 2000 Control Center** in de zijbalk (beschikbaar voor beheerders). Het paneel gebruikt de automatisch aangemaakte entiteiten, ook wanneer hun ID afwijkt. Bestaande dashboards worden niet overschreven. Probeer de testmodus om de ranglijstweergave te bekijken.
 
+### Live radio gebruiken
+
+Zet **Live radio** aan in het Control Center, kies een beschikbare speaker en druk op **Luisteren**. Via **Speakers instellen** kun je dubbele of ongewenste entiteiten verbergen. **Stop** stopt de gekozen speler (of pauzeert wanneer stoppen niet wordt ondersteund); bij onbekende media wordt om bevestiging gevraagd. Volumeregeling verschijnt alleen wanneer de speler dit ondersteunt. De stream wordt rechtstreeks door de mediaspeler afgespeeld; de integratie levert geen video of eigen audioproxy.
+
 ## Ondersteunde installaties
 
 | Installatie | Ondersteuning |
@@ -162,7 +174,7 @@ Werk de app bij via Apps en de integratie via Marketplace. Dit zijn afzonderlijk
 
 ## Privacy en veiligheid
 
-De API op poort 5060 heeft geen authenticatie. Bij nieuwe app-installaties is de hostpoort standaard uitgeschakeld. Stel deze niet rechtstreeks bloot aan internet. De app haalt openbare radio- en programmagegevens op; albumhoezen worden gezocht via iTunes. Afbeeldingen, waaronder het officiële logo, kunnen rechtstreeks vanaf externe servers in de browser worden geladen. De ranglijst wordt lokaal opgeslagen. Deel geen persoonlijke configuratie of logboeken met gevoelige gegevens in GitHub-issues. De automatische controles op geheimen en historische bestandsnamen zijn geslaagd. De handmatige controle van afbeeldingen en overige persoonlijke gegevens is nog niet afgerond.
+De API op poort 5060 heeft geen authenticatie. Bij nieuwe app-installaties is de hostpoort standaard uitgeschakeld. Stel deze niet rechtstreeks bloot aan internet. De app haalt openbare radio- en programmagegevens op; albumhoezen worden gezocht via iTunes. Afbeeldingen, waaronder het officiële logo, kunnen rechtstreeks vanaf externe servers in de browser worden geladen. De ranglijst wordt lokaal opgeslagen. De optionele radiobediening gebruikt Home Assistant-mediaspeleracties en bewaart speakerkeuzes lokaal in de browser. Deel geen persoonlijke configuratie of logboeken met gevoelige gegevens in GitHub-issues. De automatische controles op geheimen en historische bestandsnamen zijn geslaagd. De handmatige controle van afbeeldingen en overige persoonlijke gegevens is nog niet afgerond.
 
 Lees ook de [privacy-informatie](documentatie/privacy.md) en de [handleiding voor probleemoplossing](documentatie/probleemoplossing.md).
 
