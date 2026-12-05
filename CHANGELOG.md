@@ -1,5 +1,12 @@
 # Wijzigingen
 
+## V1.3.2 – 5 december 2026
+
+- Optionele toegang tot het Control Center voor gewone ingelogde gebruikers, standaard uitgeschakeld.
+- Testmodusknop in het paneel alleen zichtbaar voor beheerders; bestaande gebruikersrechten blijven behouden.
+- Praktijktest bevestigd op één installatie.
+- Integratie 0.8.7; app 0.2.7 ongewijzigd.
+
 ## V1.3.1 – 5 december 2026
 
 - Control Center optioneel zichtbaar in de zijbalk, standaard ingeschakeld.

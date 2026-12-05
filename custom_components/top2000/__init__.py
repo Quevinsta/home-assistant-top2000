@@ -7,7 +7,7 @@ from pathlib import Path
 from homeassistant.components import frontend, panel_custom
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.helpers import entity_registry
-from .const import DOMAIN, CONF_SHOW_CONTROL_CENTER
+from .const import DOMAIN, CONF_SHOW_CONTROL_CENTER, CONF_ALLOW_NON_ADMIN
 from .api import lees_api
 
 _LOGGER = logging.getLogger(__name__)
@@ -39,7 +39,7 @@ async def async_setup_entry(hass, entry):
                 StaticPathConfig("/top2000-cards.js", str(Path(__file__).with_name("cards.js")), False)
             ])
             hass.data["top2000_cards_static"] = True
-        frontend.add_extra_js_url(hass, "/top2000-cards.js?v=0.8.5")
+        frontend.add_extra_js_url(hass, "/top2000-cards.js?v=0.8.7")
     except Exception:
         _LOGGER.exception("Top 2000-dashboardkaarten konden niet worden geregistreerd")
     entry.async_on_unload(entry.add_update_listener(async_update_options))
@@ -68,19 +68,23 @@ async def async_sync_panel(hass):
                     for pad in ("nowplaying", "countdown", "program", "test", "testmodus")
                 }
                 if all(entities.values()):
-                    candidates[entry_id] = entities
+                    candidates[entry_id] = (entities, not entry.options.get(CONF_ALLOW_NON_ADMIN, False))
             owner = hass.data.get("top2000_panel_owner")
             exists = frontend.async_panel_exists(hass, "top2000-control")
-            if exists and owner in candidates:
+            if (exists and owner in candidates
+                    and hass.data.get("top2000_panel_require_admin", True) == candidates[owner][1]):
                 return
             if exists and owner is None:
                 return
             if exists:
                 frontend.async_remove_panel(hass, "top2000-control")
+            previous_owner = owner
             hass.data.pop("top2000_panel_owner", None)
+            hass.data.pop("top2000_panel_require_admin", None)
             if not candidates:
                 return
-            owner, entities = next(iter(candidates.items()))
+            owner = previous_owner if previous_owner in candidates else next(iter(candidates))
+            entities, require_admin = candidates[owner]
             if not hass.data.get("top2000_panel_static"):
                 await hass.http.async_register_static_paths([
                     StaticPathConfig("/top2000-panel.js", str(Path(__file__).with_name("panel.js")), False)
@@ -89,9 +93,10 @@ async def async_sync_panel(hass):
             await panel_custom.async_register_panel(
                 hass, frontend_url_path="top2000-control",
                 webcomponent_name="top2000-panel", sidebar_title="Top 2000 Control Center",
-                sidebar_icon="mdi:radio", module_url="/top2000-panel.js?v=0.8.5",
-                config={"entities": entities}, require_admin=True)
+                sidebar_icon="mdi:radio", module_url="/top2000-panel.js?v=0.8.7",
+                config={"entities": entities}, require_admin=require_admin)
             hass.data["top2000_panel_owner"] = owner
+            hass.data["top2000_panel_require_admin"] = require_admin
         except Exception:
             _LOGGER.exception("Top 2000-zijbalk kon niet worden bijgewerkt")
 
