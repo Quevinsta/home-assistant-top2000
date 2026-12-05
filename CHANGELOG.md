@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## App 0.2.8
+
+- Nieuwe responsieve beheerpagina met Top 2000-logo en rood-petrolvormgeving.
+- Radioverbinding, laatste contact, editiejaar en ranglijstvolledigheid zichtbaar.
+- Importprocedure en toegangscontrole ongewijzigd; integratie blijft 0.8.7.
+
 ## V1.3.2 – 5 december 2026
 
 - Optionele toegang tot het Control Center voor gewone ingelogde gebruikers, standaard uitgeschakeld.
