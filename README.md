@@ -6,7 +6,7 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-![Integratie](https://img.shields.io/badge/integratie-0.9.2-06434b)
+![Integratie](https://img.shields.io/badge/integratie-0.9.3-06434b)
 ![App](https://img.shields.io/badge/app-0.3.1-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
@@ -22,6 +22,10 @@
 ## In het kort
 
 Volg NPO Radio 2 en de Top 2000 vanuit één Control Center op je telefoon, tablet of computer. Je installeert de app en integratie, importeert zelf de officiële ranglijst en opent het paneel in de zijbalk.
+
+## Nieuw in v1.4.2
+
+- Uitgebreidere automatische serverdetectie en duidelijke Nederlandse en Engelse configuratie-instructies.
 
 ## Nieuw in app 0.3.1
 
@@ -212,6 +216,19 @@ Klik op de knop om de repository rechtstreeks in je eigen Home Assistant te open
 
 Open Marketplace en voeg deze GitHub-repository toe als aangepaste repository voor een integratie. Installeer Top 2000 en herstart Home Assistant indien gevraagd. Open de integratie en voeg deze toe. De app uit deze repository wordt normaal automatisch gevonden.
 
+### Serveradres handmatig instellen / Manual server setup
+
+De integratie probeert de lokale app automatisch te vinden. Start eerst de app en wacht tot deze draait. Als een serveradres wordt gevraagd:
+
+1. Gebruik `http://9ab1dc9c-top2000:5060` voor de gebruikelijke interne installatie.
+2. Bij een andere repository of ontwikkelbranch: gebruik de hostnaam uit de informatie van de geïnstalleerde app, met `http://` ervoor en `:5060` erachter.
+3. Gebruik bij een bestaande externe server het volledige lokale URL-adres inclusief poort, bijvoorbeeld `http://192.168.1.100:5060` (voorbeeldadres).
+4. Controleer bij een foutmelding of de app draait en het adres vanuit Home Assistant bereikbaar is. De webinterface via Ingress is niet het API-adres.
+
+Laat bij de interne app de hostpoort uitgeschakeld. De API is niet geauthenticeerd; stel poort 5060 niet bloot aan internet.
+
+**English:** Start the Top 2000 app before adding the integration. If automatic detection fails, enter `http://9ab1dc9c-top2000:5060` or use the installed app's actual internal hostname with port 5060. For an existing external server, enter its full local URL including the port. Do not use the Ingress URL or expose the API to the internet.
+
 ### 4. Open het Control Center
 
 Open **Top 2000 Control Center** in de zijbalk (beschikbaar voor beheerders). Vanaf v1.3.2 kan een beheerder via de integratieopties toegang voor gewone gebruikers toestaan. Standaard blijft het paneel alleen voor beheerders. Het paneel gebruikt de automatisch aangemaakte entiteiten, ook wanneer hun ID afwijkt. Bestaande dashboards worden niet overschreven. Probeer de testmodus om de ranglijstweergave te bekijken.
@@ -239,7 +256,7 @@ De twee optionele YAML-dashboards staan in `home-assistant/`. Het ingebouwde Con
 
 ## Bijwerken
 
-Maak een back-up. Werk eerst de app bij naar 0.3.1 via Apps en daarna de integratie naar 0.9.2 via Marketplace. Verwijder de bestaande installatie of entiteiten niet. Dit zijn afzonderlijke onderdelen met eigen versienummers. Herstart Home Assistant na een integratie-update. Maak voor belangrijke updates een back-up van je configuratie en ranglijst.
+Maak een back-up. Werk eerst de app bij naar 0.3.1 via Apps en daarna de integratie naar 0.9.3 via Marketplace. Verwijder de bestaande installatie of entiteiten niet. Dit zijn afzonderlijke onderdelen met eigen versienummers. Herstart Home Assistant na een integratie-update. Maak voor belangrijke updates een back-up van je configuratie en ranglijst.
 
 ## Veelgestelde vragen
 
