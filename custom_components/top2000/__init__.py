@@ -78,11 +78,13 @@ async def async_sync_panel(hass):
                 return
             if exists:
                 frontend.async_remove_panel(hass, "top2000-control")
+            previous_owner = owner
             hass.data.pop("top2000_panel_owner", None)
             hass.data.pop("top2000_panel_require_admin", None)
             if not candidates:
                 return
-            owner, (entities, require_admin) = next(iter(candidates.items()))
+            owner = previous_owner if previous_owner in candidates else next(iter(candidates))
+            entities, require_admin = candidates[owner]
             if not hass.data.get("top2000_panel_static"):
                 await hass.http.async_register_static_paths([
                     StaticPathConfig("/top2000-panel.js", str(Path(__file__).with_name("panel.js")), False)
