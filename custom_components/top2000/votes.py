@@ -46,4 +46,4 @@ class VoteEvents:
         await self.store.async_save(sorted(next_sent))
         self.sent = next_sent
         for event in events:
-            self.hass.bus.async_fire("top2000_stemlijst", dict(event, entry_id=self.entry_id))
+            self.hass.bus.async_fire("top2000_stemlijst", dict(event, entry_id=self.entry_id, test=False))
