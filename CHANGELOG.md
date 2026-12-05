@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## V1.3.3 – 5 december 2026
+
+- Browser Mod: automatisch geluid inschakelen na starten van radio, met handmatige terugvaloptie in beide radiokaarten.
+- Integratie 0.8.8; app blijft 0.2.8. Android-praktijktest volgt.
+
 ## App 0.2.8
 
 - Nieuwe responsieve beheerpagina met Top 2000-logo en rood-petrolvormgeving.
