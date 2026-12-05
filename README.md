@@ -6,7 +6,7 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-![Integratie](https://img.shields.io/badge/integratie-0.8.6-06434b)
+![Integratie](https://img.shields.io/badge/integratie-0.8.7-06434b)
 ![App](https://img.shields.io/badge/app-0.2.7-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
@@ -17,17 +17,23 @@
 
 </div>
 
-> Dit is een onafhankelijk Nederlandstalig communityproject. De actuele release is [v1.3.1](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.3.1). App en integratie, inclusief de 17 nieuwe entiteiten, zijn getest op een bestaande Home Assistant OS-installatie. De live ranglijstverwerking van 2026 moet nog tijdens de uitzending worden getest.
+> Dit is een onafhankelijk Nederlandstalig communityproject. De actuele release is [v1.3.2](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.3.2). App en integratie, inclusief de 17 nieuwe entiteiten, zijn getest op een bestaande Home Assistant OS-installatie. De live ranglijstverwerking van 2026 moet nog tijdens de uitzending worden getest.
 
 ## In het kort
 
 Volg NPO Radio 2 en de Top 2000 vanuit één Control Center op je telefoon, tablet of computer. Je installeert de app en integratie, importeert zelf de officiële ranglijst en opent het paneel in de zijbalk.
 
-## Nieuw in v1.3.1
+## Nieuw in v1.3.2
+
+- Optionele toegang tot het Control Center voor gewone ingelogde gebruikers; standaard alleen beheerders.
+- Testmodusknop in het paneel blijft alleen zichtbaar voor beheerders; radiobediening volgt bestaande Home Assistant-rechten.
+- Integratie 0.8.7; app 0.2.7 (ongewijzigd).
+
+## Eerder toegevoegd in v1.3.1
 
 - Het Control Center is optioneel zichtbaar in de zijbalk via de integratie-instellingen.
 - De losse kaarten, sensoren en automatiseringen blijven werken.
-- Integratie 0.8.6; app 0.2.7 (ongewijzigd).
+- Integratie 0.8.7; app 0.2.7 (ongewijzigd).
 
 ## Eerder toegevoegd in v1.3.0
 
