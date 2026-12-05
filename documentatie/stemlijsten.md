@@ -19,7 +19,7 @@ Importeer de officiële ranglijst van dezelfde editie zodra die beschikbaar is. 
 
 ### Mobiele pushmelding
 
-Maak een nieuwe Home Assistant-automatisering, open de YAML-editor en plak het volledige voorbeeld. Vervang de voorbeeldactie door de notificatieactie van jouw telefoon.
+Maak een nieuwe Home Assistant-automatisering, open de YAML-editor en plak het volledige voorbeeld. Vervang `notify.telefoon_voorbeeld` door de eigen notificatie-entiteit van je telefoon. Selecteer zo nodig de gewenste entiteit via de actie-editor van Home Assistant.
 
 ```yaml
 alias: Top 2000 - Mijn stemlijst
@@ -31,7 +31,9 @@ triggers:
       distance: 1
 conditions: []
 actions:
-  - action: notify.mobile_app_voorbeeld
+  - action: notify.send_message
+    target:
+      entity_id: notify.telefoon_voorbeeld
     data:
       title: "Top 2000 – jouw nummer komt eraan!"
       message: >-
