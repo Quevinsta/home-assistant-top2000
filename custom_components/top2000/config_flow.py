@@ -3,7 +3,7 @@ from urllib.parse import urlsplit
 from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from .const import DOMAIN, DEFAULT_URL, CONF_SHOW_CONTROL_CENTER
+from .const import DOMAIN, DEFAULT_URL, CONF_SHOW_CONTROL_CENTER, CONF_ALLOW_NON_ADMIN
 from .api import lees_api
 
 class Top2000ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -55,5 +55,7 @@ class Top2000OptionsFlow(config_entries.OptionsFlow):
             return self.async_create_entry(title="", data={**self.config_entry.options, **user_input})
         return self.async_show_form(step_id="init", data_schema=vol.Schema({
             vol.Required(CONF_SHOW_CONTROL_CENTER,
-                         default=self.config_entry.options.get(CONF_SHOW_CONTROL_CENTER, True)): bool
+                         default=self.config_entry.options.get(CONF_SHOW_CONTROL_CENTER, True)): bool,
+            vol.Required(CONF_ALLOW_NON_ADMIN,
+                         default=self.config_entry.options.get(CONF_ALLOW_NON_ADMIN, False)): bool
         }))
