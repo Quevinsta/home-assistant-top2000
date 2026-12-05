@@ -39,6 +39,10 @@
     try { const u = new URL(url); if (["https:","http:"].includes(u.protocol) && u.hostname === "icecast.omroep.nl" && u.pathname === "/radio2-bb-mp3" && !u.username && !u.password) return true; } catch {}
     return station(a.media_channel) || (String(a.media_content_type).toLowerCase() === "radio" && [a.media_title,a.source,a.media_album_name].some(station));
   };
+  const isBrowserMod = (hass, e) => {
+    const platform = hass.entities?.[e?.entity_id]?.platform;
+    return !!e && (platform ? platform === "browser_mod" : typeof e.attributes?.audio_interaction_required === "boolean");
+  };
   class TopCard extends HTMLElement {
     setConfig(config) { this.config = {...config}; this.render(); }
     set hass(hass) { this._hass = hass; this.render(); }
@@ -46,9 +50,11 @@
     connectedCallback() { this.render(); if (this.kind === "countdown") this.timer = setInterval(() => this.render(), 1000); }
     disconnectedCallback() { clearInterval(this.timer); }
     async action(domain, service, data) {
-      try { await this._hass.callService(domain, service, data); this.error = ""; }
+      let success = false;
+      try { await this._hass.callService(domain, service, data); this.error = ""; success = true; }
       catch { this.error = "Opdracht mislukt. Controleer de entiteit."; }
       this.render();
+      return success;
     }
     render() {
       if (!this._hass || !this.config) return;
@@ -96,7 +102,7 @@
           player = players.find(e=>e.entity_id===(this.selected??c.speaker));
           const features = Number(player?.attributes.supported_features)||0;
           canStop = player?.state==="playing" && !!(features&4097);
-          body = '<label for="speaker">Afspelen op</label><select id="speaker"><option value="">Kies een speaker</option>'+players.map(e=>'<option value="'+esc(e.entity_id)+'" '+(e===player?"selected":"")+'>'+esc((e.attributes.friendly_name||e.entity_id)+" ("+e.entity_id+")")+'</option>').join("")+'</select><div class="buttons"><button id="play" '+(!player?"disabled":"")+'>▶ Luisteren</button><button id="stop" '+(!canStop?"disabled":"")+'>■ Stop</button></div><small>'+esc(player?.state==="playing"&&isRadio(player)?"NPO Radio 2 speelt":player?"Speakerstatus: "+player.state:"Selecteer een speaker")+'</small>'+((features&4)&&Number.isFinite(player.attributes.volume_level)?'<label for="volume">Volume '+Math.round(player.attributes.volume_level*100)+'%</label><input id="volume" type="range" min="0" max="100" value="'+Math.round(player.attributes.volume_level*100)+'">':""); break;
+          body = '<label for="speaker">Afspelen op</label><select id="speaker"><option value="">Kies een speaker</option>'+players.map(e=>'<option value="'+esc(e.entity_id)+'" '+(e===player?"selected":"")+'>'+esc((e.attributes.friendly_name||e.entity_id)+" ("+e.entity_id+")")+'</option>').join("")+'</select><div class="buttons"><button id="play" '+(!player?"disabled":"")+'>▶ Luisteren</button><button id="stop" '+(!canStop?"disabled":"")+'>■ Stop</button></div><small>'+esc(player?.state==="playing"&&isRadio(player)?"NPO Radio 2 speelt":player?"Speakerstatus: "+player.state:"Selecteer een speaker")+'</small>'+(isBrowserMod(hass,player)&&(player.attributes.is_volume_muted===true||player.attributes.audio_interaction_required===true)?'<button id="unmute">Geluid inschakelen</button><small>Tik zo nodig op het scherm van de speler.</small>':"")+((features&4)&&Number.isFinite(player.attributes.volume_level)?'<label for="volume">Volume '+Math.round(player.attributes.volume_level*100)+'%</label><input id="volume" type="range" min="0" max="100" value="'+Math.round(player.attributes.volume_level*100)+'">':""); break;
         }
       }
       const branded = c.style !== "theme";
@@ -109,7 +115,8 @@
       const on=(id,event,fn)=>{const el=root.getElementById(id);if(el)el[event]=fn;};
       on("test","onclick",()=>{const id=idFor(this._hass,c,"testmodus");if(id)this.action("switch",this._hass.states[id]?.state==="on"?"turn_off":"turn_on",{entity_id:id});});
       on("speaker","onchange",e=>{this.selected=e.target.value;this.error="";this.render();});
-      on("play","onclick",async()=>{if(!player)return; let url=streamUrl;try{const r=await this._hass.callWS({type:"config/entity_registry/get",entity_id:player.entity_id});if(r.platform==="sonos")url="x-rincon-mp3radio://icecast.omroep.nl/radio2-bb-mp3";}catch{if(String(player.attributes.media_content_id||"").startsWith("x-rincon-"))url="x-rincon-mp3radio://icecast.omroep.nl/radio2-bb-mp3";}await this.action("media_player","play_media",{entity_id:player.entity_id,media_content_id:url,media_content_type:"music"});});
+      on("play","onclick",async()=>{if(!player)return; let url=streamUrl,browserMod=isBrowserMod(this._hass,player);try{const r=await this._hass.callWS({type:"config/entity_registry/get",entity_id:player.entity_id});if(r.platform)browserMod=r.platform==="browser_mod";if(r.platform==="sonos")url="x-rincon-mp3radio://icecast.omroep.nl/radio2-bb-mp3";}catch{if(String(player.attributes.media_content_id||"").startsWith("x-rincon-"))url="x-rincon-mp3radio://icecast.omroep.nl/radio2-bb-mp3";}const started=await this.action("media_player","play_media",{entity_id:player.entity_id,media_content_id:url,media_content_type:"music"});const current=this._hass.states[player.entity_id];if(started&&browserMod&&(current?.attributes?.is_volume_muted===true||current?.attributes?.audio_interaction_required===true))await this.action("media_player","volume_mute",{entity_id:player.entity_id,is_volume_muted:false});});
+      on("unmute","onclick",()=>{if(isBrowserMod(this._hass,player))this.action("media_player","volume_mute",{entity_id:player.entity_id,is_volume_muted:false});});
       on("stop","onclick",()=>{if(!player)return;const e=this._hass.states[player.entity_id],f=Number(e?.attributes?.supported_features)||0;if(e?.state==="playing"&&(f&4097)&&(isRadio(e)||window.confirm("De actieve radiostream kan niet worden herkend. Wil je de huidige weergave stoppen?")))this.action("media_player",f&4096?"media_stop":"media_pause",{entity_id:player.entity_id});});
       on("volume","onchange",e=>{if(player)this.action("media_player","volume_set",{entity_id:player.entity_id,volume_level:Number(e.target.value)/100});});
     }
