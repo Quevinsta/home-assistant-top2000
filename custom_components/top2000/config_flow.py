@@ -1,12 +1,18 @@
 import voluptuous as vol
 from urllib.parse import urlsplit
 from homeassistant import config_entries
+from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from .const import DOMAIN, DEFAULT_URL
+from .const import DOMAIN, DEFAULT_URL, CONF_SHOW_CONTROL_CENTER
 from .api import lees_api
 
 class Top2000ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry):
+        return Top2000OptionsFlow()
 
     async def _bereikbaar(self, url):
         try:
@@ -41,3 +47,13 @@ class Top2000ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_form(step_id="user", data_schema=vol.Schema({
             vol.Required("url", default=voorstel): str
         }), errors=fouten)
+
+
+class Top2000OptionsFlow(config_entries.OptionsFlow):
+    async def async_step_init(self, user_input=None):
+        if user_input is not None:
+            return self.async_create_entry(title="", data={**self.config_entry.options, **user_input})
+        return self.async_show_form(step_id="init", data_schema=vol.Schema({
+            vol.Required(CONF_SHOW_CONTROL_CENTER,
+                         default=self.config_entry.options.get(CONF_SHOW_CONTROL_CENTER, True)): bool
+        }))

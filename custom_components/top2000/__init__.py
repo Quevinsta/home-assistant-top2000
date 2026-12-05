@@ -7,7 +7,7 @@ from pathlib import Path
 from homeassistant.components import frontend, panel_custom
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.helpers import entity_registry
-from .const import DOMAIN
+from .const import DOMAIN, CONF_SHOW_CONTROL_CENTER
 from .api import lees_api
 
 _LOGGER = logging.getLogger(__name__)
@@ -39,33 +39,65 @@ async def async_setup_entry(hass, entry):
                 StaticPathConfig("/top2000-cards.js", str(Path(__file__).with_name("cards.js")), False)
             ])
             hass.data["top2000_cards_static"] = True
-        frontend.add_extra_js_url(hass, "/top2000-cards.js?v=0.8.3")
+        frontend.add_extra_js_url(hass, "/top2000-cards.js?v=0.8.5")
     except Exception:
         _LOGGER.exception("Top 2000-dashboardkaarten konden niet worden geregistreerd")
-    try:
-        register = entity_registry.async_get(hass)
-        entiteiten = {}
-        for pad in ("nowplaying", "countdown", "program", "test", "testmodus"):
-            platform = "switch" if pad == "testmodus" else "sensor"
-            entiteiten[pad] = register.async_get_entity_id(platform, DOMAIN, entry.entry_id + "_" + pad)
-        if all(entiteiten.values()) and not frontend.async_panel_exists(hass, "top2000-control"):
-            if not hass.data.get("top2000_panel_static"):
-                await hass.http.async_register_static_paths([StaticPathConfig("/top2000-panel.js", str(Path(__file__).with_name("panel.js")), False)])
-                hass.data["top2000_panel_static"] = True
-            await panel_custom.async_register_panel(hass, frontend_url_path="top2000-control",
-                webcomponent_name="top2000-panel", sidebar_title="Top 2000 Control Center",
-                sidebar_icon="mdi:radio", module_url="/top2000-panel.js?v=0.8.3",
-                config={"entities": entiteiten}, require_admin=True)
-            hass.data["top2000_panel_owner"] = entry.entry_id
-    except Exception:
-        _LOGGER.exception("Top 2000-zijbalk kon niet worden toegevoegd")
+    entry.async_on_unload(entry.add_update_listener(async_update_options))
+    await async_sync_panel(hass)
     return True
+
+async def async_update_options(hass, entry):
+    await async_sync_panel(hass)
+
+async def async_sync_panel(hass):
+    """Keep the shared panel available for an enabled, loaded entry."""
+    lock = hass.data.setdefault("top2000_panel_lock", asyncio.Lock())
+    async with lock:
+        try:
+            active = hass.data.get(DOMAIN, {})
+            register = entity_registry.async_get(hass)
+            candidates = {}
+            for entry_id in active:
+                entry = hass.config_entries.async_get_entry(entry_id)
+                if entry is None or not entry.options.get(CONF_SHOW_CONTROL_CENTER, True):
+                    continue
+                entities = {
+                    pad: register.async_get_entity_id(
+                        "switch" if pad == "testmodus" else "sensor",
+                        DOMAIN, entry_id + "_" + pad)
+                    for pad in ("nowplaying", "countdown", "program", "test", "testmodus")
+                }
+                if all(entities.values()):
+                    candidates[entry_id] = entities
+            owner = hass.data.get("top2000_panel_owner")
+            exists = frontend.async_panel_exists(hass, "top2000-control")
+            if exists and owner in candidates:
+                return
+            if exists and owner is None:
+                return
+            if exists:
+                frontend.async_remove_panel(hass, "top2000-control")
+            hass.data.pop("top2000_panel_owner", None)
+            if not candidates:
+                return
+            owner, entities = next(iter(candidates.items()))
+            if not hass.data.get("top2000_panel_static"):
+                await hass.http.async_register_static_paths([
+                    StaticPathConfig("/top2000-panel.js", str(Path(__file__).with_name("panel.js")), False)
+                ])
+                hass.data["top2000_panel_static"] = True
+            await panel_custom.async_register_panel(
+                hass, frontend_url_path="top2000-control",
+                webcomponent_name="top2000-panel", sidebar_title="Top 2000 Control Center",
+                sidebar_icon="mdi:radio", module_url="/top2000-panel.js?v=0.8.5",
+                config={"entities": entities}, require_admin=True)
+            hass.data["top2000_panel_owner"] = owner
+        except Exception:
+            _LOGGER.exception("Top 2000-zijbalk kon niet worden bijgewerkt")
 
 async def async_unload_entry(hass, entry):
     gelukt = await hass.config_entries.async_unload_platforms(entry, ["sensor", "switch", "binary_sensor", "image"])
     if gelukt:
-        if hass.data.get("top2000_panel_owner") == entry.entry_id:
-            frontend.async_remove_panel(hass, "top2000-control")
-            hass.data.pop("top2000_panel_owner", None)
         hass.data[DOMAIN].pop(entry.entry_id, None)
+        await async_sync_panel(hass)
     return gelukt

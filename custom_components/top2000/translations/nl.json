@@ -15,5 +15,16 @@
     "abort": {
       "already_configured": "Deze server is al toegevoegd."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Top 2000-instellingen",
+        "description": "Kies of het Control Center in de zijbalk zichtbaar is. De losse dashboardkaarten en sensoren blijven beschikbaar.",
+        "data": {
+          "show_control_center": "Control Center in de zijbalk tonen"
+        }
+      }
+    }
   }
 }
