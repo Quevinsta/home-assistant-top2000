@@ -990,15 +990,72 @@ def beheer():
                     tijdelijk.unlink(missing_ok=True)
             finally:
                 import_lock.release()
+    with database_lock:
+        editie, aantal = list_year, len(tracks)
+    current = get_radio()
     return render_template_string("""<!doctype html>
-<html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="nl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
 <title>Top 2000 beheer</title>
-<style>body{background:#04131f;color:white;font:16px system-ui;margin:0;padding:24px}main{max-width:600px;margin:auto}section{background:#06434b;padding:24px;border-radius:16px}label,input,select,button{display:block;margin:12px 0;max-width:100%}button{background:#e50914;color:white;border:0;border-radius:8px;padding:12px 20px;font:inherit}h1{color:white}</style>
-<main><h1>TOP 2000 | Beheer</h1><section><p>Geladen editie: {{ editie or 'Geen' }}</p><p>Aantal nummers: {{ aantal }} / 2000</p>
-<p>{{ melding }}</p><form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<style>
+*{box-sizing:border-box}
+body{background:#04131f;color:#fff;font:15px system-ui;margin:0;padding:24px}
+main{max-width:920px;margin:auto}
+header{background:linear-gradient(125deg,#901c20,#e50914 43%,#06434b 44%,#04131f);border-radius:20px;padding:22px;display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:16px}
+.brand{display:flex;align-items:center;gap:18px;min-width:0}
+.brand img{width:146px;height:76px;object-fit:contain}
+h1{font-size:26px;margin:0}h2{font-size:20px;margin:0 0 12px}
+p{margin:8px 0;overflow-wrap:anywhere}
+.eyebrow{font-size:11px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:#b4cbd0;margin:0 0 12px}
+.muted{color:#b4cbd0;font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+section{min-width:0;background:linear-gradient(145deg,#102c35,#071923 75%);border:1px solid #ffffff12;border-radius:18px;padding:20px;box-shadow:0 6px 20px #0002}
+.status{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid #ffffff16}
+.status:last-child{border:0}
+.status strong{text-align:right;overflow-wrap:anywhere}
+.ok{color:#70e4a4}.warn{color:#ffc56b}
+.big{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+progress{display:block;width:100%;height:9px;margin:12px 0;accent-color:#e50914}
+label{display:block;font-weight:650;margin:16px 0 7px}
+input,select,button{font:inherit;max-width:100%}
+select,input[type=file]{width:100%;padding:11px;border:1px solid #ffffff24;border-radius:9px;background:#04131f;color:#fff}
+button{display:block;width:100%;background:#c90920;color:white;border:0;border-radius:10px;padding:13px;margin-top:18px;font-weight:750;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:3px}
+a{color:#ff9ca5}
+.notice{padding:12px;border:1px solid #ffffff20;border-radius:10px;background:#ffffff09;margin:12px 0}
+footer{text-align:right;color:#b4cbd0;font-size:12px;padding:16px 2px}
+@media(max-width:600px){body{padding:12px}.grid{grid-template-columns:1fr}header{padding:16px}.brand{gap:12px}.brand img{width:96px;height:55px}h1{font-size:21px}section{padding:16px}}
+</style>
+</head>
+<body><main>
+<header><div class="brand"><img src="https://cms-assets.nporadio.nl/npoRadio2/NPO-Radio-2-Top-2000-Logo-RGB.png" alt="NPO Radio 2 Top 2000" referrerpolicy="no-referrer"><div><h1>Top 2000</h1><p>Serverbeheer</p></div></div></header>
+<div class="grid">
+<section aria-label="Ranglijststatus"><div class="eyebrow">Ranglijst</div><div class="big">{{ aantal }} / 2000</div>
+<progress value="{{ aantal }}" max="2000" aria-label="Aantal geladen nummers"></progress>
+<div class="status"><span>Geladen editie</span><strong>{{ editie or 'Geen' }}</strong></div>
+<div class="status"><span>Ingestelde editie</span><strong>{{ jaar }}</strong></div>
+<div class="status"><span>Ranglijst</span><strong class="{{ 'ok' if aantal == 2000 and editie == jaar else 'warn' }}">{{ 'Gereed' if aantal == 2000 and editie == jaar else ('Vorige editie geladen' if aantal == 2000 else 'Nog niet geladen') }}</strong></div>
+</section>
+<section aria-label="Serverstatus"><div class="eyebrow">Servermonitoring</div>
+<div class="status"><span>Server</span><strong class="ok">Actief</strong></div>
+<div class="status"><span>Radiostream</span><strong class="{{ 'ok' if verbonden else 'warn' }}">{{ 'Verbonden' if verbonden else 'Niet verbonden' }}</strong></div>
+<div class="status"><span>Laatste contact</span><strong>{{ laatste_contact or 'Onbekend' }}</strong></div>
+<div class="status"><span>Appversie</span><strong>0.2.8</strong></div>
+</section></div>
+<section><div class="eyebrow">Ranglijst importeren</div><h2>Officiële Top 2000-lijst</h2>
+<p class="muted">Download de officiële Excel-ranglijst bij <a href="https://www.nporadio2.nl/top2000" target="_blank" rel="noopener noreferrer">NPO Radio 2</a>. Kies het bijbehorende editiejaar. De lijst moet alle 2000 unieke posities bevatten.</p>
+{% if melding %}<p class="notice" role="status">{{ melding }}</p>{% endif %}
+<form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 <label for="jaar">Editie</label><select id="jaar" name="jaar"><option {% if gekozen_jaar == jaar %}selected{% endif %}>{{ jaar }}</option><option {% if gekozen_jaar == jaar-1 %}selected{% endif %}>{{ jaar-1 }}</option></select>
-<label for="bestand">Officieel Excel-bestand</label><input id="bestand" name="bestand" type="file" accept=".xls,.xlsx" required>
-<button type="submit">Ranglijst importeren</button></form></section></main></html>""", editie=list_year, aantal=len(tracks), jaar=YEAR, melding=melding, gekozen_jaar=gekozen_jaar, csrf_token=import_token)
+<label for="bestand">Officieel Excel-bestand</label><input id="bestand" name="bestand" type="file" accept=".xls,.xlsx" required aria-describedby="bestand-hulp">
+<p id="bestand-hulp" class="muted">XLS of XLSX · maximaal 5 MB</p>
+<button type="submit">Ranglijst importeren</button></form></section>
+<footer>Top 2000 · Server-app v0.2.8 · Onafhankelijk communityproject</footer>
+</main></body></html>""", editie=editie, aantal=aantal, jaar=YEAR, melding=melding,
+        gekozen_jaar=gekozen_jaar, csrf_token=import_token,
+        verbonden=current["connected"], laatste_contact=current["last_contact"])
 
 
 if __name__ == "__main__":
