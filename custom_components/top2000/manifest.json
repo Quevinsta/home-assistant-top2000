@@ -1,7 +1,7 @@
 {
   "domain": "top2000",
   "name": "Top 2000",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "documentation": "https://github.com/Quevinsta/home-assistant-top2000",
   "issue_tracker": "https://github.com/Quevinsta/home-assistant-top2000/issues",
   "dependencies": [
