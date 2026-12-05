@@ -6,7 +6,8 @@ const path = require("node:path");
 const classes = new Map();
 class Element {
   attachShadow() {
-    return this.shadowRoot = {innerHTML:"", getElementById: () => null};
+    this.nodes = {};
+    return this.shadowRoot = {innerHTML:"", getElementById: id => this.nodes[id] ||= {}};
   }
 }
 const window = {};
@@ -45,3 +46,22 @@ test("brand style is default and theme is optional",()=>{assert.match(card("now-
 test("now playing uses Control Center artwork size and rank overlay",()=>{const html=card("now-playing");assert.match(html,/width:140px;height:140px/);assert.match(html,/<div class="art">.*<b class="rank">#12/);assert.doesNotMatch(card("now-playing",{show_cover:false}),/<div class="art">/);});
 
 test("brand surface is isolated from HA card theme across all cards",()=>{for(const kind of ["now-playing","countdown","program","progress","next-tracks","status","test","radio"]){const html=card(kind);assert.match(html,/<ha-card class="top2000-brand"><section class="top2000-surface">/);assert.match(html,/\.top2000-surface\{[^}]*background:linear-gradient/);assert.match(html,/<\/section><\/ha-card>/);assert.doesNotMatch(card(kind,{style:"theme"}),/top2000-surface/);}});
+
+test("Browser Mod unmutes only after successful play and shows fallback",async()=>{
+  const id="media_player.browser",calls=[];
+  const c=new (classes.get("top2000-radio-card"))();
+  const player={entity_id:id,state:"idle",attributes:{supported_features:520,is_volume_muted:true,audio_interaction_required:true}};
+  c.setConfig({speaker:id});c.hass={states:{[id]:player},entities:{[id]:{platform:"browser_mod"}},callWS:async()=>({platform:"browser_mod"}),callService:async(d,s,data)=>calls.push([s,data])};
+  assert.match(c.shadowRoot.innerHTML,/Geluid inschakelen/);
+  await c.nodes.play.onclick();
+  assert.equal(calls.map(x=>x[0]).join(","),"play_media,volume_mute");
+  assert.equal(calls[1][1].is_volume_muted,false);
+  calls.length=0;c._hass.callService=async()=>{throw Error("failed")};
+  await c.nodes.play.onclick();assert.equal(calls.length,0);
+  assert.match(c.shadowRoot.innerHTML,/Opdracht mislukt/);
+  c._hass.callService=async(d,s,data)=>calls.push([s,data]);
+  c._hass.callWS=async()=>({platform:"sonos"});
+  c.hass={...c._hass,entities:{[id]:{platform:"sonos"}}};
+  assert.doesNotMatch(c.shadowRoot.innerHTML,/Geluid inschakelen/);
+  await c.nodes.play.onclick();assert.equal(calls.map(x=>x[0]).join(","),"play_media");
+});
