@@ -6,7 +6,7 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-![Integratie](https://img.shields.io/badge/integratie-0.9.0-06434b)
+![Integratie](https://img.shields.io/badge/integratie-0.9.1-06434b)
 ![App](https://img.shields.io/badge/app-0.3.0-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
@@ -27,7 +27,7 @@ Volg NPO Radio 2 en de Top 2000 vanuit één Control Center op je telefoon, tabl
 
 Open de webinterface van de Top 2000-app, geef een lijst een naam en plak de persoonlijke NPO-link. Handmatige invoer is ook mogelijk (Artiest | Titel per regel). Maximaal 35 nummers per lijst, tien lijsten per installatie. De URL wordt niet opgeslagen. Stemlijsten zijn gedeeld met alle gebruikers met toegang tot de lokale API en de Home Assistant-entiteiten; gebruik geen persoonlijke namen als dat ongewenst is. Houd de API-poort intern.
 
-De nieuwe kaart Mijn stemlijst toont koppelingen aan de officiële ranglijst van hetzelfde jaar. Geen exacte match betekent dat het nummer niet automatisch gekoppeld is, niet noodzakelijk dat het ontbreekt. Meldingen zijn events, onafhankelijk van een geopend dashboard. Maak een Home Assistant-automatisering met eventtype `top2000_stemlijst` en eventgegevens `distance: 1` (of 3, 5, 0 voor nu live). Kies zelf een notificatieactie. Elke combinatie van lijst, editie, notering en afstand wordt maximaal eenmaal gemeld per integratie-installatie. Meldingen zijn gebaseerd op de ranglijstvolgorde, geen gegarandeerde uitzendplanning. Testmodus genereert geen echte meldingen.
+De nieuwe kaart Mijn stemlijst toont koppelingen aan de officiële ranglijst van hetzelfde jaar. Geen exacte match betekent dat het nummer niet automatisch gekoppeld is, niet noodzakelijk dat het ontbreekt. Meldingen zijn events, onafhankelijk van een geopend dashboard. Maak een Home Assistant-automatisering met eventtype `top2000_stemlijst` en eventgegevens `distance: 1` (of 3, 5, 0 voor nu live). Kies zelf een notificatieactie. Elke combinatie van lijst, editie, notering en afstand wordt maximaal eenmaal gemeld per integratie-installatie. Meldingen zijn gebaseerd op de ranglijstvolgorde, geen gegarandeerde uitzendplanning. Testmodus genereert geen echte meldingen. Beheerders kunnen via de stemlijstkaart een expliciet testevent versturen met een gekozen lijst en afstand; `test: true` onderscheidt dit van echte events (`test: false`). Laat de testfilter weg om beide te ontvangen, of filter op `test: false` voor uitsluitend echte meldingen. Het testevent beïnvloedt de deduplicatie niet.
 
 ## Nieuw in v1.3.3
 
