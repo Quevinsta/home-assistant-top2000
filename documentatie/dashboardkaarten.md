@@ -1,6 +1,6 @@
 # Top 2000-dashboardkaarten (v1.3.0)
 
-De integratie levert acht losse kaarten. Open Dashboard bewerken → Kaart toevoegen en zoek op Top 2000. Na installatie en herstart vernieuw je de browser. De kaarten worden automatisch geregistreerd; als ze niet verschijnen, voeg als dashboardresource handmatig `/top2000-cards.js?v=0.8.3` toe met type JavaScript-module. Voeg deze resource niet dubbel toe.
+De integratie levert acht losse kaarten. Open Dashboard bewerken → Kaart toevoegen en zoek op Top 2000. Na installatie en herstart vernieuw je de browser. De kaarten worden automatisch geregistreerd; als ze niet verschijnen, voeg als dashboardresource handmatig `/top2000-cards.js?v=0.8.4` toe met type JavaScript-module. Voeg deze resource niet dubbel toe.
 
 | Kaart | YAML-type |
 | --- | --- |
@@ -34,3 +34,5 @@ speakers:
 ```
 
 Het bestaande Control Center blijft beschikbaar. De kaartkiezer en de weergave van Nu op de radio zijn getest op één Home Assistant-installatie. Andere thema’s en installatievarianten zijn niet afzonderlijk getest.
+
+Vanaf v1.3.1 kun je het Control Center via de integratieopties uitschakelen zonder de losse kaarten te verwijderen.
