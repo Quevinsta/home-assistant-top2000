@@ -44,7 +44,7 @@ async def async_setup_entry(hass, entry):
                 StaticPathConfig("/top2000-cards.js", str(Path(__file__).with_name("cards.js")), False)
             ])
             hass.data["top2000_cards_static"] = True
-        frontend.add_extra_js_url(hass, "/top2000-cards.js?v=0.9.2")
+        frontend.add_extra_js_url(hass, "/top2000-cards.js?v=0.9.3")
     except Exception:
         _LOGGER.exception("Top 2000-dashboardkaarten konden niet worden geregistreerd")
     entry.async_on_unload(entry.add_update_listener(async_update_options))
@@ -99,7 +99,7 @@ async def async_sync_panel(hass):
             await panel_custom.async_register_panel(
                 hass, frontend_url_path="top2000-control",
                 webcomponent_name="top2000-panel", sidebar_title="Top 2000 Control Center",
-                sidebar_icon="mdi:radio", module_url="/top2000-panel.js?v=0.9.2",
+                sidebar_icon="mdi:radio", module_url="/top2000-panel.js?v=0.9.3",
                 config={"entities": entities}, require_admin=require_admin)
             hass.data["top2000_panel_owner"] = owner
             hass.data["top2000_panel_require_admin"] = require_admin
