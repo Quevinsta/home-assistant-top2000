@@ -12,7 +12,9 @@ async def async_setup_entry(hass, entry, async_add_entities):
             ("countdown", "Top 2000 Countdown", "top_2000_countdown"),
             ("program", "NPO Radio 2 Programma", "npo_radio_2_programma"),
             ("test", "Top 2000 Test", "top_2000_test"),
+            ("votes", "Top 2000 Mijn stemlijst", "top_2000_stemlijst"),
         )])
+    async_add_entities([VoteDetail(coordinator, entry, key, name) for key, name in (("volgende", "Volgende nummer"), ("gepasseerd", "Gepasseerd"), ("resterend", "Resterend"))])
     async_add_entities([Top2000Detail(coordinator, entry, *spec) for spec in DETAILS])
 
 class Top2000Sensor(CoordinatorEntity, SensorEntity):
@@ -34,6 +36,8 @@ class Top2000Sensor(CoordinatorEntity, SensorEntity):
         data = (self.coordinator.data or {}).get(self.pad, {})
         if not data:
             return None
+        if self.pad == "votes":
+            return len(data.get("lists", []))
         if self.pad == "countdown":
             return data.get("text")
         if self.pad == "program":
@@ -44,7 +48,14 @@ class Top2000Sensor(CoordinatorEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self):
-        return {**(self.coordinator.data or {}).get(self.pad, {}), "top2000_role": self.pad}
+        data = self.coordinator.data or {}
+        attrs = dict(data.get(self.pad, {}))
+        if self.pad == "votes":
+            live = data.get("nowplaying", {})
+            active = attrs.get("ready") and live.get("ranking_active") and live.get("connected") and live.get("playing_music") and live.get("matched") and attrs.get("year") == live.get("list_year")
+            rank = live.get("position") if active else None
+            attrs["current_position"] = rank if type(rank) is int else None
+        return {**attrs, "top2000_role": self.pad}
 
 # Additional entities share the existing coordinator and never poll independently.
 class Top2000Detail(CoordinatorEntity, SensorEntity):
@@ -92,3 +103,31 @@ DETAILS = (
     ("matchbetrouwbaarheid", "Matchbetrouwbaarheid", "nowplaying", "match_confidence", "mdi:check-decagram", True, "%"),
     ("api_fout", "API-fout", "nowplaying", "error", "mdi:alert-circle", True),
 )
+
+class VoteDetail(CoordinatorEntity, SensorEntity):
+    def __init__(self, coordinator, entry, key, name):
+        super().__init__(coordinator)
+        self.key = key
+        self._attr_name = "Top 2000 Stemlijst " + name
+        self._attr_unique_id = entry.entry_id + "_votes_" + key
+        self.entity_id = "sensor.top_2000_stemlijst_" + key
+    @property
+    def available(self):
+        return super().available and "votes" in (self.coordinator.data or {})
+    @property
+    def native_value(self):
+        data = self.coordinator.data or {}
+        v = data.get("votes", {})
+        live = data.get("nowplaying", {})
+        if not v.get("ready"):
+            return None
+        rank = live.get("position") if live.get("ranking_active") and live.get("connected") and live.get("playing_music") and live.get("matched") and v.get("year") == live.get("list_year") else None
+        entries = [t for l in v.get("lists", []) for t in l["tracks"] if type(t.get("position")) is int]
+        if type(rank) is not int:
+            if live.get("phase") != "countdown":
+                return None
+            rank = 2001
+        upcoming = sorted((t for t in entries if t["position"] < rank), key=lambda t: -t["position"])
+        if self.key == "volgende":
+            return (upcoming[0]["artist"] + " - " + upcoming[0]["title"])[:255] if upcoming else None
+        return len(upcoming) if self.key == "resterend" else sum(t["position"] > rank for t in entries)
