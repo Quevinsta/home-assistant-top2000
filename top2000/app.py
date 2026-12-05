@@ -71,6 +71,19 @@ def timestamp():
     return datetime.now(TZ).isoformat()
 
 
+def format_contact(value):
+    """Format the contact timestamp for the Dutch management page only."""
+    if not value:
+        return None
+    try:
+        contact = datetime.fromisoformat(value)
+        if contact.tzinfo is None:
+            contact = contact.replace(tzinfo=TZ)
+        return contact.astimezone(TZ).strftime("%d-%m-%Y om %H:%M:%S")
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
 def phase():
     now = datetime.now(TZ)
 
@@ -1237,10 +1250,10 @@ footer{text-align:right;color:#b4cbd0;font-size:12px;padding:16px 2px}
 <label>Artiest | Titel (één nummer per regel)<textarea name="vote_manual" rows="6" maxlength="22000" required></textarea></label>
 <button name="vote_action" value="manual">Stemlijst opslaan</button></form></details>
 {% for vote in vote_lists %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="vote_id" value="{{ vote.id }}"><p>{{ vote.label }} · {{ vote.year }} · {{ vote.tracks|length }} nummers</p><button name="vote_action" value="delete">Verwijder deze stemlijst</button></form>{% endfor %}
-</section><footer>Top 2000 · Server-app v0.3.0 · Onafhankelijk communityproject</footer>
+</section><footer>Top 2000 · Server-app v0.3.1 · Onafhankelijk communityproject</footer>
 </main></body></html>""", editie=editie, aantal=aantal, jaar=YEAR, melding=melding,
         gekozen_jaar=gekozen_jaar, csrf_token=import_token,
-        verbonden=current["connected"], laatste_contact=current["last_contact"], vote_lists=vote_lists)
+        verbonden=current["connected"], laatste_contact=format_contact(current["last_contact"]), vote_lists=vote_lists)
 
 
 if __name__ == "__main__":
