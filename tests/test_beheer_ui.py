@@ -22,7 +22,7 @@ class BeheerUITest(unittest.TestCase):
             page = self.client.get("/beheer", environ_overrides=self.ingress)
             self.assertEqual(page.status_code, 200)
             html = page.get_data(as_text=True)
-            for item in ("0 / 2000", "Nog niet geladen", "0.3.0", "NPO-Radio-2-Top-2000-Logo-RGB.png", 'name="csrf_token"', 'name="bestand"', 'name="jaar"', 'referrerpolicy="no-referrer"'):
+            for item in ("0 / 2000", "Nog niet geladen", "0.3.1", "NPO-Radio-2-Top-2000-Logo-RGB.png", 'name="csrf_token"', 'name="bestand"', 'name="jaar"', 'referrerpolicy="no-referrer"'):
                 self.assertIn(item, html)
         with patch.object(server, "tracks", [None] * 2000), patch.object(server, "list_year", server.YEAR):
             html = self.client.get("/beheer", environ_overrides=self.ingress).get_data(as_text=True)
@@ -30,8 +30,15 @@ class BeheerUITest(unittest.TestCase):
             self.assertIn("Gereed", html)
 
     def test_previous_edition_and_radio(self):
-        with patch.object(server, "tracks", [None] * 2000), patch.object(server, "list_year", server.YEAR - 1), patch.object(server, "get_radio", return_value={"connected": True, "last_contact": "<test>"}):
+        with patch.object(server, "tracks", [None] * 2000), patch.object(server, "list_year", server.YEAR - 1), patch.object(server, "get_radio", return_value={"connected": True, "last_contact": "2026-12-06T00:44:34.555943+01:00"}):
             html = self.client.get("/beheer", environ_overrides=self.ingress).get_data(as_text=True)
             self.assertIn("Vorige editie geladen", html)
             self.assertIn("Verbonden", html)
-            self.assertIn("&lt;test&gt;", html)
+            self.assertIn("06-12-2026 om 00:44:34", html)
+            self.assertNotIn("555943", html)
+
+    def test_contact_format(self):
+        self.assertEqual(server.format_contact("2026-12-05T23:44:34+00:00"), "06-12-2026 om 00:44:34")
+        self.assertEqual(server.format_contact("2026-07-01T10:00:00+00:00"), "01-07-2026 om 12:00:00")
+        self.assertIsNone(server.format_contact(None))
+        self.assertIsNone(server.format_contact("<test>"))
