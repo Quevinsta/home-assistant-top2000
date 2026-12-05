@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## V1.4.0-beta.2 – in ontwikkeling
+
+- Testmelding vanuit de stemlijstkaart voor beheerders, met keuze voor lijst en afstand. Testevents zijn expliciet gemarkeerd en beïnvloeden echte meldingen niet.
+- Integratie 0.9.1, app blijft 0.3.0.
+
 ## V1.4.0 – in ontwikkeling
 
 - Mijn stemlijst: NPO-linkimport en handmatige invoer, lokale opslag, editiegebonden exacte koppeling, dashboardkaart en meldingssensoren.
