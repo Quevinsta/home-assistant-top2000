@@ -31,7 +31,7 @@ class SidebarTests(IsolatedAsyncioTestCase):
         tree = ast.parse(SOURCE.read_text())
         selected = [node for node in tree.body if isinstance(node, ast.AsyncFunctionDef)
                     and node.name in ("async_sync_panel", "async_update_options", "async_unload_entry")]
-        namespace = dict(asyncio=asyncio, DOMAIN="top2000", CONF_SHOW_CONTROL_CENTER="show_control_center",
+        namespace = dict(asyncio=asyncio, DOMAIN="top2000", CONF_SHOW_CONTROL_CENTER="show_control_center", CONF_ALLOW_NON_ADMIN="allow_non_admin",
                          frontend=self.frontend, panel_custom=SimpleNamespace(async_register_panel=self.register),
                          entity_registry=SimpleNamespace(async_get=lambda hass: registry),
                          StaticPathConfig=lambda *args: args, Path=Path, __file__=str(SOURCE), _LOGGER=Mock())
@@ -72,3 +72,22 @@ class SidebarTests(IsolatedAsyncioTestCase):
         self.assertTrue(await self.unload(self.hass, self.entries["b"]))
         self.assertFalse(self.panels)
         self.assertIn("a", self.hass.data["top2000"])
+
+    async def test_access_toggle_and_restore(self):
+        await self.sync(self.hass)
+        self.assertTrue(self.register.call_args.kwargs["require_admin"])
+        self.entries["a"].options = {"allow_non_admin": True}
+        await self.update(self.hass, self.entries["a"])
+        self.assertFalse(self.register.call_args.kwargs["require_admin"])
+        self.assertEqual(self.register.await_count, 2)
+        await self.sync(self.hass)
+        self.assertEqual(self.register.await_count, 2)
+        self.entries["a"].options = {"allow_non_admin": False}
+        await self.update(self.hass, self.entries["a"])
+        self.assertTrue(self.register.call_args.kwargs["require_admin"])
+        self.hass.http.async_register_static_paths.assert_awaited_once()
+
+    async def test_disabled_overrides_access(self):
+        self.entries["a"].options = {"show_control_center": False, "allow_non_admin": True}
+        await self.sync(self.hass)
+        self.register.assert_not_awaited()
