@@ -15,7 +15,7 @@ from queue import Queue, Full
 from pathlib import Path
 from difflib import SequenceMatcher
 from flask import Flask, jsonify, request, render_template_string
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 app = Flask(__name__)
@@ -894,6 +894,53 @@ def test():
     })
 
 
+def estimate_anchor():
+    now = datetime.now(TZ)
+    if now < START:
+        return START, 2000
+    current = get_radio()
+    if now >= END or not current.get("connected") or not current.get("playing_music"):
+        return now, None
+    match = ranking_data(current.get("artist"), current.get("title"))
+    return now, match.get("position")
+
+
+def estimated_playtime(position, anchor):
+    """Coarse estimate, never an official schedule."""
+    if list_year != YEAR or len(positions) != 2000 or type(position) is not int or not 1 <= position <= 2000:
+        return None
+    now, rank = anchor
+    if type(rank) is not int or not 1 <= position <= rank <= 2000:
+        return None
+    if now != START and position == rank:
+        return None
+    return (now + (END - now) * ((rank - position) / rank)).isoformat()
+
+
+@app.route("/ranking")
+@database_lezer
+def ranking_search():
+    query = request.args.get("q", "").strip()
+    if len(query) > 120:
+        return jsonify(error="Zoekterm te lang"), 400
+    limit = 50
+    try:
+        offset = max(0, min(2000, int(request.args.get("offset", "0"))))
+    except ValueError:
+        return jsonify(error="Ongeldige offset"), 400
+    term = normalize(query)
+    rank_query = query.lstrip("#")
+    matches = []
+    for rank, track in sorted(positions.items()):
+        if query and (rank != int(rank_query) if rank_query.isascii() and rank_query.isdecimal() else not term or term not in normalize(track["artist"] + " " + track["title"])):
+            continue
+        matches.append(track)
+    anchor = estimate_anchor()
+    return jsonify(year=list_year, official=list_year == YEAR and len(positions) == 2000,
+                   total=len(matches), offset=offset,
+                   tracks=[dict(position=t["position"], artist=t["artist"], title=t["title"], estimated_time=estimated_playtime(t["position"], anchor)) for t in matches[offset:offset+limit]])
+
+
 @app.route("/track/<int:position>")
 @database_lezer
 def track_lookup(position):
@@ -1091,6 +1138,7 @@ def votes_endpoint():
         for track in tracks:
             index.setdefault((normalize_artist(track["artist"]), normalize(track["title"])), []).append(track["position"])
     output = []
+    anchor = estimate_anchor()
     for vote in lists:
         if vote["year"] != YEAR:
             continue
@@ -1098,7 +1146,7 @@ def votes_endpoint():
         for item in vote["tracks"]:
             ranks = index.get((normalize_artist(item["artist"]), normalize(item["title"])), [])
             position = ranks[0] if len(ranks) == 1 else None
-            entries.append(dict(**item, position=position, ambiguous=len(ranks)>1))
+            entries.append(dict(**item, position=position, ambiguous=len(ranks)>1, estimated_time=estimated_playtime(position, anchor)))
         output.append(dict(id=vote["id"], label=vote["label"], tracks=entries))
     return jsonify(year=YEAR, ready=ready, lists=output)
 
