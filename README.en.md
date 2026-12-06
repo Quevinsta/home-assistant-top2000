@@ -24,7 +24,7 @@
 
 Follow NPO Radio 2 and the Top 2000 from one Control Center on your phone, tablet or computer. Install the app and integration, import the official ranking yourself and open the sidebar panel.
 
-## New in v1.6.0-beta.1
+## New in v1.6.0-beta.2
 
 - Festive Control Center themes: Christmas on 25–26 December, New Year's Eve on 31 December (Amsterdam time). In integration options, disable themes or animations separately, or preview either theme. Return preview to `auto` afterwards. App 0.4.1 unchanged.
 

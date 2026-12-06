@@ -2,6 +2,10 @@
 
 # Changelog
 
+## V1.6.0-beta.2
+
+- Snowflakes fade at the lower edge; festive animations retain their progress across dashboard refreshes. Integration 0.11.0-beta.2; app unchanged.
+
 ## V1.6.0-beta.1
 
 - Automatic Christmas and New Year's Eve themes in the Control Center, optional animation and preview. Integration 0.11.0-beta.1; app 0.4.1 unchanged.

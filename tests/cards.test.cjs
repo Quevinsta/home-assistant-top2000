@@ -212,3 +212,16 @@ test("festive panel renders decorations and countdown without changing normal la
   assert.match(panel.shadowRoot.innerHTML,/<main class="">/);
   assert.doesNotMatch(panel.shadowRoot.innerHTML,/id="festive-clock"/);
 });
+
+
+test("festive animations retain progress across refreshed DOM",()=>{
+  const ctx={HTMLElement:class{},customElements:{get:()=>undefined,define(){}}};
+  const source=fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8");
+  vm.runInNewContext(source,ctx);
+  const root=(animations)=>({querySelectorAll:()=>animations.map(a=>({getAnimations:()=>[a]}))});
+  const previous=root([{currentTime:1250},{currentTime:8400}]);
+  const next=[{currentTime:0},{currentTime:0}];
+  ctx.restoreFestiveAnimationTimes(root(next),ctx.festiveAnimationTimes(previous));
+  assert.deepEqual(next.map(a=>a.currentTime),[1250,8400]);
+  assert.match(source,/@keyframes festive-snow\{0%\{top:-15px;opacity:0\}.*100%\{top:100%;opacity:0\}/);
+});

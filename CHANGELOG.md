@@ -2,6 +2,10 @@
 
 # Wijzigingen
 
+## V1.6.0-beta.2
+
+- Sneeuwvlokken verdwijnen geleidelijk aan de onderrand; feestanimaties behouden hun voortgang bij dashboardupdates. Integratie 0.11.0-beta.2; app ongewijzigd.
+
 ## V1.6.0-beta.1
 
 - Automatische kerst- en oudjaarsthema’s in het Control Center, optionele animaties en voorbeeldmodus. Integratie 0.11.0-beta.1; app 0.4.1 ongewijzigd.
