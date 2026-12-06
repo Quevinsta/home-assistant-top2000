@@ -20,7 +20,7 @@ class Top2000Binary(CoordinatorEntity, BinarySensorEntity):
         self._attr_name = "Top 2000 " + name
         self._attr_unique_id = entry.entry_id + "_binary_" + key
         self.entity_id = "binary_sensor.top_2000_" + key
-        self._attr_device_info = {"identifiers": {(DOMAIN, entry.entry_id)}, "name": "Top 2000", "manufacturer": "Top 2000 Community"}
+        self._attr_device_info = {"identifiers": {(DOMAIN, entry.entry_id)}, "name": "Top 2000", "manufacturer": "Quevinsta"}
         if key == "verbonden":
             self._attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
 
