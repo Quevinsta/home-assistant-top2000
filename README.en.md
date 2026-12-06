@@ -8,8 +8,8 @@
 
 **The list of lists, directly in your Home Assistant.**
 
-![Integration](https://img.shields.io/badge/integratie-0.10.0--beta.1-06434b)
-![App](https://img.shields.io/badge/app-0.4.0--beta.1-e50914)
+![Integration](https://img.shields.io/badge/integratie-0.10.0--beta.2-06434b)
+![App](https://img.shields.io/badge/app-0.4.0--beta.2-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacy checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
@@ -24,13 +24,13 @@
 
 Follow NPO Radio 2 and the Top 2000 from one Control Center on your phone, tablet or computer. Install the app and integration, import the official ranking yourself and open the sidebar panel.
 
-## New in v1.5.0-beta.1
+## New in v1.5.0-beta.2
 
 - Personal voting-list statistics and the new **Mijn Top 2000** (My Top 2000) card.
 - Search the loaded ranking by artist, title or position in the Control Center or **Ranglijst zoeken** (Search ranking) card (50 results per page).
 - Approximate playing times for the current edition, distributed evenly across the broadcast period before the event and recalculated from the recognised live position during it. Not official broadcast times; no estimates for historical rankings or missing live data.
 - Device manufacturer: Quevinsta. Existing entity IDs are preserved.
-- Beta: app 0.4.0-beta.1, integration 0.10.0-beta.1. Update both components and back up first. Home Assistant and live-broadcast testing are still required.
+- Beta: app 0.4.0-beta.2, integration 0.10.0-beta.2. Update both components and back up first. Home Assistant and live-broadcast testing are still required.
 
 ## New in v1.4.2
 
@@ -263,7 +263,7 @@ Two optional YAML dashboards are in `home-assistant/`. The built-in Control Cent
 
 ## Updating
 
-Back up first. Update the app to 0.4.0-beta.1 through Apps and the integration to 0.10.0-beta.1 through Marketplace. Do not remove the existing installation or entities. These are separate components with their own versions. Restart Home Assistant after an integration update. Back up your configuration and ranking before major updates.
+Back up first. Update the app to 0.4.0-beta.2 through Apps and the integration to 0.10.0-beta.2 through Marketplace. Do not remove the existing installation or entities. These are separate components with their own versions. Restart Home Assistant after an integration update. Back up your configuration and ranking before major updates.
 
 ## FAQ
 

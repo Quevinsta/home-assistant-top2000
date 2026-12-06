@@ -1,10 +1,10 @@
 [Nederlands](stemlijsten.md) | **English**
 
-# My voting list – v1.5.0-beta.1
+# My voting list – v1.5.0-beta.2
 
 ## Installation and updates
 
-Back up Home Assistant and the app data. Update the Top 2000 app to 0.4.0-beta.1 and then the integration to 0.10.0-beta.1. Restart Home Assistant and refresh the browser. Do not remove existing entities or configurations.
+Back up Home Assistant and the app data. Update the Top 2000 app to 0.4.0-beta.2 and then the integration to 0.10.0-beta.2. Restart Home Assistant and refresh the browser. Do not remove existing entities or configurations.
 
 ## Import a voting list
 

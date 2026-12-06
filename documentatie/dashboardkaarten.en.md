@@ -1,8 +1,8 @@
 [Nederlands](dashboardkaarten.md) | **English**
 
-# Top 2000 dashboard cards (v1.5.0-beta.1)
+# Top 2000 dashboard cards (v1.5.0-beta.2)
 
-The integration provides eleven standalone cards. Open Edit dashboard → Add card and search for Top 2000. After installation and restart, refresh the browser. Cards are registered automatically. If they do not appear, manually add `/top2000-cards.js?v=0.10.0-beta.1` as a dashboard resource of type JavaScript module. Do not add the resource twice.
+The integration provides eleven standalone cards. Open Edit dashboard → Add card and search for Top 2000. After installation and restart, refresh the browser. Cards are registered automatically. If they do not appear, manually add `/top2000-cards.js?v=0.10.0-beta.2` as a dashboard resource of type JavaScript module. Do not add the resource twice.
 
 | Card | YAML type |
 | --- | --- |

@@ -49,7 +49,7 @@
   };
   class TopCard extends HTMLElement {
     setConfig(config) { if(this.config && this.config.nowplaying!==config.nowplaying){this.rankingResult=null;this.rankingError="";} this.config = {...config}; this.render(); }
-    set hass(hass) { this._hass = hass; this.render(); }
+    set hass(hass) { this._hass = hass; if(this.kind!=="ranking" || !this.shadowRoot?.activeElement) this.render(); }
     getCardSize() { return specs[this.kind][2]; }
     connectedCallback() { this.render(); if (this.kind === "countdown") this.timer = setInterval(() => this.render(), 1000); }
     disconnectedCallback() { clearInterval(this.timer); }
@@ -65,7 +65,11 @@
       const id=idFor(this._hass,this.config,"nowplaying");if(!id)return;
       this.rankingBusy=true;this.rankingError="";this.render();
       try {this.rankingResult=await this._hass.callWS({type:"top2000/ranking",entity_id:id,query:this.rankingQuery||"",offset});}
-      catch {this.rankingResult=null;this.rankingError="Ranglijst niet beschikbaar. Controleer de serverversie.";}
+      catch(error) {
+        this.rankingResult=null;
+        const code=error?.code;
+        this.rankingError=({ranking_missing:"De server-app ondersteunt zoeken nog niet. Werk de app bij naar 0.4.0-beta.2.",ranking_timeout:"De server-app reageert niet. Controleer of deze draait.",ranking_invalid:"De server gaf een ongeldig ranglijstantwoord. Controleer het app-logboek.",ranking_unavailable:"De server-app is niet bereikbaar. Controleer de verbinding.",unauthorized:"Geen leesrechten voor deze Top 2000-entiteit.",not_found:"De Top 2000-integratie is niet geladen.",unknown_command:"De integratie ondersteunt zoeken nog niet. Herstart Home Assistant na de update."})[code]||"Zoeken mislukt. Controleer het Home Assistant-logboek.";
+      }
       finally {this.rankingBusy=false;this.render();}
     }
     render() {
@@ -159,11 +163,16 @@
       const sizeCss = kind === "now-playing" ? ':host{container-type:inline-size}.now-playing{min-height:150px;gap:16px}.now-playing h2{font-size:22px;line-height:1.25}.now-playing p{margin-top:7px}.now-playing .copy{flex:1;min-width:0}.now-playing .art{position:relative;display:grid;place-items:center;flex-shrink:0;width:140px;height:140px;border-radius:12px;background:#ffffff0b}.now-playing .art img{width:100%;height:100%;object-fit:cover;border-radius:12px}.now-playing .art .rank{position:absolute;right:2px;bottom:5px;font-size:26px;padding:5px 9px;margin:0;line-height:1.1}.now-playing .art ha-icon{--mdc-icon-size:48px}@container (max-width:420px){.now-playing{min-height:110px;gap:10px}.now-playing h2{font-size:20px}.now-playing .art{width:clamp(76px,29cqw,140px);height:clamp(76px,29cqw,140px)}.now-playing .art .rank{font-size:22px}}' : "";
       const html = '<style>:host{display:block}ha-card{padding:16px;color:var(--primary-text-color);background:var(--ha-card-background,var(--card-background-color));box-sizing:border-box}h2,p{margin:4px 0;overflow-wrap:anywhere}h2{font-size:20px;line-height:1.2}small,.muted,label{color:var(--secondary-text-color);font-size:12px}small{display:block}.heading{font-size:13px;font-weight:600;margin-bottom:12px;color:var(--secondary-text-color)}.media{display:flex;gap:12px;align-items:center;justify-content:space-between}.media>div{min-width:0}.media img{width:76px;height:76px;object-fit:cover;border-radius:8px}.rank{display:inline-block;background:#c90920;color:white;padding:3px 8px;border-radius:6px;margin-top:6px}.bar{height:7px;background:var(--divider-color);border-radius:5px;overflow:hidden;margin:12px 0}.bar i{display:block;height:100%;background:var(--primary-color,#c90920)}.clock,.counts,.buttons{display:flex;gap:8px;justify-content:space-between}.clock div{flex:1;min-width:0;text-align:center;background:var(--secondary-background-color);border-radius:8px;padding:6px 2px}.clock strong{font-size:clamp(16px,4vw,25px)}.clock small{font-size:10px}.counts b{display:block;font-size:20px}.track,.status{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--divider-color)}.track b{color:var(--primary-color)}.status{justify-content:space-between}.status b{text-align:right}button,select{font:inherit;padding:9px;border-radius:8px;border:1px solid var(--divider-color);width:100%;box-sizing:border-box}button{cursor:pointer;background:var(--primary-color);color:var(--text-primary-color,#fff);margin:8px 0}button:disabled{opacity:.45;cursor:default}select{background:var(--card-background-color);color:var(--primary-text-color);margin:5px 0}input[type=range]{width:100%;accent-color:var(--primary-color)}.warn{color:var(--error-color)}'+brandCss+sizeCss+'</style><ha-card'+(branded?' class="top2000-brand"><section class="top2000-surface"':'')+'><div class="heading">'+esc(c.title||specs[kind][0])+'</div>'+body+(this.error?'<p class="warn" role="status">'+esc(this.error)+'</p>':"")+(branded?'</section>':'')+'</ha-card>';
       if (html === this.html) return;
+      if(kind==="ranking" && this.shadowRoot?.activeElement?.id==="ranking-query" && !this.rankingBusy) return;
       this.html = html;
       const root = this.shadowRoot || this.attachShadow({mode:"open"}); root.innerHTML=html;
       const on=(id,event,fn)=>{const el=root.getElementById(id);if(el)el[event]=fn;};
       if(kind==="ranking"){
-        on("ranking-query","oninput",e=>{this.rankingDraft=e.target.value;});
+        const input=root.getElementById("ranking-query");
+        if(input) {
+          for(const event of ["keydown","keyup","keypress"]) input.addEventListener?.(event,e=>e.stopPropagation());
+          input.oninput=e=>{this.rankingDraft=e.target.value;};
+        }
         on("ranking-form","onsubmit",e=>{e.preventDefault();this.rankingQuery=(this.rankingDraft||"").trim();this.searchRanking(0);});
         on("ranking-prev","onclick",()=>this.searchRanking(Math.max(0,this.rankingResult.offset-50)));
         on("ranking-next","onclick",()=>this.searchRanking(this.rankingResult.offset+50));

@@ -839,6 +839,8 @@ def health():
 
     return jsonify({
         "status": "healthy",
+        "app_version": "0.4.0-beta.2",
+        "ranking_search": True,
         "radio_connected": current["connected"],
         "last_contact": current["last_contact"],
         "error": current["error"],
@@ -1298,7 +1300,7 @@ footer{text-align:right;color:#b4cbd0;font-size:12px;padding:16px 2px}
 <label>Artiest | Titel (één nummer per regel)<textarea name="vote_manual" rows="6" maxlength="22000" required></textarea></label>
 <button name="vote_action" value="manual">Stemlijst opslaan</button></form></details>
 {% for vote in vote_lists %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="vote_id" value="{{ vote.id }}"><p>{{ vote.label }} · {{ vote.year }} · {{ vote.tracks|length }} nummers</p><button name="vote_action" value="delete">Verwijder deze stemlijst</button></form>{% endfor %}
-</section><footer>Top 2000 · Server-app v0.4.0-beta.1 · Onafhankelijk communityproject</footer>
+</section><footer>Top 2000 · Server-app v0.4.0-beta.2 · Onafhankelijk communityproject</footer>
 </main></body></html>""", editie=editie, aantal=aantal, jaar=YEAR, melding=melding,
         gekozen_jaar=gekozen_jaar, csrf_token=import_token,
         verbonden=current["connected"], laatste_contact=format_contact(current["last_contact"]), vote_lists=vote_lists)

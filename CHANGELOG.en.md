@@ -2,6 +2,12 @@
 
 # Changelog
 
+## V1.5.0-beta.2
+
+- Preserve search input focus and suppress Home Assistant keyboard shortcuts while typing.
+- Distinguish missing server route, connection errors and invalid responses.
+- App 0.4.0-beta.2, integration 0.10.0-beta.2.
+
 ## V1.5.0-beta.1
 
 - Personal voting-list statistics and the new **Mijn Top 2000** (My Top 2000) card.

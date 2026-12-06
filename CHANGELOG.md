@@ -2,6 +2,12 @@
 
 # Wijzigingen
 
+## V1.5.0-beta.2
+
+- Zoekveld behoudt focus; Home Assistant-sneltoetsen worden tijdens het typen onderdrukt.
+- Afzonderlijke foutmeldingen voor ontbrekende serverroute, verbindingsproblemen en ongeldige antwoorden.
+- App 0.4.0-beta.2, integratie 0.10.0-beta.2.
+
 ## V1.5.0-beta.1
 
 - Persoonlijke stemlijststatistieken en de nieuwe kaart **Mijn Top 2000**.

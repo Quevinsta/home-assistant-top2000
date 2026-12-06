@@ -8,8 +8,8 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-![Integratie](https://img.shields.io/badge/integratie-0.10.0--beta.1-06434b)
-![App](https://img.shields.io/badge/app-0.4.0--beta.1-e50914)
+![Integratie](https://img.shields.io/badge/integratie-0.10.0--beta.2-06434b)
+![App](https://img.shields.io/badge/app-0.4.0--beta.2-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 
@@ -25,13 +25,13 @@
 
 Volg NPO Radio 2 en de Top 2000 vanuit één Control Center op je telefoon, tablet of computer. Je installeert de app en integratie, importeert zelf de officiële ranglijst en opent het paneel in de zijbalk.
 
-## Nieuw in v1.5.0-beta.1
+## Nieuw in v1.5.0-beta.2
 
 - Persoonlijke stemlijststatistieken en de nieuwe kaart **Mijn Top 2000**.
 - Zoek de geladen ranglijst op artiest, titel of positie via het Control Center of de kaart **Ranglijst zoeken** (50 resultaten per pagina).
 - Indicatieve afspeeltijden voor de huidige editie: vóór de uitzending gelijkmatig verdeeld over de uitzendperiode, tijdens de uitzending herberekend vanaf de herkende livepositie. Geen officiële uitzendtijden; bij historische lijsten of ontbrekende livegegevens worden geen tijden getoond.
 - Apparaatfabrikant: Quevinsta. Bestaande entiteits-ID's blijven behouden.
-- Beta: app 0.4.0-beta.1, integratie 0.10.0-beta.1. Werk beide onderdelen bij; maak eerst een back-up. Praktijktest in Home Assistant en live-uitzending nog vereist.
+- Beta: app 0.4.0-beta.2, integratie 0.10.0-beta.2. Werk beide onderdelen bij; maak eerst een back-up. Praktijktest in Home Assistant en live-uitzending nog vereist.
 
 ## Nieuw in v1.4.2
 
@@ -266,7 +266,7 @@ De twee optionele YAML-dashboards staan in `home-assistant/`. Het ingebouwde Con
 
 ## Bijwerken
 
-Maak een back-up. Werk eerst de app bij naar 0.4.0-beta.1 via Apps en daarna de integratie naar 0.10.0-beta.1 via Marketplace. Verwijder de bestaande installatie of entiteiten niet. Dit zijn afzonderlijke onderdelen met eigen versienummers. Herstart Home Assistant na een integratie-update. Maak voor belangrijke updates een back-up van je configuratie en ranglijst.
+Maak een back-up. Werk eerst de app bij naar 0.4.0-beta.2 via Apps en daarna de integratie naar 0.10.0-beta.2 via Marketplace. Verwijder de bestaande installatie of entiteiten niet. Dit zijn afzonderlijke onderdelen met eigen versienummers. Herstart Home Assistant na een integratie-update. Maak voor belangrijke updates een back-up van je configuratie en ranglijst.
 
 ## Veelgestelde vragen
 

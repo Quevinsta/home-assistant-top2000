@@ -7,7 +7,7 @@ const classes = new Map();
 class Element {
   attachShadow() {
     this.nodes = {};
-    return this.shadowRoot = {innerHTML:"", getElementById: id => this.nodes[id] ||= {}};
+    return this.shadowRoot = {innerHTML:"", getElementById: id => this.nodes[id] ||= {listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}}};
   }
 }
 const window = {};
@@ -137,4 +137,14 @@ test("ranking search and progress card render",()=>{
   assert.match(card("ranking"),/Artiest, titel of positie/);
   const id="sensor.example_votes";states[id]={entity_id:id,state:"1",attributes:{top2000_role:"votes",ready:true,summaries:[{label:"Example <list>",total:3,matched:2,passed:1,progress:50,unmatched:1,ambiguous:0,next:{artist:"A",title:"B",position:5}}]}};
   try {const html=card("vote-progress",{votes:id});assert.match(html,/Example &lt;list&gt;/);assert.match(html,/50%/);assert.match(html,/#5/);} finally {delete states[id];}
+});
+
+test("ranking typing retains focus across hass updates and stops shortcuts",async()=>{
+  const c=new (classes.get("top2000-ranking-card"))();
+  c.setConfig({nowplaying:"sensor.example_nowplaying_2"});c.hass={states,callWS:async()=>{throw {code:"ranking_missing"};}};
+  const field=c.nodes["ranking-query"];field.id="ranking-query";c.shadowRoot.activeElement=field;
+  field.oninput({target:{value:"qu"}});
+  for(const type of ["keydown","keyup","keypress"]){let stopped=false;field.listeners[type]({stopPropagation(){stopped=true;}});assert.equal(stopped,true);}
+  const before=c.shadowRoot.innerHTML;c.hass={...c._hass};assert.equal(c.shadowRoot.innerHTML,before);
+  c.shadowRoot.activeElement=null;await c.searchRanking();assert.match(c.shadowRoot.innerHTML,/ondersteunt zoeken nog niet/);
 });

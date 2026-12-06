@@ -2,6 +2,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from datetime import timedelta
 import asyncio
+from aiohttp import ClientResponseError, ClientError
 import logging
 from pathlib import Path
 from homeassistant.components import frontend, panel_custom, websocket_api
@@ -49,7 +50,7 @@ async def async_setup_entry(hass, entry):
                 StaticPathConfig("/top2000-cards.js", str(Path(__file__).with_name("cards.js")), False)
             ])
             hass.data["top2000_cards_static"] = True
-        frontend.add_extra_js_url(hass, "/top2000-cards.js?v=0.10.0-beta.1")
+        frontend.add_extra_js_url(hass, "/top2000-cards.js?v=0.10.0-beta.2")
     except Exception:
         _LOGGER.exception("Top 2000-dashboardkaarten konden niet worden geregistreerd")
     entry.async_on_unload(entry.add_update_listener(async_update_options))
@@ -104,7 +105,7 @@ async def async_sync_panel(hass):
             await panel_custom.async_register_panel(
                 hass, frontend_url_path="top2000-control",
                 webcomponent_name="top2000-panel", sidebar_title="Top 2000 Control Center",
-                sidebar_icon="mdi:radio", module_url="/top2000-panel.js?v=0.10.0-beta.1",
+                sidebar_icon="mdi:radio", module_url="/top2000-panel.js?v=0.10.0-beta.2",
                 config={"entities": entities}, require_admin=require_admin)
             hass.data["top2000_panel_owner"] = owner
             hass.data["top2000_panel_require_admin"] = require_admin
@@ -139,7 +140,23 @@ async def websocket_ranking(hass, connection, msg):
         return
     try:
         result = await lees_api(async_get_clientsession(hass), entry.data["url"].rstrip("/"), "ranking", params={"q": msg["query"], "offset": msg["offset"]})
-    except Exception:
-        connection.send_error(msg["id"], "ranking_unavailable", "Ranglijst niet beschikbaar. Controleer de serverversie.")
+    except ClientResponseError as error:
+        code = "ranking_missing" if error.status == 404 else "ranking_unavailable"
+        _LOGGER.warning("Top 2000 ranglijst: HTTP-status %s", error.status)
+        connection.send_error(msg["id"], code, "Ranglijst niet beschikbaar")
+        return
+    except asyncio.TimeoutError:
+        connection.send_error(msg["id"], "ranking_timeout", "Server reageert niet")
+        return
+    except (ValueError, TypeError):
+        _LOGGER.warning("Top 2000 ranglijst: ongeldig API-antwoord")
+        connection.send_error(msg["id"], "ranking_invalid", "Ongeldig API-antwoord")
+        return
+    except ClientError:
+        connection.send_error(msg["id"], "ranking_unavailable", "Server niet bereikbaar")
+        return
+    except Exception as error:
+        _LOGGER.warning("Top 2000 ranglijst: %s", type(error).__name__)
+        connection.send_error(msg["id"], "ranking_unavailable", "Ranglijst niet beschikbaar")
         return
     connection.send_result(msg["id"], result)
