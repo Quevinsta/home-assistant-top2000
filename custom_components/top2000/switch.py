@@ -14,7 +14,7 @@ class Testmodus(CoordinatorEntity, SwitchEntity):
     def __init__(self, coordinator, entry):
         super().__init__(coordinator)
         self._attr_unique_id = entry.entry_id + "_testmodus"
-        self._attr_device_info = {"identifiers": {(DOMAIN, entry.entry_id)}, "name": "Top 2000", "manufacturer": "Top 2000 Community"}
+        self._attr_device_info = {"identifiers": {(DOMAIN, entry.entry_id)}, "name": "Top 2000", "manufacturer": "Quevinsta"}
         self.entity_id = "switch.top_2000_testmodus"
 
     _attr_extra_state_attributes = {"top2000_role": "testmodus"}
