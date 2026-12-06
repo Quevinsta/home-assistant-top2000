@@ -1,3 +1,5 @@
+**Nederlands** | [English](testplan.en.md)
+
 # Controle vóór publicatie
 
 - Bouw en start de app op Home Assistant OS.

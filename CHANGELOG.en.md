@@ -1,0 +1,168 @@
+[Nederlands](CHANGELOG.md) | **English**
+
+# Changelog
+
+## V1.4.2
+
+- Expanded local server discovery, suggesting the internal hostname by default.
+- Dutch and English configuration help and installation instructions.
+- Integration 0.9.3; app remains 0.3.1.
+
+## App 0.3.1
+
+- Readable Dutch date and time for Last contact on the administration page; API timestamps unchanged.
+
+## V1.4.1 – 6 December 2026
+
+- My voting list starts collapsed in the Control Center and preserves its expanded state during updates. The standalone card is unchanged.
+- Integration 0.9.2; app remains 0.3.0.
+
+## V1.4.0 – 5 December 2026
+
+- My voting list: NPO link import and manual entry, local storage, exact edition-specific matching, dashboard card and notification sensors.
+- Event `top2000_stemlijst` at distances of 5, 3, 1 and 0 songs with persistent deduplication.
+- Administrators can send test notifications from the voting list card, selecting a list and distance. Test events do not affect real notifications.
+- App 0.3.0, integration 0.9.1. Beta field test passed on one installation; actual live processing of the 2026 chart has not yet been tested.
+
+## V1.3.3 – 5 December 2026
+
+- Browser Mod: automatically unmute after starting radio, with a manual fallback in both radio cards.
+- Integration 0.8.8; app remains 0.2.8. Android field testing is pending.
+
+## App 0.2.8
+
+- New responsive administration page with Top 2000 logo and red/petrol styling.
+- Displays radio connection, last contact, edition year and chart completeness.
+- Import procedure and access control unchanged; integration remains 0.8.7.
+
+## V1.3.2 – 5 December 2026
+
+- Optional Control Center access for regular signed-in users, disabled by default.
+- Test mode button in the panel visible only to administrators; existing permissions preserved.
+- Field test confirmed on one installation.
+- Integration 0.8.7; app 0.2.7 unchanged.
+
+## V1.3.1 – 5 December 2026
+
+- Optional Control Center visibility in the sidebar, enabled by default.
+- Standalone dashboard cards and sensors remain available.
+- Toggle tested on one Home Assistant installation.
+- Integration 0.8.5; app 0.2.7 unchanged.
+
+## V1.3.0 – 5 December 2026
+
+- Eight standalone dashboard cards with visual configuration.
+- Automatic entity discovery, including alternative IDs.
+- Red/petrol styling independent of the Home Assistant theme; theme styling optional.
+- Larger album artwork with ranking badge overlaid.
+- Integration 0.8.3; app remains 0.2.7.
+- Card picker and Now playing display tested on one installation; live chart processing not yet tested.
+
+## V1.2.0 – 5 December 2026
+
+- Optional NPO Radio 2 live audio via Home Assistant media players.
+- Speaker selection, locally stored preferences, playback, stop and volume.
+- Stream recognition for Sonos and Music Assistant; confirmation for unrecognized media.
+- Integration 0.7.4; app remains 0.2.7.
+- Radio controls tested on one installation. The actual transition to the live 2026 Top 2000 has not yet been tested.
+
+## V1.1.1 – 4 December 2026
+
+- Test mode automatically disabled during the live broadcast, even without a current chart.
+- Test button hidden during the broadcast; activation through Home Assistant blocked.
+- Integration 0.6.1; app remains 0.2.7.
+- Automated and privacy checks passed; beta appears to work on one installation.
+- Actual live transition not yet tested.
+
+## V1.1.0 – 4 December 2026
+
+- Integration 0.6.0: 17 additional entities and device grouping.
+- Existing unique IDs preserved.
+- Chart validation via the local health API.
+- App remains 0.2.7.
+- Automated and privacy checks passed; field testing of all new entities, Control Center and existing automations passed on one installation.
+- Live processing of the 2026 chart has not yet been tested during the broadcast.
+
+## V1.0.1
+
+- App 0.2.7: handle presenters as text, a list or a name object.
+- Integration 0.5.12: display the programme name when the DJ is missing.
+- Field testing with live NPO data still required.
+
+## V1.0.0 – 4 December 2026
+
+- First public project release, with app 0.2.6 and integration 0.5.11.
+- Automated API, Excel and privacy checks passed.
+- Live processing of the 2026 chart remains to be tested.
+
+## Project structure
+
+- The standalone Docker server and old manual REST configuration have been removed. Home Assistant OS is the recommended and supported installation route. The app Dockerfile is retained.
+
+## Integration 0.5.11
+
+- API responses validated individually.
+- Sensors remain independently available during partial outages.
+- Automatic recovery on the next successful update.
+
+## Integration 0.5.10
+
+- API responses bounded and validated; HTTP redirects rejected.
+- Server address validated; unavailable sensors not displayed as current data.
+- External images loaded without a referrer; defensive handling of upcoming chart entries.
+- Field testing still required.
+
+## Integration 0.5.9
+
+- Compact mobile header and cards, countdown at the top and server monitoring at the bottom.
+
+## Integration 0.5.8
+
+- Custom Marketplace icon added and field-tested.
+
+## Integration 0.5.7
+
+- NPO Radio 2 logo as a fallback during radio programmes; display still to be checked.
+
+## Integration 0.5.6 – 0.5.2
+
+- Red/petrol Control Center with album artwork, ranking badge, countdown updated every second, programme progress and server monitoring.
+- Publicly loaded Top 2000 logo.
+- Played and remaining chart entries.
+
+## Integration 0.5.1
+
+- Automatic sidebar panel without additional card dependencies.
+- Uses actual entity IDs.
+
+## Integration 0.3.1
+
+- Automatic connection to the app from this repository.
+- Manual configuration for external servers.
+
+## App 0.2.6
+
+- Further Excel parser limits, including worksheet count and encrypted archives.
+- Backup of the previous canonical chart and synchronized database readers.
+- Standalone Docker uses the same core code.
+- Field testing still required.
+
+## App 0.2.5
+
+- Custom app icon and logo added, matching the integration style.
+
+## App 0.2.4
+
+- Import request token, file limits, concurrent import blocking and safe error messages.
+- Canonical Excel files take precedence.
+- Host port disabled by default for new installations.
+- Field testing still required.
+
+## App 0.2.3
+
+- Official Excel chart import through the administration page; 2025 XLS import tested successfully.
+
+## V1.0 – planned
+
+- Mobile field testing, final privacy and security review, and documentation.
+- Live processing of the 2026 chart not yet tested during the broadcast.

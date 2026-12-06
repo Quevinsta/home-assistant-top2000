@@ -1,0 +1,45 @@
+[Nederlands](dashboardkaarten.md) | **English**
+
+# Top 2000 dashboard cards (v1.4.0)
+
+The integration provides nine standalone cards. Open Edit dashboard → Add card and search for Top 2000. After installation and restart, refresh the browser. Cards are registered automatically. If they do not appear, manually add `/top2000-cards.js?v=0.9.3` as a dashboard resource of type JavaScript module. Do not add the resource twice.
+
+| Card | YAML type |
+| --- | --- |
+| Now playing | custom:top2000-now-playing-card |
+| Countdown | custom:top2000-countdown-card |
+| DJ and programming | custom:top2000-program-card |
+| Ranking progress | custom:top2000-progress-card |
+| Next tracks | custom:top2000-next-tracks-card |
+| Server monitoring | custom:top2000-status-card |
+| Test mode | custom:top2000-test-card |
+| Live radio | custom:top2000-radio-card |
+| My voting list | custom:top2000-votes-card |
+
+With one installation, entities are detected by role, even with nonstandard entity IDs. For multiple installations, select the entities explicitly for each card. Detected entities are prefilled when adding a card. The default design matches the Control Center; select `style: theme` to use your Home Assistant theme. Now playing displays larger album artwork with the ranking badge over its lower-right corner.
+
+The card editor provides a title, entity selection and card-specific options. The radio card supports a preferred speaker and an optional allowed-speaker list.
+
+Examples:
+
+```yaml
+type: custom:top2000-now-playing-card
+title: Now playing on NPO Radio 2
+show_cover: true
+show_rank: true
+```
+
+```yaml
+type: custom:top2000-radio-card
+speaker: media_player.example
+speakers:
+  - media_player.example
+```
+
+The built-in Control Center remains available. The card picker and Now playing display were tested on one Home Assistant installation. Other themes and installation variants were not tested separately.
+
+Since v1.3.1 you can disable the Control Center in the integration options without removing the standalone cards.
+
+Since v1.3.2 administrators can also allow regular users to access the Control Center. This does not change Home Assistant user permissions.
+
+See the [voting lists and notifications guide](stemlijsten.en.md) for the new card and test notifications.

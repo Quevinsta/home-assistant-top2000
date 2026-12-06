@@ -1,3 +1,5 @@
+**Nederlands** | [English](dashboard.en.md)
+
 # Dashboard toevoegen
 
 ## Standaarddashboard

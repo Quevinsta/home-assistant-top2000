@@ -1,3 +1,5 @@
+**Nederlands** | [English](privacy.en.md)
+
 # Privacy en veiligheid
 
 De ranglijst wordt lokaal opgeslagen. Bij de Home Assistant-app staat deze in de gedeelde map top2000. Bij vervanging kan een lokale .bak-versie achterblijven.

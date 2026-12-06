@@ -1,3 +1,5 @@
+**Nederlands** | [English](release-v1.0.0.en.md)
+
 # Top 2000 voor Home Assistant – V1.0.0
 
 **Gepubliceerd op 4 december 2026.** Zie de [officiële release](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.0.0).

@@ -1,5 +1,7 @@
 <div align="center">
 
+**Nederlands** | [English](README.en.md)
+
 <img src="custom_components/top2000/brand/icon@2x.png" width="120" alt="Top 2000 community-icoon">
 
 # Top 2000 voor Home Assistant
@@ -285,3 +287,18 @@ Lees ook de [privacy-informatie](documentatie/privacy.md) en de [handleiding voo
 Dit project is niet verbonden aan of goedgekeurd door NPO, NPO Radio 2 of Home Assistant. Merken, afbeeldingen en ranglijstgegevens blijven eigendom van hun rechthebbenden. De officiële ranglijst en het officiële logo worden niet als bestanden meegeleverd.
 
 Vragen of problemen? Gebruik [GitHub Issues](https://github.com/Quevinsta/home-assistant-top2000/issues). Bekijk ook het [wijzigingsoverzicht](CHANGELOG.md).
+
+
+## Documentatie
+
+- [Dashboard](documentatie/dashboard.md)
+- [Dashboardkaarten](documentatie/dashboardkaarten.md)
+- [Integratie](documentatie/integratie.md)
+- [Marketplace](documentatie/marketplace.md)
+- [Stemlijsten en meldingen](documentatie/stemlijsten.md)
+- [Privacy en veiligheid](documentatie/privacy.md)
+- [Probleemoplossing](documentatie/probleemoplossing.md)
+- [Ontwikkelplan](documentatie/ontwikkelplan.md)
+- [Testplan](documentatie/testplan.md)
+- [Eerste release](documentatie/release-v1.0.0.md)
+- [App-documentatie](top2000/DOCS.md)

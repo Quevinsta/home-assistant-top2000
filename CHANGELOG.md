@@ -1,3 +1,5 @@
+**Nederlands** | [English](CHANGELOG.en.md)
+
 # Wijzigingen
 
 ## V1.4.2

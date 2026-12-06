@@ -1,8 +1,10 @@
+**Nederlands** | [English](stemlijsten.en.md)
+
 # Mijn stemlijst – v1.4.0
 
 ## Installeren en bijwerken
 
-Maak een back-up van Home Assistant en de appgegevens. Werk eerst de Top 2000-app bij naar 0.3.0 en daarna de integratie naar 0.9.2. Herstart Home Assistant en vernieuw de browser. Verwijder bestaande entiteiten of configuraties niet.
+Maak een back-up van Home Assistant en de appgegevens. Werk eerst de Top 2000-app bij naar 0.3.1 en daarna de integratie naar 0.9.3. Herstart Home Assistant en vernieuw de browser. Verwijder bestaande entiteiten of configuraties niet.
 
 ## Stemlijst importeren
 
