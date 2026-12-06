@@ -121,7 +121,11 @@
             body+='<small>'+esc(result.year??"Geen lijst")+' · '+(result.official?"Huidige editie":"Historische lijst")+' · '+esc(result.total)+' resultaten</small>';
             body+=(result.tracks||[]).map(t=>'<div class="track"><b>#'+esc(t.position)+'</b><div>'+esc(t.artist)+'<small>'+esc(t.title)+(t.estimated_time?' · ca. '+esc(estimate(t.estimated_time)):"")+'</small></div></div>').join("");
             if(result.official)body+='<small>Afspeeltijden zijn grove schattingen, geen officiële uitzendtijden.</small>';
-            body+='<div class="buttons"><button id="ranking-prev" '+(this.rankingBusy||result.offset===0?"disabled":"")+'>Vorige</button><button id="ranking-next" '+(this.rankingBusy||result.offset+50>=result.total?"disabled":"")+'>Volgende</button></div>';
+            const total=Number(result.total)||0, offset=Number(result.offset)||0;
+            const count=(result.tracks||[]).length;
+            if(total===0)body+='<small>Geen resultaten gevonden.</small>';
+            else if(count>0)body+='<small style="text-align:center;margin-top:12px" role="status">Resultaten '+(offset+1)+'–'+Math.min(offset+count,total)+' van '+total+'</small>';
+            if(total>50)body+='<div class="buttons" style="align-items:center"><button id="ranking-prev" '+(this.rankingBusy||offset===0?"disabled":"")+'>‹ Vorige</button><small style="white-space:nowrap" aria-label="Paginanummer">'+(Math.floor(offset/50)+1)+' / '+Math.ceil(total/50)+'</small><button id="ranking-next" '+(this.rankingBusy||offset+50>=total?"disabled":"")+'>Volgende ›</button></div>';
           }
           break;
         }

@@ -2,6 +2,11 @@
 
 # Changelog
 
+## V1.5.1
+
+- Ranking search shows the result range and page number; navigation is hidden when all results fit on one page.
+- Integration 0.10.1; app 0.4.1 unchanged.
+
 ## App 0.4.1
 
 - Use the app manifest version for the management page, footer and health API. Integration remains 0.10.0.

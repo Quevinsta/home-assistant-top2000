@@ -1,8 +1,8 @@
 [Nederlands](dashboardkaarten.md) | **English**
 
-# Top 2000 dashboard cards (v1.5.0)
+# Top 2000 dashboard cards (v1.5.1)
 
-The integration provides eleven standalone cards. Open Edit dashboard → Add card and search for Top 2000. After installation and restart, refresh the browser. Cards are registered automatically. If they do not appear, manually add `/top2000-cards.js?v=0.10.0` as a dashboard resource of type JavaScript module. Do not add the resource twice.
+The integration provides eleven standalone cards. Open Edit dashboard → Add card and search for Top 2000. After installation and restart, refresh the browser. Cards are registered automatically. If they do not appear, manually add `/top2000-cards.js?v=0.10.1` as a dashboard resource of type JavaScript module. Do not add the resource twice.
 
 | Card | YAML type |
 | --- | --- |
@@ -47,3 +47,5 @@ Since v1.3.2 administrators can also allow regular users to access the Control C
 See the [voting lists and notifications guide](stemlijsten.en.md) for the new card and test notifications.
 
 The progress card shows ranked and passed tracks per voting list. The search card uses the loaded ranking through Home Assistant; playing times are approximate. Both cards require the new beta app for estimates and search results.
+
+Ranking search displays the result range and page number. Previous and Next are only displayed when there are multiple pages.

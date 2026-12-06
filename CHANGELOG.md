@@ -2,6 +2,11 @@
 
 # Wijzigingen
 
+## V1.5.1
+
+- Ranglijst zoeken toont het resultaatbereik en paginanummer; navigatie verdwijnt als alle resultaten op één pagina passen.
+- Integratie 0.10.1; app 0.4.1 ongewijzigd.
+
 ## App 0.4.1
 
 - Appversie op beheerpagina, footer en health-API uit de appconfiguratie. Integratie blijft 0.10.0.

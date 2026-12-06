@@ -148,3 +148,28 @@ test("ranking typing retains focus across hass updates and stops shortcuts",asyn
   const before=c.shadowRoot.innerHTML;c.hass={...c._hass};assert.equal(c.shadowRoot.innerHTML,before);
   c.shadowRoot.activeElement=null;await c.searchRanking();assert.match(c.shadowRoot.innerHTML,/ondersteunt zoeken nog niet/);
 });
+
+test("ranking pagination only appears for multiple pages and shows ranges",async()=>{
+  const c=new (classes.get("top2000-ranking-card"))();
+  c.setConfig({nowplaying:"sensor.example_nowplaying_2"});
+  const calls=[];
+  let total=50;
+  c.hass={states,callWS:async msg=>{calls.push(msg.offset);return {year:2025,total,offset:msg.offset,tracks:Array.from({length:Math.min(50,Math.max(0,total-msg.offset))},(_,i)=>({position:msg.offset+i+1,artist:"A",title:"B"}))};}};
+  await c.searchRanking(0);
+  assert.match(c.shadowRoot.innerHTML,/Resultaten 1–50 van 50/);
+  assert.doesNotMatch(c.shadowRoot.innerHTML,/id="ranking-(prev|next)"/);
+  total=124;await c.searchRanking(0);
+  assert.match(c.shadowRoot.innerHTML,/id="ranking-prev" disabled/);
+  assert.match(c.shadowRoot.innerHTML,/1 \/ 3/);
+  await c.nodes["ranking-next"].onclick();
+  assert.match(c.shadowRoot.innerHTML,/Resultaten 51–100 van 124/);
+  assert.match(c.shadowRoot.innerHTML,/2 \/ 3/);
+  await c.nodes["ranking-next"].onclick();
+  assert.match(c.shadowRoot.innerHTML,/Resultaten 101–124 van 124/);
+  assert.match(c.shadowRoot.innerHTML,/id="ranking-next" disabled/);
+  await c.nodes["ranking-prev"].onclick();
+  assert.deepEqual(calls,[0,0,50,100,50]);
+  total=0;await c.searchRanking(0);
+  assert.match(c.shadowRoot.innerHTML,/Geen resultaten gevonden/);
+  assert.doesNotMatch(c.shadowRoot.innerHTML,/id="ranking-(prev|next)"/);
+});
