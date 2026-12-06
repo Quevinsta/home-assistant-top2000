@@ -25,7 +25,7 @@ class Top2000Sensor(CoordinatorEntity, SensorEntity):
         self._attr_unique_id = entry.entry_id + "_" + pad
         self.entity_id = "sensor." + entiteit
         self._attr_icon = "mdi:radio"
-        self._attr_device_info = {"identifiers": {(DOMAIN, entry.entry_id)}, "name": "Top 2000", "manufacturer": "Top 2000 Community"}
+        self._attr_device_info = {"identifiers": {(DOMAIN, entry.entry_id)}, "name": "Top 2000", "manufacturer": "Quevinsta"}
 
     @property
     def available(self):
@@ -68,7 +68,7 @@ class Top2000Detail(CoordinatorEntity, SensorEntity):
         self.entity_id = "sensor.top_2000_" + key
         self._attr_icon = icon
         self._attr_native_unit_of_measurement = unit
-        self._attr_device_info = {"identifiers": {(DOMAIN, entry.entry_id)}, "name": "Top 2000", "manufacturer": "Top 2000 Community"}
+        self._attr_device_info = {"identifiers": {(DOMAIN, entry.entry_id)}, "name": "Top 2000", "manufacturer": "Quevinsta"}
         if key == "laatste_contact":
             self._attr_device_class = SensorDeviceClass.TIMESTAMP
         if diagnostic:
