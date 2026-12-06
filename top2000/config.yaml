@@ -1,5 +1,5 @@
 name: Top 2000
-version: '0.4.0-beta.2'
+version: '0.4.0'
 slug: top2000
 description: Volg de NPO Radio 2 Top 2000 in Home Assistant
 arch:

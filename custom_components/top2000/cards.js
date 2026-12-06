@@ -68,7 +68,7 @@
       catch(error) {
         this.rankingResult=null;
         const code=error?.code;
-        this.rankingError=({ranking_missing:"De server-app ondersteunt zoeken nog niet. Werk de app bij naar 0.4.0-beta.2.",ranking_timeout:"De server-app reageert niet. Controleer of deze draait.",ranking_invalid:"De server gaf een ongeldig ranglijstantwoord. Controleer het app-logboek.",ranking_unavailable:"De server-app is niet bereikbaar. Controleer de verbinding.",unauthorized:"Geen leesrechten voor deze Top 2000-entiteit.",not_found:"De Top 2000-integratie is niet geladen.",unknown_command:"De integratie ondersteunt zoeken nog niet. Herstart Home Assistant na de update."})[code]||"Zoeken mislukt. Controleer het Home Assistant-logboek.";
+        this.rankingError=({ranking_missing:"De server-app ondersteunt zoeken nog niet. Werk de app bij naar 0.4.0.",ranking_timeout:"De server-app reageert niet. Controleer of deze draait.",ranking_invalid:"De server gaf een ongeldig ranglijstantwoord. Controleer het app-logboek.",ranking_unavailable:"De server-app is niet bereikbaar. Controleer de verbinding.",unauthorized:"Geen leesrechten voor deze Top 2000-entiteit.",not_found:"De Top 2000-integratie is niet geladen.",unknown_command:"De integratie ondersteunt zoeken nog niet. Herstart Home Assistant na de update."})[code]||"Zoeken mislukt. Controleer het Home Assistant-logboek.";
       }
       finally {this.rankingBusy=false;this.render();}
     }

@@ -2,6 +2,12 @@
 
 # Changelog
 
+## V1.5.0 – 6 December 2026
+
+- Personal voting-list progress, ranking search, indicative playing times and Quevinsta device attribution.
+- Search and typing confirmed on an existing Home Assistant installation; live 2026 broadcast testing remains pending.
+- App 0.4.0, integration 0.10.0.
+
 ## V1.5.0-beta.2
 
 - Preserve search input focus and suppress Home Assistant keyboard shortcuts while typing.

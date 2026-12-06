@@ -2,6 +2,12 @@
 
 # Wijzigingen
 
+## V1.5.0 – 6 december 2026
+
+- Persoonlijke stemlijstvoortgang, ranglijst zoeken, indicatieve afspeeltijden en Quevinsta als apparaatfabrikant.
+- Zoeken en typen bevestigd op een bestaande Home Assistant-installatie; praktijktest tijdens de live-uitzending van 2026 volgt nog.
+- App 0.4.0, integratie 0.10.0.
+
 ## V1.5.0-beta.2
 
 - Zoekveld behoudt focus; Home Assistant-sneltoetsen worden tijdens het typen onderdrukt.

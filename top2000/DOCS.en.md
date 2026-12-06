@@ -2,7 +2,7 @@
 
 # Top 2000 app
 
-App version 0.4.0-beta.2. The management page shows the Top 2000 logo, server status and ranking status in a red and petrol colour scheme. Start the app, open its web interface and select the edition year of the official Excel file. Select the XLS or XLSX file and click **Ranglijst importeren** (Import ranking). Check that 2,000 / 2,000 tracks have loaded.
+App version 0.4.0. The management page shows the Top 2000 logo, server status and ranking status in a red and petrol colour scheme. Start the app, open its web interface and select the edition year of the official Excel file. Select the XLS or XLSX file and click **Ranglijst importeren** (Import ranking). Check that 2,000 / 2,000 tracks have loaded.
 
 Next install the Top 2000 integration through Marketplace. The app from this repository is normally detected automatically. The Control Center appears in the sidebar for administrators by default; this is configurable in the integration.
 
