@@ -10,6 +10,7 @@
     test: ["Testmodus", ["testmodus", "nowplaying", "countdown"], 2],
     radio: ["Live radio", [], 3],
     votes: ["Mijn stemlijst", ["votes"], 5],
+    "vote-progress": ["Mijn Top 2000", ["votes"], 3],
   };
   const available = e => e && !["unknown", "unavailable"].includes(e.state);
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -98,10 +99,19 @@
           body = [["Radiostream",live.connected?"Verbonden":"Offline"],["Ranglijst",live.list_year||"Niet geladen"],["Nummers",live.total??"–"],["Programma-API",p.program_available&&!p.program_stale?"Actief":"Niet actueel"],["Laatste contact",time(live.last_contact)],["Matchpercentage",a.match_confidence==null?"–":a.match_confidence+"%"]].map(([k,v])=>'<div class="status"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>').join(""); break;
         case "test":
           body = !available(state("testmodus"))?missing:locked?'<p>Testmodus niet beschikbaar tijdens de uitzending.</p>':'<button id="test">'+(test?"Testmodus uitschakelen":"Testmodus inschakelen")+'</button>'; break;
+        case "vote-progress": {
+          if (!available(state("votes"))) { body = missing; break; }
+          const v = attrs("votes");
+          const summaries = Array.isArray(v.summaries) ? v.summaries : [];
+          body = (!v.ready ? '<p class="muted">Wacht op de officiële ranglijst '+esc(v.year)+'</p>' : "") +
+            summaries.map(s=>'<section><h2>'+esc(s.label)+'</h2><div class="counts">'+[["Gestemd",s.total],["In de lijst",s.matched],["Gepasseerd",s.passed]].map(([label,value])=>'<span><small>'+esc(label)+'</small><b>'+esc(value??"–")+'</b></span>').join("")+'</div>'+(s.progress!=null?bar(s.progress)+'<small>'+esc(s.progress)+'% van je genoteerde nummers gepasseerd</small>':'<small>Voortgang nog niet beschikbaar</small>')+(s.unmatched!=null?'<p class="muted">'+esc(s.unmatched)+' zonder exacte match · '+esc(s.ambiguous)+' dubbelzinnig</p>':"")+(s.next?'<div class="track"><b>#'+esc(s.next.position)+'</b><div>'+esc(s.next.artist)+'<small>'+esc(s.next.title)+'</small></div></div><small>Eerstvolgende gekozen notering</small>':"")+'</section>').join("");
+          if (!summaries.length) body += '<p>Geen persoonlijke voortgang beschikbaar.</p>';
+          break;
+        }
         case "votes": {
           if (!available(state("votes"))) { body = missing; break; }
           const v = attrs("votes");
-          body = (v.ready ? "" : '<p class="muted">Wacht op de officiële ranglijst '+esc(v.year)+'</p>')+
+          body = (Array.isArray(v.summaries)?v.summaries.map(s=>'<div class="status"><span>'+esc(s.label)+'</span><b>'+esc(s.matched??"–")+' / '+esc(s.total)+' genoteerd</b></div>').join(""):"") + (v.ready ? "" : '<p class="muted">Wacht op de officiële ranglijst '+esc(v.year)+'</p>')+
             (Array.isArray(v.lists)?v.lists:[]).map(list=>'<details open><summary>'+esc(list.label)+' · '+esc(list.tracks.length)+' nummers</summary>'+list.tracks.map(t=>{
               const r=t.position, current=v.current_position;
               const status=!v.ready?"Nog onbekend":r==null?(t.ambiguous?"Meerdere matches":"Geen exacte match"):current==null?"Genoteerd":r>current?"Gepasseerd":r===current?"Nu op de radio":r===current-1?"Hierna":"Nog te gaan";
