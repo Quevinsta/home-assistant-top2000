@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from .const import DOMAIN, DEFAULT_URL, DISCOVERY_URLS, CONF_SHOW_CONTROL_CENTER, CONF_ALLOW_NON_ADMIN
+from .const import DOMAIN, DEFAULT_URL, DISCOVERY_URLS, CONF_SHOW_CONTROL_CENTER, CONF_ALLOW_NON_ADMIN, CONF_FESTIVE_THEME, CONF_FESTIVE_ANIMATIONS, CONF_FESTIVE_PREVIEW
 from .api import lees_api
 
 class Top2000ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -58,5 +58,8 @@ class Top2000OptionsFlow(config_entries.OptionsFlow):
             vol.Required(CONF_SHOW_CONTROL_CENTER,
                          default=self.config_entry.options.get(CONF_SHOW_CONTROL_CENTER, True)): bool,
             vol.Required(CONF_ALLOW_NON_ADMIN,
-                         default=self.config_entry.options.get(CONF_ALLOW_NON_ADMIN, False)): bool
+                         default=self.config_entry.options.get(CONF_ALLOW_NON_ADMIN, False)): bool,
+            vol.Required(CONF_FESTIVE_THEME, default=self.config_entry.options.get(CONF_FESTIVE_THEME, True)): bool,
+            vol.Required(CONF_FESTIVE_ANIMATIONS, default=self.config_entry.options.get(CONF_FESTIVE_ANIMATIONS, True)): bool,
+            vol.Required(CONF_FESTIVE_PREVIEW, default=self.config_entry.options.get(CONF_FESTIVE_PREVIEW, "auto")): vol.In(["auto", "christmas", "newyear"])
         }))

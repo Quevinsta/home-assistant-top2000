@@ -8,7 +8,7 @@
 
 **The list of lists, directly in your Home Assistant.**
 
-![Integration](https://img.shields.io/badge/integratie-0.10.1-06434b)
+![Integration](https://img.shields.io/badge/integratie-0.11.0--beta.1-06434b)
 ![App](https://img.shields.io/badge/app-0.4.1-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
@@ -23,6 +23,10 @@
 ## Overview
 
 Follow NPO Radio 2 and the Top 2000 from one Control Center on your phone, tablet or computer. Install the app and integration, import the official ranking yourself and open the sidebar panel.
+
+## New in v1.6.0-beta.1
+
+- Festive Control Center themes: Christmas on 25–26 December, New Year's Eve on 31 December (Amsterdam time). In integration options, disable themes or animations separately, or preview either theme. Return preview to `auto` afterwards. App 0.4.1 unchanged.
 
 ## New in v1.5.1
 

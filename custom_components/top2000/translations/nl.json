@@ -23,7 +23,10 @@
         "description": "Kies of het Control Center in de zijbalk zichtbaar is. De losse dashboardkaarten en sensoren blijven beschikbaar. Gewone gebruikers krijgen alleen toegang als je dit expliciet toestaat.",
         "data": {
           "show_control_center": "Control Center in de zijbalk tonen",
-          "allow_non_admin": "Control Center ook voor gewone gebruikers tonen"
+          "allow_non_admin": "Control Center ook voor gewone gebruikers tonen",
+          "festive_theme": "Feestdagenthema’s inschakelen",
+          "festive_animations": "Feestanimaties inschakelen",
+          "festive_preview": "Themavoorbeeld (auto = op datum)"
         }
       }
     }

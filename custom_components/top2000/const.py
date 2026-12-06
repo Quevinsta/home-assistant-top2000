@@ -12,3 +12,7 @@ DISCOVERY_URLS = (
 CONF_SHOW_CONTROL_CENTER = "show_control_center"
 
 CONF_ALLOW_NON_ADMIN = "allow_non_admin"
+
+CONF_FESTIVE_THEME = "festive_theme"
+CONF_FESTIVE_ANIMATIONS = "festive_animations"
+CONF_FESTIVE_PREVIEW = "festive_preview"

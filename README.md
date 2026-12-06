@@ -8,7 +8,7 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-![Integratie](https://img.shields.io/badge/integratie-0.10.1-06434b)
+![Integratie](https://img.shields.io/badge/integratie-0.11.0--beta.1-06434b)
 ![App](https://img.shields.io/badge/app-0.4.1-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
@@ -24,6 +24,10 @@
 ## In het kort
 
 Volg NPO Radio 2 en de Top 2000 vanuit één Control Center op je telefoon, tablet of computer. Je installeert de app en integratie, importeert zelf de officiële ranglijst en opent het paneel in de zijbalk.
+
+## Nieuw in v1.6.0-beta.1
+
+- Feestdagenthema’s in het Control Center: kerst op 25–26 december, oudjaar op 31 december (Nederlandse tijd). Schakel thema’s of animaties afzonderlijk uit via de integratieopties, of bekijk een voorbeeld. Zet het voorbeeld daarna terug op `auto`. App 0.4.1 blijft ongewijzigd.
 
 ## Nieuw in v1.5.1
 

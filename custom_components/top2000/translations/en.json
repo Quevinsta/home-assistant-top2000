@@ -23,7 +23,10 @@
         "description": "Choose whether the Control Center appears in the sidebar. Dashboard cards and sensors remain available. Allow regular users only if desired.",
         "data": {
           "show_control_center": "Show Control Center in sidebar",
-          "allow_non_admin": "Show Control Center to regular users"
+          "allow_non_admin": "Show Control Center to regular users",
+          "festive_theme": "Enable festive themes",
+          "festive_animations": "Enable festive animations",
+          "festive_preview": "Theme preview (auto = date based)"
         }
       }
     }

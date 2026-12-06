@@ -10,7 +10,7 @@ from homeassistant.auth.permissions.const import POLICY_READ
 import voluptuous as vol
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.helpers import entity_registry
-from .const import DOMAIN, CONF_SHOW_CONTROL_CENTER, CONF_ALLOW_NON_ADMIN
+from .const import DOMAIN, CONF_SHOW_CONTROL_CENTER, CONF_ALLOW_NON_ADMIN, CONF_FESTIVE_THEME, CONF_FESTIVE_ANIMATIONS, CONF_FESTIVE_PREVIEW
 from .api import lees_api
 
 _LOGGER = logging.getLogger(__name__)
@@ -50,7 +50,7 @@ async def async_setup_entry(hass, entry):
                 StaticPathConfig("/top2000-cards.js", str(Path(__file__).with_name("cards.js")), False)
             ])
             hass.data["top2000_cards_static"] = True
-        frontend.add_extra_js_url(hass, "/top2000-cards.js?v=0.10.1")
+        frontend.add_extra_js_url(hass, "/top2000-cards.js?v=0.11.0-beta.1")
     except Exception:
         _LOGGER.exception("Top 2000-dashboardkaarten konden niet worden geregistreerd")
     entry.async_on_unload(entry.add_update_listener(async_update_options))
@@ -80,11 +80,17 @@ async def async_sync_panel(hass):
                 }
                 if all(entities.values()):
                     entities["votes"] = register.async_get_entity_id("sensor", DOMAIN, entry_id + "_votes")
-                    candidates[entry_id] = (entities, not entry.options.get(CONF_ALLOW_NON_ADMIN, False))
+                    festive = {
+                        "festive_theme": entry.options.get(CONF_FESTIVE_THEME, True),
+                        "festive_animations": entry.options.get(CONF_FESTIVE_ANIMATIONS, True),
+                        "festive_preview": entry.options.get(CONF_FESTIVE_PREVIEW, "auto"),
+                    }
+                    candidates[entry_id] = (entities, not entry.options.get(CONF_ALLOW_NON_ADMIN, False), festive)
             owner = hass.data.get("top2000_panel_owner")
             exists = frontend.async_panel_exists(hass, "top2000-control")
             if (exists and owner in candidates
-                    and hass.data.get("top2000_panel_require_admin", True) == candidates[owner][1]):
+                    and hass.data.get("top2000_panel_require_admin", True) == candidates[owner][1]
+                    and hass.data.get("top2000_panel_festive") == candidates[owner][2]):
                 return
             if exists and owner is None:
                 return
@@ -93,10 +99,11 @@ async def async_sync_panel(hass):
             previous_owner = owner
             hass.data.pop("top2000_panel_owner", None)
             hass.data.pop("top2000_panel_require_admin", None)
+            hass.data.pop("top2000_panel_festive", None)
             if not candidates:
                 return
             owner = previous_owner if previous_owner in candidates else next(iter(candidates))
-            entities, require_admin = candidates[owner]
+            entities, require_admin, festive = candidates[owner]
             if not hass.data.get("top2000_panel_static"):
                 await hass.http.async_register_static_paths([
                     StaticPathConfig("/top2000-panel.js", str(Path(__file__).with_name("panel.js")), False)
@@ -105,10 +112,11 @@ async def async_sync_panel(hass):
             await panel_custom.async_register_panel(
                 hass, frontend_url_path="top2000-control",
                 webcomponent_name="top2000-panel", sidebar_title="Top 2000 Control Center",
-                sidebar_icon="mdi:radio", module_url="/top2000-panel.js?v=0.10.1",
-                config={"entities": entities}, require_admin=require_admin)
+                sidebar_icon="mdi:radio", module_url="/top2000-panel.js?v=0.11.0-beta.1",
+                config={"entities": entities, **festive}, require_admin=require_admin)
             hass.data["top2000_panel_owner"] = owner
             hass.data["top2000_panel_require_admin"] = require_admin
+            hass.data["top2000_panel_festive"] = festive
         except Exception:
             _LOGGER.exception("Top 2000-zijbalk kon niet worden bijgewerkt")
 

@@ -2,6 +2,10 @@
 
 # Changelog
 
+## V1.6.0-beta.1
+
+- Automatic Christmas and New Year's Eve themes in the Control Center, optional animation and preview. Integration 0.11.0-beta.1; app 0.4.1 unchanged.
+
 ## V1.5.1
 
 - Ranking search shows the result range and page number; navigation is hidden when all results fit on one page.

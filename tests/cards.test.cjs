@@ -173,3 +173,42 @@ test("ranking pagination only appears for multiple pages and shows ranges",async
   assert.match(c.shadowRoot.innerHTML,/Geen resultaten gevonden/);
   assert.doesNotMatch(c.shadowRoot.innerHTML,/id="ranking-(prev|next)"/);
 });
+
+test("festive calendar uses Amsterdam midnight and respects settings",()=>{
+  const ctx={HTMLElement:class{},customElements:{get:()=>undefined,define(){}},Intl,Date};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8"),ctx);
+  const at=(s,c={})=>ctx.festiveState(c,new Date(s));
+  assert.equal(at("2026-12-24T22:59:59Z").theme,"");
+  assert.equal(at("2026-12-24T23:00:00Z").theme,"christmas");
+  assert.equal(at("2026-12-26T22:59:59Z").theme,"christmas");
+  assert.equal(at("2026-12-26T23:00:00Z").theme,"");
+  assert.equal(at("2026-12-30T23:00:00Z").theme,"newyear");
+  assert.equal(at("2026-12-31T22:59:59Z").seconds,1);
+  assert.equal(at("2026-12-31T23:00:00Z").theme,"");
+  assert.equal(at("2026-12-25T12:00:00Z",{festive_theme:false,festive_preview:"newyear"}).theme,"");
+  assert.equal(at("2026-12-07T12:00:00Z",{festive_preview:"christmas",festive_animations:false}).animations,false);
+  assert.equal(at("2026-12-07T12:00:00Z",{festive_preview:"christmas"}).preview,true);
+  assert.equal(ctx.festiveClock(3661),"01:01:01");
+});
+
+test("festive panel renders decorations and countdown without changing normal layout",()=>{
+  let Panel;
+  class Element {
+    attachShadow(){return this.shadowRoot={innerHTML:"",getElementById:id=>id==="radio-toggle"?{}:null,querySelector:selector=>selector===".brand-logo"?{addEventListener(){}}:null,querySelectorAll:()=>[]};}
+  }
+  const ctx={HTMLElement:Element,Intl,Date,URL,customElements:{get:()=>undefined,define:(name,cls)=>Panel=cls}};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8"),ctx);
+  const panel=new Panel();
+  panel.panel={config:{entities:{nowplaying:"sensor.now"},festive_preview:"christmas",festive_animations:false}};
+  panel.hass={states:{"sensor.now":{entity_id:"sensor.now",state:"A",attributes:{artist:"A",ranking_active:true,position:8}}}};
+  assert.match(panel.shadowRoot.innerHTML,/<main class="festive christmas no-motion">/);
+  assert.match(panel.shadowRoot.innerHTML,/<svg class="festive-hat"/);
+  assert.match(panel.shadowRoot.innerHTML,/Fijne kerstdagen!/);
+  panel.panel={config:{entities:{nowplaying:"sensor.now"},festive_preview:"newyear"}};
+  assert.match(panel.shadowRoot.innerHTML,/<main class="festive newyear finale">/);
+  assert.match(panel.shadowRoot.innerHTML,/id="festive-clock"/);
+  assert.match(panel.shadowRoot.innerHTML,/De laatste tien nummers!/);
+  panel.panel={config:{entities:{nowplaying:"sensor.now"},festive_theme:false,festive_preview:"newyear"}};
+  assert.match(panel.shadowRoot.innerHTML,/<main class="">/);
+  assert.doesNotMatch(panel.shadowRoot.innerHTML,/id="festive-clock"/);
+});

@@ -2,6 +2,10 @@
 
 # Wijzigingen
 
+## V1.6.0-beta.1
+
+- Automatische kerst- en oudjaarsthema’s in het Control Center, optionele animaties en voorbeeldmodus. Integratie 0.11.0-beta.1; app 0.4.1 ongewijzigd.
+
 ## V1.5.1
 
 - Ranglijst zoeken toont het resultaatbereik en paginanummer; navigatie verdwijnt als alle resultaten op één pagina passen.

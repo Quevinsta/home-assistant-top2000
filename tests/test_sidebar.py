@@ -32,6 +32,7 @@ class SidebarTests(IsolatedAsyncioTestCase):
         selected = [node for node in tree.body if isinstance(node, ast.AsyncFunctionDef)
                     and node.name in ("async_sync_panel", "async_update_options", "async_unload_entry")]
         namespace = dict(asyncio=asyncio, DOMAIN="top2000", CONF_SHOW_CONTROL_CENTER="show_control_center", CONF_ALLOW_NON_ADMIN="allow_non_admin",
+                         CONF_FESTIVE_THEME="festive_theme", CONF_FESTIVE_ANIMATIONS="festive_animations", CONF_FESTIVE_PREVIEW="festive_preview",
                          frontend=self.frontend, panel_custom=SimpleNamespace(async_register_panel=self.register),
                          entity_registry=SimpleNamespace(async_get=lambda hass: registry),
                          StaticPathConfig=lambda *args: args, Path=Path, __file__=str(SOURCE), _LOGGER=Mock())
@@ -91,3 +92,19 @@ class SidebarTests(IsolatedAsyncioTestCase):
         self.entries["a"].options = {"show_control_center": False, "allow_non_admin": True}
         await self.sync(self.hass)
         self.register.assert_not_awaited()
+
+    async def test_festive_options_refresh_panel(self):
+        await self.sync(self.hass)
+        config = self.register.call_args.kwargs["config"]
+        self.assertTrue(config["festive_theme"])
+        self.assertTrue(config["festive_animations"])
+        self.assertEqual(config["festive_preview"], "auto")
+        self.entries["a"].options = {"festive_theme": False, "festive_animations": False, "festive_preview": "christmas"}
+        await self.update(self.hass, self.entries["a"])
+        config = self.register.call_args.kwargs["config"]
+        self.assertFalse(config["festive_theme"])
+        self.assertFalse(config["festive_animations"])
+        self.assertEqual(config["festive_preview"], "christmas")
+        self.assertEqual(self.register.await_count, 2)
+        await self.sync(self.hass)
+        self.assertEqual(self.register.await_count, 2)
