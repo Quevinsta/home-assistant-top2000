@@ -2,6 +2,10 @@
 
 # Changelog
 
+## V1.6.0-beta.3
+
+- New Year's Day on 1 January: Happy New Year with fireworks and confetti, also in preview mode. Integration 0.11.0-beta.3; app unchanged.
+
 ## V1.6.0-beta.2
 
 - Snowflakes fade at the lower edge; festive animations retain their progress across dashboard refreshes. Integration 0.11.0-beta.2; app unchanged.

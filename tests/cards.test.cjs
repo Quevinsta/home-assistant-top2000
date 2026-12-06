@@ -184,7 +184,10 @@ test("festive calendar uses Amsterdam midnight and respects settings",()=>{
   assert.equal(at("2026-12-26T23:00:00Z").theme,"");
   assert.equal(at("2026-12-30T23:00:00Z").theme,"newyear");
   assert.equal(at("2026-12-31T22:59:59Z").seconds,1);
-  assert.equal(at("2026-12-31T23:00:00Z").theme,"");
+  assert.equal(at("2026-12-31T23:00:00Z").theme,"newyear_day");
+  assert.equal(at("2027-01-01T22:59:59Z").theme,"newyear_day");
+  assert.equal(at("2027-01-01T23:00:00Z").theme,"");
+  assert.equal(at("2026-12-07T12:00:00Z",{festive_preview:"newyear_day"}).preview,true);
   assert.equal(at("2026-12-25T12:00:00Z",{festive_theme:false,festive_preview:"newyear"}).theme,"");
   assert.equal(at("2026-12-07T12:00:00Z",{festive_preview:"christmas",festive_animations:false}).animations,false);
   assert.equal(at("2026-12-07T12:00:00Z",{festive_preview:"christmas"}).preview,true);
@@ -208,6 +211,10 @@ test("festive panel renders decorations and countdown without changing normal la
   assert.match(panel.shadowRoot.innerHTML,/<main class="festive newyear finale">/);
   assert.match(panel.shadowRoot.innerHTML,/id="festive-clock"/);
   assert.match(panel.shadowRoot.innerHTML,/De laatste tien nummers!/);
+  panel.panel={config:{entities:{nowplaying:"sensor.now"},festive_preview:"newyear_day"}};
+  assert.match(panel.shadowRoot.innerHTML,/Gelukkig Nieuwjaar!/);
+  assert.match(panel.shadowRoot.innerHTML,/class="festive-decoration confetti"/);
+  assert.doesNotMatch(panel.shadowRoot.innerHTML,/id="festive-clock"/);
   panel.panel={config:{entities:{nowplaying:"sensor.now"},festive_theme:false,festive_preview:"newyear"}};
   assert.match(panel.shadowRoot.innerHTML,/<main class="">/);
   assert.doesNotMatch(panel.shadowRoot.innerHTML,/id="festive-clock"/);

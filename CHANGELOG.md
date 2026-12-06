@@ -2,6 +2,10 @@
 
 # Wijzigingen
 
+## V1.6.0-beta.3
+
+- Nieuwjaar op 1 januari: Gelukkig Nieuwjaar met vuurwerk en confetti, ook in voorbeeldmodus. Integratie 0.11.0-beta.3; app ongewijzigd.
+
 ## V1.6.0-beta.2
 
 - Sneeuwvlokken verdwijnen geleidelijk aan de onderrand; feestanimaties behouden hun voortgang bij dashboardupdates. Integratie 0.11.0-beta.2; app ongewijzigd.

@@ -61,5 +61,5 @@ class Top2000OptionsFlow(config_entries.OptionsFlow):
                          default=self.config_entry.options.get(CONF_ALLOW_NON_ADMIN, False)): bool,
             vol.Required(CONF_FESTIVE_THEME, default=self.config_entry.options.get(CONF_FESTIVE_THEME, True)): bool,
             vol.Required(CONF_FESTIVE_ANIMATIONS, default=self.config_entry.options.get(CONF_FESTIVE_ANIMATIONS, True)): bool,
-            vol.Required(CONF_FESTIVE_PREVIEW, default=self.config_entry.options.get(CONF_FESTIVE_PREVIEW, "auto")): vol.In(["auto", "christmas", "newyear"])
+            vol.Required(CONF_FESTIVE_PREVIEW, default=self.config_entry.options.get(CONF_FESTIVE_PREVIEW, "auto")): vol.In(["auto", "christmas", "newyear", "newyear_day"])
         }))
