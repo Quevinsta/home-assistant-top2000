@@ -9,7 +9,7 @@
 **The list of lists, directly in your Home Assistant.**
 
 ![Integration](https://img.shields.io/badge/integratie-0.10.0-06434b)
-![App](https://img.shields.io/badge/app-0.4.0-e50914)
+![App](https://img.shields.io/badge/app-0.4.1-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacy checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
@@ -23,6 +23,10 @@
 ## Overview
 
 Follow NPO Radio 2 and the Top 2000 from one Control Center on your phone, tablet or computer. Install the app and integration, import the official ranking yourself and open the sidebar panel.
+
+## App 0.4.1
+
+- Fix version display: the management page and health API now use the app manifest version.
 
 ## New in v1.5.0
 
@@ -263,7 +267,7 @@ Two optional YAML dashboards are in `home-assistant/`. The built-in Control Cent
 
 ## Updating
 
-Back up first. Update the app to 0.4.0 through Apps and the integration to 0.10.0 through Marketplace. Do not remove the existing installation or entities. These are separate components with their own versions. Restart Home Assistant after an integration update. Back up your configuration and ranking before major updates.
+Back up first. Update the app to 0.4.1 through Apps and the integration to 0.10.0 through Marketplace. Do not remove the existing installation or entities. These are separate components with their own versions. Restart Home Assistant after an integration update. Back up your configuration and ranking before major updates.
 
 ## FAQ
 

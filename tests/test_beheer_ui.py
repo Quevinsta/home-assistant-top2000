@@ -22,7 +22,7 @@ class BeheerUITest(unittest.TestCase):
             page = self.client.get("/beheer", environ_overrides=self.ingress)
             self.assertEqual(page.status_code, 200)
             html = page.get_data(as_text=True)
-            for item in ("0 / 2000", "Nog niet geladen", "0.4.0", "NPO-Radio-2-Top-2000-Logo-RGB.png", 'name="csrf_token"', 'name="bestand"', 'name="jaar"', 'referrerpolicy="no-referrer"'):
+            for item in ("0 / 2000", "Nog niet geladen", server.APP_VERSION, "NPO-Radio-2-Top-2000-Logo-RGB.png", 'name="csrf_token"', 'name="bestand"', 'name="jaar"', 'referrerpolicy="no-referrer"'):
                 self.assertIn(item, html)
         with patch.object(server, "tracks", [None] * 2000), patch.object(server, "list_year", server.YEAR):
             html = self.client.get("/beheer", environ_overrides=self.ingress).get_data(as_text=True)
@@ -36,6 +36,21 @@ class BeheerUITest(unittest.TestCase):
             self.assertIn("Verbonden", html)
             self.assertIn("06-12-2026 om 00:44:34", html)
             self.assertNotIn("555943", html)
+
+    def test_version_consistency(self):
+        config = Path(server.__file__).with_name("config.yaml").read_text()
+        expected = next(line.split(":", 1)[1].strip().strip("'\"")
+                        for line in config.splitlines() if line.startswith("version:"))
+        self.assertEqual(server.APP_VERSION, expected)
+        html = self.client.get("/beheer", environ_overrides=self.ingress).get_data(as_text=True)
+        self.assertIn(f'<span>Appversie</span><strong>{expected}</strong>', html)
+        self.assertIn(f"Server-app v{expected}", html)
+        self.assertEqual(self.client.get("/health").get_json()["app_version"], expected)
+        with patch.object(server, "APP_VERSION", "9.8.7-beta.1"):
+            html = self.client.get("/beheer", environ_overrides=self.ingress).get_data(as_text=True)
+            self.assertIn("<span>Appversie</span><strong>9.8.7-beta.1</strong>", html)
+            self.assertIn("Server-app v9.8.7-beta.1", html)
+            self.assertEqual(self.client.get("/health").get_json()["app_version"], "9.8.7-beta.1")
 
     def test_contact_format(self):
         self.assertEqual(server.format_contact("2026-12-05T23:44:34+00:00"), "06-12-2026 om 00:44:34")

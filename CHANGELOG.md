@@ -2,6 +2,10 @@
 
 # Wijzigingen
 
+## App 0.4.1
+
+- Appversie op beheerpagina, footer en health-API uit de appconfiguratie. Integratie blijft 0.10.0.
+
 ## V1.5.0 – 6 december 2026
 
 - Persoonlijke stemlijstvoortgang, ranglijst zoeken, indicatieve afspeeltijden en Quevinsta als apparaatfabrikant.

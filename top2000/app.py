@@ -18,6 +18,20 @@ from flask import Flask, jsonify, request, render_template_string
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
+def lees_appversie():
+    """Read the version from the same manifest Home Assistant uses."""
+    try:
+        config = Path(__file__).with_name("config.yaml").read_text(encoding="utf-8")
+        match = re.search(r"""^version:\s*['"]?([0-9]+\.[0-9]+\.[0-9]+(?:[-+][\w.-]+)?)['"]?\s*$""", config, re.MULTILINE)
+        if match:
+            return match.group(1)
+    except OSError:
+        pass
+    return "Onbekend"
+
+
+APP_VERSION = lees_appversie()
+
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 6 * 1024 * 1024
 import_lock = threading.Lock()
@@ -839,7 +853,7 @@ def health():
 
     return jsonify({
         "status": "healthy",
-        "app_version": "0.4.0",
+        "app_version": APP_VERSION,
         "ranking_search": True,
         "radio_connected": current["connected"],
         "last_contact": current["last_contact"],
@@ -1279,7 +1293,7 @@ footer{text-align:right;color:#b4cbd0;font-size:12px;padding:16px 2px}
 <div class="status"><span>Server</span><strong class="ok">Actief</strong></div>
 <div class="status"><span>Radiostream</span><strong class="{{ 'ok' if verbonden else 'warn' }}">{{ 'Verbonden' if verbonden else 'Niet verbonden' }}</strong></div>
 <div class="status"><span>Laatste contact</span><strong>{{ laatste_contact or 'Onbekend' }}</strong></div>
-<div class="status"><span>Appversie</span><strong>0.3.0</strong></div>
+<div class="status"><span>Appversie</span><strong>{{ app_version }}</strong></div>
 </section></div>
 <section><div class="eyebrow">Ranglijst importeren</div><h2>Officiële Top 2000-lijst</h2>
 <p class="muted">Download de officiële Excel-ranglijst bij <a href="https://www.nporadio2.nl/top2000" target="_blank" rel="noopener noreferrer">NPO Radio 2</a>. Kies het bijbehorende editiejaar. De lijst moet alle 2000 unieke posities bevatten.</p>
@@ -1300,10 +1314,10 @@ footer{text-align:right;color:#b4cbd0;font-size:12px;padding:16px 2px}
 <label>Artiest | Titel (één nummer per regel)<textarea name="vote_manual" rows="6" maxlength="22000" required></textarea></label>
 <button name="vote_action" value="manual">Stemlijst opslaan</button></form></details>
 {% for vote in vote_lists %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="vote_id" value="{{ vote.id }}"><p>{{ vote.label }} · {{ vote.year }} · {{ vote.tracks|length }} nummers</p><button name="vote_action" value="delete">Verwijder deze stemlijst</button></form>{% endfor %}
-</section><footer>Top 2000 · Server-app v0.4.0 · Onafhankelijk communityproject</footer>
+</section><footer>Top 2000 · Server-app v{{ app_version }} · Onafhankelijk communityproject</footer>
 </main></body></html>""", editie=editie, aantal=aantal, jaar=YEAR, melding=melding,
         gekozen_jaar=gekozen_jaar, csrf_token=import_token,
-        verbonden=current["connected"], laatste_contact=format_contact(current["last_contact"]), vote_lists=vote_lists)
+        verbonden=current["connected"], laatste_contact=format_contact(current["last_contact"]), vote_lists=vote_lists, app_version=APP_VERSION)
 
 
 if __name__ == "__main__":

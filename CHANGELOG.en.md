@@ -2,6 +2,10 @@
 
 # Changelog
 
+## App 0.4.1
+
+- Use the app manifest version for the management page, footer and health API. Integration remains 0.10.0.
+
 ## V1.5.0 – 6 December 2026
 
 - Personal voting-list progress, ranking search, indicative playing times and Quevinsta device attribution.
