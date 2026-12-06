@@ -4,7 +4,9 @@ from datetime import timedelta
 import asyncio
 import logging
 from pathlib import Path
-from homeassistant.components import frontend, panel_custom
+from homeassistant.components import frontend, panel_custom, websocket_api
+from homeassistant.auth.permissions.const import POLICY_READ
+import voluptuous as vol
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.helpers import entity_registry
 from .const import DOMAIN, CONF_SHOW_CONTROL_CENTER, CONF_ALLOW_NON_ADMIN
@@ -13,6 +15,9 @@ from .api import lees_api
 _LOGGER = logging.getLogger(__name__)
 
 async def async_setup_entry(hass, entry):
+    if not hass.data.get("top2000_ranking_ws"):
+        websocket_api.async_register_command(hass, websocket_ranking)
+        hass.data["top2000_ranking_ws"] = True
     sessie = async_get_clientsession(hass)
     url = entry.data["url"].rstrip("/")
 
@@ -112,3 +117,29 @@ async def async_unload_entry(hass, entry):
         hass.data[DOMAIN].pop(entry.entry_id, None)
         await async_sync_panel(hass)
     return gelukt
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "top2000/ranking",
+    vol.Required("entity_id"): str,
+    vol.Optional("query", default=""): vol.All(str, vol.Length(max=120)),
+    vol.Optional("offset", default=0): vol.All(int, vol.Range(min=0, max=2000)),
+})
+@websocket_api.async_response
+async def websocket_ranking(hass, connection, msg):
+    entity_id = msg["entity_id"]
+    registry = entity_registry.async_get(hass)
+    entity = registry.async_get(entity_id)
+    if not connection.user.permissions.check_entity(entity_id, POLICY_READ) or entity is None or entity.platform != DOMAIN or not entity.unique_id.endswith("_nowplaying"):
+        connection.send_error(msg["id"], "unauthorized", "Geen toegang tot deze ranglijst")
+        return
+    entry = hass.config_entries.async_get_entry(entity.config_entry_id)
+    if entry is None or entry.entry_id not in hass.data.get(DOMAIN, {}):
+        connection.send_error(msg["id"], "not_found", "Top 2000 niet geladen")
+        return
+    try:
+        result = await lees_api(async_get_clientsession(hass), entry.data["url"].rstrip("/"), "ranking", params={"q": msg["query"], "offset": msg["offset"]})
+    except Exception:
+        connection.send_error(msg["id"], "ranking_unavailable", "Ranglijst niet beschikbaar. Controleer de serverversie.")
+        return
+    connection.send_result(msg["id"], result)
