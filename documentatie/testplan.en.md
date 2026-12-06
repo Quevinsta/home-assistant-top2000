@@ -11,3 +11,9 @@
 - Test the live broadcast. A separate clean installation was deliberately skipped.
 
 App 0.2.6 and integration 0.5.11 were tested in practice. Final privacy review and live testing remain outstanding (historical test record).
+
+## v1.5.0-beta.1
+
+- Check artist, title and position searches, empty results and pagination.
+- Check estimated times before and during the broadcast, historical rankings and offline radio.
+- Check per-list progress, non-admin permissions and preservation of existing entities.

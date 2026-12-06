@@ -2,6 +2,14 @@
 
 # Changelog
 
+## V1.5.0-beta.1
+
+- Personal voting-list statistics and the new **Mijn Top 2000** (My Top 2000) card.
+- Search the loaded ranking by artist, title or position in the Control Center or **Ranglijst zoeken** (Search ranking) card (50 results per page).
+- Approximate playing times for the current edition, distributed evenly across the broadcast period before the event and recalculated from the recognised live position during it. Not official broadcast times; no estimates for historical rankings or missing live data.
+- Device manufacturer: Quevinsta. Existing entity IDs are preserved.
+- Beta: app 0.4.0-beta.1, integration 0.10.0-beta.1. Update both components and back up first. Home Assistant and live-broadcast testing are still required.
+
 ## V1.4.2
 
 - Expanded local server discovery, suggesting the internal hostname by default.

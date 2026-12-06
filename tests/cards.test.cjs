@@ -29,9 +29,9 @@ function card(kind,config={}) {
   const c=new (classes.get("top2000-"+kind+"-card"))();
   c.setConfig(config);c.hass={states};return c.shadowRoot.innerHTML;
 }
-test("all nine cards register and render",()=>{
-  assert.equal(classes.size,9);assert.equal(window.customCards.length,9);
-  for(const kind of ["now-playing","countdown","program","progress","next-tracks","status","test","radio","votes"])assert.match(card(kind),/<ha-card(?: | >|>)/);
+test("all eleven cards register and render",()=>{
+  assert.equal(classes.size,11);assert.equal(window.customCards.length,11);
+  for(const kind of ["now-playing","countdown","program","progress","next-tracks","status","test","radio","votes","ranking","vote-progress"])assert.match(card(kind),/<ha-card(?: | >|>)/);
 });
 test("automatic role detection and escaping",()=>assert.match(card("now-playing"),/Example &amp; &lt;artist&gt;/));
 test("explicit entity selection",()=>assert.match(card("now-playing",{nowplaying:"sensor.nonexistent"}),/Geen gegevens beschikbaar/));
@@ -45,7 +45,7 @@ test("brand style is default and theme is optional",()=>{assert.match(card("now-
 
 test("now playing uses Control Center artwork size and rank overlay",()=>{const html=card("now-playing");assert.match(html,/width:140px;height:140px/);assert.match(html,/<div class="art">.*<b class="rank">#12/);assert.doesNotMatch(card("now-playing",{show_cover:false}),/<div class="art">/);});
 
-test("brand surface is isolated from HA card theme across all cards",()=>{for(const kind of ["now-playing","countdown","program","progress","next-tracks","status","test","radio","votes"]){const html=card(kind);assert.match(html,/<ha-card class="top2000-brand"><section class="top2000-surface">/);assert.match(html,/\.top2000-surface\{[^}]*background:linear-gradient/);assert.match(html,/<\/section><\/ha-card>/);assert.doesNotMatch(card(kind,{style:"theme"}),/top2000-surface/);}});
+test("brand surface is isolated from HA card theme across all cards",()=>{for(const kind of ["now-playing","countdown","program","progress","next-tracks","status","test","radio","votes","ranking","vote-progress"]){const html=card(kind);assert.match(html,/<ha-card class="top2000-brand"><section class="top2000-surface">/);assert.match(html,/\.top2000-surface\{[^}]*background:linear-gradient/);assert.match(html,/<\/section><\/ha-card>/);assert.doesNotMatch(card(kind,{style:"theme"}),/top2000-surface/);}});
 
 test("Browser Mod unmutes only after successful play and shows fallback",async()=>{
   const id="media_player.browser",calls=[];
@@ -131,4 +131,10 @@ test("Control Center vote section starts closed and preserves user choice across
   data[nowId].attributes.artist="Third";
   p.hass={states:data};
   assert.equal(p.shadowRoot.getElementById("votes-panel").open,false);
+});
+
+test("ranking search and progress card render",()=>{
+  assert.match(card("ranking"),/Artiest, titel of positie/);
+  const id="sensor.example_votes";states[id]={entity_id:id,state:"1",attributes:{top2000_role:"votes",ready:true,summaries:[{label:"Example <list>",total:3,matched:2,passed:1,progress:50,unmatched:1,ambiguous:0,next:{artist:"A",title:"B",position:5}}]}};
+  try {const html=card("vote-progress",{votes:id});assert.match(html,/Example &lt;list&gt;/);assert.match(html,/50%/);assert.match(html,/#5/);} finally {delete states[id];}
 });

@@ -1,8 +1,8 @@
 [Nederlands](dashboardkaarten.md) | **English**
 
-# Top 2000 dashboard cards (v1.4.0)
+# Top 2000 dashboard cards (v1.5.0-beta.1)
 
-The integration provides nine standalone cards. Open Edit dashboard → Add card and search for Top 2000. After installation and restart, refresh the browser. Cards are registered automatically. If they do not appear, manually add `/top2000-cards.js?v=0.9.3` as a dashboard resource of type JavaScript module. Do not add the resource twice.
+The integration provides eleven standalone cards. Open Edit dashboard → Add card and search for Top 2000. After installation and restart, refresh the browser. Cards are registered automatically. If they do not appear, manually add `/top2000-cards.js?v=0.10.0-beta.1` as a dashboard resource of type JavaScript module. Do not add the resource twice.
 
 | Card | YAML type |
 | --- | --- |
@@ -15,6 +15,8 @@ The integration provides nine standalone cards. Open Edit dashboard → Add card
 | Test mode | custom:top2000-test-card |
 | Live radio | custom:top2000-radio-card |
 | My voting list | custom:top2000-votes-card |
+| My Top 2000 | custom:top2000-vote-progress-card |
+| Search ranking | custom:top2000-ranking-card |
 
 With one installation, entities are detected by role, even with nonstandard entity IDs. For multiple installations, select the entities explicitly for each card. Detected entities are prefilled when adding a card. The default design matches the Control Center; select `style: theme` to use your Home Assistant theme. Now playing displays larger album artwork with the ranking badge over its lower-right corner.
 
@@ -43,3 +45,5 @@ Since v1.3.1 you can disable the Control Center in the integration options witho
 Since v1.3.2 administrators can also allow regular users to access the Control Center. This does not change Home Assistant user permissions.
 
 See the [voting lists and notifications guide](stemlijsten.en.md) for the new card and test notifications.
+
+The progress card shows ranked and passed tracks per voting list. The search card uses the loaded ranking through Home Assistant; playing times are approximate. Both cards require the new beta app for estimates and search results.

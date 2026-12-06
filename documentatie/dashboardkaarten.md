@@ -1,8 +1,8 @@
 **Nederlands** | [English](dashboardkaarten.en.md)
 
-# Top 2000-dashboardkaarten (v1.4.0)
+# Top 2000-dashboardkaarten (v1.5.0-beta.1)
 
-De integratie levert negen losse kaarten. Open Dashboard bewerken → Kaart toevoegen en zoek op Top 2000. Na installatie en herstart vernieuw je de browser. De kaarten worden automatisch geregistreerd; als ze niet verschijnen, voeg als dashboardresource handmatig `/top2000-cards.js?v=0.9.3` toe met type JavaScript-module. Voeg deze resource niet dubbel toe.
+De integratie levert elf losse kaarten. Open Dashboard bewerken → Kaart toevoegen en zoek op Top 2000. Na installatie en herstart vernieuw je de browser. De kaarten worden automatisch geregistreerd; als ze niet verschijnen, voeg als dashboardresource handmatig `/top2000-cards.js?v=0.10.0-beta.1` toe met type JavaScript-module. Voeg deze resource niet dubbel toe.
 
 | Kaart | YAML-type |
 | --- | --- |
@@ -15,6 +15,8 @@ De integratie levert negen losse kaarten. Open Dashboard bewerken → Kaart toev
 | Testmodus | custom:top2000-test-card |
 | Live radio | custom:top2000-radio-card |
 | Mijn stemlijst | custom:top2000-votes-card |
+| Mijn Top 2000 | custom:top2000-vote-progress-card |
+| Ranglijst zoeken | custom:top2000-ranking-card |
 
 Bij één installatie worden de benodigde entiteiten via hun rol gedetecteerd, ook met een afwijkende entity-ID. Bij meerdere installaties selecteer je de entiteiten expliciet per kaart. Bij het toevoegen van een kaart worden de gevonden entiteiten automatisch ingevuld. De standaardvormgeving sluit aan bij het Control Center; kies `style: theme` om het Home Assistant-thema te gebruiken. De kaart Nu op de radio toont een grotere albumhoes met de notering als badge rechtsonder over de hoes.
 
@@ -43,3 +45,5 @@ Vanaf v1.3.1 kun je het Control Center via de integratieopties uitschakelen zond
 Vanaf v1.3.2 kan de beheerder ook toegang voor gewone gebruikers tot het Control Center inschakelen. Dit wijzigt geen Home Assistant-gebruikersrechten.
 
 Zie de [handleiding stemlijsten en meldingen](stemlijsten.md) voor de nieuwe kaart en testmeldingen.
+
+De voortgangskaart toont per stemlijst genoteerde en gepasseerde nummers. De zoekkaart gebruikt de geladen lijst via Home Assistant; afspeeltijden zijn indicatief. Beide kaarten vereisen de nieuwe beta-app voor tijdschattingen en zoekresultaten.

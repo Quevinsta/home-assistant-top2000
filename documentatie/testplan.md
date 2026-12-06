@@ -11,3 +11,9 @@
 - Test de live-uitzending. Een afzonderlijke schone installatie is bewust overgeslagen.
 
 App 0.2.6 en integratie 0.5.11 zijn in de praktijk getest. De definitieve privacycontrole, live-test volgen nog.
+
+## v1.5.0-beta.1
+
+- Controleer zoeken op artiest, titel en positie, lege resultaten en paginering.
+- Controleer tijdschattingen vóór en tijdens de uitzending, historische lijsten en offline radio.
+- Controleer voortgang per stemlijst, gewone gebruikersrechten en behoud van bestaande entiteiten.

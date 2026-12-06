@@ -2,6 +2,14 @@
 
 # Wijzigingen
 
+## V1.5.0-beta.1
+
+- Persoonlijke stemlijststatistieken en de nieuwe kaart **Mijn Top 2000**.
+- Zoek de geladen ranglijst op artiest, titel of positie via het Control Center of de kaart **Ranglijst zoeken** (50 resultaten per pagina).
+- Indicatieve afspeeltijden voor de huidige editie: vóór de uitzending gelijkmatig verdeeld over de uitzendperiode, tijdens de uitzending herberekend vanaf de herkende livepositie. Geen officiële uitzendtijden; bij historische lijsten of ontbrekende livegegevens worden geen tijden getoond.
+- Apparaatfabrikant: Quevinsta. Bestaande entiteits-ID's blijven behouden.
+- Beta: app 0.4.0-beta.1, integratie 0.10.0-beta.1. Werk beide onderdelen bij; maak eerst een back-up. Praktijktest in Home Assistant en live-uitzending nog vereist.
+
 ## V1.4.2
 
 - Uitgebreidere lokale serverdetectie met interne hostnaam als standaardvoorstel.

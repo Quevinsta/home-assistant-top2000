@@ -1,10 +1,10 @@
 [Nederlands](stemlijsten.md) | **English**
 
-# My voting list – v1.4.0
+# My voting list – v1.5.0-beta.1
 
 ## Installation and updates
 
-Back up Home Assistant and the app data. Update the Top 2000 app to 0.3.1 and then the integration to 0.9.3. Restart Home Assistant and refresh the browser. Do not remove existing entities or configurations.
+Back up Home Assistant and the app data. Update the Top 2000 app to 0.4.0-beta.1 and then the integration to 0.10.0-beta.1. Restart Home Assistant and refresh the browser. Do not remove existing entities or configurations.
 
 ## Import a voting list
 
@@ -60,3 +60,7 @@ Use the same event trigger and select your existing AWTRIX notification action o
 Open My voting list as an administrator, select a list and distance (5, 3, 1 or 0) and send a test notification. The automation must be enabled and must not exclude test events. You can also listen for `top2000_stemlijst` in Developer tools → Events. Test events contain `test: true`, real events `test: false`. Testing does not affect deduplication of real notifications.
 
 The beta was tested on one Home Assistant installation. The actual 2026 broadcast and ranking still need validation.
+
+## Personal progress
+
+The `custom:top2000-vote-progress-card` shows vote counts, exact matches, ambiguous matches and passed positions per list. Progress is based on passed positions, not confirmed playback history. Without the current ranking, progress is unknown. Playing times are rough estimates; existing notifications remain based on the live position.

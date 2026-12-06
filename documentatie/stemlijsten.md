@@ -1,10 +1,10 @@
 **Nederlands** | [English](stemlijsten.en.md)
 
-# Mijn stemlijst – v1.4.0
+# Mijn stemlijst – v1.5.0-beta.1
 
 ## Installeren en bijwerken
 
-Maak een back-up van Home Assistant en de appgegevens. Werk eerst de Top 2000-app bij naar 0.3.1 en daarna de integratie naar 0.9.3. Herstart Home Assistant en vernieuw de browser. Verwijder bestaande entiteiten of configuraties niet.
+Maak een back-up van Home Assistant en de appgegevens. Werk eerst de Top 2000-app bij naar 0.4.0-beta.1 en daarna de integratie naar 0.10.0-beta.1. Herstart Home Assistant en vernieuw de browser. Verwijder bestaande entiteiten of configuraties niet.
 
 ## Stemlijst importeren
 
@@ -60,3 +60,7 @@ Gebruik dezelfde eventtrigger en kies als actie je bestaande AWTRIX-notificatiea
 Open als beheerder Mijn stemlijst, kies een lijst en afstand (5, 3, 1 of 0) en verstuur een testmelding. De automatisering moet actief zijn en mag testevents niet uitsluiten. Je kunt ook via Ontwikkelaarstools → Gebeurtenissen naar `top2000_stemlijst` luisteren. Testevents bevatten `test: true`, echte events `test: false`. Testen beïnvloedt de deduplicatie van echte meldingen niet.
 
 De bèta is op één Home Assistant-installatie getest. De echte uitzending en ranglijst van 2026 moeten nog worden gevalideerd.
+
+## Persoonlijke voortgang
+
+De kaart `custom:top2000-vote-progress-card` toont per stemlijst het aantal stemmen, exacte matches, dubbelzinnige matches en gepasseerde noteringen. De voortgang is gebaseerd op gepasseerde posities, niet op bewezen uitzendhistorie. Zonder actuele lijst blijft de voortgang onbekend. Afspeeltijden zijn grove schattingen; de bestaande meldingen blijven gebaseerd op de livepositie.
