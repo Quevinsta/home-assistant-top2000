@@ -54,7 +54,26 @@ class Top2000Sensor(CoordinatorEntity, SensorEntity):
             live = data.get("nowplaying", {})
             active = attrs.get("ready") and live.get("ranking_active") and live.get("connected") and live.get("playing_music") and live.get("matched") and attrs.get("year") == live.get("list_year")
             rank = live.get("position") if active else None
-            attrs["current_position"] = rank if type(rank) is int else None
+            rank = rank if type(rank) is int and 1 <= rank <= 2000 else None
+            attrs["current_position"] = rank
+            phase = live.get("phase")
+            known = bool(attrs.get("ready"))
+            summaries = []
+            for vote in attrs.get("lists", []):
+                entries = vote.get("tracks", [])
+                matched = [t for t in entries if type(t.get("position")) is int and 1 <= t["position"] <= 2000] if known else []
+                passed = sum(t["position"] > rank for t in matched) if rank is not None else 0 if phase == "countdown" and known else None
+                upcoming = sorted((t for t in matched if rank is not None and t["position"] < rank or rank is None and phase == "countdown"), key=lambda t: -t["position"])
+                summaries.append({
+                    "id": vote["id"], "label": vote["label"], "total": len(entries),
+                    "matched": len(matched) if known else None,
+                    "unmatched": sum(t.get("position") is None and not t.get("ambiguous") for t in entries) if known else None,
+                    "ambiguous": sum(bool(t.get("ambiguous")) for t in entries) if known else None,
+                    "passed": passed,
+                    "progress": round(100 * passed / len(matched)) if passed is not None and matched else None,
+                    "next": upcoming[0] if upcoming else None,
+                })
+            attrs["summaries"] = summaries
         return {**attrs, "top2000_role": self.pad}
 
 # Additional entities share the existing coordinator and never poll independently.
