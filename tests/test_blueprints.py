@@ -56,8 +56,9 @@ class BlueprintsTest(unittest.TestCase):
         self.assertEqual(json.loads(render("ng"))["lifetimeMs"], 90000)
         regions = json.loads(render("ng"))["layout"]["regions"]
         self.assertEqual(len(regions), 2)
-        self.assertEqual(regions[0]["text"], "TOP 2000")
+        self.assertEqual(regions[0]["text"], "TOP2000")
         self.assertEqual(regions[1]["text"], "17D 22U")
+        self.assertEqual(regions[0]["scroll"], "static")
         self.assertEqual(regions[1]["scroll"]["speed"], 80)
         self.assertTrue(all(region["textCase"] == "upper" for region in regions))
         self.assertEqual(regions[0]["box"], [0, 0, 52, 8])
@@ -72,7 +73,7 @@ class BlueprintsTest(unittest.TestCase):
         states["sw"] = "on"
         self.assertEqual(json.loads(render())["text"], 'TEST #42 TEST - SONG "QUOTED"')
         regions = json.loads(render("ng"))["layout"]["regions"]
-        self.assertEqual(regions[0]["text"], "TOP 2000 #42")
+        self.assertEqual(regions[0]["text"], "TOP2000 #42")
         self.assertEqual(regions[1]["text"], 'TEST TEST - SONG "QUOTED"')
         attrs["cd"]["phase"] = "live"
         self.assertEqual(json.loads(render())["color"], [60, 220, 125])
@@ -80,7 +81,7 @@ class BlueprintsTest(unittest.TestCase):
         attrs["np"]["position_change"] = -2
         self.assertEqual(json.loads(render())["color"], [255, 90, 100])
         regions = json.loads(render("ng"))["layout"]["regions"]
-        self.assertEqual(regions[0]["text"], "TOP 2000 #1")
+        self.assertEqual(regions[0]["text"], "TOP2000 #1")
         self.assertEqual(regions[1]["text"], "QUEEN - BOHEMIAN RHAPSODY")
         self.assertEqual(regions[0]["color"], [255, 90, 100])
         attrs["np"]["matched"] = False
