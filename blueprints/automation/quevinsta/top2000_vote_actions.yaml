@@ -24,6 +24,9 @@ triggers:
       test: false
 conditions:
   - condition: template
-    value_template: "{{ not list_name or trigger.event.data.list_name == list_name }}"
+    value_template: >-
+      {{ not list_name.split() or
+             ' '.join(list_name.lower().replace("’", "'").replace("‘", "'").split())
+             == ' '.join((trigger.event.data.list_name | default('', true)).lower().replace("’", "'").replace("‘", "'").split()) }}
 actions: !input favorite_actions
 mode: queued

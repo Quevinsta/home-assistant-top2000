@@ -151,3 +151,22 @@ class BlueprintsTest(unittest.TestCase):
                     self.assertEqual(result["durationMs" if firmware == "ng" else "duration"], 12000 if firmware == "ng" else 12)
 
 
+    def test_vote_list_name_normalization(self):
+        env = Environment(undefined=StrictUndefined)
+        for filename in ("top2000_vote_notification.yaml", "top2000_awtrix_vote.yaml", "top2000_vote_actions.yaml"):
+            doc = yaml.load((ROOT / filename).read_text(), Loader=Loader)
+            template = env.from_string(doc["conditions"][0]["value_template"])
+            def matches(name, incoming, test=False, distance=1, allow_test=True):
+                return template.render(list_name=name, prefix="clock", distance="1",
+                    allow_test=allow_test, trigger={"event": {"data": {
+                    "list_name": incoming, "distance": distance, "test": test}}}) == "True"
+            for name in ("Alex's List", " ALEX’S   LIST ", "alex‘s list", "", "   "):
+                self.assertTrue(matches(name, "Alex’s List"), (filename, name))
+            self.assertFalse(matches("Other list", "Alex’s List"))
+            self.assertFalse(matches("Alex's List", None))
+            if filename != "top2000_vote_actions.yaml":
+                self.assertFalse(matches("", "Alex’s List", test=True, allow_test=False))
+                self.assertTrue(matches("Alex's List", "Alex’s List", test=True))
+                self.assertFalse(matches("", "Alex’s List", distance=3))
+            else:
+                self.assertEqual(doc["triggers"][0]["event_data"], {"distance": 0, "test": False})

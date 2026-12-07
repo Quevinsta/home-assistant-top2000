@@ -43,7 +43,9 @@ conditions:
     value_template: >-
       {{ trigger.event.data.distance == distance | int
          and (allow_test or trigger.event.data.test == false)
-         and (not list_name or trigger.event.data.list_name == list_name) }}
+         and (not list_name.split() or
+             ' '.join(list_name.lower().replace("’", "'").replace("‘", "'").split())
+             == ' '.join((trigger.event.data.list_name | default('', true)).lower().replace("’", "'").replace("‘", "'").split())) }}
 actions:
   - action: notify.send_message
     target:

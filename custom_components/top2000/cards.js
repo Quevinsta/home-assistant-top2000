@@ -163,7 +163,7 @@ function historyMarkup(a, esc, year = a.list_year) {
           if (!v.lists?.length) body += '<p>Importeer je stemlijst in de Top 2000-app (Serverbeheer).</p>';
           else if (hass.user?.is_admin === true) {
             const lists = v.lists.filter(l=>l.tracks?.length);
-            if(lists.length) body += '<div class="status"><span>Testmelding (geen live-uitzending)</span></div><label for="vote-test-list">Stemlijst</label><select id="vote-test-list">'+lists.map(l=>'<option value="'+esc(l.id)+'" '+(l.id===this.voteTestList?"selected":"")+'>'+esc(l.label)+'</option>').join("")+'</select><label for="vote-test-distance">Moment</label><select id="vote-test-distance">'+[1,3,5,0].map(n=>'<option value="'+n+'" '+(n===(this.voteTestDistance??1)?"selected":"")+'>'+(n===0?"Nu live":n+" nummer(s) vooraf")+'</option>').join("")+'</select><button id="vote-test" '+(this.voteTestBusy?"disabled":"")+'>Testmelding versturen</button><small role="status">'+esc(this.voteTestStatus||"Test het event voor je notificatieautomatisering.")+'</small>';
+            if(lists.length) body += '<div class="status"><span>Testmelding (geen live-uitzending)</span></div><label for="vote-test-list">Stemlijst</label><select id="vote-test-list">'+lists.map(l=>'<option value="'+esc(l.id)+'" '+(l.id===this.voteTestList?"selected":"")+'>'+esc(l.label)+'</option>').join("")+'</select><label for="vote-test-distance">Moment</label><select id="vote-test-distance">'+[1,3,5,0].map(n=>'<option value="'+n+'" '+(n===(this.voteTestDistance??1)?"selected":"")+'>'+(n===0?"Nu live":n+" nummer(s) vooraf")+'</option>').join("")+'</select><button id="vote-test" '+(this.voteTestBusy?"disabled":"")+'>Testmelding versturen</button><small role="status">'+esc(this.voteTestStatus||"Test je stemlijstautomatisering of blueprint. Schakel Testmeldingen toestaan in en kies dezelfde stemlijst en afstand.")+'</small>';
           }
           break;
         }
@@ -209,7 +209,7 @@ function historyMarkup(a, esc, year = a.list_year) {
           this.voteTestBusy=true;this.voteTestStatus="Testevent versturen…";this.render();
           try {
             await this._hass.callWS({type:"fire_event",event_type:"top2000_stemlijst",event_data:{test:true,year:v.year,list_id:list.id,list_name:list.label,artist:track.artist,title:track.title,position:track.position??null,distance}});
-            this.voteTestStatus="Testevent verstuurd. Controleer je notificatieautomatisering.";
+            this.voteTestStatus="Testevent verstuurd. Controleer je automatisering: testmeldingen moeten toegestaan zijn en stemlijst en afstand moeten overeenkomen.";
           } catch {this.voteTestStatus="Testevent mislukt. Controleer je rechten en verbinding.";}
           finally {this.voteTestBusy=false;this.render();}
         });
