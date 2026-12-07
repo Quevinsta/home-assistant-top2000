@@ -75,6 +75,17 @@ class BlueprintsTest(unittest.TestCase):
         self.assertEqual(json.loads(render("ng"))["layout"]["regions"][1]["text"], "17D 22U")
         attrs["cd"]["minutes"] = 59
         self.assertEqual(json.loads(render("ng"))["layout"]["regions"][1]["text"], "17D 22U 59M")
+        for days, hours, minutes, seconds, expected in [
+            (16, 23, 52, 47, "16D 23U 53M"),
+            (16, 23, 59, 1, "17D 0U 00M"),
+            (0, 12, 59, 59, "0D 13U 00M"),
+            (0, 0, 0, 1, "0D 0U 01M"),
+            (0, 0, 0, 0, "0D 0U 00M"),
+            (16, 23, 52, 0, "16D 23U 52M"),
+        ]:
+            attrs["cd"].update(days=days, hours=hours, minutes=minutes, seconds=seconds)
+            self.assertEqual(json.loads(render("ng"))["layout"]["regions"][1]["text"], expected)
+            self.assertEqual(json.loads(render())["text"], "TOP 2000 " + expected)
         self.assertEqual(regions[0]["scroll"], "static")
         self.assertEqual(regions[1]["scroll"]["speed"], 80)
         self.assertTrue(all(region["textCase"] == "upper" for region in regions))
@@ -133,3 +144,4 @@ class BlueprintsTest(unittest.TestCase):
                             "test": False, "position": 5, "artist": "Queen", "title": "Song"}}}))
                     self.assertEqual(result["text"], "#5 Queen - Song")
                     self.assertEqual(result["durationMs" if firmware == "ng" else "duration"], 12000 if firmware == "ng" else 12)
+
