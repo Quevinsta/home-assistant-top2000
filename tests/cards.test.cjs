@@ -238,9 +238,12 @@ test("historical ranking indicators distinguish missing data and movement",()=>{
   const ctx={HTMLElement:class{},customElements:{get:()=>undefined,define(){}}};
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8"),ctx);
   const data={history_years:[2025,2026],history:[{year:2025,position:10},{year:2026,position:1}],previous_position:10,position_change:9,best_position:1};
-  assert.match(ctx.panelHistoryMarkup(data,String),/↑ \+9/);
-  assert.match(ctx.panelHistoryMarkup(data,String),/Beste bekend #1/);
-  assert.match(ctx.panelHistoryMarkup({...data,previous_position:null,new_since_previous:true},String),/Niet in vorige editie/);
-  assert.match(ctx.panelHistoryMarkup({...data,previous_position:null},String),/Vorige editie onbekend/);
+  assert.match(ctx.panelHistoryMarkup(data,String),/↑ 9 gestegen/);
+  assert.match(ctx.panelHistoryMarkup(data,String),/Beste bekende notering: #1 \(2026\)/);
+  assert.match(ctx.panelHistoryMarkup({...data,previous_position:null,new_since_previous:true},String),/Vorige editie: Niet genoteerd/);
+  assert.match(ctx.panelHistoryMarkup({...data,previous_position:null},String),/Vorige editie: Onbekend/);
+  assert.match(ctx.panelHistoryMarkup({...data,history_complete:true},String),/Beste bekende notering: #1 \(2026\)/);
+  assert.doesNotMatch(ctx.panelHistoryMarkup({...data,history_complete:true},String),/ooit/);
+  assert.match(ctx.panelHistoryMarkup({...data,history:[{year:2025,position:1},{year:2026,position:1}]},String),/#1 \(2025, 2026\)/);
   assert.equal(ctx.panelHistoryMarkup({},String),"");
 });
