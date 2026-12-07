@@ -8,7 +8,7 @@
 
 **The list of lists, directly in your Home Assistant.**
 
-![Integration](https://img.shields.io/badge/integratie-0.11.0--beta.5-06434b)
+![Integration](https://img.shields.io/badge/integratie-0.11.0--beta.8-06434b)
 ![App](https://img.shields.io/badge/app-0.5.0--beta.5-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
@@ -26,7 +26,7 @@ Follow NPO Radio 2 and the Top 2000 from one Control Center on your phone, table
 
 ## New in v1.6.0-beta.4
 
-- Import historical editions (2020–current) in the app. Compare with the previous year and view the best known position and history. Older editions do not change the active list. Editions before 2020 are not loaded; imports also support Excel files using the NR. column (such as 2020). Missing years are not treated as absence. History requires app 0.5.0-beta.1.
+- Import historical editions (2020–current) in the app. Compare with the previous year and view the best known position with edition year and history. Older editions do not change the active list. Editions before 2020 are not loaded; imports also support Excel files using the NR. column (such as 2020). Missing years are not treated as absence. History requires app 0.5.0-beta.1.
 
 - Festive Control Center themes: Christmas on 25–26 December, New Year's Eve on 31 December and Happy New Year with fireworks and confetti on 1 January (Amsterdam time). In integration options, disable themes or animations separately, or preview any theme. Return preview to `auto` afterwards. 
 
