@@ -330,9 +330,9 @@ history_indexes = {}
 
 
 def history_for(track):
-    if list_year is None:
+    if list_year not in history_indexes:
         return {}
-    key = (track["_artist"], track["_title"])
+    key = (track.get("_artist") or normalize_artist(track["artist"]), track.get("_title") or normalize(track["title"]))
     if len(history_indexes.get(list_year, {}).get(key, [])) != 1:
         return {}
     years = sorted(y for y in history_indexes if y <= list_year)
