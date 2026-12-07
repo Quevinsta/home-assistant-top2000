@@ -151,3 +151,31 @@ class ExcelTests(unittest.TestCase):
             self.assertEqual(module.list_year, 2025)
             client = module.app.test_client()
             self.assertEqual(client.post("/beheer", data={"ranking_action":"download_missing"}, environ_overrides={"REMOTE_ADDR":"172.30.32.2"}).status_code, 403)
+
+    def test_selected_download_and_delete(self):
+        module = laad_module("top2000")
+        with tempfile.TemporaryDirectory() as tmp:
+            module.DATA_DIR = Path(tmp)
+            active = module.YEAR - 1
+            old = active - 1
+            for y in (active, old):
+                (module.DATA_DIR / f"top2000_{y}.xlsx").write_bytes(excel(y))
+            module.load_database()
+            client = module.app.test_client()
+            def post(**data):
+                return client.post("/beheer", data={"csrf_token": module.import_token, **data}, environ_overrides={"REMOTE_ADDR": "172.30.32.2"})
+            self.assertIn(b"actieve editie kan niet", post(ranking_action="delete", delete_year=str(active), confirm_delete="yes").data)
+            self.assertIn(old, module.history_indexes)
+            self.assertIn(b"Bevestig eerst", post(ranking_action="delete", delete_year=str(old)).data)
+            self.assertIn(old, module.history_indexes)
+            self.assertIn(b"verwijderd", post(ranking_action="delete", delete_year=str(old), confirm_delete="yes").data)
+            self.assertNotIn(old, module.history_indexes)
+            module.load_database()
+            self.assertNotIn(old, module.history_indexes)
+            self.assertEqual(module.list_year, active)
+            self.assertIn(b"Selecteer minimaal", post(ranking_action="download_selected").data)
+            with patch.object(module, "download_ranking") as download:
+                module.import_lock.acquire()
+                module.download_missing_rankings({old})
+                download.assert_called_once_with(old)
+            self.assertFalse(module.import_lock.locked())
