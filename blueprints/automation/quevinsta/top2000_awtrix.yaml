@@ -134,8 +134,8 @@ actions:
           {%- if firmware == 'ng' -%}
             {%- set x = 16 if active_icon else 0 -%}
             {%- set regions = [
-              dict(id='heading', box=[x, 0, 52-x, 8], text=heading, font='matrix-light6', color=heading_color, textCase='asTyped', scroll=dict(mode='wrap', speed=scroll | int, whenFits='static')),
-              dict(id='track', box=[x, 8, 52-x, 8], text=detail, font='matrix-light6', color=heading_color, textCase='asTyped', scroll=dict(mode='wrap', speed=scroll | int, whenFits='static'))
+              dict(id='heading', box=[x, 0, 52-x, 8], text=heading | upper, font='matrix-light6', color=heading_color, textCase='upper', scroll=dict(mode='wrap', speed=scroll | int, whenFits='static')),
+              dict(id='track', box=[x, 8, 52-x, 8], text=detail | upper, font='matrix-light6', color=heading_color, textCase='upper', scroll=dict(mode='wrap', speed=scroll | int, whenFits='static'))
             ] -%}
             {%- if active_icon -%}
               {%- set regions = regions + [dict(id='logo', box=[0, 0, 16, 16], icon=active_icon)] -%}
@@ -143,7 +143,7 @@ actions:
             {{ dict(layout=dict(version=1, regions=regions), lifetimeMs=90000, lifetimeExpiry='remove') | to_json }}
           {%- else -%}
             {%- set message = ('TEST ' if testing else '') ~ '#' ~ rank ~ ' ' ~ artist ~ ' - ' ~ title if valid else 'TOP 2000 ' ~ states(cd) -%}
-            {{ dict(text=message, icon=active_icon, color=heading_color, scrollSpeed=scroll | int, lifetime=90) | to_json }}
+            {{ dict(text=message | upper, icon=active_icon, color=heading_color, scrollSpeed=scroll | int, lifetime=90) | to_json }}
           {%- endif -%}
         {%- endif -%}
 mode: restart

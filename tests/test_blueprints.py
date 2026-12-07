@@ -56,9 +56,10 @@ class BlueprintsTest(unittest.TestCase):
         self.assertEqual(json.loads(render("ng"))["lifetimeMs"], 90000)
         regions = json.loads(render("ng"))["layout"]["regions"]
         self.assertEqual(len(regions), 2)
-        self.assertEqual(regions[0]["text"], "Top 2000")
+        self.assertEqual(regions[0]["text"], "TOP 2000")
         self.assertEqual(regions[1]["text"], "17D 22U")
         self.assertEqual(regions[1]["scroll"]["speed"], 80)
+        self.assertTrue(all(region["textCase"] == "upper" for region in regions))
         self.assertEqual(regions[0]["box"], [0, 0, 52, 8])
         self.assertEqual(regions[1]["box"], [0, 8, 52, 8])
         self.assertFalse(doc["blueprint"]["input"]["show_icon"]["default"])
@@ -69,18 +70,18 @@ class BlueprintsTest(unittest.TestCase):
         self.assertEqual(regions[2]["icon"], "nporadio2")
         self.assertEqual(regions[2]["box"], [0, 0, 16, 16])
         states["sw"] = "on"
-        self.assertEqual(json.loads(render())["text"], 'TEST #42 Test - Song "quoted"')
+        self.assertEqual(json.loads(render())["text"], 'TEST #42 TEST - SONG "QUOTED"')
         regions = json.loads(render("ng"))["layout"]["regions"]
-        self.assertEqual(regions[0]["text"], "Top 2000 #42")
-        self.assertEqual(regions[1]["text"], 'TEST Test - Song "quoted"')
+        self.assertEqual(regions[0]["text"], "TOP 2000 #42")
+        self.assertEqual(regions[1]["text"], 'TEST TEST - SONG "QUOTED"')
         attrs["cd"]["phase"] = "live"
         self.assertEqual(json.loads(render())["color"], [60, 220, 125])
         self.assertEqual(json.loads(render())["lifetime"], 90)
         attrs["np"]["position_change"] = -2
         self.assertEqual(json.loads(render())["color"], [255, 90, 100])
         regions = json.loads(render("ng"))["layout"]["regions"]
-        self.assertEqual(regions[0]["text"], "Top 2000 #1")
-        self.assertEqual(regions[1]["text"], "Queen - Bohemian Rhapsody")
+        self.assertEqual(regions[0]["text"], "TOP 2000 #1")
+        self.assertEqual(regions[1]["text"], "QUEEN - BOHEMIAN RHAPSODY")
         self.assertEqual(regions[0]["color"], [255, 90, 100])
         attrs["np"]["matched"] = False
         self.assertEqual(render(), "")
