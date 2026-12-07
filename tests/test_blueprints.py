@@ -49,21 +49,39 @@ class BlueprintsTest(unittest.TestCase):
                            has_value=lambda entity: states[entity] not in ("unknown", "unavailable"),
                            is_state=lambda entity, state: states[entity] == state)
         template = env.from_string(doc["actions"][1]["data"]["payload"])
-        def render(firmware='awtrix3'):
-            return template.render(firmware=firmware, np="np", cd="cd", ts="ts", sw="sw", icon="nporadio2",
+        def render(firmware='awtrix3', show_icon=False):
+            return template.render(firmware=firmware, show_icon=show_icon, np="np", cd="cd", ts="ts", sw="sw", icon="nporadio2",
                                    scroll=80, color=[209, 5, 5], movement=True, show_countdown=True)
         self.assertIn("17D 22U", json.loads(render())["text"])
         self.assertEqual(json.loads(render("ng"))["lifetimeMs"], 90000)
-        self.assertEqual(json.loads(render("ng"))["scroll"]["speed"], 80)
+        regions = json.loads(render("ng"))["layout"]["regions"]
+        self.assertEqual(len(regions), 2)
+        self.assertEqual(regions[0]["text"], "Top 2000")
+        self.assertEqual(regions[1]["text"], "17D 22U")
+        self.assertEqual(regions[1]["scroll"]["speed"], 80)
+        self.assertEqual(regions[0]["box"], [0, 0, 52, 8])
+        self.assertEqual(regions[1]["box"], [0, 8, 52, 8])
+        self.assertFalse(doc["blueprint"]["input"]["show_icon"]["default"])
+        self.assertEqual(json.loads(render())["icon"], "")
+        self.assertEqual(json.loads(render(show_icon=True))["icon"], "nporadio2")
+        regions = json.loads(render("ng", True))["layout"]["regions"]
+        self.assertEqual(regions[0]["box"], [16, 0, 36, 8])
+        self.assertEqual(regions[2]["icon"], "nporadio2")
+        self.assertEqual(regions[2]["box"], [0, 0, 16, 16])
         states["sw"] = "on"
         self.assertEqual(json.loads(render())["text"], 'TEST #42 Test - Song "quoted"')
-        self.assertEqual(json.loads(render("ng"))["text"], json.loads(render())["text"])
+        regions = json.loads(render("ng"))["layout"]["regions"]
+        self.assertEqual(regions[0]["text"], "Top 2000 #42")
+        self.assertEqual(regions[1]["text"], 'TEST Test - Song "quoted"')
         attrs["cd"]["phase"] = "live"
         self.assertEqual(json.loads(render())["color"], [60, 220, 125])
         self.assertEqual(json.loads(render())["lifetime"], 90)
         attrs["np"]["position_change"] = -2
         self.assertEqual(json.loads(render())["color"], [255, 90, 100])
-        self.assertEqual(json.loads(render("ng"))["textColor"], [255, 90, 100])
+        regions = json.loads(render("ng"))["layout"]["regions"]
+        self.assertEqual(regions[0]["text"], "Top 2000 #1")
+        self.assertEqual(regions[1]["text"], "Queen - Bohemian Rhapsody")
+        self.assertEqual(regions[0]["color"], [255, 90, 100])
         attrs["np"]["matched"] = False
         self.assertEqual(render(), "")
         self.assertEqual(render("ng"), "")

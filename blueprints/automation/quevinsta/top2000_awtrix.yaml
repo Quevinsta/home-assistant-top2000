@@ -49,6 +49,11 @@ blueprint:
       description: Zonder / aan het einde / Without trailing slash
       selector:
         text:
+    show_icon:
+      name: Icoon tonen / Show icon
+      default: false
+      selector:
+        boolean:
     icon:
       name: Icoon / Icon (installed on AWTRIX)
       default: nporadio2
@@ -84,6 +89,7 @@ variables:
   sw: !input test_switch
   firmware: !input firmware
   prefix: !input prefix
+  show_icon: !input show_icon
   icon: !input icon
   color: !input color
   movement: !input movement
@@ -119,9 +125,25 @@ actions:
              and state_attr(np, 'playing_music') == true
              and state_attr(np, 'matched') == true)) -%}
         {%- set selected_color = ([60, 220, 125] if change > 0 else [255, 90, 100]) if movement and change is number and change != 0 else color -%}
-        {%- if valid -%}
-          {{ (dict(text=('TEST ' if testing else '') ~ '#' ~ rank ~ ' ' ~ artist ~ ' - ' ~ title, icon=icon, textColor=selected_color, scroll=dict(mode='wrap', speed=scroll | int), lifetimeMs=90000, lifetimeExpiry='remove') if firmware == 'ng' else dict(text=('TEST ' if testing else '') ~ '#' ~ rank ~ ' ' ~ artist ~ ' - ' ~ title, icon=icon, color=selected_color, scrollSpeed=scroll | int, lifetime=90)) | to_json }}
-        {%- elif phase == 'countdown' and show_countdown and not testing -%}
-          {{ (dict(text='TOP 2000 ' ~ states(cd), icon=icon, textColor=color, scroll=dict(mode='wrap', speed=scroll | int), lifetimeMs=90000, lifetimeExpiry='remove') if firmware == 'ng' else dict(text='TOP 2000 ' ~ states(cd), icon=icon, color=color, scrollSpeed=scroll | int, lifetime=90)) | to_json }}
+        {%- set countdown_visible = phase == 'countdown' and show_countdown and not testing -%}
+        {%- set active_icon = icon | trim if show_icon else '' -%}
+        {%- if valid or countdown_visible -%}
+          {%- set heading = 'Top 2000 #' ~ rank if valid else 'Top 2000' -%}
+          {%- set detail = ('TEST ' if testing else '') ~ artist ~ ' - ' ~ title if valid else states(cd) -%}
+          {%- set heading_color = selected_color if valid else color -%}
+          {%- if firmware == 'ng' -%}
+            {%- set x = 16 if active_icon else 0 -%}
+            {%- set regions = [
+              dict(id='heading', box=[x, 0, 52-x, 8], text=heading, font='matrix-light6', color=heading_color, textCase='asTyped', scroll=dict(mode='wrap', speed=scroll | int, whenFits='static')),
+              dict(id='track', box=[x, 8, 52-x, 8], text=detail, font='matrix-light6', color=heading_color, textCase='asTyped', scroll=dict(mode='wrap', speed=scroll | int, whenFits='static'))
+            ] -%}
+            {%- if active_icon -%}
+              {%- set regions = regions + [dict(id='logo', box=[0, 0, 16, 16], icon=active_icon)] -%}
+            {%- endif -%}
+            {{ dict(layout=dict(version=1, regions=regions), lifetimeMs=90000, lifetimeExpiry='remove') | to_json }}
+          {%- else -%}
+            {%- set message = ('TEST ' if testing else '') ~ '#' ~ rank ~ ' ' ~ artist ~ ' - ' ~ title if valid else 'TOP 2000 ' ~ states(cd) -%}
+            {{ dict(text=message, icon=active_icon, color=heading_color, scrollSpeed=scroll | int, lifetime=90) | to_json }}
+          {%- endif -%}
         {%- endif -%}
 mode: restart

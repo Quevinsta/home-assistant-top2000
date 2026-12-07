@@ -8,7 +8,7 @@
 
 **The list of lists, directly in your Home Assistant.**
 
-![Integration](https://img.shields.io/badge/integratie-0.12.0--beta.2-06434b)
+![Integration](https://img.shields.io/badge/integratie-0.12.0--beta.3-06434b)
 ![App](https://img.shields.io/badge/app-0.5.0--beta.8-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
@@ -24,7 +24,7 @@
 
 Follow NPO Radio 2 and the Top 2000 from one Control Center on your phone, tablet or computer. Install the app and integration, import the official ranking yourself and open the sidebar panel.
 
-## New in v1.7.0-beta.2
+## New in v1.7.0-beta.3
 
 Seven optional automation blueprints, including AWTRIX via MQTT. Open **Settings → Automations & scenes → Blueprints → Import blueprint**, paste a link below, then create an automation from the blueprint.
 
@@ -36,7 +36,7 @@ Seven optional automation blueprints, including AWTRIX via MQTT. Open **Settings
 - [Broadcast start](https://github.com/Quevinsta/home-assistant-top2000/blob/beta/blueprints/automation/quevinsta/top2000_start.yaml)
 - [Favorite playing](https://github.com/Quevinsta/home-assistant-top2000/blob/beta/blueprints/automation/quevinsta/top2000_vote_actions.yaml)
 
-AWTRIX requires MQTT in Home Assistant and a clock running AWTRIX 3 or AWTRIX NG. Select the firmware in both AWTRIX blueprints (AWTRIX 3 remains the default; select AWTRIX NG for TC002). Re-import the updated blueprints and reload automations. Enter the clock's MQTT prefix without a trailing slash and an installed icon (default `nporadio2`). Select Now Playing, Countdown, Test and Test mode from the same integration; suffixed entities are supported. The display refreshes every 30 seconds and disappears after the broadcast, on invalid live data, or at most 90 seconds after updates stop. Test mode shows a TEST label during countdown. Global clock brightness is intentionally unchanged. Disable competing custom Top 2000 clock automations to avoid duplicates. Voting alerts can filter the list name; test alerts are disabled by default. Milestone actions may retrigger if the same live rank is lost and restored. Start actions only respond to countdown → live. AWTRIX NG MQTT notification confirmed; full blueprint field testing is pending; no server update is required.
+AWTRIX requires MQTT in Home Assistant and a clock running AWTRIX 3 or AWTRIX NG. Select the firmware in both AWTRIX blueprints (AWTRIX 3 remains the default; select AWTRIX NG for TC002). Re-import the updated blueprints and reload automations. Enter the clock's MQTT prefix without a trailing slash and an installed icon (default `nporadio2`). Select Now Playing, Countdown, Test and Test mode from the same integration; suffixed entities are supported. The display refreshes every 30 seconds and disappears after the broadcast, on invalid live data, or at most 90 seconds after updates stop. Test mode shows a TEST label during countdown. On AWTRIX NG (TC002), the display blueprint uses two rows: Top 2000 with rank above, artist – title below. The icon is off by default but can be enabled. AWTRIX 3 retains a single row. Global clock brightness is intentionally unchanged. Disable competing custom Top 2000 clock automations to avoid duplicates. Voting alerts can filter the list name; test alerts are disabled by default. Milestone actions may retrigger if the same live rank is lost and restored. Start actions only respond to countdown → live. AWTRIX NG MQTT notification confirmed; full blueprint field testing is pending; no server update is required.
 
 ## New in v1.6.0
 
