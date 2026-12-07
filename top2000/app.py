@@ -1185,6 +1185,89 @@ def votes_endpoint():
         output.append(dict(id=vote["id"], label=vote["label"], tracks=entries))
     return jsonify(year=YEAR, ready=ready, lists=output)
 
+# Official Excel downloads; never accept arbitrary URLs from the browser.
+OFFICIAL_RANKINGS = {
+    2020: "https://cms-assets.nporadio.nl/npoRadio2/TOP-2000-2020.xlsx",
+    2021: "https://cms-assets.nporadio.nl/npoRadio2/TOP-2000-2021.xlsx?v=1639653660",
+    2022: "https://cms-assets.nporadio.nl/npoRadio2/NPORadio2Top2000-2022.xlsx?v=1671017631",
+    2023: "https://cms-assets.nporadio.nl/npoRadio2/Top-2000-2023.xlsx?v=1702626713",
+    2024: "https://cms-assets.nporadio.nl/npoRadio2/NPO-Radio-2-Top-2000-2024.xlsx?v=1733863989",
+    2025: "https://cms-assets.nporadio.nl/npoRadio2/TOP2000-2025.xls?v=1765830938",
+}
+download_status = {"running": False, "message": ""}
+
+def store_ranking(tijdelijk, jaar, extensie):
+    with tijdelijk.open("rb") as bron:
+        gegevens = lees_excel(bron, jaar)
+    nummers = gegevens["tracks"]
+    if len(nummers) != 2000 or {n["position"] for n in nummers} != set(range(1, 2001)):
+        raise ValueError("De lijst moet alle 2000 unieke posities bevatten.")
+    # Bereid alle gegevens voor voordat de bestaande lijst wordt vervangen.
+    geladen = [{**n, "_artist": normalize_artist(n["artist"]), "_title": normalize(n["title"])} for n in nummers]
+    rangen = {n["position"]: n for n in geladen}
+    doel = DATA_DIR / f"top2000_{jaar}{extensie}"
+    andere_extensie = ".xlsx" if extensie == ".xls" else ".xls"
+    alternatief = DATA_DIR / f"top2000_{jaar}{andere_extensie}"
+    # Bewaar de vorige bestanden; een mislukte vervanging mag ze niet wissen.
+    import shutil
+    for oud_pad in (doel, alternatief):
+        if oud_pad.exists():
+            shutil.copy2(oud_pad, oud_pad.with_suffix(oud_pad.suffix + ".bak"))
+    tijdelijk.replace(doel)
+    # Bij twee canonieke bestanden krijgt de laatst gewijzigde voorrang.
+    with database_lock:
+        global tracks, positions, list_year
+        history_indexes[jaar] = ranking_index(geladen)
+        if jaar in (YEAR, YEAR - 1) and (list_year is None or jaar >= list_year):
+            tracks, positions, list_year = geladen, rangen, jaar
+
+
+def download_ranking(jaar):
+    import tempfile
+    from urllib.parse import urlsplit
+    url = OFFICIAL_RANKINGS[jaar]
+    extensie = Path(urlsplit(url).path).suffix.lower()
+    tijdelijk = None
+    try:
+        with requests.get(url, stream=True, timeout=(5, 15), allow_redirects=False) as response:
+            if response.status_code != 200:
+                raise ValueError("Download niet beschikbaar")
+            with tempfile.NamedTemporaryFile(dir=DATA_DIR, suffix=".tmp", delete=False) as tmp:
+                tijdelijk = Path(tmp.name)
+                totaal = 0
+                for chunk in response.iter_content(chunk_size=65536):
+                    totaal += len(chunk)
+                    if totaal > 5 * 1024 * 1024:
+                        raise ValueError("Het bestand is groter dan 5 MB.")
+                    tmp.write(chunk)
+        store_ranking(tijdelijk, jaar, extensie)
+    finally:
+        if tijdelijk is not None:
+            tijdelijk.unlink(missing_ok=True)
+
+def download_missing_rankings():
+    try:
+        geslaagd, mislukt = [], []
+        for jaar in sorted(OFFICIAL_RANKINGS, reverse=True):
+            if not MIN_EDITION_YEAR <= jaar <= YEAR:
+                continue
+            with database_lock:
+                if jaar in history_indexes:
+                    continue
+                download_status["message"] = f"Editie {jaar} ophalen..."
+            try:
+                download_ranking(jaar)
+                geslaagd.append(str(jaar))
+            except Exception as fout:
+                print(f"[TOP2000] Download {jaar}: {type(fout).__name__}", flush=True)
+                mislukt.append(str(jaar))
+        with database_lock:
+            download_status["message"] = "Geïmporteerd: " + (", ".join(geslaagd) or "geen nieuwe edities") + (". Niet gelukt: " + ", ".join(mislukt) if mislukt else ".")
+    finally:
+        with database_lock:
+            download_status["running"] = False
+        import_lock.release()
+
 # Beheer uitsluitend via de beveiligde Home Assistant-ingress.
 @app.route("/beheer", methods=["GET", "POST"])
 def beheer():
@@ -1204,6 +1287,16 @@ def beheer():
             return beheer_page(melding, gekozen_jaar)
         if not import_lock.acquire(blocking=False):
             return "Er loopt al een import. Probeer het opnieuw.", 409
+        if request.form.get("ranking_action") == "download_missing":
+            with database_lock:
+                download_status.update(running=True, message="Download gestart...")
+            try:
+                threading.Thread(target=download_missing_rankings, daemon=True).start()
+            except Exception:
+                with database_lock:
+                    download_status.update(running=False, message="Download kon niet starten.")
+                import_lock.release()
+            return beheer_page("", gekozen_jaar)
         tijdelijk = None
         try:
             import tempfile
@@ -1220,29 +1313,7 @@ def beheer():
                 bestand.save(tmp)
             if tijdelijk.stat().st_size > 5 * 1024 * 1024:
                 raise ValueError("Het bestand is groter dan 5 MB.")
-            with tijdelijk.open("rb") as bron:
-                gegevens = lees_excel(bron, jaar)
-            nummers = gegevens["tracks"]
-            if len(nummers) != 2000 or {n["position"] for n in nummers} != set(range(1, 2001)):
-                raise ValueError("De lijst moet alle 2000 unieke posities bevatten.")
-            # Bereid alle gegevens voor voordat de bestaande lijst wordt vervangen.
-            geladen = [{**n, "_artist": normalize_artist(n["artist"]), "_title": normalize(n["title"])} for n in nummers]
-            rangen = {n["position"]: n for n in geladen}
-            doel = DATA_DIR / f"top2000_{jaar}{extensie}"
-            andere_extensie = ".xlsx" if extensie == ".xls" else ".xls"
-            alternatief = DATA_DIR / f"top2000_{jaar}{andere_extensie}"
-            # Bewaar de vorige bestanden; een mislukte vervanging mag ze niet wissen.
-            import shutil
-            for oud_pad in (doel, alternatief):
-                if oud_pad.exists():
-                    shutil.copy2(oud_pad, oud_pad.with_suffix(oud_pad.suffix + ".bak"))
-            tijdelijk.replace(doel)
-            # Bij twee canonieke bestanden krijgt de laatst gewijzigde voorrang.
-            with database_lock:
-                global tracks, positions, list_year
-                history_indexes[jaar] = ranking_index(geladen)
-                if jaar in (YEAR, YEAR - 1) and (list_year is None or jaar >= list_year):
-                    tracks, positions, list_year = geladen, rangen, jaar
+            store_ranking(tijdelijk, jaar, extensie)
             melding = f"Ranglijst {jaar} geïmporteerd. Actieve editie: {list_year}."
         except Exception as fout:
             print(f"[TOP2000] Importfout: {type(fout).__name__}: {fout}", flush=True)
@@ -1259,6 +1330,7 @@ def beheer_page(melding, gekozen_jaar):
     with database_lock:
         editie, aantal = list_year, len(tracks)
         history_years = sorted(history_indexes, reverse=True)
+        download_info = dict(download_status)
     with vote_lock:
         try:
             vote_lists = read_votes()
@@ -1319,12 +1391,16 @@ footer{text-align:right;color:#b4cbd0;font-size:12px;padding:16px 2px}
 <section><div class="eyebrow">Ranglijst importeren</div><h2>Officiële Top 2000-lijst</h2>
 <p class="muted">Download de officiële Excel-ranglijst bij <a href="https://www.nporadio2.nl/top2000" target="_blank" rel="noopener noreferrer">NPO Radio 2</a>. Kies het bijbehorende editiejaar. De lijst moet alle 2000 unieke posities bevatten.</p>
 {% if melding %}<p class="notice" role="status">{{ melding }}</p>{% endif %}
-<form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+{% for j in official_years %}<div class="status"><span>{{ j }}</span><strong>{{ "Geïmporteerd" if j in history_years else "Nog niet geïmporteerd" }}</strong></div>{% endfor %}
+{% if download_info.message %}<p class="notice" role="status">{{ download_info.message }}</p>{% endif %}
+{% if download_info.running %}<p class="muted">Download loopt. <a href="">Bekijk de voortgang</a>.</p>{% else %}<button name="ranking_action" value="download_missing">Importeer alle ontbrekende edities</button>{% endif %}</form>
+<details><summary>Handmatig importeren</summary><form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 <label for="jaar">Editie</label><select id="jaar" name="jaar">{% for j in range(jaar, min_edition_year - 1, -1) %}<option {% if gekozen_jaar == j %}selected{% endif %}>{{ j }}</option>{% endfor %}</select>
 <p class="muted">Beschikbare edities: {{ history_years|join(", ") or "Geen" }}. Oudere edities worden alleen voor historie gebruikt.</p>
 <label for="bestand">Officieel Excel-bestand</label><input id="bestand" name="bestand" type="file" accept=".xls,.xlsx" required aria-describedby="bestand-hulp">
 <p id="bestand-hulp" class="muted">XLS of XLSX · maximaal 5 MB</p>
-<button type="submit">Ranglijst importeren</button></form></section>
+<button type="submit">Ranglijst importeren</button></form></details></section>
 <section style="margin-top:14px"><div class="eyebrow">Mijn stemlijst</div>
 <h2>Stemlijst {{ jaar }} importeren</h2><p class="muted">Plak de persoonlijke link uit je NPO-mail. Alleen artiest, titel en de gekozen naam worden opgeslagen. Alle lokale API-gebruikers kunnen de stemlijsten lezen.</p>
 <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -1338,7 +1414,7 @@ footer{text-align:right;color:#b4cbd0;font-size:12px;padding:16px 2px}
 {% for vote in vote_lists %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="vote_id" value="{{ vote.id }}"><p>{{ vote.label }} · {{ vote.year }} · {{ vote.tracks|length }} nummers</p><button name="vote_action" value="delete">Verwijder deze stemlijst</button></form>{% endfor %}
 </section><footer>Top 2000 · Server-app v{{ app_version }} · Onafhankelijk communityproject</footer>
 </main></body></html>""", editie=editie, aantal=aantal, jaar=YEAR, min_edition_year=MIN_EDITION_YEAR, melding=melding,
-        history_years=history_years, gekozen_jaar=gekozen_jaar, csrf_token=import_token,
+        history_years=history_years, download_info=download_info, official_years=sorted((j for j in OFFICIAL_RANKINGS if MIN_EDITION_YEAR <= j <= YEAR), reverse=True), gekozen_jaar=gekozen_jaar, csrf_token=import_token,
         verbonden=current["connected"], laatste_contact=format_contact(current["last_contact"]), vote_lists=vote_lists, app_version=APP_VERSION)
 
 
