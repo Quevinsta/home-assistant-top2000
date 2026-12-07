@@ -9,7 +9,7 @@
 **The list of lists, directly in your Home Assistant.**
 
 ![Integration](https://img.shields.io/badge/integratie-0.11.0--beta.5-06434b)
-![App](https://img.shields.io/badge/app-0.5.0--beta.3-e50914)
+![App](https://img.shields.io/badge/app-0.5.0--beta.4-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacy checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
