@@ -281,6 +281,10 @@ def lees_excel(bestand, jaar):
                             if gevonden:
                                 editie = int(gevonden[-1])
                     kop = {str(v).strip().lower(): i for i, v in enumerate(rij) if v is not None}
+                    if "notering" not in kop and "positie" in kop:
+                        kop["notering"] = kop["positie"]
+                    if "jaartal" not in kop and "jaar" in kop:
+                        kop["jaartal"] = kop["jaar"]
                     if {"notering", "titel", "artiest"} <= kop.keys():
                         kolommen = kop
                     continue
