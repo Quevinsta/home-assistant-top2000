@@ -38,7 +38,7 @@ class BlueprintsTest(unittest.TestCase):
         doc = yaml.load((ROOT / "top2000_awtrix.yaml").read_text(), Loader=Loader)
         env = Environment(undefined=StrictUndefined)
         env.filters["to_json"] = json.dumps
-        attrs = {"cd": {"phase": "countdown"}, "np": {
+        attrs = {"cd": {"phase": "countdown", "minutes": 7}, "np": {
             "position": 1, "artist": 'Queen', "title": 'Bohemian Rhapsody',
             "position_change": 2, "ranking_active": True, "connected": True,
             "playing_music": True, "matched": True}, "ts": {
@@ -52,12 +52,18 @@ class BlueprintsTest(unittest.TestCase):
         def render(firmware='awtrix3', show_icon=False):
             return template.render(firmware=firmware, show_icon=show_icon, np="np", cd="cd", ts="ts", sw="sw", icon="nporadio2",
                                    scroll=80, color=[209, 5, 5], movement=True, show_countdown=True)
-        self.assertIn("17D 22U", json.loads(render())["text"])
+        self.assertIn("17D 22U 07M", json.loads(render())["text"])
         self.assertEqual(json.loads(render("ng"))["lifetimeMs"], 90000)
         regions = json.loads(render("ng"))["layout"]["regions"]
         self.assertEqual(len(regions), 2)
         self.assertEqual(regions[0]["text"], "TOP2000")
-        self.assertEqual(regions[1]["text"], "17D 22U")
+        self.assertEqual(regions[1]["text"], "17D 22U 07M")
+        attrs["cd"]["minutes"] = 0
+        self.assertEqual(json.loads(render("ng"))["layout"]["regions"][1]["text"], "17D 22U 00M")
+        attrs["cd"].pop("minutes")
+        self.assertEqual(json.loads(render("ng"))["layout"]["regions"][1]["text"], "17D 22U")
+        attrs["cd"]["minutes"] = 59
+        self.assertEqual(json.loads(render("ng"))["layout"]["regions"][1]["text"], "17D 22U 59M")
         self.assertEqual(regions[0]["scroll"], "static")
         self.assertEqual(regions[1]["scroll"]["speed"], 80)
         self.assertTrue(all(region["textCase"] == "upper" for region in regions))

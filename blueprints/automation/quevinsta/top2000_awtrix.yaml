@@ -129,7 +129,9 @@ actions:
         {%- set active_icon = icon | trim if show_icon else '' -%}
         {%- if valid or countdown_visible -%}
           {%- set heading = 'TOP2000 #' ~ rank if valid else 'TOP2000' -%}
-          {%- set detail = ('TEST ' if testing else '') ~ artist ~ ' - ' ~ title if valid else states(cd) -%}
+          {%- set minutes = state_attr(cd, 'minutes') -%}
+          {%- set countdown_text = states(cd) ~ ' ' ~ ('%02d' | format(minutes)) ~ 'M' if minutes is integer and 0 <= minutes < 60 else states(cd) -%}
+          {%- set detail = ('TEST ' if testing else '') ~ artist ~ ' - ' ~ title if valid else countdown_text -%}
           {%- set heading_color = selected_color if valid else color -%}
           {%- if firmware == 'ng' -%}
             {%- set x = 16 if active_icon else 0 -%}
@@ -142,7 +144,7 @@ actions:
             {%- endif -%}
             {{ dict(layout=dict(version=1, regions=regions), lifetimeMs=90000, lifetimeExpiry='remove') | to_json }}
           {%- else -%}
-            {%- set message = ('TEST ' if testing else '') ~ '#' ~ rank ~ ' ' ~ artist ~ ' - ' ~ title if valid else 'TOP 2000 ' ~ states(cd) -%}
+            {%- set message = ('TEST ' if testing else '') ~ '#' ~ rank ~ ' ' ~ artist ~ ' - ' ~ title if valid else 'TOP 2000 ' ~ countdown_text -%}
             {{ dict(text=message | upper, icon=active_icon, color=heading_color, scrollSpeed=scroll | int, lifetime=90) | to_json }}
           {%- endif -%}
         {%- endif -%}
