@@ -8,7 +8,7 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-![Integratie](https://img.shields.io/badge/integratie-0.12.0--beta.1-06434b)
+![Integratie](https://img.shields.io/badge/integratie-0.12.0--beta.2-06434b)
 ![App](https://img.shields.io/badge/app-0.5.0--beta.8-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
@@ -25,7 +25,7 @@
 
 Volg NPO Radio 2 en de Top 2000 vanuit één Control Center op je telefoon, tablet of computer. Je installeert de app en integratie, importeert zelf de officiële ranglijst en opent het paneel in de zijbalk.
 
-## Nieuw in v1.7.0-beta.1
+## Nieuw in v1.7.0-beta.2
 
 Zeven optionele automatiseringsblueprints, inclusief AWTRIX via MQTT. Ga naar **Instellingen → Automatiseringen & scènes → Blauwdrukken → Blauwdruk importeren** en plak de link van de gewenste blauwdruk. Maak daarna een automatisering op basis van de blauwdruk.
 
@@ -37,7 +37,7 @@ Zeven optionele automatiseringsblueprints, inclusief AWTRIX via MQTT. Ga naar **
 - [Start uitzending](https://github.com/Quevinsta/home-assistant-top2000/blob/beta/blueprints/automation/quevinsta/top2000_start.yaml)
 - [Favoriet speelt](https://github.com/Quevinsta/home-assistant-top2000/blob/beta/blueprints/automation/quevinsta/top2000_vote_actions.yaml)
 
-AWTRIX vereist MQTT in Home Assistant en een klok met de AWTRIX 3 custom-app/notify API. Gebruik de MQTT-prefix uit je klokinstellingen (zonder / aan het einde) en een reeds geïnstalleerd icoon (standaard `nporadio2`). Kies Now Playing, Countdown, Test en Testmodus van dezelfde Top 2000-integratie; ook entiteiten met een suffix zoals _2 werken. Het scherm ververst elke 30 seconden en verdwijnt bij afloop, ongeldige livegegevens of uiterlijk 90 seconden na de laatste update. Testmodus toont een herkenbare TEST-aanduiding tijdens de countdown. De klokhelderheid blijft bewust ongemoeid. Schakel oude eigen Top 2000-klokautomatiseringen uit om dubbele weergave te voorkomen. Stemlijstevents kunnen optioneel op lijstnaam worden gefilterd; testmeldingen staan standaard uit. Mijlpaalacties kunnen opnieuw afgaan bij verlies en herstel van dezelfde live notering. Startacties reageren uitsluitend op de overgang countdown → live. Praktijktest op AWTRIX volgt; de server-app hoeft niet te worden bijgewerkt.
+AWTRIX vereist MQTT in Home Assistant en AWTRIX 3 of AWTRIX NG. Kies in beide AWTRIX-blueprints de firmware (AWTRIX 3 blijft standaard; kies AWTRIX NG voor je TC002). Importeer de bijgewerkte blueprints opnieuw en herlaad automatiseringen. Gebruik de MQTT-prefix uit je klokinstellingen (zonder / aan het einde) en een reeds geïnstalleerd icoon (standaard `nporadio2`). Kies Now Playing, Countdown, Test en Testmodus van dezelfde Top 2000-integratie; ook entiteiten met een suffix zoals _2 werken. Het scherm ververst elke 30 seconden en verdwijnt bij afloop, ongeldige livegegevens of uiterlijk 90 seconden na de laatste update. Testmodus toont een herkenbare TEST-aanduiding tijdens de countdown. De klokhelderheid blijft bewust ongemoeid. Schakel oude eigen Top 2000-klokautomatiseringen uit om dubbele weergave te voorkomen. Stemlijstevents kunnen optioneel op lijstnaam worden gefilterd; testmeldingen staan standaard uit. Mijlpaalacties kunnen opnieuw afgaan bij verlies en herstel van dezelfde live notering. Startacties reageren uitsluitend op de overgang countdown → live. MQTT-notificatie op AWTRIX NG bevestigd; volledige blueprint-praktijktest volgt; de server-app hoeft niet te worden bijgewerkt.
 
 ## Nieuw in v1.6.0
 

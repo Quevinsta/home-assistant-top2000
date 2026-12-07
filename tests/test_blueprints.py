@@ -49,20 +49,46 @@ class BlueprintsTest(unittest.TestCase):
                            has_value=lambda entity: states[entity] not in ("unknown", "unavailable"),
                            is_state=lambda entity, state: states[entity] == state)
         template = env.from_string(doc["actions"][1]["data"]["payload"])
-        def render():
-            return template.render(np="np", cd="cd", ts="ts", sw="sw", icon="nporadio2",
+        def render(firmware='awtrix3'):
+            return template.render(firmware=firmware, np="np", cd="cd", ts="ts", sw="sw", icon="nporadio2",
                                    scroll=80, color=[209, 5, 5], movement=True, show_countdown=True)
         self.assertIn("17D 22U", json.loads(render())["text"])
+        self.assertEqual(json.loads(render("ng"))["lifetimeMs"], 90000)
+        self.assertEqual(json.loads(render("ng"))["scroll"]["speed"], 80)
         states["sw"] = "on"
         self.assertEqual(json.loads(render())["text"], 'TEST #42 Test - Song "quoted"')
+        self.assertEqual(json.loads(render("ng"))["text"], json.loads(render())["text"])
         attrs["cd"]["phase"] = "live"
         self.assertEqual(json.loads(render())["color"], [60, 220, 125])
         self.assertEqual(json.loads(render())["lifetime"], 90)
         attrs["np"]["position_change"] = -2
         self.assertEqual(json.loads(render())["color"], [255, 90, 100])
+        self.assertEqual(json.loads(render("ng"))["textColor"], [255, 90, 100])
         attrs["np"]["matched"] = False
         self.assertEqual(render(), "")
+        self.assertEqual(render("ng"), "")
         attrs["cd"]["phase"] = "finished"
         self.assertEqual(render(), "")
+        self.assertEqual(render("ng"), "")
         states["cd"] = "unavailable"
         self.assertEqual(render(), "")
+        self.assertEqual(render("ng"), "")
+
+    def test_firmware_topics_and_vote_payload(self):
+        env = Environment(undefined=StrictUndefined)
+        env.filters["to_json"] = json.dumps
+        for filename, suffixes in [
+            ("top2000_awtrix.yaml", ("custom/quevinsta_top2000", "cmd/apps/pushed/quevinsta_top2000")),
+            ("top2000_awtrix_vote.yaml", ("notify", "cmd/notify")),
+        ]:
+            doc = yaml.load((ROOT / filename).read_text(), Loader=Loader)
+            self.assertEqual(doc["blueprint"]["input"]["firmware"]["default"], "awtrix3")
+            data = doc["actions"][-1]["data"]
+            for firmware, suffix in zip(("awtrix3", "ng"), suffixes):
+                self.assertEqual(env.from_string(data["topic"]).render(prefix="clock/", firmware=firmware), "clock/" + suffix)
+                if filename.endswith("_vote.yaml"):
+                    result = json.loads(env.from_string(data["payload"]).render(
+                        firmware=firmware, icon="nporadio2", trigger={"event": {"data": {
+                            "test": False, "position": 5, "artist": "Queen", "title": "Song"}}}))
+                    self.assertEqual(result["text"], "#5 Queen - Song")
+                    self.assertEqual(result["durationMs" if firmware == "ng" else "duration"], 12000 if firmware == "ng" else 12)

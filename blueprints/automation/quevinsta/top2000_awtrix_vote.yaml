@@ -5,6 +5,16 @@ blueprint:
     Temporary AWTRIX notification when a voted track is approaching.
   domain: automation
   input:
+    firmware:
+      name: AWTRIX firmware
+      default: awtrix3
+      selector:
+        select:
+          options:
+            - label: AWTRIX 3 (TC001)
+              value: awtrix3
+            - label: AWTRIX NG (TC002)
+              value: ng
     prefix:
       name: AWTRIX MQTT prefix
       selector:
@@ -31,6 +41,7 @@ blueprint:
       selector:
         boolean:
 variables:
+  firmware: !input firmware
   prefix: !input prefix
   icon: !input icon
   distance: !input distance
@@ -49,8 +60,8 @@ conditions:
 actions:
   - action: mqtt.publish
     data:
-      topic: "{{ (prefix | trim).rstrip('/') }}/notify"
+      topic: "{{ (prefix | trim).rstrip('/') }}/{{ 'cmd/notify' if firmware == 'ng' else 'notify' }}"
       retain: false
       payload: >-
-        {{ dict(text=('TEST ' if trigger.event.data.test else '') ~ '#' ~ (trigger.event.data.position | default('?', true)) ~ ' ' ~ trigger.event.data.artist ~ ' - ' ~ trigger.event.data.title, icon=icon, color=[255, 190, 60], duration=12) | to_json }}
+        {{ (dict(text=('TEST ' if trigger.event.data.test else '') ~ '#' ~ (trigger.event.data.position | default('?', true)) ~ ' ' ~ trigger.event.data.artist ~ ' - ' ~ trigger.event.data.title, icon=icon, textColor=[255, 190, 60], durationMs=12000) if firmware == 'ng' else dict(text=('TEST ' if trigger.event.data.test else '') ~ '#' ~ (trigger.event.data.position | default('?', true)) ~ ' ' ~ trigger.event.data.artist ~ ' - ' ~ trigger.event.data.title, icon=icon, color=[255, 190, 60], duration=12)) | to_json }}
 mode: queued

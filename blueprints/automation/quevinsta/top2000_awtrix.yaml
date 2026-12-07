@@ -34,6 +34,16 @@ blueprint:
           filter:
             - domain: switch
               integration: top2000
+    firmware:
+      name: AWTRIX firmware
+      default: awtrix3
+      selector:
+        select:
+          options:
+            - label: AWTRIX 3 (TC001)
+              value: awtrix3
+            - label: AWTRIX NG (TC002)
+              value: ng
     prefix:
       name: AWTRIX MQTT prefix
       description: Zonder / aan het einde / Without trailing slash
@@ -72,6 +82,7 @@ variables:
   cd: !input countdown
   ts: !input test_sensor
   sw: !input test_switch
+  firmware: !input firmware
   prefix: !input prefix
   icon: !input icon
   color: !input color
@@ -90,7 +101,7 @@ actions:
     value_template: "{{ (prefix | trim).rstrip('/') | length > 0 and '+' not in prefix and '#' not in prefix }}"
   - action: mqtt.publish
     data:
-      topic: "{{ (prefix | trim).rstrip('/') }}/custom/quevinsta_top2000"
+      topic: "{{ (prefix | trim).rstrip('/') }}/{{ 'cmd/apps/pushed' if firmware == 'ng' else 'custom' }}/quevinsta_top2000"
       retain: false
       payload: >-
         {%- set phase = state_attr(cd, 'phase') if has_value(cd) else none -%}
@@ -109,8 +120,8 @@ actions:
              and state_attr(np, 'matched') == true)) -%}
         {%- set selected_color = ([60, 220, 125] if change > 0 else [255, 90, 100]) if movement and change is number and change != 0 else color -%}
         {%- if valid -%}
-          {{ dict(text=('TEST ' if testing else '') ~ '#' ~ rank ~ ' ' ~ artist ~ ' - ' ~ title, icon=icon, color=selected_color, scrollSpeed=scroll | int, lifetime=90) | to_json }}
+          {{ (dict(text=('TEST ' if testing else '') ~ '#' ~ rank ~ ' ' ~ artist ~ ' - ' ~ title, icon=icon, textColor=selected_color, scroll=dict(mode='wrap', speed=scroll | int), lifetimeMs=90000, lifetimeExpiry='remove') if firmware == 'ng' else dict(text=('TEST ' if testing else '') ~ '#' ~ rank ~ ' ' ~ artist ~ ' - ' ~ title, icon=icon, color=selected_color, scrollSpeed=scroll | int, lifetime=90)) | to_json }}
         {%- elif phase == 'countdown' and show_countdown and not testing -%}
-          {{ dict(text='TOP 2000 ' ~ states(cd), icon=icon, color=color, scrollSpeed=scroll | int, lifetime=90) | to_json }}
+          {{ (dict(text='TOP 2000 ' ~ states(cd), icon=icon, textColor=color, scroll=dict(mode='wrap', speed=scroll | int), lifetimeMs=90000, lifetimeExpiry='remove') if firmware == 'ng' else dict(text='TOP 2000 ' ~ states(cd), icon=icon, color=color, scrollSpeed=scroll | int, lifetime=90)) | to_json }}
         {%- endif -%}
 mode: restart
