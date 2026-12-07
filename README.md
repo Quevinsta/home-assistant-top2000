@@ -9,7 +9,7 @@
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
 ![Integratie](https://img.shields.io/badge/integratie-0.11.0--beta.4-06434b)
-![App](https://img.shields.io/badge/app-0.5.0--beta.1-e50914)
+![App](https://img.shields.io/badge/app-0.5.0--beta.2-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 
@@ -27,7 +27,7 @@ Volg NPO Radio 2 en de Top 2000 vanuit één Control Center op je telefoon, tabl
 
 ## Nieuw in v1.6.0-beta.4
 
-- Historische edities (1999–huidig) importeren via de app. Vergelijk met vorig jaar en bekijk de beste bekende notering en historie. Oudere edities veranderen de actieve lijst niet. Ontbrekende jaren worden niet als afwezigheid beschouwd. App 0.5.0-beta.1 vereist voor historie.
+- Historische edities (1999–huidig) importeren via de app. Vergelijk met vorig jaar en bekijk de beste bekende notering en historie. Oudere edities veranderen de actieve lijst niet. Ontbrekende jaren worden niet als afwezigheid beschouwd. App 0.5.0-beta.1 of hoger vereist voor historie.
 
 - Feestdagenthema’s in het Control Center: kerst op 25–26 december, oudjaar op 31 december en Gelukkig Nieuwjaar met vuurwerk en confetti op 1 januari (Nederlandse tijd). Schakel thema’s of animaties afzonderlijk uit via de integratieopties, of bekijk een voorbeeld. Zet het voorbeeld daarna terug op `auto`. 
 
@@ -324,3 +324,7 @@ Vragen of problemen? Gebruik [GitHub Issues](https://github.com/Quevinsta/home-a
 - [Testplan](documentatie/testplan.md)
 - [Eerste release](documentatie/release-v1.0.0.md)
 - [App-documentatie](top2000/DOCS.md)
+
+## Vaste beta-app
+
+Voeg `https://github.com/Quevinsta/home-assistant-top2000#beta` toe in de appwinkel. Installeer **Top 2000 (Beta)** afzonderlijk. De beta gebruikt `/share/top2000_beta`; de stabiele app gebruikt `/share/top2000`. Beide kunnen tegelijk draaien met de standaard uitgeschakelde hostpoort. Als externe toegang nodig is, kies verschillende hostpoorten. Gebruik de interne hostnaam van de beta-app met poort 5060 in de integratie. De integratie zelf is één installatie per Home Assistant; wissel de serververbinding om te testen. Importeer ranglijsten en stemlijsten afzonderlijk in de beta; bestaande stabiele bestanden worden niet gewijzigd. Automatische updates voor de beta komen voortaan via deze vaste branch.
