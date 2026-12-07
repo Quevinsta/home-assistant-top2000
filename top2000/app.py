@@ -227,6 +227,12 @@ def cover_worker():
             time.sleep(3)
 
 
+def edition_years(label):
+    """Extract edition years, excluding the Top 2000 brand itself."""
+    label = re.sub(r"(?<![A-Za-z0-9])top[\s_.-]*2000(?!\d)", "", label, flags=re.IGNORECASE)
+    return [int(value) for value in re.findall(r"(?<!\d)(?:19|20)\d{2}(?!\d)", label)]
+
+
 def lees_excel(bestand, jaar):
     from openpyxl import load_workbook
 
@@ -276,10 +282,10 @@ def lees_excel(bestand, jaar):
             for rij in blad.iter_rows(max_row=min(blad.max_row or 10000, 10000), max_col=min(blad.max_column or 100, 100), values_only=True):
                 if kolommen is None:
                     for cel in rij:
-                        if isinstance(cel, str) and "top 2000" in cel.lower():
-                            gevonden = re.findall(r"\b(?:19|20)\d{2}\b", cel)
+                        if isinstance(cel, str) and re.search(r"(?<![A-Za-z0-9])top[\s_.-]*2000(?!\d)", cel, re.IGNORECASE):
+                            gevonden = edition_years(cel)
                             if gevonden:
-                                editie = int(gevonden[-1])
+                                editie = gevonden[-1]
                     kop = {str(v).strip().lower(): i for i, v in enumerate(rij) if v is not None}
                     if "notering" not in kop and "positie" in kop:
                         kop["notering"] = kop["positie"]
@@ -361,7 +367,7 @@ def load_database():
     active = None
     for year in range(YEAR, 1998, -1):
         kandidaten = sorted(p for p in DATA_DIR.glob("*")
-                            if p.is_file() and p.suffix.lower() in (".xls", ".xlsx") and re.search(rf"(?<!\d){year}(?!\d)", p.stem)
+                            if p.is_file() and p.suffix.lower() in (".xls", ".xlsx") and edition_years(p.stem) == [year]
                             and not p.name.startswith("~$"))
         kandidaten.sort(key=lambda p: (p.stem != f"top2000_{year}", -p.stat().st_mtime_ns, p.name))
         kandidaten.append(DATA_DIR / f"top2000_{year}.json")
