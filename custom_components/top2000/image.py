@@ -19,7 +19,7 @@ class Top2000Image(CoordinatorEntity, ImageEntity):
         self._attr_name = "Top 2000 " + name
         self._attr_unique_id = entry.entry_id + "_image_" + key
         self.entity_id = "image.top_2000_" + key
-        self._attr_device_info = {"identifiers": {(DOMAIN, entry.entry_id)}, "name": "Top 2000", "manufacturer": "Top 2000 Community"}
+        self._attr_device_info = {"identifiers": {(DOMAIN, entry.entry_id)}, "name": "Top 2000", "manufacturer": "Quevinsta"}
         self._refresh_url()
 
     def _refresh_url(self):
