@@ -9,7 +9,7 @@
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
 ![Integratie](https://img.shields.io/badge/integratie-0.11.0--beta.7-06434b)
-![App](https://img.shields.io/badge/app-0.5.0--beta.4-e50914)
+![App](https://img.shields.io/badge/app-0.5.0--beta.5-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 
@@ -27,7 +27,7 @@ Volg NPO Radio 2 en de Top 2000 vanuit één Control Center op je telefoon, tabl
 
 ## Nieuw in v1.6.0-beta.4
 
-- Historische edities (1999–huidig) importeren via de app. Vergelijk met vorig jaar en bekijk de beste bekende notering en historie. Oudere edities veranderen de actieve lijst niet. Ontbrekende jaren worden niet als afwezigheid beschouwd. App 0.5.0-beta.1 of hoger vereist voor historie.
+- Historische edities (2020–huidig) importeren via de app. Vergelijk met vorig jaar en bekijk de beste bekende notering en historie. Oudere edities veranderen de actieve lijst niet. Edities vóór 2020 worden niet geladen; de import ondersteunt ook Excel-bestanden met de kolom NR. (zoals 2020). Ontbrekende jaren worden niet als afwezigheid beschouwd. App 0.5.0-beta.1 of hoger vereist voor historie.
 
 - Feestdagenthema’s in het Control Center: kerst op 25–26 december, oudjaar op 31 december en Gelukkig Nieuwjaar met vuurwerk en confetti op 1 januari (Nederlandse tijd). Schakel thema’s of animaties afzonderlijk uit via de integratieopties, of bekijk een voorbeeld. Zet het voorbeeld daarna terug op `auto`. 
 
