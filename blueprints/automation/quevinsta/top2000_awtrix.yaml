@@ -69,6 +69,18 @@ blueprint:
       default: true
       selector:
         boolean:
+    track_font:
+      name: Lettertype artiest en titel (NG) / Artist and title font (NG)
+      default: matrix-chunky8x
+      selector:
+        select:
+          options:
+            - matrix-chunky8x
+            - matrix-chunky8
+            - matrix-light8x
+            - matrix-light8
+            - matrix-light6
+            - large
     scroll:
       name: Scrollsnelheid / Scroll speed (%)
       default: 80
@@ -93,6 +105,7 @@ variables:
   icon: !input icon
   color: !input color
   movement: !input movement
+  track_font: !input track_font
   scroll: !input scroll
   show_countdown: !input show_countdown
 triggers:
@@ -150,8 +163,8 @@ actions:
           {%- if firmware == 'ng' -%}
             {%- set x = 16 if active_icon else 0 -%}
             {%- set regions = [
-              dict(id='heading', box=[x, 0, 52-x, 8], text=heading | upper, font='matrix-light6', color=heading_color, textCase='upper', scroll='static'),
-              dict(id='track', box=[x, 8, 52-x, 8], text=detail | upper, font='matrix-light6', color=heading_color, textCase='upper', scroll=dict(mode='wrap', speed=scroll | int, whenFits='static'))
+              dict(id='heading', box=[x, 0, 52-x, 6], text=('TOP#' ~ rank if valid and active_icon else heading) | upper, font='small', color=heading_color, textCase='upper', scroll='static'),
+              dict(id='track', box=[x, 6, 52-x, 10], text=(detail if valid or not active_icon else detail | replace(' ', '')) | upper, font=(track_font if valid else 'large'), color=heading_color, textCase='upper', scroll=dict(mode='wrap', speed=scroll | int, whenFits='static'))
             ] -%}
             {%- if active_icon -%}
               {%- set regions = regions + [dict(id='logo', box=[0, 0, 16, 16], icon=active_icon)] -%}
@@ -163,4 +176,5 @@ actions:
           {%- endif -%}
         {%- endif -%}
 mode: restart
+
 

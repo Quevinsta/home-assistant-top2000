@@ -60,13 +60,15 @@ class BlueprintsTest(unittest.TestCase):
         template = env.from_string(doc["actions"][1]["data"]["payload"])
         def render(firmware='awtrix3', show_icon=False):
             return template.render(firmware=firmware, show_icon=show_icon, np="np", cd="cd", ts="ts", sw="sw", icon="nporadio2",
-                                   scroll=80, color=[209, 5, 5], movement=True, show_countdown=True)
+                                   track_font="matrix-chunky8x", scroll=80, color=[209, 5, 5], movement=True, show_countdown=True)
         self.assertIn("17D 22U 07M", json.loads(render())["text"])
         self.assertEqual(json.loads(render("ng"))["lifetimeMs"], 90000)
         regions = json.loads(render("ng"))["layout"]["regions"]
         self.assertEqual(len(regions), 2)
         self.assertEqual(regions[0]["text"], "TOP2000")
         self.assertEqual(regions[1]["text"], "17D 22U 07M")
+        self.assertEqual(regions[1]["font"], "large")
+        self.assertLessEqual(sum(2 if c == " " else 4 for c in "TOP2000 #2000"), 52)
         attrs["cd"]["minutes"] = 6
         self.assertEqual(json.loads(render("ng"))["layout"]["regions"][1]["text"], "17D 22U 06M")
         attrs["cd"]["minutes"] = 0
@@ -89,19 +91,22 @@ class BlueprintsTest(unittest.TestCase):
         self.assertEqual(regions[0]["scroll"], "static")
         self.assertEqual(regions[1]["scroll"]["speed"], 80)
         self.assertTrue(all(region["textCase"] == "upper" for region in regions))
-        self.assertEqual(regions[0]["box"], [0, 0, 52, 8])
-        self.assertEqual(regions[1]["box"], [0, 8, 52, 8])
+        self.assertEqual(regions[0]["box"], [0, 0, 52, 6])
+        self.assertEqual(regions[1]["box"], [0, 6, 52, 10])
         self.assertFalse(doc["blueprint"]["input"]["show_icon"]["default"])
         self.assertEqual(json.loads(render())["icon"], "")
         self.assertEqual(json.loads(render(show_icon=True))["icon"], "nporadio2")
         regions = json.loads(render("ng", True))["layout"]["regions"]
-        self.assertEqual(regions[0]["box"], [16, 0, 36, 8])
+        self.assertEqual(regions[0]["box"], [16, 0, 36, 6])
         self.assertEqual(regions[2]["icon"], "nporadio2")
         self.assertEqual(regions[2]["box"], [0, 0, 16, 16])
         states["sw"] = "on"
         self.assertEqual(json.loads(render())["text"], 'TEST #42 TEST - SONG "QUOTED"')
         regions = json.loads(render("ng"))["layout"]["regions"]
         self.assertEqual(regions[0]["text"], "TOP2000 #42")
+        self.assertEqual(regions[0]["font"], "small")
+        self.assertEqual(regions[1]["font"], "matrix-chunky8x")
+        self.assertEqual(json.loads(render("ng", True))["layout"]["regions"][0]["text"], "TOP#42")
         self.assertEqual(regions[1]["text"], 'TEST TEST - SONG "QUOTED"')
         attrs["cd"]["phase"] = "live"
         self.assertEqual(json.loads(render())["color"], [60, 220, 125])
@@ -144,4 +149,5 @@ class BlueprintsTest(unittest.TestCase):
                             "test": False, "position": 5, "artist": "Queen", "title": "Song"}}}))
                     self.assertEqual(result["text"], "#5 Queen - Song")
                     self.assertEqual(result["durationMs" if firmware == "ng" else "duration"], 12000 if firmware == "ng" else 12)
+
 
