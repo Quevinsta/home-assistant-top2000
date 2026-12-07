@@ -1,0 +1,40 @@
+blueprint:
+  name: Top 2000 - Mijlpaal / Milestone
+  description: >-
+    Voer zelfgekozen acties uit zodra een live mijlpaal bereikt wordt.
+    Run your own actions when a live ranking milestone is reached.
+  domain: automation
+  input:
+    nowplaying:
+      name: Now Playing sensor
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              integration: top2000
+    position:
+      name: Positie / Rank
+      default: 100
+      selector:
+        number:
+          min: 1
+          max: 2000
+          step: 1
+    milestone_actions:
+      name: Acties / Actions
+      selector:
+        action:
+trigger_variables:
+  np: !input nowplaying
+  position: !input position
+triggers:
+  - trigger: template
+    value_template: >-
+      {{ state_attr(np, 'phase') == 'live'
+         and state_attr(np, 'ranking_active') == true
+         and state_attr(np, 'matched') == true
+         and state_attr(np, 'connected') == true
+         and state_attr(np, 'playing_music') == true
+         and state_attr(np, 'position') == position | int }}
+actions: !input milestone_actions
+mode: single

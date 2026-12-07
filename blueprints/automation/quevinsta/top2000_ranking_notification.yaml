@@ -1,0 +1,24 @@
+blueprint:
+  name: Top 2000 - Nieuwe ranglijst / New ranking
+  description: >-
+    Melding na automatische import van de officiële ranglijst.
+    Notification after automatic import of the official ranking.
+  domain: automation
+  input:
+    notify_target:
+      name: Notificatie-entiteit / Notification entity
+      selector:
+        entity:
+          filter:
+            - domain: notify
+triggers:
+  - trigger: event
+    event_type: top2000_ranglijst_geimporteerd
+actions:
+  - action: notify.send_message
+    target:
+      entity_id: !input notify_target
+    data:
+      title: Top 2000
+      message: "Top 2000 {{ trigger.event.data.year }} is geïmporteerd / imported."
+mode: queued

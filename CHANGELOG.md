@@ -2,6 +2,16 @@
 
 # Wijzigingen
 
+## V1.7.0-beta.1
+
+- AWTRIX via MQTT en zeven optionele automatiseringsblueprints. Integratie 0.12.0-beta.1; server-app ongewijzigd. Praktijktest volgt.
+
+## V1.6.0 – 7 december 2026
+
+- App 0.5.0 en integratie 0.11.0: feestdagenthema’s, historische ranglijsten vanaf 2020, stijgers/dalers en beste bekende notering.
+- Selectief downloaden en verwijderen van historische edities; optionele automatische import van de nieuwe officiële editie met eenmalig Home Assistant-event.
+- Bestaande stabiele opslag blijft behouden; live import 2026 nog niet in de praktijk getest.
+
 ## V1.6.0-beta.4
 
 - Historische edities, vergelijking, stijging/daling en noteringshistorie. App 0.5.0-beta.1 / integratie 0.11.0-beta.4.

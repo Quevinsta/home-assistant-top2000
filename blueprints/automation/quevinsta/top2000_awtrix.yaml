@@ -1,0 +1,116 @@
+blueprint:
+  name: Top 2000 - AWTRIX scherm / display
+  description: >-
+    Toont countdown, live notering, artiest en titel op AWTRIX via MQTT.
+    Shows countdown, live rank, artist and title on AWTRIX via MQTT.
+    Selecteer de entiteiten van dezelfde integratie / Select entities from the same integration.
+  domain: automation
+  input:
+    nowplaying:
+      name: Now Playing sensor
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              integration: top2000
+    countdown:
+      name: Countdown sensor
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              integration: top2000
+    test_sensor:
+      name: Test sensor
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              integration: top2000
+    test_switch:
+      name: Testmodus / Test mode
+      selector:
+        entity:
+          filter:
+            - domain: switch
+              integration: top2000
+    prefix:
+      name: AWTRIX MQTT prefix
+      description: Zonder / aan het einde / Without trailing slash
+      selector:
+        text:
+    icon:
+      name: Icoon / Icon (installed on AWTRIX)
+      default: nporadio2
+      selector:
+        text:
+    color:
+      name: Tekstkleur / Text color
+      default: [209, 5, 5]
+      selector:
+        color_rgb:
+    movement:
+      name: Stijgers en dalers kleuren / Color rises and falls
+      default: true
+      selector:
+        boolean:
+    scroll:
+      name: Scrollsnelheid / Scroll speed (%)
+      default: 80
+      selector:
+        number:
+          min: 20
+          max: 200
+          step: 10
+    show_countdown:
+      name: Countdown tonen / Show countdown
+      default: true
+      selector:
+        boolean:
+variables:
+  np: !input nowplaying
+  cd: !input countdown
+  ts: !input test_sensor
+  sw: !input test_switch
+  prefix: !input prefix
+  icon: !input icon
+  color: !input color
+  movement: !input movement
+  scroll: !input scroll
+  show_countdown: !input show_countdown
+triggers:
+  - trigger: homeassistant
+    event: start
+  - trigger: time_pattern
+    seconds: "/30"
+  - trigger: state
+    entity_id: !input test_switch
+actions:
+  - condition: template
+    value_template: "{{ (prefix | trim).rstrip('/') | length > 0 and '+' not in prefix and '#' not in prefix }}"
+  - action: mqtt.publish
+    data:
+      topic: "{{ (prefix | trim).rstrip('/') }}/custom/quevinsta_top2000"
+      retain: false
+      payload: >-
+        {%- set phase = state_attr(cd, 'phase') if has_value(cd) else none -%}
+        {%- set testing = phase == 'countdown' and is_state(sw, 'on') -%}
+        {%- set source = ts if testing else np -%}
+        {%- set rank = state_attr(source, 'position') -%}
+        {%- set artist = state_attr(source, 'artist') -%}
+        {%- set title = state_attr(source, 'title') -%}
+        {%- set change = state_attr(source, 'position_change') -%}
+        {%- set valid = has_value(source) and artist and title
+           and rank is integer and 1 <= rank <= 2000
+           and (testing or (phase == 'live'
+             and state_attr(np, 'ranking_active') == true
+             and state_attr(np, 'connected') == true
+             and state_attr(np, 'playing_music') == true
+             and state_attr(np, 'matched') == true)) -%}
+        {%- set selected_color = ([60, 220, 125] if change > 0 else [255, 90, 100]) if movement and change is number and change != 0 else color -%}
+        {%- if valid -%}
+          {{ dict(text=('TEST ' if testing else '') ~ '#' ~ rank ~ ' ' ~ artist ~ ' - ' ~ title, icon=icon, color=selected_color, scrollSpeed=scroll | int, lifetime=90) | to_json }}
+        {%- elif phase == 'countdown' and show_countdown and not testing -%}
+          {{ dict(text='TOP 2000 ' ~ states(cd), icon=icon, color=color, scrollSpeed=scroll | int, lifetime=90) | to_json }}
+        {%- endif -%}
+mode: restart
