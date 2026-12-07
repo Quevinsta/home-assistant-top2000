@@ -2,6 +2,7 @@ import importlib.util
 import io
 import tempfile
 import unittest
+from unittest.mock import patch, MagicMock
 from pathlib import Path
 from openpyxl import Workbook
 import xlwt
@@ -119,3 +120,34 @@ class ExcelTests(unittest.TestCase):
             module.history_indexes[year-1][key] = [10, 20]
             self.assertFalse(module.history_for(track)["new_since_previous"])
             self.assertIsNone(module.history_for(track)["previous_position"])
+
+    def test_official_downloads(self):
+        module = laad_module("top2000")
+        with tempfile.TemporaryDirectory() as tmp:
+            module.DATA_DIR = Path(tmp)
+            module.OFFICIAL_RANKINGS = {2023: "https://cms-assets.nporadio.nl/npoRadio2/Top-2000-2023.xlsx", 2024: "https://cms-assets.nporadio.nl/npoRadio2/Top-2000-2024.xlsx", 2025: "https://cms-assets.nporadio.nl/npoRadio2/Top-2000-2025.xlsx"}
+            existing = module.DATA_DIR / "top2000_2023.xlsx"
+            original = excel(2023)
+            existing.write_bytes(original)
+            module.load_database()
+            def get(url, **kwargs):
+                self.assertFalse(kwargs["allow_redirects"])
+                response = MagicMock()
+                response.__enter__.return_value = response
+                response.status_code = 200
+                response.iter_content.return_value = [excel(2025) if "2025" in url else b"invalid"]
+                return response
+            with patch.object(module.requests, "get", side_effect=get) as fetch:
+                module.import_lock.acquire()
+                module.download_missing_rankings()
+                self.assertEqual(fetch.call_count, 2)
+            self.assertEqual(existing.read_bytes(), original)
+            self.assertIn(2025, module.history_indexes)
+            self.assertNotIn(2024, module.history_indexes)
+            self.assertIn("2024", module.download_status["message"])
+            self.assertFalse(module.download_status["running"])
+            self.assertFalse(module.import_lock.locked())
+            self.assertEqual(list(module.DATA_DIR.glob("*.tmp")), [])
+            self.assertEqual(module.list_year, 2025)
+            client = module.app.test_client()
+            self.assertEqual(client.post("/beheer", data={"ranking_action":"download_missing"}, environ_overrides={"REMOTE_ADDR":"172.30.32.2"}).status_code, 403)
