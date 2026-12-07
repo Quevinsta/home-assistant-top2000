@@ -8,8 +8,8 @@
 
 **The list of lists, directly in your Home Assistant.**
 
-![Integration](https://img.shields.io/badge/integratie-0.11.0--beta.1-06434b)
-![App](https://img.shields.io/badge/app-0.4.1-e50914)
+![Integration](https://img.shields.io/badge/integratie-0.11.0--beta.4-06434b)
+![App](https://img.shields.io/badge/app-0.5.0--beta.1-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacy checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
@@ -24,9 +24,11 @@
 
 Follow NPO Radio 2 and the Top 2000 from one Control Center on your phone, tablet or computer. Install the app and integration, import the official ranking yourself and open the sidebar panel.
 
-## New in v1.6.0-beta.3
+## New in v1.6.0-beta.4
 
-- Festive Control Center themes: Christmas on 25–26 December, New Year's Eve on 31 December and Happy New Year with fireworks and confetti on 1 January (Amsterdam time). In integration options, disable themes or animations separately, or preview any theme. Return preview to `auto` afterwards. App 0.4.1 unchanged.
+- Import historical editions (1999–current) in the app. Compare with the previous year and view the best known position and history. Older editions do not change the active list. Missing years are not treated as absence. History requires app 0.5.0-beta.1.
+
+- Festive Control Center themes: Christmas on 25–26 December, New Year's Eve on 31 December and Happy New Year with fireworks and confetti on 1 January (Amsterdam time). In integration options, disable themes or animations separately, or preview any theme. Return preview to `auto` afterwards. 
 
 ## New in v1.5.1
 

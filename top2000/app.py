@@ -277,7 +277,7 @@ def lees_excel(bestand, jaar):
                 if kolommen is None:
                     for cel in rij:
                         if isinstance(cel, str) and "top 2000" in cel.lower():
-                            gevonden = re.findall(r"\b20\d{2}\b", cel)
+                            gevonden = re.findall(r"\b(?:19|20)\d{2}\b", cel)
                             if gevonden:
                                 editie = int(gevonden[-1])
                     kop = {str(v).strip().lower(): i for i, v in enumerate(rij) if v is not None}
@@ -317,77 +317,80 @@ def lees_excel(bestand, jaar):
         werkboek.close()
 
 
+def ranking_index(loaded):
+    """Index exact normalized artist/title pairs; duplicates remain ambiguous."""
+    index = {}
+    for track in loaded:
+        key = (track["_artist"], track["_title"])
+        index.setdefault(key, []).append(track["position"])
+    return index
+
+
+history_indexes = {}
+
+
+def history_for(track):
+    if list_year is None:
+        return {}
+    key = (track["_artist"], track["_title"])
+    if len(history_indexes.get(list_year, {}).get(key, [])) != 1:
+        return {}
+    years = sorted(y for y in history_indexes if y <= list_year)
+    matches = {y: history_indexes[y].get(key, []) for y in years}
+    history = [{"year": y, "position": ranks[0]} for y, ranks in matches.items() if len(ranks) == 1]
+    previous = matches.get(list_year - 1)
+    previous_position = previous[0] if previous and len(previous) == 1 else None
+    return {
+        "history": history,
+        "history_years": years,
+        "previous_position": previous_position,
+        "position_change": previous_position - track["position"] if previous_position is not None else None,
+        "new_since_previous": previous == [],
+        "best_position": min((r["position"] for r in history), default=None),
+        "history_complete": years == list(range(1999, list_year + 1)) and all(len(r) <= 1 for r in matches.values()),
+    }
+
+
 def load_database():
-
-    global tracks, positions, list_year
-
-    for year in (YEAR, YEAR - 1):
-
+    global tracks, positions, list_year, history_indexes
+    indexes = {}
+    active = None
+    for year in range(YEAR, 1998, -1):
         kandidaten = sorted(p for p in DATA_DIR.glob("*")
                             if p.is_file() and p.suffix.lower() in (".xls", ".xlsx") and re.search(rf"(?<!\d){year}(?!\d)", p.stem)
                             and not p.name.startswith("~$"))
         kandidaten.sort(key=lambda p: (p.stem != f"top2000_{year}", -p.stat().st_mtime_ns, p.name))
         kandidaten.append(DATA_DIR / f"top2000_{year}.json")
-
         for filename in kandidaten:
             if not filename.exists():
                 continue
-
             try:
                 if filename.suffix.lower() in (".xls", ".xlsx"):
                     data = lees_excel(filename, year)
                 else:
                     with filename.open(encoding="utf-8-sig") as file:
                         data = json.load(file)
-
                 if int(data["year"]) != year:
                     raise ValueError("Onjuist jaartal")
-
-                loaded = []
-
-                for track in data["tracks"]:
-
-                    loaded.append({
-                        **track,
-                        "position": int(track["position"]),
-                        "_artist": normalize_artist(track["artist"]),
-                        "_title": normalize(track["title"])
-                    })
-
-                ranks = {
-                    t["position"]: t for t in loaded
-                }
-
-                if (
-                    len(loaded) != 2000
-                    or set(ranks) != set(range(1, 2001))
-                ):
+                loaded = [{**track, "position": int(track["position"]),
+                           "_artist": normalize_artist(track["artist"]),
+                           "_title": normalize(track["title"])} for track in data["tracks"]]
+                ranks = {t["position"]: t for t in loaded}
+                if len(loaded) != 2000 or set(ranks) != set(range(1, 2001)):
                     raise ValueError("Onvolledige ranglijst")
-
-                with database_lock:
-                    tracks = loaded
-                    positions = ranks
-                    list_year = year
-
-                print(
-                    f"[TOP2000] Database {year} geladen: "
-                    f"{len(tracks)} nummers",
-                    flush=True
-                )
-
-                return
-
+                indexes[year] = ranking_index(loaded)
+                if active is None and year in (YEAR, YEAR - 1):
+                    active = (loaded, ranks, year)
+                print(f"[TOP2000] Database {year} geladen: {len(loaded)} nummers", flush=True)
+                break
             except Exception as error:
-                print(
-                    "[TOP2000] Databasefout:",
-                    error,
-                    flush=True
-                )
-
-    print(
-        "[TOP2000] Geen geldige database gevonden",
-        flush=True
-    )
+                print("[TOP2000] Databasefout:", type(error).__name__, flush=True)
+    with database_lock:
+        history_indexes = indexes
+        if active is not None:
+            tracks, positions, list_year = active
+    if active is None:
+        print("[TOP2000] Geen geldige actieve database gevonden", flush=True)
 
 
 @database_lezer
@@ -710,6 +713,7 @@ def ranking_data(artist, title, test=False):
         return result
 
     position = track["position"]
+    result.update(history_for(track))
 
     next_track = positions.get(position - 1)
     result["next_tracks"] = [
@@ -954,7 +958,7 @@ def ranking_search():
     anchor = estimate_anchor()
     return jsonify(year=list_year, official=list_year == YEAR and len(positions) == 2000,
                    total=len(matches), offset=offset,
-                   tracks=[dict(position=t["position"], artist=t["artist"], title=t["title"], estimated_time=estimated_playtime(t["position"], anchor)) for t in matches[offset:offset+limit]])
+                   tracks=[dict(position=t["position"], artist=t["artist"], title=t["title"], estimated_time=estimated_playtime(t["position"], anchor), **history_for(t)) for t in matches[offset:offset+limit]])
 
 
 @app.route("/track/<int:position>")
@@ -970,6 +974,7 @@ def track_lookup(position):
 
     return jsonify({
         "year": list_year,
+        **history_for(track),
         **{
             key: value
             for key, value in track.items()
@@ -1190,8 +1195,8 @@ def beheer():
             import tempfile
             jaar = int(request.form["jaar"])
             gekozen_jaar = jaar
-            if jaar not in (YEAR, YEAR - 1):
-                raise ValueError("Kies de huidige of vorige editie.")
+            if not 1999 <= jaar <= YEAR:
+                raise ValueError("Kies een editie vanaf 1999.")
             bestand = request.files["bestand"]
             extensie = Path(bestand.filename).suffix.lower()
             if extensie not in (".xls", ".xlsx"):
@@ -1221,7 +1226,8 @@ def beheer():
             # Bij twee canonieke bestanden krijgt de laatst gewijzigde voorrang.
             with database_lock:
                 global tracks, positions, list_year
-                if list_year is None or jaar >= list_year:
+                history_indexes[jaar] = ranking_index(geladen)
+                if jaar in (YEAR, YEAR - 1) and (list_year is None or jaar >= list_year):
                     tracks, positions, list_year = geladen, rangen, jaar
             melding = f"Ranglijst {jaar} geïmporteerd. Actieve editie: {list_year}."
         except Exception as fout:
@@ -1238,6 +1244,7 @@ def beheer():
 def beheer_page(melding, gekozen_jaar):
     with database_lock:
         editie, aantal = list_year, len(tracks)
+        history_years = sorted(history_indexes, reverse=True)
     with vote_lock:
         try:
             vote_lists = read_votes()
@@ -1299,7 +1306,8 @@ footer{text-align:right;color:#b4cbd0;font-size:12px;padding:16px 2px}
 <p class="muted">Download de officiële Excel-ranglijst bij <a href="https://www.nporadio2.nl/top2000" target="_blank" rel="noopener noreferrer">NPO Radio 2</a>. Kies het bijbehorende editiejaar. De lijst moet alle 2000 unieke posities bevatten.</p>
 {% if melding %}<p class="notice" role="status">{{ melding }}</p>{% endif %}
 <form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-<label for="jaar">Editie</label><select id="jaar" name="jaar"><option {% if gekozen_jaar == jaar %}selected{% endif %}>{{ jaar }}</option><option {% if gekozen_jaar == jaar-1 %}selected{% endif %}>{{ jaar-1 }}</option></select>
+<label for="jaar">Editie</label><select id="jaar" name="jaar">{% for j in range(jaar, 1998, -1) %}<option {% if gekozen_jaar == j %}selected{% endif %}>{{ j }}</option>{% endfor %}</select>
+<p class="muted">Beschikbare edities: {{ history_years|join(", ") or "Geen" }}. Oudere edities worden alleen voor historie gebruikt.</p>
 <label for="bestand">Officieel Excel-bestand</label><input id="bestand" name="bestand" type="file" accept=".xls,.xlsx" required aria-describedby="bestand-hulp">
 <p id="bestand-hulp" class="muted">XLS of XLSX · maximaal 5 MB</p>
 <button type="submit">Ranglijst importeren</button></form></section>
@@ -1316,7 +1324,7 @@ footer{text-align:right;color:#b4cbd0;font-size:12px;padding:16px 2px}
 {% for vote in vote_lists %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="vote_id" value="{{ vote.id }}"><p>{{ vote.label }} · {{ vote.year }} · {{ vote.tracks|length }} nummers</p><button name="vote_action" value="delete">Verwijder deze stemlijst</button></form>{% endfor %}
 </section><footer>Top 2000 · Server-app v{{ app_version }} · Onafhankelijk communityproject</footer>
 </main></body></html>""", editie=editie, aantal=aantal, jaar=YEAR, melding=melding,
-        gekozen_jaar=gekozen_jaar, csrf_token=import_token,
+        history_years=history_years, gekozen_jaar=gekozen_jaar, csrf_token=import_token,
         verbonden=current["connected"], laatste_contact=format_contact(current["last_contact"]), vote_lists=vote_lists, app_version=APP_VERSION)
 
 

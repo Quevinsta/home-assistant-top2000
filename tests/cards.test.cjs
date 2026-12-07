@@ -232,3 +232,15 @@ test("festive animations retain progress across refreshed DOM",()=>{
   assert.deepEqual(next.map(a=>a.currentTime),[1250,8400]);
   assert.match(source,/@keyframes festive-snow\{0%\{top:-15px;opacity:0\}.*100%\{top:100%;opacity:0\}/);
 });
+
+
+test("historical ranking indicators distinguish missing data and movement",()=>{
+  const ctx={HTMLElement:class{},customElements:{get:()=>undefined,define(){}}};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8"),ctx);
+  const data={history_years:[2025,2026],history:[{year:2025,position:10},{year:2026,position:1}],previous_position:10,position_change:9,best_position:1};
+  assert.match(ctx.panelHistoryMarkup(data,String),/↑ \+9/);
+  assert.match(ctx.panelHistoryMarkup(data,String),/Beste bekend #1/);
+  assert.match(ctx.panelHistoryMarkup({...data,previous_position:null,new_since_previous:true},String),/Niet in vorige editie/);
+  assert.match(ctx.panelHistoryMarkup({...data,previous_position:null},String),/Vorige editie onbekend/);
+  assert.equal(ctx.panelHistoryMarkup({},String),"");
+});

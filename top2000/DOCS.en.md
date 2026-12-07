@@ -2,7 +2,7 @@
 
 # Top 2000 app
 
-App version 0.4.1. The management page shows the Top 2000 logo, server status and ranking status in a red and petrol colour scheme. Start the app, open its web interface and select the edition year of the official Excel file. Select the XLS or XLSX file and click **Ranglijst importeren** (Import ranking). Check that 2,000 / 2,000 tracks have loaded.
+App version 0.5.0-beta.1. The management page shows the Top 2000 logo, server status and ranking status in a red and petrol colour scheme. Start the app, open its web interface and select the edition year of the official Excel file. Select the XLS or XLSX file and click **Ranglijst importeren** (Import ranking). Check that 2,000 / 2,000 tracks have loaded.
 
 Next install the Top 2000 integration through Marketplace. The app from this repository is normally detected automatically. The Control Center appears in the sidebar for administrators by default; this is configurable in the integration.
 
@@ -13,3 +13,6 @@ See the [installation guide](https://github.com/Quevinsta/home-assistant-top2000
 When replacing a ranking, the previous canonical Excel version is saved as a `.bak` file in the shared folder. This backup is not loaded automatically.
 
 The local `/ranking` route supports `q` (artist, title or position) and `offset` (50 results per page). The `/votes` route includes approximate playing times where available. The API remains local; Home Assistant searches respect read permissions for the associated entity.
+
+## Historical rankings (beta)
+Import complete official Excel rankings by edition from 1999 onward. Each edition is stored separately; only the current or preceding edition becomes active. History includes available, unambiguously matched editions. Best rank is only all-time when history is complete. Update the integration to 0.11.0-beta.4.

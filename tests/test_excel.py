@@ -87,3 +87,35 @@ class ExcelTests(unittest.TestCase):
             module.tracks, module.positions, module.list_year = [], {}, None
             module.load_database()
             self.assertEqual(len(module.tracks), 2000)
+
+    def test_history_import_and_comparison(self):
+        module = laad_module("top2000")
+        with tempfile.TemporaryDirectory() as tmp:
+            module.DATA_DIR = Path(tmp)
+            year = module.YEAR
+            client = module.app.test_client()
+            def upload(y):
+                return client.post("/beheer", data={"jaar": str(y), "csrf_token": module.import_token, "bestand": (io.BytesIO(excel(y)), "test.xlsx")}, environ_overrides={"REMOTE_ADDR": "172.30.32.2"})
+            self.assertIn(b"ge\xc3\xafmporteerd", upload(year).data)
+            self.assertIn(b"ge\xc3\xafmporteerd", upload(year-2).data)
+            self.assertEqual(module.list_year, year)
+            self.assertIsNone(module.history_for(module.positions[1])["previous_position"])
+            self.assertFalse(module.history_for(module.positions[1])["new_since_previous"])
+            self.assertIn(b"ge\xc3\xafmporteerd", upload(year-1).data)
+            self.assertEqual(module.list_year, year)
+            module.load_database()
+            self.assertEqual(module.list_year, year)
+            track = module.positions[1]
+            key = (track["_artist"], track["_title"])
+            module.history_indexes[year-1][key] = [10]
+            result = module.history_for(track)
+            self.assertEqual(result["position_change"], 9)
+            self.assertEqual(result["best_position"], 1)
+            self.assertEqual(len(result["history"]), 3)
+            self.assertFalse(result["history_complete"])
+            self.assertEqual(client.get("/ranking?q=1").get_json()["tracks"][0]["previous_position"], 10)
+            module.history_indexes[year-1].pop(key)
+            self.assertTrue(module.history_for(track)["new_since_previous"])
+            module.history_indexes[year-1][key] = [10, 20]
+            self.assertFalse(module.history_for(track)["new_since_previous"])
+            self.assertIsNone(module.history_for(track)["previous_position"])

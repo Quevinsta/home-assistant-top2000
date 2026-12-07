@@ -2,6 +2,10 @@
 
 # Changelog
 
+## V1.6.0-beta.4
+
+- Historical editions, year-on-year comparison, movement and ranking history. App 0.5.0-beta.1 / integration 0.11.0-beta.4.
+
 ## V1.6.0-beta.3
 
 - New Year's Day on 1 January: Happy New Year with fireworks and confetti, also in preview mode. Integration 0.11.0-beta.3; app unchanged.

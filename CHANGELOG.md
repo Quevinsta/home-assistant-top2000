@@ -2,6 +2,10 @@
 
 # Wijzigingen
 
+## V1.6.0-beta.4
+
+- Historische edities, vergelijking, stijging/daling en noteringshistorie. App 0.5.0-beta.1 / integratie 0.11.0-beta.4.
+
 ## V1.6.0-beta.3
 
 - Nieuwjaar op 1 januari: Gelukkig Nieuwjaar met vuurwerk en confetti, ook in voorbeeldmodus. Integratie 0.11.0-beta.3; app ongewijzigd.
