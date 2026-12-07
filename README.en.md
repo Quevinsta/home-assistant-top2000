@@ -8,7 +8,7 @@
 
 **The list of lists, directly in your Home Assistant.**
 
-![Integration](https://img.shields.io/badge/integratie-0.11.0--beta.4-06434b)
+![Integration](https://img.shields.io/badge/integratie-0.11.0--beta.5-06434b)
 ![App](https://img.shields.io/badge/app-0.5.0--beta.2-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
@@ -324,3 +324,6 @@ Questions or problems? Use [GitHub Issues](https://github.com/Quevinsta/home-ass
 ## Permanent beta app
 
 Add `https://github.com/Quevinsta/home-assistant-top2000#beta` in the app store. Install **Top 2000 (Beta)** separately. Beta data lives in `/share/top2000_beta`; stable data lives in `/share/top2000`. Both can run simultaneously with host port publishing disabled by default. If external access is required, use distinct host ports. Connect the integration using the beta app's internal hostname and port 5060. The integration itself is installed once per Home Assistant; switch its server connection for testing. Import rankings and vote lists separately into beta; stable files remain unchanged. Future beta app updates use this permanent branch.
+
+### Switch server without reinstalling
+Use Settings → Devices & services → Top 2000 → Reconfigure. Select Stable, Beta or External/manual. Existing entity IDs and options are retained. The beta app uses its own data, so import lists separately.

@@ -8,7 +8,7 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-![Integratie](https://img.shields.io/badge/integratie-0.11.0--beta.4-06434b)
+![Integratie](https://img.shields.io/badge/integratie-0.11.0--beta.5-06434b)
 ![App](https://img.shields.io/badge/app-0.5.0--beta.2-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
@@ -328,3 +328,6 @@ Vragen of problemen? Gebruik [GitHub Issues](https://github.com/Quevinsta/home-a
 ## Vaste beta-app
 
 Voeg `https://github.com/Quevinsta/home-assistant-top2000#beta` toe in de appwinkel. Installeer **Top 2000 (Beta)** afzonderlijk. De beta gebruikt `/share/top2000_beta`; de stabiele app gebruikt `/share/top2000`. Beide kunnen tegelijk draaien met de standaard uitgeschakelde hostpoort. Als externe toegang nodig is, kies verschillende hostpoorten. Gebruik de interne hostnaam van de beta-app met poort 5060 in de integratie. De integratie zelf is één installatie per Home Assistant; wissel de serververbinding om te testen. Importeer ranglijsten en stemlijsten afzonderlijk in de beta; bestaande stabiele bestanden worden niet gewijzigd. Automatische updates voor de beta komen voortaan via deze vaste branch.
+
+### Server wisselen zonder herinstallatie
+Ga naar Instellingen → Apparaten en diensten → Top 2000 → Opnieuw configureren. Kies Stabiel, Beta of Extern/handmatig. Bestaande entiteits-ID’s en opties blijven behouden. Importeer lijsten afzonderlijk in de beta-app.

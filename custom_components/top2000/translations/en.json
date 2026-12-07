@@ -3,17 +3,28 @@
     "step": {
       "user": {
         "title": "Connect Top 2000",
-        "description": "The Top 2000 app was not detected automatically. Start the app and check its internal URL, for example http://9ab1dc9c-top2000:5060. For another repository, use the app hostname and port 5060. For an external server, use its full local URL including the port. Do not enable the host API port for an internal app.",
+        "description": "Choose stable or beta for automatic detection. For an external server or custom hostname, select External and enter the full URL including port.",
         "data": {
-          "url": "Server URL (including port)"
+          "server_type": "Server type",
+          "url": "Manual server URL (external only)"
+        }
+      },
+      "reconfigure": {
+        "title": "Change Top 2000 server",
+        "description": "Choose stable or beta for automatic detection. For an external server or custom hostname, select External and enter the full URL including port.",
+        "data": {
+          "server_type": "Server type",
+          "url": "Manual server URL (external only)"
         }
       }
     },
     "error": {
-      "cannot_connect": "Cannot connect. Check that the app is running and that the hostname and port are reachable from Home Assistant."
+      "cannot_connect": "Cannot connect. Check that the app is running and that the hostname and port are reachable from Home Assistant.",
+      "already_configured": "This server is already configured."
     },
     "abort": {
-      "already_configured": "This server is already configured."
+      "already_configured": "This server is already configured.",
+      "reconfigure_successful": "Server changed successfully."
     }
   },
   "options": {
@@ -28,6 +39,15 @@
           "festive_animations": "Enable festive animations",
           "festive_preview": "Theme preview (auto = date based)"
         }
+      }
+    }
+  },
+  "selector": {
+    "server_type": {
+      "options": {
+        "stable": "Stable",
+        "beta": "Beta",
+        "external": "External / manual"
       }
     }
   }

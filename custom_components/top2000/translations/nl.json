@@ -3,17 +3,28 @@
     "step": {
       "user": {
         "title": "Top 2000 verbinden",
-        "description": "De Top 2000-app is niet automatisch gevonden. Start de app en controleer het interne serveradres, bijvoorbeeld http://9ab1dc9c-top2000:5060. Gebruik bij een andere repository de hostnaam van de app met poort 5060. Voor een externe server gebruik je het volledige lokale URL-adres inclusief poort. Laat de API-poort voor een interne app uitgeschakeld.",
+        "description": "Kies stabiel of beta voor automatische detectie. Kies Extern voor een externe server of afwijkende hostnaam en vul het volledige adres inclusief poort in.",
         "data": {
-          "url": "Serveradres (URL inclusief poort)"
+          "server_type": "Servertype",
+          "url": "Handmatig serveradres (alleen extern)"
+        }
+      },
+      "reconfigure": {
+        "title": "Top 2000-server wijzigen",
+        "description": "Kies stabiel of beta voor automatische detectie. Kies Extern voor een externe server of afwijkende hostnaam en vul het volledige adres inclusief poort in.",
+        "data": {
+          "server_type": "Servertype",
+          "url": "Handmatig serveradres (alleen extern)"
         }
       }
     },
     "error": {
-      "cannot_connect": "Geen verbinding. Controleer of de app draait, de hostnaam en poort kloppen en het adres vanuit Home Assistant bereikbaar is."
+      "cannot_connect": "Geen verbinding. Controleer of de app draait, de hostnaam en poort kloppen en het adres vanuit Home Assistant bereikbaar is.",
+      "already_configured": "Deze server is al toegevoegd."
     },
     "abort": {
-      "already_configured": "Deze server is al toegevoegd."
+      "already_configured": "Deze server is al toegevoegd.",
+      "reconfigure_successful": "Server succesvol gewijzigd."
     }
   },
   "options": {
@@ -28,6 +39,15 @@
           "festive_animations": "Feestanimaties inschakelen",
           "festive_preview": "Themavoorbeeld (auto = op datum)"
         }
+      }
+    }
+  },
+  "selector": {
+    "server_type": {
+      "options": {
+        "stable": "Stabiel",
+        "beta": "Beta",
+        "external": "Extern / handmatig"
       }
     }
   }

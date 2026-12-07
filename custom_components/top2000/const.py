@@ -16,3 +16,11 @@ CONF_ALLOW_NON_ADMIN = "allow_non_admin"
 CONF_FESTIVE_THEME = "festive_theme"
 CONF_FESTIVE_ANIMATIONS = "festive_animations"
 CONF_FESTIVE_PREVIEW = "festive_preview"
+
+STABLE_URLS = DISCOVERY_URLS[:3]
+BETA_URLS = (
+    "http://5fe9d2dd-top2000-beta:5060",
+    "http://0c0ee718-top2000-beta:5060",
+    "http://bc139a2f-top2000-beta:5060",
+    "http://80e4453e-top2000-beta:5060",
+)

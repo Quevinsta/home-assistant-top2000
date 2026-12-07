@@ -4,7 +4,8 @@ from urllib.parse import urlsplit
 from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from .const import DOMAIN, DEFAULT_URL, DISCOVERY_URLS, CONF_SHOW_CONTROL_CENTER, CONF_ALLOW_NON_ADMIN, CONF_FESTIVE_THEME, CONF_FESTIVE_ANIMATIONS, CONF_FESTIVE_PREVIEW
+from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig, SelectSelectorMode
+from .const import DOMAIN, DEFAULT_URL, STABLE_URLS, BETA_URLS, CONF_SHOW_CONTROL_CENTER, CONF_ALLOW_NON_ADMIN, CONF_FESTIVE_THEME, CONF_FESTIVE_ANIMATIONS, CONF_FESTIVE_PREVIEW
 from .api import lees_api
 
 class Top2000ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -27,27 +28,40 @@ class Top2000ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             return False
 
     async def async_step_user(self, user_input=None):
-        fouten = {}
-        voorstel = DEFAULT_URL
-        if user_input is None:
-            # Probe known local addresses concurrently, keeping the internal app first.
-            resultaten = await asyncio.gather(*(self._bereikbaar(adres) for adres in DISCOVERY_URLS))
-            for adres, bereikbaar in zip(DISCOVERY_URLS, resultaten):
-                if bereikbaar:
-                    await self.async_set_unique_id(adres)
-                    self._abort_if_unique_id_configured()
-                    return self.async_create_entry(title="Top 2000", data={"url": adres})
-        else:
-            url = user_input["url"].strip().rstrip("/")
-            voorstel = url
-            if await self._bereikbaar(url):
+        return await self._server_step("user", user_input)
+
+    async def async_step_reconfigure(self, user_input=None):
+        return await self._server_step("reconfigure", user_input)
+
+    async def _server_step(self, step_id, user_input):
+        entry = self._get_reconfigure_entry() if step_id == "reconfigure" else None
+        old_url = entry.data["url"] if entry else ""
+        choice = entry.data.get("server_type", "beta" if old_url in BETA_URLS else "stable" if old_url in STABLE_URLS or not entry else "external") if entry else "stable"
+        address = old_url if choice == "external" else ""
+        errors = {}
+        if user_input is not None:
+            choice = user_input["server_type"]
+            address = user_input.get("url", "").strip().rstrip("/")
+            candidates = (address,) if choice == "external" else BETA_URLS if choice == "beta" else STABLE_URLS
+            results = await asyncio.gather(*(self._bereikbaar(url) for url in candidates))
+            url = next((url for url, ok in zip(candidates, results) if ok), None)
+            if url is None:
+                errors["base"] = "cannot_connect"
+            elif any(other.data.get("url") == url for other in self._async_current_entries() if entry is None or other.entry_id != entry.entry_id):
+                errors["base"] = "already_configured"
+            elif entry:
+                self.hass.config_entries.async_update_entry(entry, data={**entry.data, "url": url, "server_type": choice}, unique_id=url)
+                await self.hass.config_entries.async_reload(entry.entry_id)
+                return self.async_abort(reason="reconfigure_successful")
+            else:
                 await self.async_set_unique_id(url)
                 self._abort_if_unique_id_configured()
-                return self.async_create_entry(title="Top 2000", data={"url": url})
-            fouten["base"] = "cannot_connect"
-        return self.async_show_form(step_id="user", data_schema=vol.Schema({
-            vol.Required("url", default=voorstel): str
-        }), errors=fouten)
+                return self.async_create_entry(title="Top 2000", data={"url": url, "server_type": choice})
+        return self.async_show_form(step_id=step_id, data_schema=vol.Schema({
+            vol.Required("server_type", default=choice): SelectSelector(SelectSelectorConfig(
+                options=["stable", "beta", "external"], translation_key="server_type", mode=SelectSelectorMode.DROPDOWN)),
+            vol.Optional("url", default=address): str,
+        }), errors=errors)
 
 
 class Top2000OptionsFlow(config_entries.OptionsFlow):
