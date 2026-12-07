@@ -329,4 +329,4 @@ Add `https://github.com/Quevinsta/home-assistant-top2000#beta` in the app store.
 Use Settings → Devices & services → Top 2000 → Reconfigure. Select Stable, Beta or External/manual. Existing entity IDs and options are retained. The beta app uses its own data, so import lists separately.
 
 ### Download official rankings (beta)
-Open the app and select **Importeer alle ontbrekende edities** to download missing historical Excel rankings (2020–2025) directly from NPO Radio 2. Existing editions are skipped. Manual import remains available. Automatic retrieval of the 2026 edition is not yet enabled.
+Open the app, select the desired years and click **Importeer geselecteerde edities** (Import selected editions), or select **Importeer alle ontbrekende edities** to download missing historical Excel rankings (2020–2025) directly from NPO Radio 2. Existing editions are skipped. Under **Geïmporteerde ranglijsten beheren** (Manage imported rankings), historical editions can be removed after confirmation; the active edition is protected. Manual import remains available. Automatic retrieval of the 2026 edition is not yet enabled.
