@@ -9,7 +9,7 @@
 **The list of lists, directly in your Home Assistant.**
 
 ![Integration](https://img.shields.io/badge/integratie-0.11.0--beta.8-06434b)
-![App](https://img.shields.io/badge/app-0.5.0--beta.5-e50914)
+![App](https://img.shields.io/badge/app-0.5.0--beta.6-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacy checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
@@ -327,3 +327,6 @@ Add `https://github.com/Quevinsta/home-assistant-top2000#beta` in the app store.
 
 ### Switch server without reinstalling
 Use Settings → Devices & services → Top 2000 → Reconfigure. Select Stable, Beta or External/manual. Existing entity IDs and options are retained. The beta app uses its own data, so import lists separately.
+
+### Download official rankings (beta)
+Open the app and select **Importeer alle ontbrekende edities** to download missing historical Excel rankings (2020–2025) directly from NPO Radio 2. Existing editions are skipped. Manual import remains available. Automatic retrieval of the 2026 edition is not yet enabled.
