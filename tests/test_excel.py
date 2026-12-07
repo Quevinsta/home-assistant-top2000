@@ -179,3 +179,20 @@ class ExcelTests(unittest.TestCase):
                 module.download_missing_rankings({old})
                 download.assert_called_once_with(old)
             self.assertFalse(module.import_lock.locked())
+
+    def test_auto_import(self):
+        module = laad_module("top2000")
+        with tempfile.TemporaryDirectory() as tmp:
+            module.DATA_DIR = Path(tmp)
+            module.save_auto_settings({"enabled": True})
+            with patch.object(module, "discover_current_ranking", return_value=None) as discovery:
+                module.auto_ranking_check()
+                module.auto_ranking_check()
+                discovery.assert_called_once()
+            module.save_auto_settings({"enabled": True})
+            url = "https://cms-assets.nporadio.nl/npoRadio2/test.xlsx"
+            with patch.object(module, "discover_current_ranking", return_value=url), patch.object(module, "download_ranking") as download:
+                module.auto_ranking_check()
+                download.assert_called_once_with(module.YEAR, url)
+            self.assertEqual(module.auto_settings()["imported_year"], module.YEAR)
+            self.assertFalse(module.import_lock.locked())
