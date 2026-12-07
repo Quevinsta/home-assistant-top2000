@@ -10,6 +10,7 @@ from homeassistant.auth.permissions.const import POLICY_READ
 import voluptuous as vol
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.helpers import entity_registry
+from homeassistant.helpers.storage import Store
 from .const import DOMAIN, CONF_SHOW_CONTROL_CENTER, CONF_ALLOW_NON_ADMIN, CONF_FESTIVE_THEME, CONF_FESTIVE_ANIMATIONS, CONF_FESTIVE_PREVIEW
 from .api import lees_api
 
@@ -25,6 +26,8 @@ async def async_setup_entry(hass, entry):
     from .votes import VoteEvents
     vote_events = VoteEvents(hass, entry.entry_id)
     await vote_events.load()
+    ranking_store = Store(hass, 1, "top2000_ranking_events_" + entry.entry_id)
+    ranking_sent = set(await ranking_store.async_load() or [])
 
     async def ophalen():
         paden = ("nowplaying", "countdown", "program", "test", "health", "votes")
@@ -37,6 +40,14 @@ async def async_setup_entry(hass, entry):
         if not any(pad in gegevens for pad in paden if pad not in ("health", "votes")):
             raise UpdateFailed("Top 2000-server niet bereikbaar of ongeldig antwoord")
         await vote_events.update(gegevens)
+        health = gegevens.get("health", {})
+        imported = health.get("auto_imported_year")
+        if (type(imported) is int and health.get("list_year") == imported
+                and health.get("database_loaded") is True and imported not in ranking_sent):
+            await ranking_store.async_save(sorted(ranking_sent | {imported}))
+            ranking_sent.add(imported)
+            hass.bus.async_fire("top2000_ranglijst_geimporteerd",
+                                {"year": imported, "entry_id": entry.entry_id})
         return gegevens
 
     coordinator = DataUpdateCoordinator(hass, _LOGGER, name=DOMAIN,
