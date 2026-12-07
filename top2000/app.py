@@ -1245,10 +1245,10 @@ def download_ranking(jaar):
         if tijdelijk is not None:
             tijdelijk.unlink(missing_ok=True)
 
-def download_missing_rankings():
+def download_missing_rankings(jaren=None):
     try:
         geslaagd, mislukt = [], []
-        for jaar in sorted(OFFICIAL_RANKINGS, reverse=True):
+        for jaar in sorted(OFFICIAL_RANKINGS if jaren is None else set(jaren) & OFFICIAL_RANKINGS.keys(), reverse=True):
             if not MIN_EDITION_YEAR <= jaar <= YEAR:
                 continue
             with database_lock:
@@ -1267,6 +1267,22 @@ def download_missing_rankings():
         with database_lock:
             download_status["running"] = False
         import_lock.release()
+
+def delete_ranking(jaar):
+    if not MIN_EDITION_YEAR <= jaar <= YEAR:
+        raise ValueError("Ongeldige editie.")
+    with database_lock:
+        if jaar == list_year:
+            raise ValueError("De actieve editie kan niet worden verwijderd.")
+        if jaar not in history_indexes:
+            raise ValueError("Deze editie is niet geïmporteerd.")
+        for pad in DATA_DIR.glob("*"):
+            if not pad.is_file() or pad.name.startswith("~$"):
+                continue
+            bron = pad.with_suffix("") if pad.suffix == ".bak" else pad
+            if (bron.suffix.lower() in (".xls", ".xlsx") and edition_years(bron.stem) == [jaar]) or bron.name == f"top2000_{jaar}.json":
+                pad.unlink()
+        history_indexes.pop(jaar, None)
 
 # Beheer uitsluitend via de beveiligde Home Assistant-ingress.
 @app.route("/beheer", methods=["GET", "POST"])
@@ -1287,11 +1303,34 @@ def beheer():
             return beheer_page(melding, gekozen_jaar)
         if not import_lock.acquire(blocking=False):
             return "Er loopt al een import. Probeer het opnieuw.", 409
-        if request.form.get("ranking_action") == "download_missing":
+        if request.form.get("ranking_action") == "delete":
+            try:
+                jaar = int(request.form["delete_year"])
+                if request.form.get("confirm_delete") != "yes":
+                    raise ValueError("Bevestig eerst het verwijderen.")
+                delete_ranking(jaar)
+                melding = f"Ranglijst {jaar} verwijderd."
+            except (ValueError, KeyError) as fout:
+                melding = str(fout)
+            except OSError:
+                melding = "Verwijderen mislukt. Controleer de opslag."
+            finally:
+                import_lock.release()
+            return beheer_page(melding, gekozen_jaar)
+        if request.form.get("ranking_action") in ("download_missing", "download_selected"):
+            jaren = None
+            if request.form.get("ranking_action") == "download_selected":
+                try:
+                    jaren = {int(j) for j in request.form.getlist("download_year")}
+                    if not jaren or not jaren <= OFFICIAL_RANKINGS.keys() or any(not MIN_EDITION_YEAR <= j <= YEAR for j in jaren):
+                        raise ValueError()
+                except ValueError:
+                    import_lock.release()
+                    return beheer_page("Selecteer minimaal één beschikbare editie.", gekozen_jaar)
             with database_lock:
                 download_status.update(running=True, message="Download gestart...")
             try:
-                threading.Thread(target=download_missing_rankings, daemon=True).start()
+                threading.Thread(target=download_missing_rankings, args=(jaren,), daemon=True).start()
             except Exception:
                 with database_lock:
                     download_status.update(running=False, message="Download kon niet starten.")
@@ -1392,10 +1431,10 @@ footer{text-align:right;color:#b4cbd0;font-size:12px;padding:16px 2px}
 <p class="muted">Download de officiële Excel-ranglijst bij <a href="https://www.nporadio2.nl/top2000" target="_blank" rel="noopener noreferrer">NPO Radio 2</a>. Kies het bijbehorende editiejaar. De lijst moet alle 2000 unieke posities bevatten.</p>
 {% if melding %}<p class="notice" role="status">{{ melding }}</p>{% endif %}
 <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-{% for j in official_years %}<div class="status"><span>{{ j }}</span><strong>{{ "Geïmporteerd" if j in history_years else "Nog niet geïmporteerd" }}</strong></div>{% endfor %}
+{% for j in official_years %}<div class="status"><label style="margin:0"><input type="checkbox" name="download_year" value="{{ j }}" {% if j in history_years or download_info.running %}disabled{% endif %}> {{ j }}</label><strong class="{{ 'ok' if j in history_years else 'muted' }}">{{ "Geïmporteerd" if j in history_years else "Nog niet geïmporteerd" }}</strong></div>{% endfor %}
 {% if download_info.message %}<p class="notice" role="status">{{ download_info.message }}</p>{% endif %}
-{% if download_info.running %}<p class="muted">Download loopt. <a href="">Bekijk de voortgang</a>.</p>{% else %}<button name="ranking_action" value="download_missing">Importeer alle ontbrekende edities</button>{% endif %}</form>
-<details><summary>Handmatig importeren</summary><form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+{% if download_info.running %}<p class="muted">Download loopt. <a href="">Bekijk de voortgang</a>.</p>{% else %}<button name="ranking_action" value="download_selected">Importeer geselecteerde edities</button><button name="ranking_action" value="download_missing">Importeer alle ontbrekende edities</button>{% endif %}</form>
+<details><summary>Geïmporteerde ranglijsten beheren</summary>{% for j in history_years %}<div class="status"><span>{{ j }}</span>{% if j == editie %}<strong class="ok">Actieve editie · beschermd</strong>{% elif download_info.running %}<span class="muted">Download loopt</span>{% else %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="delete_year" value="{{ j }}"><label><input type="checkbox" name="confirm_delete" value="yes" required> Verwijderen bevestigen</label><button name="ranking_action" value="delete">Verwijder {{ j }}</button></form>{% endif %}</div>{% else %}<p class="muted">Geen edities geïmporteerd.</p>{% endfor %}</details><details><summary>Handmatig importeren</summary><form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 <label for="jaar">Editie</label><select id="jaar" name="jaar">{% for j in range(jaar, min_edition_year - 1, -1) %}<option {% if gekozen_jaar == j %}selected{% endif %}>{{ j }}</option>{% endfor %}</select>
 <p class="muted">Beschikbare edities: {{ history_years|join(", ") or "Geen" }}. Oudere edities worden alleen voor historie gebruikt.</p>
 <label for="bestand">Officieel Excel-bestand</label><input id="bestand" name="bestand" type="file" accept=".xls,.xlsx" required aria-describedby="bestand-hulp">
