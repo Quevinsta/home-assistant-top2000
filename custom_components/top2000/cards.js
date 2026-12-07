@@ -5,7 +5,8 @@ function historyMarkup(a, esc, year = a.list_year) {
   const previousYear = Number.isInteger(year) ? String(year - 1) : "Vorige editie";
   const movement = prior && Number.isInteger(change) ? (change > 0 ? "↑ " + change + " gestegen" : change < 0 ? "↓ " + Math.abs(change) + " gedaald" : "Ongewijzigd") : "";
   const status = previousYear + ": " + (prior ? "#" + a.previous_position : a.new_since_previous === true ? "Niet genoteerd" : "Onbekend");
-  const best = Number.isInteger(a.best_position) ? "Beste notering" + (a.history_complete ? " ooit" : " (bekend)") + ": #" + a.best_position : "";
+  const bestYears = [...new Set(a.history.filter(r => Number.isInteger(r.year) && r.position === a.best_position).map(r => r.year))].sort((x, y) => x - y);
+  const best = Number.isInteger(a.best_position) ? "Beste bekende notering: #" + a.best_position + (bestYears.length ? " (" + bestYears.join(", ") + ")" : "") : "";
   const rows = a.history.filter(r=>Number.isInteger(r.year)&&Number.isInteger(r.position)).map(r=>esc(r.year)+": #"+esc(r.position)).join(" · ");
   const cls = prior && change > 0 ? "rise" : prior && change < 0 ? "fall" : "";
   return '<div class="history-info"><div class="history-summary"><span>'+esc(status)+'</span>'+(movement?'<span class="'+cls+'">'+esc(movement)+'</span>':"")+'</div>'+(best?'<div class="history-best">'+esc(best)+'</div>':"")+(rows?'<div class="history-years">'+rows+'</div>':"")+'</div>';
