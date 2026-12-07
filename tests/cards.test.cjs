@@ -117,9 +117,10 @@ test("Control Center vote section starts closed and preserves user choice across
     [voteId]:{entity_id:voteId,state:"1",attributes:{}},
     [nowId]:{entity_id:nowId,state:"Artist",attributes:{artist:"First"}}
   };
-  p.panel={config:{entities:{votes:voteId,nowplaying:nowId}}};
+  p.panel={config:{entities:{votes:voteId,nowplaying:nowId},version:"9.99.0-beta.42"}};
   p.hass={states:data};
   assert.match(p.shadowRoot.innerHTML,/<details class="votes-panel" id="votes-panel"><summary>Mijn stemlijst/);
+  assert.match(p.shadowRoot.innerHTML, /Top 2000 Control Center · V9\.99\.0-beta\.42/);
   assert.equal(p.shadowRoot.getElementById("votes-panel").open,false);
   const card=p.shadowRoot.getElementById("vote-card");
   p.shadowRoot.getElementById("votes-panel").open=true;
@@ -247,3 +248,4 @@ test("historical ranking indicators distinguish missing data and movement",()=>{
   assert.match(ctx.panelHistoryMarkup({...data,history:[{year:2025,position:1},{year:2026,position:1}]},String),/#1 \(2025, 2026\)/);
   assert.equal(ctx.panelHistoryMarkup({},String),"");
 });
+

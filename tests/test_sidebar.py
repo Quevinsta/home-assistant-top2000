@@ -1,5 +1,6 @@
 """Exercise sidebar lifecycle with mocked Home Assistant frontend APIs."""
 import ast
+import json
 import asyncio
 from pathlib import Path
 from types import SimpleNamespace
@@ -31,7 +32,7 @@ class SidebarTests(IsolatedAsyncioTestCase):
         tree = ast.parse(SOURCE.read_text())
         selected = [node for node in tree.body if isinstance(node, ast.AsyncFunctionDef)
                     and node.name in ("async_sync_panel", "async_update_options", "async_unload_entry")]
-        namespace = dict(asyncio=asyncio, DOMAIN="top2000", CONF_SHOW_CONTROL_CENTER="show_control_center", CONF_ALLOW_NON_ADMIN="allow_non_admin",
+        namespace = dict(VERSION=json.loads(SOURCE.with_name('manifest.json').read_text())['version'], asyncio=asyncio, DOMAIN="top2000", CONF_SHOW_CONTROL_CENTER="show_control_center", CONF_ALLOW_NON_ADMIN="allow_non_admin",
                          CONF_FESTIVE_THEME="festive_theme", CONF_FESTIVE_ANIMATIONS="festive_animations", CONF_FESTIVE_PREVIEW="festive_preview",
                          frontend=self.frontend, panel_custom=SimpleNamespace(async_register_panel=self.register),
                          entity_registry=SimpleNamespace(async_get=lambda hass: registry),
@@ -44,6 +45,9 @@ class SidebarTests(IsolatedAsyncioTestCase):
     async def test_default_and_toggle(self):
         await self.sync(self.hass)
         self.assertIn("top2000-control", self.panels)
+        version = json.loads(SOURCE.with_name("manifest.json").read_text())["version"]
+        self.assertEqual(self.register.call_args.kwargs["config"]["version"], version)
+        self.assertEqual(self.register.call_args.kwargs["module_url"], f"/top2000-panel.js?v={version}")
         self.assertTrue(self.register.call_args.kwargs["require_admin"])
         self.entries["a"].options = {"show_control_center": False}
         await self.update(self.hass, self.entries["a"])
@@ -108,3 +112,4 @@ class SidebarTests(IsolatedAsyncioTestCase):
         self.assertEqual(self.register.await_count, 2)
         await self.sync(self.hass)
         self.assertEqual(self.register.await_count, 2)
+

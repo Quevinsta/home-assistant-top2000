@@ -8,7 +8,7 @@
 
 **The list of lists, directly in your Home Assistant.**
 
-![Integration](https://img.shields.io/badge/integratie-0.12.0--beta.3-06434b)
+![Integration](https://img.shields.io/badge/integratie-1.7.0--beta.11-06434b)
 ![App](https://img.shields.io/badge/app-0.5.0--beta.8-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
@@ -24,7 +24,9 @@
 
 Follow NPO Radio 2 and the Top 2000 from one Control Center on your phone, tablet or computer. Install the app and integration, import the official ranking yourself and open the sidebar panel.
 
-## New in v1.7.0-beta.3
+## New in v1.7.0-beta.11
+
+The integration version matches the GitHub release. The Control Center and JavaScript cache automatically use the manifest version.
 
 Seven optional automation blueprints, including AWTRIX via MQTT. Open **Settings → Automations & scenes → Blueprints → Import blueprint**, paste a link below, then create an automation from the blueprint.
 
