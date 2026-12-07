@@ -2,7 +2,7 @@
 
 # Top 2000-app
 
-Appversie 0.5.0-beta.1. De beheerpagina toont het Top 2000-logo, serverstatus en ranglijststatus in rood-petrolstijl. Start de app, open de webinterface en kies het editiejaar van het officiële Excel-bestand. Selecteer het XLS- of XLSX-bestand en klik op **Ranglijst importeren**. Controleer of 2000 / 2000 nummers zijn geladen.
+Appversie 0.5.0. De beheerpagina toont het Top 2000-logo, serverstatus en ranglijststatus in rood-petrolstijl. Start de app, open de webinterface en kies het editiejaar van het officiële Excel-bestand. Selecteer het XLS- of XLSX-bestand en klik op **Ranglijst importeren**. Controleer of 2000 / 2000 nummers zijn geladen.
 
 Installeer vervolgens de Top 2000-integratie via Marketplace. De app uit deze repository wordt normaal automatisch gevonden. Het Control Center verschijnt standaard in de zijbalk voor beheerders; dit is instelbaar in de integratie.
 
@@ -14,5 +14,6 @@ Bij vervanging van een ranglijst wordt de vorige canonieke Excel-versie bewaard 
 
 De lokale route `/ranking` ondersteunt `q` (artiest, titel of positie) en `offset` (50 resultaten per pagina). De route `/votes` bevat indicatieve afspeeltijden waar mogelijk. De API blijft lokaal; zoekopdrachten vanuit Home Assistant respecteren leesrechten voor de gekoppelde entiteit.
 
-## Historische ranglijsten (beta)
-Importeer officiële volledige Excel-lijsten per editie vanaf 1999. De app bewaart elke editie apart; alleen de huidige of vorige editie wordt actief. De historie toont uitsluitend beschikbare, eenduidig gematchte edities. Beste notering is alleen 'ooit' bij volledige historie. Werk de integratie bij naar 0.11.0-beta.4.
+## Historische ranglijsten en automatische import
+
+Importeer officiële edities vanaf 2020, selectief of allemaal tegelijk. Verwijder historische edities na bevestiging; de actieve editie is beschermd. Schakel desgewenst de automatische import van de nieuwe officiële editie in. De app controleert maximaal elke zes uur, valideert alle 2000 posities en stopt na succesvolle import. Integratie 0.11.0 ondersteunt het event `top2000_ranglijst_geimporteerd`. De live import van 2026 is nog niet getest.
