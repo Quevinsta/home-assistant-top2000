@@ -877,7 +877,8 @@ def health():
         "last_contact": current["last_contact"],
         "error": current["error"],
         "database_loaded": len(tracks) == 2000,
-        "list_year": list_year
+        "list_year": list_year,
+        "auto_imported_year": auto_settings().get("imported_year")
     })
 
 
@@ -1222,10 +1223,10 @@ def store_ranking(tijdelijk, jaar, extensie):
             tracks, positions, list_year = geladen, rangen, jaar
 
 
-def download_ranking(jaar):
+def download_ranking(jaar, url=None):
     import tempfile
     from urllib.parse import urlsplit
-    url = OFFICIAL_RANKINGS[jaar]
+    url = url or OFFICIAL_RANKINGS[jaar]
     extensie = Path(urlsplit(url).path).suffix.lower()
     tijdelijk = None
     try:
@@ -1244,6 +1245,90 @@ def download_ranking(jaar):
     finally:
         if tijdelijk is not None:
             tijdelijk.unlink(missing_ok=True)
+
+# Only follow public official pages and explicit Excel links for the configured edition.
+def official_links(url, host):
+    from urllib.parse import urlsplit, urljoin
+    from html.parser import HTMLParser
+    class Links(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.links = []
+        def handle_starttag(self, tag, attrs):
+            if tag == "a":
+                href = dict(attrs).get("href")
+                if href:
+                    self.links.append(urljoin(url, href))
+    with requests.get(url, stream=True, timeout=(5, 15), allow_redirects=False) as response:
+        if response.status_code != 200:
+            return []
+        raw = bytearray()
+        for chunk in response.iter_content(chunk_size=65536):
+            raw.extend(chunk)
+            if len(raw) > 5 * 1024 * 1024:
+                return []
+    parser = Links()
+    parser.feed(raw.decode("utf-8", errors="replace"))
+    return [link for link in parser.links if urlsplit(link).scheme == "https"
+            and urlsplit(link).netloc == host]
+
+def discover_current_ranking():
+    from urllib.parse import urlsplit
+    pages = official_links("https://www.nporadio2.nl/top2000", "www.nporadio2.nl")
+    articles = sorted(set(p for p in pages if "/nieuws/top2000/" in urlsplit(p).path
+                       and str(YEAR) in urlsplit(p).path and "lijst" in urlsplit(p).path
+                       and "top-2000" in urlsplit(p).path))[:8]
+    for article in articles:
+        for link in official_links(article, "cms-assets.nporadio.nl"):
+            path = urlsplit(link).path
+            if Path(path).suffix.lower() in (".xls", ".xlsx") and edition_years(Path(path).stem) == [YEAR]:
+                return link
+    return None
+
+def auto_settings():
+    try:
+        data = json.loads((DATA_DIR / "auto_ranking.json").read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+def save_auto_settings(data):
+    import tempfile
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=DATA_DIR, delete=False) as f:
+        path = Path(f.name)
+        json.dump(data, f)
+    try:
+        path.replace(DATA_DIR / "auto_ranking.json")
+    finally:
+        path.unlink(missing_ok=True)
+
+def auto_ranking_check():
+    if not import_lock.acquire(blocking=False):
+        return
+    try:
+        settings = auto_settings()
+        if not settings.get("enabled") or YEAR in history_indexes:
+            return
+        now = time.time()
+        if settings.get("checked_year") == YEAR and now - settings.get("checked_at", 0) < 21600:
+            return
+        settings.update(checked_year=YEAR, checked_at=now, status="Nog niet beschikbaar")
+        save_auto_settings(settings)
+        url = discover_current_ranking()
+        if url:
+            download_ranking(YEAR, url)
+            settings.update(imported_year=YEAR, status="Geïmporteerd")
+            save_auto_settings(settings)
+    except Exception as error:
+        print(f"[TOP2000] Automatische import: {type(error).__name__}", flush=True)
+    finally:
+        import_lock.release()
+
+def auto_ranking_worker():
+    while True:
+        auto_ranking_check()
+        time.sleep(60)
 
 def download_missing_rankings(jaren=None):
     try:
@@ -1303,6 +1388,17 @@ def beheer():
             return beheer_page(melding, gekozen_jaar)
         if not import_lock.acquire(blocking=False):
             return "Er loopt al een import. Probeer het opnieuw.", 409
+        if request.form.get("ranking_action") == "auto_settings":
+            try:
+                settings = auto_settings()
+                settings["enabled"] = request.form.get("auto_enabled") == "yes"
+                save_auto_settings(settings)
+                melding = "Automatische import ingesteld."
+            except OSError:
+                melding = "Instelling kon niet worden opgeslagen."
+            finally:
+                import_lock.release()
+            return beheer_page(melding, gekozen_jaar)
         if request.form.get("ranking_action") == "delete":
             try:
                 jaar = int(request.form["delete_year"])
@@ -1434,7 +1530,7 @@ footer{text-align:right;color:#b4cbd0;font-size:12px;padding:16px 2px}
 {% for j in official_years %}<div class="status"><label style="margin:0"><input type="checkbox" name="download_year" value="{{ j }}" {% if j in history_years or download_info.running %}disabled{% endif %}> {{ j }}</label><strong class="{{ 'ok' if j in history_years else 'muted' }}">{{ "Geïmporteerd" if j in history_years else "Nog niet geïmporteerd" }}</strong></div>{% endfor %}
 {% if download_info.message %}<p class="notice" role="status">{{ download_info.message }}</p>{% endif %}
 {% if download_info.running %}<p class="muted">Download loopt. <a href="">Bekijk de voortgang</a>.</p>{% else %}<button name="ranking_action" value="download_selected">Importeer geselecteerde edities</button><button name="ranking_action" value="download_missing">Importeer alle ontbrekende edities</button>{% endif %}</form>
-<details><summary>Geïmporteerde ranglijsten beheren</summary>{% for j in history_years %}<div class="status"><span>{{ j }}</span>{% if j == editie %}<strong class="ok">Actieve editie · beschermd</strong>{% elif download_info.running %}<span class="muted">Download loopt</span>{% else %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="delete_year" value="{{ j }}"><label><input type="checkbox" name="confirm_delete" value="yes" required> Verwijderen bevestigen</label><button name="ranking_action" value="delete">Verwijder {{ j }}</button></form>{% endif %}</div>{% else %}<p class="muted">Geen edities geïmporteerd.</p>{% endfor %}</details><details><summary>Handmatig importeren</summary><form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><h2 style="margin-top:20px">Automatische import {{ jaar }}</h2><label><input type="checkbox" name="auto_enabled" value="yes" {% if auto.enabled %}checked{% endif %}> Nieuwe officiële editie automatisch ophalen</label><p class="muted">Controleert maximaal elke zes uur. {{ "Editie geladen; controle gestopt." if jaar in history_years else auto.status|default("Nog niet gecontroleerd") }}</p><button name="ranking_action" value="auto_settings">Instelling opslaan</button></form><details><summary>Geïmporteerde ranglijsten beheren</summary>{% for j in history_years %}<div class="status"><span>{{ j }}</span>{% if j == editie %}<strong class="ok">Actieve editie · beschermd</strong>{% elif download_info.running %}<span class="muted">Download loopt</span>{% else %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="delete_year" value="{{ j }}"><label><input type="checkbox" name="confirm_delete" value="yes" required> Verwijderen bevestigen</label><button name="ranking_action" value="delete">Verwijder {{ j }}</button></form>{% endif %}</div>{% else %}<p class="muted">Geen edities geïmporteerd.</p>{% endfor %}</details><details><summary>Handmatig importeren</summary><form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 <label for="jaar">Editie</label><select id="jaar" name="jaar">{% for j in range(jaar, min_edition_year - 1, -1) %}<option {% if gekozen_jaar == j %}selected{% endif %}>{{ j }}</option>{% endfor %}</select>
 <p class="muted">Beschikbare edities: {{ history_years|join(", ") or "Geen" }}. Oudere edities worden alleen voor historie gebruikt.</p>
 <label for="bestand">Officieel Excel-bestand</label><input id="bestand" name="bestand" type="file" accept=".xls,.xlsx" required aria-describedby="bestand-hulp">
@@ -1453,7 +1549,7 @@ footer{text-align:right;color:#b4cbd0;font-size:12px;padding:16px 2px}
 {% for vote in vote_lists %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="vote_id" value="{{ vote.id }}"><p>{{ vote.label }} · {{ vote.year }} · {{ vote.tracks|length }} nummers</p><button name="vote_action" value="delete">Verwijder deze stemlijst</button></form>{% endfor %}
 </section><footer>Top 2000 · Server-app v{{ app_version }} · Onafhankelijk communityproject</footer>
 </main></body></html>""", editie=editie, aantal=aantal, jaar=YEAR, min_edition_year=MIN_EDITION_YEAR, melding=melding,
-        history_years=history_years, download_info=download_info, official_years=sorted((j for j in OFFICIAL_RANKINGS if MIN_EDITION_YEAR <= j <= YEAR), reverse=True), gekozen_jaar=gekozen_jaar, csrf_token=import_token,
+        auto=auto_settings(), history_years=history_years, download_info=download_info, official_years=sorted((j for j in OFFICIAL_RANKINGS if MIN_EDITION_YEAR <= j <= YEAR), reverse=True), gekozen_jaar=gekozen_jaar, csrf_token=import_token,
         verbonden=current["connected"], laatste_contact=format_contact(current["last_contact"]), vote_lists=vote_lists, app_version=APP_VERSION)
 
 
@@ -1461,6 +1557,7 @@ if __name__ == "__main__":
 
     load_database()
     load_cover_cache()
+    threading.Thread(target=auto_ranking_worker, daemon=True).start()
     threading.Thread(target=program_worker, daemon=True).start()
     threading.Thread(target=cover_worker, daemon=True).start()
 
