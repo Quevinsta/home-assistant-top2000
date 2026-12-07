@@ -2,6 +2,12 @@
 
 # Changelog
 
+## V1.6.0 – 7 December 2026
+
+- App 0.5.0 and integration 0.11.0: festive themes, historical rankings from 2020, rank movements and best known position.
+- Selective downloads and removal of historical editions; optional automatic import of the new official edition with a one-time Home Assistant event.
+- Existing stable storage is preserved; live 2026 import has not yet been field-tested.
+
 ## V1.6.0-beta.4
 
 - Historical editions, year-on-year comparison, movement and ranking history. App 0.5.0-beta.1 / integration 0.11.0-beta.4.
