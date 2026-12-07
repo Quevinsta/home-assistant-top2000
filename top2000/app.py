@@ -48,6 +48,7 @@ import_token = secrets.token_urlsafe(32)
 
 TZ = ZoneInfo("Europe/Amsterdam")
 YEAR = int(os.environ.get("TOP2000_YEAR", "2026"))
+MIN_EDITION_YEAR = 2020
 
 START = datetime(YEAR, 12, 25, 0, 0, tzinfo=TZ)
 END = datetime(YEAR + 1, 1, 1, 0, 0, tzinfo=TZ)
@@ -287,8 +288,11 @@ def lees_excel(bestand, jaar):
                             if gevonden:
                                 editie = gevonden[-1]
                     kop = {str(v).strip().lower(): i for i, v in enumerate(rij) if v is not None}
-                    if "notering" not in kop and "positie" in kop:
-                        kop["notering"] = kop["positie"]
+                    if "notering" not in kop:
+                        for alias in ("positie", "nr.", "nr", "rang", "rangnummer"):
+                            if alias in kop:
+                                kop["notering"] = kop[alias]
+                                break
                     if "jaartal" not in kop and "jaar" in kop:
                         kop["jaartal"] = kop["jaar"]
                     if {"notering", "titel", "artiest"} <= kop.keys():
@@ -357,7 +361,7 @@ def history_for(track):
         "position_change": previous_position - track["position"] if previous_position is not None else None,
         "new_since_previous": previous == [],
         "best_position": min((r["position"] for r in history), default=None),
-        "history_complete": years == list(range(1999, list_year + 1)) and all(len(r) <= 1 for r in matches.values()),
+        "history_complete": years == list(range(MIN_EDITION_YEAR, list_year + 1)) and all(len(r) <= 1 for r in matches.values()),
     }
 
 
@@ -365,7 +369,7 @@ def load_database():
     global tracks, positions, list_year, history_indexes
     indexes = {}
     active = None
-    for year in range(YEAR, 1998, -1):
+    for year in range(YEAR, MIN_EDITION_YEAR - 1, -1):
         kandidaten = sorted(p for p in DATA_DIR.glob("*")
                             if p.is_file() and p.suffix.lower() in (".xls", ".xlsx") and edition_years(p.stem) == [year]
                             and not p.name.startswith("~$"))
@@ -1205,8 +1209,8 @@ def beheer():
             import tempfile
             jaar = int(request.form["jaar"])
             gekozen_jaar = jaar
-            if not 1999 <= jaar <= YEAR:
-                raise ValueError("Kies een editie vanaf 1999.")
+            if not MIN_EDITION_YEAR <= jaar <= YEAR:
+                raise ValueError("Kies een editie vanaf 2020.")
             bestand = request.files["bestand"]
             extensie = Path(bestand.filename).suffix.lower()
             if extensie not in (".xls", ".xlsx"):
@@ -1316,7 +1320,7 @@ footer{text-align:right;color:#b4cbd0;font-size:12px;padding:16px 2px}
 <p class="muted">Download de officiële Excel-ranglijst bij <a href="https://www.nporadio2.nl/top2000" target="_blank" rel="noopener noreferrer">NPO Radio 2</a>. Kies het bijbehorende editiejaar. De lijst moet alle 2000 unieke posities bevatten.</p>
 {% if melding %}<p class="notice" role="status">{{ melding }}</p>{% endif %}
 <form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-<label for="jaar">Editie</label><select id="jaar" name="jaar">{% for j in range(jaar, 1998, -1) %}<option {% if gekozen_jaar == j %}selected{% endif %}>{{ j }}</option>{% endfor %}</select>
+<label for="jaar">Editie</label><select id="jaar" name="jaar">{% for j in range(jaar, min_edition_year - 1, -1) %}<option {% if gekozen_jaar == j %}selected{% endif %}>{{ j }}</option>{% endfor %}</select>
 <p class="muted">Beschikbare edities: {{ history_years|join(", ") or "Geen" }}. Oudere edities worden alleen voor historie gebruikt.</p>
 <label for="bestand">Officieel Excel-bestand</label><input id="bestand" name="bestand" type="file" accept=".xls,.xlsx" required aria-describedby="bestand-hulp">
 <p id="bestand-hulp" class="muted">XLS of XLSX · maximaal 5 MB</p>
@@ -1333,7 +1337,7 @@ footer{text-align:right;color:#b4cbd0;font-size:12px;padding:16px 2px}
 <button name="vote_action" value="manual">Stemlijst opslaan</button></form></details>
 {% for vote in vote_lists %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="vote_id" value="{{ vote.id }}"><p>{{ vote.label }} · {{ vote.year }} · {{ vote.tracks|length }} nummers</p><button name="vote_action" value="delete">Verwijder deze stemlijst</button></form>{% endfor %}
 </section><footer>Top 2000 · Server-app v{{ app_version }} · Onafhankelijk communityproject</footer>
-</main></body></html>""", editie=editie, aantal=aantal, jaar=YEAR, melding=melding,
+</main></body></html>""", editie=editie, aantal=aantal, jaar=YEAR, min_edition_year=MIN_EDITION_YEAR, melding=melding,
         history_years=history_years, gekozen_jaar=gekozen_jaar, csrf_token=import_token,
         verbonden=current["connected"], laatste_contact=format_contact(current["last_contact"]), vote_lists=vote_lists, app_version=APP_VERSION)
 
