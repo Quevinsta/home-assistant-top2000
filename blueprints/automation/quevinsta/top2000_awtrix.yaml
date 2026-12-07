@@ -100,6 +100,13 @@ triggers:
     event: start
   - trigger: time_pattern
     seconds: "/30"
+  # React to state AND attribute updates (including countdown minutes).
+  - trigger: state
+    entity_id: !input countdown
+  - trigger: state
+    entity_id: !input nowplaying
+  - trigger: state
+    entity_id: !input test_sensor
   - trigger: state
     entity_id: !input test_switch
 actions:

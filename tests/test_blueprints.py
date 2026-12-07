@@ -34,6 +34,15 @@ class BlueprintsTest(unittest.TestCase):
                     env.parse(value)
             walk(doc)
 
+    def test_awtrix_refresh_triggers(self):
+        doc = yaml.load((ROOT / "top2000_awtrix.yaml").read_text(), Loader=Loader)
+        triggers = doc["triggers"]
+        self.assertIn({"trigger": "homeassistant", "event": "start"}, triggers)
+        self.assertIn({"trigger": "time_pattern", "seconds": "/30"}, triggers)
+        for entity in ("countdown", "nowplaying", "test_sensor", "test_switch"):
+            # No from/to restriction: attribute-only changes must also trigger.
+            self.assertIn({"trigger": "state", "entity_id": ("input", entity)}, triggers)
+
     def test_awtrix_payload(self):
         doc = yaml.load((ROOT / "top2000_awtrix.yaml").read_text(), Loader=Loader)
         env = Environment(undefined=StrictUndefined)
@@ -58,6 +67,8 @@ class BlueprintsTest(unittest.TestCase):
         self.assertEqual(len(regions), 2)
         self.assertEqual(regions[0]["text"], "TOP2000")
         self.assertEqual(regions[1]["text"], "17D 22U 07M")
+        attrs["cd"]["minutes"] = 6
+        self.assertEqual(json.loads(render("ng"))["layout"]["regions"][1]["text"], "17D 22U 06M")
         attrs["cd"]["minutes"] = 0
         self.assertEqual(json.loads(render("ng"))["layout"]["regions"][1]["text"], "17D 22U 00M")
         attrs["cd"].pop("minutes")
@@ -90,6 +101,10 @@ class BlueprintsTest(unittest.TestCase):
         self.assertEqual(regions[0]["text"], "TOP2000 #1")
         self.assertEqual(regions[1]["text"], "QUEEN - BOHEMIAN RHAPSODY")
         self.assertEqual(regions[0]["color"], [255, 90, 100])
+        attrs["np"].update(position=2, artist="New artist", title="New song")
+        regions = json.loads(render("ng"))["layout"]["regions"]
+        self.assertEqual(regions[0]["text"], "TOP2000 #2")
+        self.assertEqual(regions[1]["text"], "NEW ARTIST - NEW SONG")
         attrs["np"]["matched"] = False
         self.assertEqual(render(), "")
         self.assertEqual(render("ng"), "")
