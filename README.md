@@ -8,8 +8,8 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-![Integratie](https://img.shields.io/badge/integratie-0.11.0--beta.8-06434b)
-![App](https://img.shields.io/badge/app-0.5.0--beta.6-e50914)
+![Integratie](https://img.shields.io/badge/integratie-0.11.0-06434b)
+![App](https://img.shields.io/badge/app-0.5.0-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 
@@ -25,9 +25,9 @@
 
 Volg NPO Radio 2 en de Top 2000 vanuit één Control Center op je telefoon, tablet of computer. Je installeert de app en integratie, importeert zelf de officiële ranglijst en opent het paneel in de zijbalk.
 
-## Nieuw in v1.6.0-beta.4
+## Nieuw in v1.6.0
 
-- Historische edities (2020–huidig) importeren via de app. Vergelijk met vorig jaar en bekijk de beste bekende notering met editiejaar en historie. Oudere edities veranderen de actieve lijst niet. Edities vóór 2020 worden niet geladen; de import ondersteunt ook Excel-bestanden met de kolom NR. (zoals 2020). Ontbrekende jaren worden niet als afwezigheid beschouwd. App 0.5.0-beta.1 of hoger vereist voor historie.
+- Historische edities (2020–huidig) importeren via de app. Vergelijk met vorig jaar en bekijk de beste bekende notering met editiejaar en historie. Oudere edities veranderen de actieve lijst niet. Edities vóór 2020 worden niet geladen; de import ondersteunt ook Excel-bestanden met de kolom NR. (zoals 2020). Ontbrekende jaren worden niet als afwezigheid beschouwd. App 0.5.0 of hoger vereist voor historie.
 
 - Feestdagenthema’s in het Control Center: kerst op 25–26 december, oudjaar op 31 december en Gelukkig Nieuwjaar met vuurwerk en confetti op 1 januari (Nederlandse tijd). Schakel thema’s of animaties afzonderlijk uit via de integratieopties, of bekijk een voorbeeld. Zet het voorbeeld daarna terug op `auto`. 
 
@@ -280,7 +280,7 @@ De twee optionele YAML-dashboards staan in `home-assistant/`. Het ingebouwde Con
 
 ## Bijwerken
 
-Maak een back-up. Werk eerst de app bij naar 0.4.1 via Apps en daarna de integratie naar 0.10.1 via Marketplace. Verwijder de bestaande installatie of entiteiten niet. Dit zijn afzonderlijke onderdelen met eigen versienummers. Herstart Home Assistant na een integratie-update. Maak voor belangrijke updates een back-up van je configuratie en ranglijst.
+Maak een back-up. Werk eerst de app bij naar 0.5.0 via Apps en daarna de integratie naar 0.11.0 via Marketplace. Verwijder de bestaande installatie of entiteiten niet. Dit zijn afzonderlijke onderdelen met eigen versienummers. Herstart Home Assistant na een integratie-update. Maak voor belangrijke updates een back-up van je configuratie en ranglijst.
 
 ## Veelgestelde vragen
 
@@ -332,5 +332,5 @@ Voeg `https://github.com/Quevinsta/home-assistant-top2000#beta` toe in de appwin
 ### Server wisselen zonder herinstallatie
 Ga naar Instellingen → Apparaten en diensten → Top 2000 → Opnieuw configureren. Kies Stabiel, Beta of Extern/handmatig. Bestaande entiteits-ID’s en opties blijven behouden. Importeer lijsten afzonderlijk in de beta-app.
 
-### Officiële ranglijsten ophalen (beta)
+### Officiële ranglijsten ophalen
 Open de app, vink gewenste edities aan en kies **Importeer geselecteerde edities**, of kies **Importeer alle ontbrekende edities** om historische Excel-lijsten (2020–2025) rechtstreeks bij NPO Radio 2 op te halen. Bestaande edities worden overgeslagen. Onder **Geïmporteerde ranglijsten beheren** kun je historische edities na bevestiging verwijderen; de actieve editie is beschermd. Handmatig importeren blijft beschikbaar. Schakel **Nieuwe officiële editie automatisch ophalen** in de app in om maximaal elke zes uur de officiële publicatie te controleren. Na succesvolle import stopt de controle. Het Home Assistant-event `top2000_ranglijst_geimporteerd` bevat `year` en `entry_id` (één keer per editie en integratie).
