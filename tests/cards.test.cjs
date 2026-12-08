@@ -110,7 +110,7 @@ test("Control Center vote section starts closed and preserves user choice across
     }
   }
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8"),{
-    HTMLElement:PanelElement, URL, customElements:{get:()=>undefined,define:(name,cls)=>Panel=cls}
+    HTMLElement:PanelElement, URL, customElements:{get:()=>undefined,define:(name,cls)=>{if(name==="top2000-panel")Panel=cls;}}
   });
   const p=new Panel(), voteId="sensor.votes", nowId="sensor.now";
   const data={
@@ -206,7 +206,7 @@ test("festive panel renders decorations and countdown without changing normal la
   class Element {
     attachShadow(){return this.shadowRoot={innerHTML:"",getElementById:id=>id==="radio-toggle"?{}:null,querySelector:selector=>selector===".brand-logo"?{addEventListener(){}}:null,querySelectorAll:()=>[]};}
   }
-  const ctx={HTMLElement:Element,Intl,Date,URL,customElements:{get:()=>undefined,define:(name,cls)=>Panel=cls}};
+  const ctx={HTMLElement:Element,Intl,Date,URL,customElements:{get:()=>undefined,define:(name,cls)=>{if(name==="top2000-panel")Panel=cls;}}};
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8"),ctx);
   const panel=new Panel();
   panel.panel={config:{entities:{nowplaying:"sensor.now"},festive_preview:"christmas",festive_animations:false}};
@@ -256,3 +256,23 @@ test("historical ranking indicators distinguish missing data and movement",()=>{
 });
 
 
+
+
+test("Insights lazily loads edition statistics and escapes artist names",async()=>{
+  let Insights;
+  class Element {
+    attachShadow(){const nodes={year:{},refresh:{}};return this.shadowRoot={innerHTML:"",getElementById:id=>nodes[id]};}
+  }
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8"),{
+    HTMLElement:Element,URL,customElements:{get:()=>undefined,define:(name,cls)=>{if(name==="top2000-insights")Insights=cls;}}
+  });
+  const card=new Insights(), calls=[];
+  card.configure({callWS:async request=>{calls.push(request);return {years:[2025,2024],stats:{year:request.year||2025,total:2000,artist_count:1000,previous_available:false,top_artists:[{artist:"<Artist>",count:12}],decades:[{decade:1980,count:100}],unknown_release_year:0}};}},"sensor.now");
+  assert.equal(calls.length,0);
+  await card.load();
+  assert.equal(calls[0].insights,true);
+  assert.match(card.shadowRoot.innerHTML,/&lt;Artist&gt;/);
+  assert.match(card.shadowRoot.innerHTML,/Importeer de voorgaande editie/);
+  await card.load(2024);
+  assert.equal(calls[1].year,2024);
+});

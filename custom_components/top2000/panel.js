@@ -137,7 +137,7 @@ class Top2000Panel extends HTMLElement {
     const root = this.shadowRoot || this.attachShadow({mode:"open"});
     // Replacing the panel detaches the focused search field, triggering HA shortcuts.
     const focusedRanking=root.getElementById("ranking-card");
-    if(focusedRanking?.shadowRoot?.activeElement?.id==="ranking-query" || root.getElementById("insights-card")?.shadowRoot?.activeElement) return;
+    if(focusedRanking?.shadowRoot?.activeElement?.id==="ranking-query" || root.getElementById("insights-card")?.shadowRoot?.activeElement?.id==="year") return;
     const pct = v => Math.max(0, Math.min(100, Number(v) || 0));
     const bar = v => '<div class="bar"><i style="width:'+pct(v)+'%"></i></div>';
     const mode = locked ? "LIVE" : test ? "TEST" : d.phase === "countdown" ? "COUNTDOWN" : "RADIO";
@@ -204,12 +204,14 @@ section{padding:14px;border-radius:16px}.eyebrow{margin-bottom:10px}.music{min-h
     const festiveTimer=root.getElementById("festive-clock");
     if(festiveTimer)festiveTimer.textContent=festive.preview?"23:59:59":festiveClock(festive.seconds);
     const newInsights = root.getElementById("insights-panel");
-    if (previousInsights) root.getElementById("insights-card").replaceWith(previousInsights);
+    if (previousInsights && root.getElementById("insights-card")) root.getElementById("insights-card").replaceWith(previousInsights);
     const insightCard = root.getElementById("insights-card");
-    insightCard.configure(this._hass, ids.nowplaying);
-    newInsights.open = insightOpen;
-    newInsights.ontoggle = () => { if (newInsights.open) insightCard.ensureLoaded(); };
-    if (insightOpen) insightCard.ensureLoaded();
+    if (newInsights && insightCard) {
+      insightCard.configure(this._hass, ids.nowplaying);
+      newInsights.open = insightOpen;
+      newInsights.ontoggle = () => { if (newInsights.open) insightCard.ensureLoaded(); };
+      if (insightOpen) insightCard.ensureLoaded();
+    }
     const newRanking=root.getElementById("ranking-panel");
     if(newRanking)newRanking.open=rankingOpen;
     if(previousRanking && root.getElementById("ranking-card"))root.getElementById("ranking-card").replaceWith(previousRanking);
@@ -297,6 +299,7 @@ class Top2000Insights extends HTMLElement {
     if (entity !== this._entity) {
       this._entity = entity;
       this._data = null;
+      this._error = false;
       this._loading = false;
       this._sequence++;
       this.render();
