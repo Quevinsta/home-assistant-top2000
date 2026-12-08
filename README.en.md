@@ -9,7 +9,7 @@
 **The list of lists, directly in your Home Assistant.**
 
 ![Integration](https://img.shields.io/badge/integratie-1.7.0--beta.12-06434b)
-![App](https://img.shields.io/badge/app-0.5.0--beta.8-e50914)
+![App](https://img.shields.io/badge/app-1.7.0--beta.12-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacy checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
@@ -26,6 +26,8 @@ Follow NPO Radio 2 and the Top 2000 from one Control Center on your phone, table
 
 ## New in v1.7.0-beta.12
 
+App and integration now use matching version numbers. Server management updates without a full page reload and preserves expanded sections and scroll position.
+
 Optional Home button: open **Settings → Devices & services → Top 2000 → Configure**, enter a local dashboard path (e.g. `/dashboard-tablet/home`) and save. Leave the field empty to hide the button. My voting list remains collapsed on opening; if its sensor is missing, the section now shows troubleshooting guidance. Check that the app and integration use the same server.
 
 The integration version matches the GitHub release. The Control Center and JavaScript cache automatically use the manifest version.
@@ -40,7 +42,7 @@ Seven optional automation blueprints, including AWTRIX via MQTT. Open **Settings
 - [Broadcast start](https://github.com/Quevinsta/home-assistant-top2000/blob/beta/blueprints/automation/quevinsta/top2000_start.yaml)
 - [Favorite playing](https://github.com/Quevinsta/home-assistant-top2000/blob/beta/blueprints/automation/quevinsta/top2000_vote_actions.yaml)
 
-AWTRIX requires MQTT in Home Assistant and a clock running AWTRIX 3 or AWTRIX NG. Select the firmware in both AWTRIX blueprints (AWTRIX 3 remains the default; select AWTRIX NG for TC002). Re-import the updated blueprints and reload automations. Enter the clock's MQTT prefix without a trailing slash and an installed icon (default `nporadio2`). Select Now Playing, Countdown, Test and Test mode from the same integration; suffixed entities are supported. The display refreshes every 30 seconds and disappears after the broadcast, on invalid live data, or at most 90 seconds after updates stop. Test mode shows a TEST label during countdown. On AWTRIX NG (TC002), the display blueprint uses two rows: TOP2000 with rank in a small static top row (6 pixels), artist – title in a larger bottom row (10 pixels, scrolls when needed). The larger NG font is configurable; the countdown uses a narrow font for readability. With an icon, the heading is shortened to TOP#rank. The countdown displays days, hours and minutes (e.g. 17D 22U 07M), rounding remaining seconds up to the next whole minute. Both rows use uppercase text. The icon is off by default but can be enabled. AWTRIX 3 retains a single row. Global clock brightness is intentionally unchanged. Disable competing custom Top 2000 clock automations to avoid duplicates. Voting alerts can filter the list name; capitalization, straight or curly apostrophes and extra whitespace are ignored. Test alerts are disabled by default. Enable them in the notification or AWTRIX voting alert blueprint to use the Control Center test button; select the same list and distance. The favorite-playing action blueprint only responds to real broadcasts. Milestone actions may retrigger if the same live rank is lost and restored. Start actions only respond to countdown → live. AWTRIX NG MQTT notification confirmed; full blueprint field testing is pending; no server update is required.
+AWTRIX requires MQTT in Home Assistant and a clock running AWTRIX 3 or AWTRIX NG. Select the firmware in both AWTRIX blueprints (AWTRIX 3 remains the default; select AWTRIX NG for TC002). Re-import the updated blueprints and reload automations. Enter the clock's MQTT prefix without a trailing slash and an installed icon (default `nporadio2`). Select Now Playing, Countdown, Test and Test mode from the same integration; suffixed entities are supported. The display refreshes every 30 seconds and disappears after the broadcast, on invalid live data, or at most 90 seconds after updates stop. Test mode shows a TEST label during countdown. On AWTRIX NG (TC002), the display blueprint uses two rows: TOP2000 with rank in a small static top row (6 pixels), artist – title in a larger bottom row (10 pixels, scrolls when needed). The larger NG font is configurable; the countdown uses a narrow font for readability. With an icon, the heading is shortened to TOP#rank. The countdown displays days, hours and minutes (e.g. 17D 22U 07M), rounding remaining seconds up to the next whole minute. Both rows use uppercase text. The icon is off by default but can be enabled. AWTRIX 3 retains a single row. Global clock brightness is intentionally unchanged. Disable competing custom Top 2000 clock automations to avoid duplicates. Voting alerts can filter the list name; capitalization, straight or curly apostrophes and extra whitespace are ignored. Test alerts are disabled by default. Enable them in the notification or AWTRIX voting alert blueprint to use the Control Center test button; select the same list and distance. The favorite-playing action blueprint only responds to real broadcasts. Milestone actions may retrigger if the same live rank is lost and restored. Start actions only respond to countdown → live. 
 - The display reacts immediately to sensor and attribute changes, with a fallback refresh every 30 seconds.
 
 ## New in v1.6.0
@@ -296,7 +298,7 @@ Two optional YAML dashboards are in `home-assistant/`. The built-in Control Cent
 
 ## Updating
 
-Back up first. Update the app to 0.5.0 through Apps and the integration to 0.11.0 through Marketplace. Do not remove the existing installation or entities. These are separate components with their own versions. Restart Home Assistant after an integration update. Back up your configuration and ranking before major updates.
+Back up first. Update the beta app to 1.7.0-beta.12 through Apps and select v1.7.0-beta.12 in Marketplace. Do not remove the existing installation or entities. These remain separate components, with matching release versions. Restart Home Assistant after an integration update. Back up your configuration and ranking before major updates.
 
 ## FAQ
 
@@ -349,5 +351,6 @@ Use Settings → Devices & services → Top 2000 → Reconfigure. Select Stable,
 
 ### Download official rankings
 Open the app, select the desired years and click **Importeer geselecteerde edities** (Import selected editions), or select **Importeer alle ontbrekende edities** to download missing historical Excel rankings (2020–2025) directly from NPO Radio 2. Existing editions are skipped. Under **Geïmporteerde ranglijsten beheren** (Manage imported rankings), historical editions can be removed after confirmation; the active edition is protected. Manual import remains available. Enable **Nieuwe officiële editie automatisch ophalen** (Automatically retrieve the new official edition) in the app to check the official publication at most every six hours. Checks stop after a successful import. The Home Assistant event `top2000_ranglijst_geimporteerd` contains `year` and `entry_id` (once per edition and integration).
+
 
 

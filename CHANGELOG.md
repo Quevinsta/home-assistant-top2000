@@ -2,6 +2,10 @@
 
 # Wijzigingen
 
+## V1.7.0-beta.12
+
+- Versienummers app en integratie gelijkgetrokken; serverbeheer behoudt de weergave na handelingen. Optionele Home-knop en verbeterde zichtbaarheid van stemlijsten. AWTRIX en automatiseringsblueprints verfijnd.
+
 ## V1.7.0-beta.1
 
 - AWTRIX via MQTT en zeven optionele automatiseringsblueprints. Integratie 0.12.0-beta.1; server-app ongewijzigd. Praktijktest volgt.
@@ -221,3 +225,4 @@
 
 - Mobiele praktijktest, definitieve privacy- en veiligheidscontrole en documentatie.
 - Live ranglijstverwerking van 2026 nog niet in de uitzending getest.
+

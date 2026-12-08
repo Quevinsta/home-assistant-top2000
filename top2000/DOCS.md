@@ -2,11 +2,11 @@
 
 # Top 2000-app
 
-Appversie 0.5.0-beta.1. De beheerpagina toont het Top 2000-logo, serverstatus en ranglijststatus in rood-petrolstijl. Start de app, open de webinterface en kies het editiejaar van het officiële Excel-bestand. Selecteer het XLS- of XLSX-bestand en klik op **Ranglijst importeren**. Controleer of 2000 / 2000 nummers zijn geladen.
+Appversie 1.7.0-beta.12. De beheerpagina toont het Top 2000-logo, serverstatus en ranglijststatus in rood-petrolstijl. Start de app, open de webinterface en kies het editiejaar van het officiële Excel-bestand. Selecteer het XLS- of XLSX-bestand en klik op **Ranglijst importeren**. Controleer of 2000 / 2000 nummers zijn geladen.
 
 Installeer vervolgens de Top 2000-integratie via Marketplace. De app uit deze repository wordt normaal automatisch gevonden. Het Control Center verschijnt standaard in de zijbalk voor beheerders; dit is instelbaar in de integratie.
 
-De API is intern beschikbaar op poort 5060 en heeft geen authenticatie. De hostpoort is standaard uitgeschakeld bij nieuwe installaties. Schakel deze alleen in voor een externe lokale integratie; controleer bij bestaande installaties de netwerkinstellingen. De interne app-DNS blijft beschikbaar. Stel deze poort niet rechtstreeks open naar internet. De import accepteert maximaal 5 MB en 32 MB uitgepakte XLSX-inhoud. Maak een back-up van de ranglijst in de gedeelde map `share/top2000`.
+De API is intern beschikbaar op poort 5060 en heeft geen authenticatie. De hostpoort is standaard uitgeschakeld bij nieuwe installaties. Schakel deze alleen in voor een externe lokale integratie; controleer bij bestaande installaties de netwerkinstellingen. De interne app-DNS blijft beschikbaar. Stel deze poort niet rechtstreeks open naar internet. De import accepteert maximaal 5 MB en 32 MB uitgepakte XLSX-inhoud. Maak een back-up van de ranglijst in de gedeelde map `share/top2000_beta`.
 
 Zie de [installatiehandleiding](https://github.com/Quevinsta/home-assistant-top2000) voor meer informatie. Dit is een onafhankelijk communityproject.
 
@@ -14,5 +14,5 @@ Bij vervanging van een ranglijst wordt de vorige canonieke Excel-versie bewaard 
 
 De lokale route `/ranking` ondersteunt `q` (artiest, titel of positie) en `offset` (50 resultaten per pagina). De route `/votes` bevat indicatieve afspeeltijden waar mogelijk. De API blijft lokaal; zoekopdrachten vanuit Home Assistant respecteren leesrechten voor de gekoppelde entiteit.
 
-## Historische ranglijsten (beta)
-Importeer officiële volledige Excel-lijsten per editie vanaf 1999. De app bewaart elke editie apart; alleen de huidige of vorige editie wordt actief. De historie toont uitsluitend beschikbare, eenduidig gematchte edities. Beste notering is alleen 'ooit' bij volledige historie. Werk de integratie bij naar 0.11.0-beta.4.
+## Historische ranglijsten
+Importeer officiële Excel-lijsten vanaf 2020. Alleen de huidige of vorige editie wordt actief. Oudere edities worden gebruikt voor historie. Beheer behoudt opengeklapte onderdelen en scrollpositie na handelingen.

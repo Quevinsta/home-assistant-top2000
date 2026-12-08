@@ -9,7 +9,7 @@
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
 ![Integratie](https://img.shields.io/badge/integratie-1.7.0--beta.12-06434b)
-![App](https://img.shields.io/badge/app-0.5.0--beta.8-e50914)
+![App](https://img.shields.io/badge/app-1.7.0--beta.12-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 
@@ -27,6 +27,8 @@ Volg NPO Radio 2 en de Top 2000 vanuit één Control Center op je telefoon, tabl
 
 ## Nieuw in v1.7.0-beta.12
 
+App en integratie gebruiken voortaan gelijke versienummers. Serverbeheer vernieuwt zonder volledige paginaherlading en behoudt opengeklapte onderdelen en scrollpositie.
+
 Optionele Home-knop: ga naar **Instellingen → Apparaten en diensten → Top 2000 → Configureren**, vul het lokale dashboardpad in (bijvoorbeeld `/dashboard-tablet/home`) en sla op. Laat het veld leeg om de knop te verbergen. Mijn stemlijst blijft ingeklapt bij openen; als de sensor ontbreekt, toont de sectie nu uitleg. Controleer of de app en integratie dezelfde server gebruiken.
 
 Het integratieversienummer komt overeen met de GitHub-release. Het Control Center en de JavaScript-cache gebruiken automatisch het manifestversienummer.
@@ -41,7 +43,7 @@ Zeven optionele automatiseringsblueprints, inclusief AWTRIX via MQTT. Ga naar **
 - [Start uitzending](https://github.com/Quevinsta/home-assistant-top2000/blob/beta/blueprints/automation/quevinsta/top2000_start.yaml)
 - [Favoriet speelt](https://github.com/Quevinsta/home-assistant-top2000/blob/beta/blueprints/automation/quevinsta/top2000_vote_actions.yaml)
 
-AWTRIX vereist MQTT in Home Assistant en AWTRIX 3 of AWTRIX NG. Kies in beide AWTRIX-blueprints de firmware (AWTRIX 3 blijft standaard; kies AWTRIX NG voor je TC002). Importeer de bijgewerkte blueprints opnieuw en herlaad automatiseringen. Gebruik de MQTT-prefix uit je klokinstellingen (zonder / aan het einde) en een reeds geïnstalleerd icoon (standaard `nporadio2`). Kies Now Playing, Countdown, Test en Testmodus van dezelfde Top 2000-integratie; ook entiteiten met een suffix zoals _2 werken. Het scherm ververst elke 30 seconden en verdwijnt bij afloop, ongeldige livegegevens of uiterlijk 90 seconden na de laatste update. Testmodus toont een herkenbare TEST-aanduiding tijdens de countdown. Op AWTRIX NG (TC002) toont de schermblueprint twee regels: TOP2000 met positie bovenaan in een kleine vaste regel (6 pixels) en artiest – titel onderaan in een grotere regel (10 pixels, scrollt indien nodig). Het grotere NG-lettertype is instelbaar; de countdown gebruikt een smal lettertype voor de leesbaarheid. Met icoon wordt de kop ingekort tot TOP#positie. De countdown toont dagen, uren en minuten (bijv. 17D 22U 07M), waarbij resterende seconden naar de volgende hele minuut worden afgerond. Beide regels worden in hoofdletters weergegeven. Het icoon is standaard uit, maar optioneel in te schakelen. AWTRIX 3 behoudt één regel. De klokhelderheid blijft bewust ongemoeid. Schakel oude eigen Top 2000-klokautomatiseringen uit om dubbele weergave te voorkomen. Stemlijstevents kunnen optioneel op lijstnaam worden gefilterd; hoofdletters, rechte of gebogen apostrofs en extra spaties maken geen verschil. Testmeldingen staan standaard uit. Schakel ze in bij de notificatie- of AWTRIX-stemlijstblueprint om de testknop in het Control Center te gebruiken; kies dezelfde lijst en afstand. De blueprint voor eigen acties reageert uitsluitend op echte uitzendingen. Mijlpaalacties kunnen opnieuw afgaan bij verlies en herstel van dezelfde live notering. Startacties reageren uitsluitend op de overgang countdown → live. MQTT-notificatie op AWTRIX NG bevestigd; volledige blueprint-praktijktest volgt; de server-app hoeft niet te worden bijgewerkt.
+AWTRIX vereist MQTT in Home Assistant en AWTRIX 3 of AWTRIX NG. Kies in beide AWTRIX-blueprints de firmware (AWTRIX 3 blijft standaard; kies AWTRIX NG voor je TC002). Importeer de bijgewerkte blueprints opnieuw en herlaad automatiseringen. Gebruik de MQTT-prefix uit je klokinstellingen (zonder / aan het einde) en een reeds geïnstalleerd icoon (standaard `nporadio2`). Kies Now Playing, Countdown, Test en Testmodus van dezelfde Top 2000-integratie; ook entiteiten met een suffix zoals _2 werken. Het scherm ververst elke 30 seconden en verdwijnt bij afloop, ongeldige livegegevens of uiterlijk 90 seconden na de laatste update. Testmodus toont een herkenbare TEST-aanduiding tijdens de countdown. Op AWTRIX NG (TC002) toont de schermblueprint twee regels: TOP2000 met positie bovenaan in een kleine vaste regel (6 pixels) en artiest – titel onderaan in een grotere regel (10 pixels, scrollt indien nodig). Het grotere NG-lettertype is instelbaar; de countdown gebruikt een smal lettertype voor de leesbaarheid. Met icoon wordt de kop ingekort tot TOP#positie. De countdown toont dagen, uren en minuten (bijv. 17D 22U 07M), waarbij resterende seconden naar de volgende hele minuut worden afgerond. Beide regels worden in hoofdletters weergegeven. Het icoon is standaard uit, maar optioneel in te schakelen. AWTRIX 3 behoudt één regel. De klokhelderheid blijft bewust ongemoeid. Schakel oude eigen Top 2000-klokautomatiseringen uit om dubbele weergave te voorkomen. Stemlijstevents kunnen optioneel op lijstnaam worden gefilterd; hoofdletters, rechte of gebogen apostrofs en extra spaties maken geen verschil. Testmeldingen staan standaard uit. Schakel ze in bij de notificatie- of AWTRIX-stemlijstblueprint om de testknop in het Control Center te gebruiken; kies dezelfde lijst en afstand. De blueprint voor eigen acties reageert uitsluitend op echte uitzendingen. Mijlpaalacties kunnen opnieuw afgaan bij verlies en herstel van dezelfde live notering. Startacties reageren uitsluitend op de overgang countdown → live. 
 - Het display reageert direct op sensor- en attribuutwijzigingen, met een extra controle elke 30 seconden.
 
 ## Nieuw in v1.6.0
@@ -299,7 +301,7 @@ De twee optionele YAML-dashboards staan in `home-assistant/`. Het ingebouwde Con
 
 ## Bijwerken
 
-Maak een back-up. Werk eerst de app bij naar 0.5.0 via Apps en daarna de integratie naar 0.11.0 via Marketplace. Verwijder de bestaande installatie of entiteiten niet. Dit zijn afzonderlijke onderdelen met eigen versienummers. Herstart Home Assistant na een integratie-update. Maak voor belangrijke updates een back-up van je configuratie en ranglijst.
+Maak een back-up. Werk de beta-app bij naar 1.7.0-beta.12 via Apps en kies v1.7.0-beta.12 via Marketplace. Verwijder de bestaande installatie of entiteiten niet. Dit blijven afzonderlijke onderdelen met gelijke releaseversies. Herstart Home Assistant na een integratie-update. Maak voor belangrijke updates een back-up van je configuratie en ranglijst.
 
 ## Veelgestelde vragen
 
@@ -353,5 +355,6 @@ Ga naar Instellingen → Apparaten en diensten → Top 2000 → Opnieuw configur
 
 ### Officiële ranglijsten ophalen
 Open de app, vink gewenste edities aan en kies **Importeer geselecteerde edities**, of kies **Importeer alle ontbrekende edities** om historische Excel-lijsten (2020–2025) rechtstreeks bij NPO Radio 2 op te halen. Bestaande edities worden overgeslagen. Onder **Geïmporteerde ranglijsten beheren** kun je historische edities na bevestiging verwijderen; de actieve editie is beschermd. Handmatig importeren blijft beschikbaar. Schakel **Nieuwe officiële editie automatisch ophalen** in de app in om maximaal elke zes uur de officiële publicatie te controleren. Na succesvolle import stopt de controle. Het Home Assistant-event `top2000_ranglijst_geimporteerd` bevat `year` en `entry_id` (één keer per editie en integratie).
+
 
 

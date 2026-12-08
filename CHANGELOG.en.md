@@ -2,6 +2,10 @@
 
 # Changelog
 
+## V1.7.0-beta.12
+
+- App and integration version numbers aligned; server management preserves the view after actions. Optional Home button and improved voting list visibility. AWTRIX and automation blueprints refined.
+
 ## V1.7.0-beta.1
 
 - AWTRIX via MQTT and seven optional automation blueprints. Integration 0.12.0-beta.1; server app unchanged. Field testing pending.
@@ -221,3 +225,4 @@
 
 - Mobile field testing, final privacy and security review, and documentation.
 - Live processing of the 2026 chart not yet tested during the broadcast.
+
