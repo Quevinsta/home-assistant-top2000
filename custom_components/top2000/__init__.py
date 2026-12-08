@@ -149,6 +149,8 @@ async def async_unload_entry(hass, entry):
     vol.Required("type"): "top2000/ranking",
     vol.Required("entity_id"): str,
     vol.Optional("query", default=""): vol.All(str, vol.Length(max=120)),
+    vol.Optional("insights", default=False): bool,
+    vol.Optional("year"): vol.All(int, vol.Range(min=2020, max=2100)),
     vol.Optional("offset", default=0): vol.All(int, vol.Range(min=0, max=2000)),
 })
 @websocket_api.async_response
@@ -164,7 +166,10 @@ async def websocket_ranking(hass, connection, msg):
         connection.send_error(msg["id"], "not_found", "Top 2000 niet geladen")
         return
     try:
-        result = await lees_api(async_get_clientsession(hass), entry.data["url"].rstrip("/"), "ranking", params={"q": msg["query"], "offset": msg["offset"]})
+        if msg.get("insights"):
+            result = await lees_api(async_get_clientsession(hass), entry.data["url"].rstrip("/"), "insights", params={"year": msg["year"]} if "year" in msg else {})
+        else:
+            result = await lees_api(async_get_clientsession(hass), entry.data["url"].rstrip("/"), "ranking", params={"q": msg["query"], "offset": msg["offset"]})
     except ClientResponseError as error:
         code = "ranking_missing" if error.status == 404 else "ranking_unavailable"
         _LOGGER.warning("Top 2000 ranglijst: HTTP-status %s", error.status)
@@ -185,5 +190,6 @@ async def websocket_ranking(hass, connection, msg):
         connection.send_error(msg["id"], "ranking_unavailable", "Ranglijst niet beschikbaar")
         return
     connection.send_result(msg["id"], result)
+
 
 

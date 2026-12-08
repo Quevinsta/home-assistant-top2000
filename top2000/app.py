@@ -341,6 +341,7 @@ def ranking_index(loaded):
 
 
 history_indexes = {}
+insight_tracks = {}
 
 
 def history_for(track):
@@ -366,8 +367,9 @@ def history_for(track):
 
 
 def load_database():
-    global tracks, positions, list_year, history_indexes
+    global tracks, positions, list_year, history_indexes, insight_tracks
     indexes = {}
+    editions = {}
     active = None
     for year in range(YEAR, MIN_EDITION_YEAR - 1, -1):
         kandidaten = sorted(p for p in DATA_DIR.glob("*")
@@ -393,6 +395,7 @@ def load_database():
                 if len(loaded) != 2000 or set(ranks) != set(range(1, 2001)):
                     raise ValueError("Onvolledige ranglijst")
                 indexes[year] = ranking_index(loaded)
+                editions[year] = loaded
                 if active is None and year in (YEAR, YEAR - 1):
                     active = (loaded, ranks, year)
                 print(f"[TOP2000] Database {year} geladen: {len(loaded)} nummers", flush=True)
@@ -401,6 +404,7 @@ def load_database():
                 print("[TOP2000] Databasefout:", type(error).__name__, flush=True)
     with database_lock:
         history_indexes = indexes
+        insight_tracks = editions
         if active is not None:
             tracks, positions, list_year = active
     if active is None:
@@ -952,6 +956,65 @@ def estimated_playtime(position, anchor):
     return (now + (END - now) * ((rank - position) / rank)).isoformat()
 
 
+def edition_insights(edition, loaded):
+    from collections import Counter
+    artists = Counter()
+    labels = {}
+    decades = Counter()
+    unknown = 0
+    for track in sorted(loaded, key=lambda t: t["position"]):
+        artist = track["_artist"]
+        artists[artist] += 1
+        labels.setdefault(artist, track["artist"])
+        try:
+            year = float(track.get("release_year"))
+            if not year.is_integer() or not 1900 <= year <= edition:
+                raise ValueError()
+            decades[int(year) // 10 * 10] += 1
+        except (ValueError, TypeError, OverflowError):
+            unknown += 1
+    previous = history_indexes.get(edition - 1)
+    current = ranking_index(loaded)
+    rises, falls, new = [], [], 0
+    if previous is not None:
+        for track in loaded:
+            key = (track["_artist"], track["_title"])
+            if len(current[key]) != 1:
+                continue
+            ranks = previous.get(key, [])
+            if not ranks:
+                new += 1
+            elif len(ranks) == 1:
+                delta = ranks[0] - track["position"]
+                row = dict(artist=track["artist"], title=track["title"], position=track["position"], previous_position=ranks[0], change=delta)
+                if delta > 0:
+                    rises.append(row)
+                elif delta < 0:
+                    falls.append(row)
+    return dict(year=edition, total=len(loaded), artist_count=len(artists),
+                top_artists=[dict(artist=labels[k], count=v) for k,v in sorted(artists.items(), key=lambda kv: (-kv[1], kv[0]))[:10]],
+                decades=[dict(decade=k, count=v) for k,v in sorted(decades.items())],
+                unknown_release_year=unknown, previous_available=previous is not None,
+                new_entries=new if previous is not None else None,
+                rises=sorted(rises, key=lambda t: (-t["change"], t["position"]))[:10],
+                falls=sorted(falls, key=lambda t: (t["change"], t["position"]))[:10])
+
+
+@app.route("/insights")
+@database_lezer
+def insights():
+    years = sorted(insight_tracks, reverse=True)
+    try:
+        edition = int(request.args.get("year", years[0] if years else 0))
+    except ValueError:
+        return jsonify(error="Ongeldige editie"), 400
+    if not years:
+        return jsonify(years=[], stats=None)
+    if edition not in insight_tracks:
+        return jsonify(error="Editie niet beschikbaar"), 404
+    return jsonify(years=years, stats=edition_insights(edition, insight_tracks[edition]))
+
+
 @app.route("/ranking")
 @database_lezer
 def ranking_search():
@@ -1219,6 +1282,7 @@ def store_ranking(tijdelijk, jaar, extensie):
     with database_lock:
         global tracks, positions, list_year
         history_indexes[jaar] = ranking_index(geladen)
+        insight_tracks[jaar] = geladen
         if jaar in (YEAR, YEAR - 1) and (list_year is None or jaar >= list_year):
             tracks, positions, list_year = geladen, rangen, jaar
 
@@ -1368,6 +1432,7 @@ def delete_ranking(jaar):
             if (bron.suffix.lower() in (".xls", ".xlsx") and edition_years(bron.stem) == [jaar]) or bron.name == f"top2000_{jaar}.json":
                 pad.unlink()
         history_indexes.pop(jaar, None)
+        insight_tracks.pop(jaar, None)
 
 # Beheer uitsluitend via de beveiligde Home Assistant-ingress.
 @app.route("/beheer", methods=["GET", "POST"])
@@ -1633,3 +1698,4 @@ if __name__ == "__main__":
         debug=False,
         threaded=True
     )
+

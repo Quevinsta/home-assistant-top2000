@@ -8,8 +8,8 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-![Integratie](https://img.shields.io/badge/integratie-1.7.0--beta.12-06434b)
-![App](https://img.shields.io/badge/app-1.7.0--beta.12-e50914)
+![Integratie](https://img.shields.io/badge/integratie-1.8.0--beta.1-06434b)
+![App](https://img.shields.io/badge/app-1.8.0--beta.1-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 
@@ -25,7 +25,11 @@
 
 Volg NPO Radio 2 en de Top 2000 vanuit één Control Center op je telefoon, tablet of computer. Je installeert de app en integratie, importeert zelf de officiële ranglijst en opent het paneel in de zijbalk.
 
-## Nieuw in v1.7.0-beta.12
+## Nieuw in v1.8.0-beta.1
+
+**Top 2000 Insights:** klap het onderdeel in het Control Center open en kies een geïmporteerde editie. Bekijk de tien artiesten met de meeste noteringen, decennia en grootste stijgers en dalers ten opzichte van de direct voorgaande editie. Onbekende uitgavejaren worden apart geteld. Werk zowel de integratie als de beta-server-app bij.
+
+## Nieuw in v1.7.0
 
 App en integratie gebruiken voortaan gelijke versienummers. Serverbeheer vernieuwt zonder volledige paginaherlading en behoudt opengeklapte onderdelen en scrollpositie.
 
@@ -301,7 +305,7 @@ De twee optionele YAML-dashboards staan in `home-assistant/`. Het ingebouwde Con
 
 ## Bijwerken
 
-Maak een back-up. Werk de beta-app bij naar 1.7.0-beta.12 via Apps en kies v1.7.0-beta.12 via Marketplace. Verwijder de bestaande installatie of entiteiten niet. Dit blijven afzonderlijke onderdelen met gelijke releaseversies. Herstart Home Assistant na een integratie-update. Maak voor belangrijke updates een back-up van je configuratie en ranglijst.
+Maak een back-up. Werk de beta-app bij naar 1.8.0-beta.1 via Apps en kies v1.8.0-beta.1 via Marketplace. Verwijder de bestaande installatie of entiteiten niet. Dit blijven afzonderlijke onderdelen met gelijke releaseversies. Herstart Home Assistant na een integratie-update. Maak voor belangrijke updates een back-up van je configuratie en ranglijst.
 
 ## Veelgestelde vragen
 
@@ -355,6 +359,7 @@ Ga naar Instellingen → Apparaten en diensten → Top 2000 → Opnieuw configur
 
 ### Officiële ranglijsten ophalen
 Open de app, vink gewenste edities aan en kies **Importeer geselecteerde edities**, of kies **Importeer alle ontbrekende edities** om historische Excel-lijsten (2020–2025) rechtstreeks bij NPO Radio 2 op te halen. Bestaande edities worden overgeslagen. Onder **Geïmporteerde ranglijsten beheren** kun je historische edities na bevestiging verwijderen; de actieve editie is beschermd. Handmatig importeren blijft beschikbaar. Schakel **Nieuwe officiële editie automatisch ophalen** in de app in om maximaal elke zes uur de officiële publicatie te controleren. Na succesvolle import stopt de controle. Het Home Assistant-event `top2000_ranglijst_geimporteerd` bevat `year` en `entry_id` (één keer per editie en integratie).
+
 
 
 

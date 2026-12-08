@@ -1,5 +1,5 @@
 name: Top 2000 (Beta)
-version: '1.7.0-beta.12'
+version: '1.8.0-beta.1'
 slug: top2000_beta
 description: Volg de NPO Radio 2 Top 2000 in Home Assistant
 arch:
@@ -24,5 +24,6 @@ ingress_port: 5060
 ingress_entry: beheer
 panel_title: Top 2000 (Beta)
 panel_icon: mdi:radio
+
 
 

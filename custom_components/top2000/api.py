@@ -2,6 +2,7 @@
 import json
 
 VELDEN = {
+    "insights": {"years": list},
     "ranking": {"official": bool, "total": int, "offset": int, "tracks": list},
     "votes": {"year": int, "ready": bool, "lists": list},
     "health": {"database_loaded": bool, "radio_connected": bool},
@@ -17,6 +18,17 @@ def valideer(pad, gegevens):
     for veld, soort in VELDEN[pad].items():
         if not isinstance(gegevens.get(veld), soort):
             raise ValueError("Ongeldig API-veld: " + veld)
+    if pad == "insights":
+        years, stats = gegevens["years"], gegevens.get("stats")
+        if len(years) > 100 or any(type(y) is not int or not 2020 <= y <= 2100 for y in years):
+            raise ValueError("Ongeldige edities")
+        if stats is not None:
+            if not isinstance(stats, dict) or stats.get("year") not in years:
+                raise ValueError("Ongeldige statistieken")
+            for key, limit in (("top_artists", 10), ("decades", 21), ("rises", 10), ("falls", 10)):
+                rows = stats.get(key)
+                if not isinstance(rows, list) or len(rows) > limit or any(not isinstance(row, dict) for row in rows):
+                    raise ValueError("Ongeldige statistieken")
     if pad == "ranking":
         if len(gegevens["tracks"]) > 50 or not 0 <= gegevens["total"] <= 2000:
             raise ValueError("Ongeldige ranglijst")
@@ -45,3 +57,4 @@ async def lees_api(sessie, url, pad, timeout=10, limiet=262144, params=None):
             if len(inhoud) > limiet:
                 raise ValueError("API-antwoord te groot")
         return valideer(pad, json.loads(inhoud))
+

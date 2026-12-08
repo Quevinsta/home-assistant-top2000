@@ -8,8 +8,8 @@
 
 **The list of lists, directly in your Home Assistant.**
 
-![Integration](https://img.shields.io/badge/integratie-1.7.0--beta.12-06434b)
-![App](https://img.shields.io/badge/app-1.7.0--beta.12-e50914)
+![Integration](https://img.shields.io/badge/integratie-1.8.0--beta.1-06434b)
+![App](https://img.shields.io/badge/app-1.8.0--beta.1-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacy checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
@@ -24,7 +24,11 @@
 
 Follow NPO Radio 2 and the Top 2000 from one Control Center on your phone, tablet or computer. Install the app and integration, import the official ranking yourself and open the sidebar panel.
 
-## New in v1.7.0-beta.12
+## New in v1.8.0-beta.1
+
+**Top 2000 Insights:** expand the section in the Control Center and choose an imported edition. View the ten most listed artists, release decades, and biggest rank rises and falls compared with the immediately preceding edition. Unknown release years are counted separately. Update both the integration and beta server app.
+
+## New in v1.7.0
 
 App and integration now use matching version numbers. Server management updates without a full page reload and preserves expanded sections and scroll position.
 
@@ -298,7 +302,7 @@ Two optional YAML dashboards are in `home-assistant/`. The built-in Control Cent
 
 ## Updating
 
-Back up first. Update the beta app to 1.7.0-beta.12 through Apps and select v1.7.0-beta.12 in Marketplace. Do not remove the existing installation or entities. These remain separate components, with matching release versions. Restart Home Assistant after an integration update. Back up your configuration and ranking before major updates.
+Back up first. Update the beta app to 1.8.0-beta.1 through Apps and select v1.8.0-beta.1 in Marketplace. Do not remove the existing installation or entities. These remain separate components, with matching release versions. Restart Home Assistant after an integration update. Back up your configuration and ranking before major updates.
 
 ## FAQ
 
@@ -351,6 +355,7 @@ Use Settings → Devices & services → Top 2000 → Reconfigure. Select Stable,
 
 ### Download official rankings
 Open the app, select the desired years and click **Importeer geselecteerde edities** (Import selected editions), or select **Importeer alle ontbrekende edities** to download missing historical Excel rankings (2020–2025) directly from NPO Radio 2. Existing editions are skipped. Under **Geïmporteerde ranglijsten beheren** (Manage imported rankings), historical editions can be removed after confirmation; the active edition is protected. Manual import remains available. Enable **Nieuwe officiële editie automatisch ophalen** (Automatically retrieve the new official edition) in the app to check the official publication at most every six hours. Checks stop after a successful import. The Home Assistant event `top2000_ranglijst_geimporteerd` contains `year` and `entry_id` (once per edition and integration).
+
 
 
 

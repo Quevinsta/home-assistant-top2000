@@ -64,9 +64,31 @@ class BeheerUITest(unittest.TestCase):
         self.assertIn('main.replaceWith(next)', html)
         self.assertIn('a[data-refresh]', html)
 
+    def test_insights_statistics(self):
+        def track(artist, title, rank, year):
+            return dict(artist=artist, title=title, position=rank, release_year=year,
+                        _artist=server.normalize_artist(artist), _title=server.normalize(title))
+        current = [track("Queen", "A", 1, 1975), track("Queen", "B", 2, None),
+                   track("Other", "C", 3, 2020)]
+        previous = [track("Queen", "A", 8, 1975), track("Other", "C", 1, 2020)]
+        with patch.object(server, "insight_tracks", {2025: current}), patch.object(server, "history_indexes", {2024: server.ranking_index(previous)}):
+            result = self.client.get("/insights").get_json()
+            stats = result["stats"]
+            self.assertEqual(result["years"], [2025])
+            self.assertEqual(stats["artist_count"], 2)
+            self.assertEqual(stats["top_artists"][0], {"artist": "Queen", "count": 2})
+            self.assertEqual(stats["unknown_release_year"], 1)
+            self.assertEqual(stats["new_entries"], 1)
+            self.assertEqual(stats["rises"][0]["change"], 7)
+            self.assertEqual(stats["falls"][0]["change"], -2)
+            self.assertEqual(self.client.get("/insights?year=2023").status_code, 404)
+        with patch.object(server, "insight_tracks", {}):
+            self.assertEqual(self.client.get("/insights").get_json(), {"years": [], "stats": None})
+
     def test_contact_format(self):
         self.assertEqual(server.format_contact("2026-12-05T23:44:34+00:00"), "06-12-2026 om 00:44:34")
         self.assertEqual(server.format_contact("2026-07-01T10:00:00+00:00"), "01-07-2026 om 12:00:00")
         self.assertIsNone(server.format_contact(None))
         self.assertIsNone(server.format_contact("<test>"))
+
 
