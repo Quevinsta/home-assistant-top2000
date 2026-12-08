@@ -113,3 +113,26 @@ class SidebarTests(IsolatedAsyncioTestCase):
         await self.sync(self.hass)
         self.assertEqual(self.register.await_count, 2)
 
+
+    async def test_home_path_refreshes_panel(self):
+        await self.sync(self.hass)
+        self.assertEqual(self.register.call_args.kwargs["config"]["home_dashboard_path"], "")
+        self.entries["a"].options = {"home_dashboard_path": "/dashboard-tablet/home"}
+        await self.update(self.hass, self.entries["a"])
+        self.assertEqual(self.register.call_args.kwargs["config"]["home_dashboard_path"], "/dashboard-tablet/home")
+        self.entries["a"].options = {"home_dashboard_path": ""}
+        await self.update(self.hass, self.entries["a"])
+        self.assertEqual(self.register.call_args.kwargs["config"]["home_dashboard_path"], "")
+        self.assertEqual(self.register.await_count, 3)
+
+    def test_home_path_validation(self):
+        import re
+        tree = ast.parse(SOURCE.with_name("config_flow.py").read_text())
+        node = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "valid_home_path")
+        namespace = {"re": re}
+        exec(compile(ast.Module(body=[node], type_ignores=[]), "<test>", "exec"), namespace)
+        valid = namespace["valid_home_path"]
+        for path in ("", "/lovelace/home", "/dashboard-tablet/home", "/dashboard_2"):
+            self.assertTrue(valid(path), path)
+        for path in ("//example.com", "https://example.com", "/../home", "/%2fexample", "/home?x=1", "/home#fragment"):
+            self.assertFalse(valid(path), path)

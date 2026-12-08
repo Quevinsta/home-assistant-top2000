@@ -94,6 +94,7 @@ async def async_sync_panel(hass):
                 if all(entities.values()):
                     entities["votes"] = register.async_get_entity_id("sensor", DOMAIN, entry_id + "_votes")
                     festive = {
+                        "home_dashboard_path": entry.options.get("home_dashboard_path", ""),
                         "festive_theme": entry.options.get(CONF_FESTIVE_THEME, True),
                         "festive_animations": entry.options.get(CONF_FESTIVE_ANIMATIONS, True),
                         "festive_preview": entry.options.get(CONF_FESTIVE_PREVIEW, "auto"),
@@ -103,7 +104,8 @@ async def async_sync_panel(hass):
             exists = frontend.async_panel_exists(hass, "top2000-control")
             if (exists and owner in candidates
                     and hass.data.get("top2000_panel_require_admin", True) == candidates[owner][1]
-                    and hass.data.get("top2000_panel_festive") == candidates[owner][2]):
+                    and hass.data.get("top2000_panel_festive") == candidates[owner][2]
+                    and hass.data.get("top2000_panel_entities") == candidates[owner][0]):
                 return
             if exists and owner is None:
                 return
@@ -113,6 +115,7 @@ async def async_sync_panel(hass):
             hass.data.pop("top2000_panel_owner", None)
             hass.data.pop("top2000_panel_require_admin", None)
             hass.data.pop("top2000_panel_festive", None)
+            hass.data.pop("top2000_panel_entities", None)
             if not candidates:
                 return
             owner = previous_owner if previous_owner in candidates else next(iter(candidates))
@@ -130,6 +133,7 @@ async def async_sync_panel(hass):
             hass.data["top2000_panel_owner"] = owner
             hass.data["top2000_panel_require_admin"] = require_admin
             hass.data["top2000_panel_festive"] = festive
+            hass.data["top2000_panel_entities"] = entities
         except Exception:
             _LOGGER.exception("Top 2000-zijbalk kon niet worden bijgewerkt")
 
@@ -181,4 +185,5 @@ async def websocket_ranking(hass, connection, msg):
         connection.send_error(msg["id"], "ranking_unavailable", "Ranglijst niet beschikbaar")
         return
     connection.send_result(msg["id"], result)
+
 

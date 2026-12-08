@@ -132,6 +132,12 @@ test("Control Center vote section starts closed and preserves user choice across
   data[nowId].attributes.artist="Third";
   p.hass={states:data};
   assert.equal(p.shadowRoot.getElementById("votes-panel").open,false);
+  assert.doesNotMatch(p.shadowRoot.innerHTML, /<a class="home-link"/);
+  p.panel={config:{entities:{votes:voteId,nowplaying:nowId},home_dashboard_path:"/dashboard-tablet/home"}};
+  assert.match(p.shadowRoot.innerHTML, /href="\/dashboard-tablet\/home"/);
+  p.panel={config:{entities:{nowplaying:nowId},home_dashboard_path:"//example.com"}};
+  assert.doesNotMatch(p.shadowRoot.innerHTML, /<a class="home-link"/);
+  assert.match(p.shadowRoot.innerHTML,/Stemlijstsensor niet beschikbaar/);
 });
 
 test("ranking search and progress card render",()=>{
@@ -248,4 +254,5 @@ test("historical ranking indicators distinguish missing data and movement",()=>{
   assert.match(ctx.panelHistoryMarkup({...data,history:[{year:2025,position:1},{year:2026,position:1}]},String),/#1 \(2025, 2026\)/);
   assert.equal(ctx.panelHistoryMarkup({},String),"");
 });
+
 

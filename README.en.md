@@ -8,7 +8,7 @@
 
 **The list of lists, directly in your Home Assistant.**
 
-![Integration](https://img.shields.io/badge/integratie-1.7.0--beta.11-06434b)
+![Integration](https://img.shields.io/badge/integratie-1.7.0--beta.12-06434b)
 ![App](https://img.shields.io/badge/app-0.5.0--beta.8-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
@@ -24,7 +24,9 @@
 
 Follow NPO Radio 2 and the Top 2000 from one Control Center on your phone, tablet or computer. Install the app and integration, import the official ranking yourself and open the sidebar panel.
 
-## New in v1.7.0-beta.11
+## New in v1.7.0-beta.12
+
+Optional Home button: open **Settings → Devices & services → Top 2000 → Configure**, enter a local dashboard path (e.g. `/dashboard-tablet/home`) and save. Leave the field empty to hide the button. My voting list remains collapsed on opening; if its sensor is missing, the section now shows troubleshooting guidance. Check that the app and integration use the same server.
 
 The integration version matches the GitHub release. The Control Center and JavaScript cache automatically use the manifest version.
 
@@ -347,4 +349,5 @@ Use Settings → Devices & services → Top 2000 → Reconfigure. Select Stable,
 
 ### Download official rankings
 Open the app, select the desired years and click **Importeer geselecteerde edities** (Import selected editions), or select **Importeer alle ontbrekende edities** to download missing historical Excel rankings (2020–2025) directly from NPO Radio 2. Existing editions are skipped. Under **Geïmporteerde ranglijsten beheren** (Manage imported rankings), historical editions can be removed after confirmation; the active edition is protected. Manual import remains available. Enable **Nieuwe officiële editie automatisch ophalen** (Automatically retrieve the new official edition) in the app to check the official publication at most every six hours. Checks stop after a successful import. The Home Assistant event `top2000_ranglijst_geimporteerd` contains `year` and `entry_id` (once per edition and integration).
+
 

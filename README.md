@@ -8,7 +8,7 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-![Integratie](https://img.shields.io/badge/integratie-1.7.0--beta.11-06434b)
+![Integratie](https://img.shields.io/badge/integratie-1.7.0--beta.12-06434b)
 ![App](https://img.shields.io/badge/app-0.5.0--beta.8-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
@@ -25,7 +25,9 @@
 
 Volg NPO Radio 2 en de Top 2000 vanuit één Control Center op je telefoon, tablet of computer. Je installeert de app en integratie, importeert zelf de officiële ranglijst en opent het paneel in de zijbalk.
 
-## Nieuw in v1.7.0-beta.11
+## Nieuw in v1.7.0-beta.12
+
+Optionele Home-knop: ga naar **Instellingen → Apparaten en diensten → Top 2000 → Configureren**, vul het lokale dashboardpad in (bijvoorbeeld `/dashboard-tablet/home`) en sla op. Laat het veld leeg om de knop te verbergen. Mijn stemlijst blijft ingeklapt bij openen; als de sensor ontbreekt, toont de sectie nu uitleg. Controleer of de app en integratie dezelfde server gebruiken.
 
 Het integratieversienummer komt overeen met de GitHub-release. Het Control Center en de JavaScript-cache gebruiken automatisch het manifestversienummer.
 
@@ -351,4 +353,5 @@ Ga naar Instellingen → Apparaten en diensten → Top 2000 → Opnieuw configur
 
 ### Officiële ranglijsten ophalen
 Open de app, vink gewenste edities aan en kies **Importeer geselecteerde edities**, of kies **Importeer alle ontbrekende edities** om historische Excel-lijsten (2020–2025) rechtstreeks bij NPO Radio 2 op te halen. Bestaande edities worden overgeslagen. Onder **Geïmporteerde ranglijsten beheren** kun je historische edities na bevestiging verwijderen; de actieve editie is beschermd. Handmatig importeren blijft beschikbaar. Schakel **Nieuwe officiële editie automatisch ophalen** in de app in om maximaal elke zes uur de officiële publicatie te controleren. Na succesvolle import stopt de controle. Het Home Assistant-event `top2000_ranglijst_geimporteerd` bevat `year` en `entry_id` (één keer per editie en integratie).
+
 

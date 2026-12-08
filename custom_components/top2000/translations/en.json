@@ -37,9 +37,16 @@
           "allow_non_admin": "Show Control Center to regular users",
           "festive_theme": "Enable festive themes",
           "festive_animations": "Enable festive animations",
-          "festive_preview": "Theme preview (auto = date based)"
+          "festive_preview": "Theme preview (auto = date based)",
+          "home_dashboard_path": "Home button: dashboard path (empty = off)"
+        },
+        "data_description": {
+          "home_dashboard_path": "For example /lovelace/home or /dashboard-tablet/home. Local paths only."
         }
       }
+    },
+    "error": {
+      "invalid_home_path": "Enter a local dashboard path, for example /lovelace/home."
     }
   },
   "selector": {

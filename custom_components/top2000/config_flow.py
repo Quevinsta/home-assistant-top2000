@@ -1,4 +1,5 @@
 import asyncio
+import re
 import voluptuous as vol
 from urllib.parse import urlsplit
 from homeassistant import config_entries
@@ -64,11 +65,21 @@ class Top2000ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         }), errors=errors)
 
 
+def valid_home_path(value):
+    """Allow only local dashboard paths; empty means disabled."""
+    return isinstance(value, str) and (not value or bool(re.fullmatch(r"/[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*/?", value)))
+
+
 class Top2000OptionsFlow(config_entries.OptionsFlow):
     async def async_step_init(self, user_input=None):
+        errors = {}
         if user_input is not None:
-            return self.async_create_entry(title="", data={**self.config_entry.options, **user_input})
+            user_input["home_dashboard_path"] = user_input.get("home_dashboard_path", "").strip()
+            if valid_home_path(user_input["home_dashboard_path"]):
+                return self.async_create_entry(title="", data={**self.config_entry.options, **user_input})
+            errors["home_dashboard_path"] = "invalid_home_path"
         return self.async_show_form(step_id="init", data_schema=vol.Schema({
+            vol.Optional("home_dashboard_path", default=self.config_entry.options.get("home_dashboard_path", "")): str,
             vol.Required(CONF_SHOW_CONTROL_CENTER,
                          default=self.config_entry.options.get(CONF_SHOW_CONTROL_CENTER, True)): bool,
             vol.Required(CONF_ALLOW_NON_ADMIN,
@@ -76,4 +87,5 @@ class Top2000OptionsFlow(config_entries.OptionsFlow):
             vol.Required(CONF_FESTIVE_THEME, default=self.config_entry.options.get(CONF_FESTIVE_THEME, True)): bool,
             vol.Required(CONF_FESTIVE_ANIMATIONS, default=self.config_entry.options.get(CONF_FESTIVE_ANIMATIONS, True)): bool,
             vol.Required(CONF_FESTIVE_PREVIEW, default=self.config_entry.options.get(CONF_FESTIVE_PREVIEW, "auto")): vol.In(["auto", "christmas", "newyear", "newyear_day"])
-        }))
+        }), errors=errors)
+
