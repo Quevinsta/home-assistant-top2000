@@ -1,0 +1,32 @@
+blueprint:
+  name: Top 2000 - Favoriet speelt / Favorite playing
+  description: >-
+    Voer acties zoals verlichting uit wanneer een stemnummer speelt.
+    Run actions such as lighting when a voted track plays.
+  domain: automation
+  input:
+    list_name:
+      name: Stemlijstnaam / Voting list name (optional)
+      default: ""
+      selector:
+        text:
+    favorite_actions:
+      name: Acties / Actions
+      selector:
+        action:
+variables:
+  list_name: !input list_name
+triggers:
+  - trigger: event
+    event_type: top2000_stemlijst
+    event_data:
+      distance: 0
+      test: false
+conditions:
+  - condition: template
+    value_template: >-
+      {{ not list_name.split() or
+             ' '.join(list_name.lower().replace("’", "'").replace("‘", "'").split())
+             == ' '.join((trigger.event.data.list_name | default('', true)).lower().replace("’", "'").replace("‘", "'").split()) }}
+actions: !input favorite_actions
+mode: queued

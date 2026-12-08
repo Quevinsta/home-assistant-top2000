@@ -1,0 +1,26 @@
+blueprint:
+  name: Top 2000 - Start uitzending / Broadcast start
+  description: >-
+    Voer acties uit wanneer de countdown naar live verandert.
+    Run actions when countdown changes to live.
+  domain: automation
+  input:
+    countdown:
+      name: Countdown sensor
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              integration: top2000
+    start_actions:
+      name: Acties / Actions
+      selector:
+        action:
+triggers:
+  - trigger: state
+    entity_id: !input countdown
+    attribute: phase
+    from: countdown
+    to: live
+actions: !input start_actions
+mode: single

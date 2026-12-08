@@ -2,6 +2,14 @@
 
 # Wijzigingen
 
+## V1.7.0 – 9 december 2026
+
+- Versienummers app en integratie gelijkgetrokken; serverbeheer behoudt de weergave na handelingen. Optionele Home-knop en verbeterde zichtbaarheid van stemlijsten. AWTRIX en automatiseringsblueprints verfijnd.
+
+## V1.7.0-beta.1
+
+- AWTRIX via MQTT en zeven optionele automatiseringsblueprints. Integratie 0.12.0-beta.1; server-app ongewijzigd. Praktijktest volgt.
+
 ## V1.6.0 – 7 december 2026
 
 - App 0.5.0 en integratie 0.11.0: feestdagenthema’s, historische ranglijsten vanaf 2020, stijgers/dalers en beste bekende notering.
@@ -217,3 +225,4 @@
 
 - Mobiele praktijktest, definitieve privacy- en veiligheidscontrole en documentatie.
 - Live ranglijstverwerking van 2026 nog niet in de uitzending getest.
+

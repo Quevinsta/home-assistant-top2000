@@ -1,0 +1,172 @@
+"""Validate blueprint inputs and render representative AWTRIX payloads."""
+import json
+import pathlib
+import unittest
+import yaml
+from jinja2 import Environment, StrictUndefined
+
+ROOT = pathlib.Path(__file__).resolve().parents[1] / "blueprints/automation/quevinsta"
+
+class Loader(yaml.SafeLoader):
+    pass
+
+Loader.add_constructor("!input", lambda loader, node: ("input", loader.construct_scalar(node)))
+
+class BlueprintsTest(unittest.TestCase):
+    def test_inputs_and_templates(self):
+        paths = list(ROOT.glob("*.yaml"))
+        self.assertEqual(len(paths), 7)
+        env = Environment()
+        env.filters["to_json"] = json.dumps
+        for path in paths:
+            doc = yaml.load(path.read_text(), Loader=Loader)
+            self.assertEqual(doc["blueprint"]["domain"], "automation")
+            def walk(value):
+                if isinstance(value, tuple):
+                    self.assertIn(value[1], doc["blueprint"]["input"])
+                elif isinstance(value, dict):
+                    for child in value.values():
+                        walk(child)
+                elif isinstance(value, list):
+                    for child in value:
+                        walk(child)
+                elif isinstance(value, str) and ("{{" in value or "{%" in value):
+                    env.parse(value)
+            walk(doc)
+
+    def test_awtrix_refresh_triggers(self):
+        doc = yaml.load((ROOT / "top2000_awtrix.yaml").read_text(), Loader=Loader)
+        triggers = doc["triggers"]
+        self.assertIn({"trigger": "homeassistant", "event": "start"}, triggers)
+        self.assertIn({"trigger": "time_pattern", "seconds": "/30"}, triggers)
+        for entity in ("countdown", "nowplaying", "test_sensor", "test_switch"):
+            # No from/to restriction: attribute-only changes must also trigger.
+            self.assertIn({"trigger": "state", "entity_id": ("input", entity)}, triggers)
+
+    def test_awtrix_payload(self):
+        doc = yaml.load((ROOT / "top2000_awtrix.yaml").read_text(), Loader=Loader)
+        env = Environment(undefined=StrictUndefined)
+        env.filters["to_json"] = json.dumps
+        attrs = {"cd": {"phase": "countdown", "minutes": 7}, "np": {
+            "position": 1, "artist": 'Queen', "title": 'Bohemian Rhapsody',
+            "position_change": 2, "ranking_active": True, "connected": True,
+            "playing_music": True, "matched": True}, "ts": {
+            "position": 42, "artist": 'Test', "title": 'Song "quoted"'}}
+        states = {"cd": "17D 22U", "np": "playing", "ts": "test", "sw": "off"}
+        env.globals.update(state_attr=lambda entity, key: attrs[entity].get(key),
+                           states=lambda entity: states[entity],
+                           has_value=lambda entity: states[entity] not in ("unknown", "unavailable"),
+                           is_state=lambda entity, state: states[entity] == state)
+        template = env.from_string(doc["actions"][1]["data"]["payload"])
+        def render(firmware='awtrix3', show_icon=False):
+            return template.render(firmware=firmware, show_icon=show_icon, np="np", cd="cd", ts="ts", sw="sw", icon="nporadio2",
+                                   track_font="matrix-chunky8x", scroll=80, color=[209, 5, 5], movement=True, show_countdown=True)
+        self.assertIn("17D 22U 07M", json.loads(render())["text"])
+        self.assertEqual(json.loads(render("ng"))["lifetimeMs"], 90000)
+        regions = json.loads(render("ng"))["layout"]["regions"]
+        self.assertEqual(len(regions), 2)
+        self.assertEqual(regions[0]["text"], "TOP2000")
+        self.assertEqual(regions[1]["text"], "17D 22U 07M")
+        self.assertEqual(regions[1]["font"], "large")
+        self.assertLessEqual(sum(2 if c == " " else 4 for c in "TOP2000 #2000"), 52)
+        attrs["cd"]["minutes"] = 6
+        self.assertEqual(json.loads(render("ng"))["layout"]["regions"][1]["text"], "17D 22U 06M")
+        attrs["cd"]["minutes"] = 0
+        self.assertEqual(json.loads(render("ng"))["layout"]["regions"][1]["text"], "17D 22U 00M")
+        attrs["cd"].pop("minutes")
+        self.assertEqual(json.loads(render("ng"))["layout"]["regions"][1]["text"], "17D 22U")
+        attrs["cd"]["minutes"] = 59
+        self.assertEqual(json.loads(render("ng"))["layout"]["regions"][1]["text"], "17D 22U 59M")
+        for days, hours, minutes, seconds, expected in [
+            (16, 23, 52, 47, "16D 23U 53M"),
+            (16, 23, 59, 1, "17D 0U 00M"),
+            (0, 12, 59, 59, "0D 13U 00M"),
+            (0, 0, 0, 1, "0D 0U 01M"),
+            (0, 0, 0, 0, "0D 0U 00M"),
+            (16, 23, 52, 0, "16D 23U 52M"),
+        ]:
+            attrs["cd"].update(days=days, hours=hours, minutes=minutes, seconds=seconds)
+            self.assertEqual(json.loads(render("ng"))["layout"]["regions"][1]["text"], expected)
+            self.assertEqual(json.loads(render())["text"], "TOP 2000 " + expected)
+        self.assertEqual(regions[0]["scroll"], "static")
+        self.assertEqual(regions[1]["scroll"]["speed"], 80)
+        self.assertTrue(all(region["textCase"] == "upper" for region in regions))
+        self.assertEqual(regions[0]["box"], [0, 0, 52, 6])
+        self.assertEqual(regions[1]["box"], [0, 6, 52, 10])
+        self.assertFalse(doc["blueprint"]["input"]["show_icon"]["default"])
+        self.assertEqual(json.loads(render())["icon"], "")
+        self.assertEqual(json.loads(render(show_icon=True))["icon"], "nporadio2")
+        regions = json.loads(render("ng", True))["layout"]["regions"]
+        self.assertEqual(regions[0]["box"], [16, 0, 36, 6])
+        self.assertEqual(regions[2]["icon"], "nporadio2")
+        self.assertEqual(regions[2]["box"], [0, 0, 16, 16])
+        states["sw"] = "on"
+        self.assertEqual(json.loads(render())["text"], 'TEST #42 TEST - SONG "QUOTED"')
+        regions = json.loads(render("ng"))["layout"]["regions"]
+        self.assertEqual(regions[0]["text"], "TOP2000 #42")
+        self.assertEqual(regions[0]["font"], "small")
+        self.assertEqual(regions[1]["font"], "matrix-chunky8x")
+        self.assertEqual(json.loads(render("ng", True))["layout"]["regions"][0]["text"], "TOP#42")
+        self.assertEqual(regions[1]["text"], 'TEST TEST - SONG "QUOTED"')
+        attrs["cd"]["phase"] = "live"
+        self.assertEqual(json.loads(render())["color"], [60, 220, 125])
+        self.assertEqual(json.loads(render())["lifetime"], 90)
+        attrs["np"]["position_change"] = -2
+        self.assertEqual(json.loads(render())["color"], [255, 90, 100])
+        regions = json.loads(render("ng"))["layout"]["regions"]
+        self.assertEqual(regions[0]["text"], "TOP2000 #1")
+        self.assertEqual(regions[1]["text"], "QUEEN - BOHEMIAN RHAPSODY")
+        self.assertEqual(regions[0]["color"], [255, 90, 100])
+        attrs["np"].update(position=2, artist="New artist", title="New song")
+        regions = json.loads(render("ng"))["layout"]["regions"]
+        self.assertEqual(regions[0]["text"], "TOP2000 #2")
+        self.assertEqual(regions[1]["text"], "NEW ARTIST - NEW SONG")
+        attrs["np"]["matched"] = False
+        self.assertEqual(render(), "")
+        self.assertEqual(render("ng"), "")
+        attrs["cd"]["phase"] = "finished"
+        self.assertEqual(render(), "")
+        self.assertEqual(render("ng"), "")
+        states["cd"] = "unavailable"
+        self.assertEqual(render(), "")
+        self.assertEqual(render("ng"), "")
+
+    def test_firmware_topics_and_vote_payload(self):
+        env = Environment(undefined=StrictUndefined)
+        env.filters["to_json"] = json.dumps
+        for filename, suffixes in [
+            ("top2000_awtrix.yaml", ("custom/quevinsta_top2000", "cmd/apps/pushed/quevinsta_top2000")),
+            ("top2000_awtrix_vote.yaml", ("notify", "cmd/notify")),
+        ]:
+            doc = yaml.load((ROOT / filename).read_text(), Loader=Loader)
+            self.assertEqual(doc["blueprint"]["input"]["firmware"]["default"], "awtrix3")
+            data = doc["actions"][-1]["data"]
+            for firmware, suffix in zip(("awtrix3", "ng"), suffixes):
+                self.assertEqual(env.from_string(data["topic"]).render(prefix="clock/", firmware=firmware), "clock/" + suffix)
+                if filename.endswith("_vote.yaml"):
+                    result = json.loads(env.from_string(data["payload"]).render(
+                        firmware=firmware, icon="nporadio2", trigger={"event": {"data": {
+                            "test": False, "position": 5, "artist": "Queen", "title": "Song"}}}))
+                    self.assertEqual(result["text"], "#5 Queen - Song")
+                    self.assertEqual(result["durationMs" if firmware == "ng" else "duration"], 12000 if firmware == "ng" else 12)
+
+
+    def test_vote_list_name_normalization(self):
+        env = Environment(undefined=StrictUndefined)
+        for filename in ("top2000_vote_notification.yaml", "top2000_awtrix_vote.yaml", "top2000_vote_actions.yaml"):
+            doc = yaml.load((ROOT / filename).read_text(), Loader=Loader)
+            template = env.from_string(doc["conditions"][0]["value_template"])
+            def matches(name, incoming, test=False, distance=1, allow_test=True):
+                return template.render(list_name=name, prefix="clock", distance="1",
+                    allow_test=allow_test, trigger={"event": {"data": {
+                    "list_name": incoming, "distance": distance, "test": test}}}) == "True"
+            for name in ("Alex's List", " ALEX’S   LIST ", "alex‘s list", "", "   "):
+                self.assertTrue(matches(name, "Alex’s List"), (filename, name))
+            self.assertFalse(matches("Other list", "Alex’s List"))
+            self.assertFalse(matches("Alex's List", None))
+            if filename != "top2000_vote_actions.yaml":
+                self.assertFalse(matches("", "Alex’s List", test=True, allow_test=False))
+                self.assertTrue(matches("Alex's List", "Alex’s List", test=True))
+                self.assertFalse(matches("", "Alex’s List", distance=3))
+            else:
+                self.assertEqual(doc["triggers"][0]["event_data"], {"distance": 0, "test": False})

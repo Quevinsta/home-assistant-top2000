@@ -9,3 +9,4 @@ map_data.mkdir(parents=True, exist_ok=True)
 os.environ['TOP2000_YEAR'] = str(instellingen['jaar'])
 os.environ['TOP2000_DATA_DIR'] = str(map_data)
 os.execvp('python', ['python', '-u', '/app/app.py'])
+

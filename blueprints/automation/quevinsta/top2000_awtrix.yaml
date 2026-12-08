@@ -1,0 +1,180 @@
+blueprint:
+  name: Top 2000 - AWTRIX scherm / display
+  description: >-
+    Toont countdown, live notering, artiest en titel op AWTRIX via MQTT.
+    Shows countdown, live rank, artist and title on AWTRIX via MQTT.
+    Selecteer de entiteiten van dezelfde integratie / Select entities from the same integration.
+  domain: automation
+  input:
+    nowplaying:
+      name: Now Playing sensor
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              integration: top2000
+    countdown:
+      name: Countdown sensor
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              integration: top2000
+    test_sensor:
+      name: Test sensor
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              integration: top2000
+    test_switch:
+      name: Testmodus / Test mode
+      selector:
+        entity:
+          filter:
+            - domain: switch
+              integration: top2000
+    firmware:
+      name: AWTRIX firmware
+      default: awtrix3
+      selector:
+        select:
+          options:
+            - label: AWTRIX 3 (TC001)
+              value: awtrix3
+            - label: AWTRIX NG (TC002)
+              value: ng
+    prefix:
+      name: AWTRIX MQTT prefix
+      description: Zonder / aan het einde / Without trailing slash
+      selector:
+        text:
+    show_icon:
+      name: Icoon tonen / Show icon
+      default: false
+      selector:
+        boolean:
+    icon:
+      name: Icoon / Icon (installed on AWTRIX)
+      default: nporadio2
+      selector:
+        text:
+    color:
+      name: Tekstkleur / Text color
+      default: [209, 5, 5]
+      selector:
+        color_rgb:
+    movement:
+      name: Stijgers en dalers kleuren / Color rises and falls
+      default: true
+      selector:
+        boolean:
+    track_font:
+      name: Lettertype artiest en titel (NG) / Artist and title font (NG)
+      default: matrix-chunky8x
+      selector:
+        select:
+          options:
+            - matrix-chunky8x
+            - matrix-chunky8
+            - matrix-light8x
+            - matrix-light8
+            - matrix-light6
+            - large
+    scroll:
+      name: Scrollsnelheid / Scroll speed (%)
+      default: 80
+      selector:
+        number:
+          min: 20
+          max: 200
+          step: 10
+    show_countdown:
+      name: Countdown tonen / Show countdown
+      default: true
+      selector:
+        boolean:
+variables:
+  np: !input nowplaying
+  cd: !input countdown
+  ts: !input test_sensor
+  sw: !input test_switch
+  firmware: !input firmware
+  prefix: !input prefix
+  show_icon: !input show_icon
+  icon: !input icon
+  color: !input color
+  movement: !input movement
+  track_font: !input track_font
+  scroll: !input scroll
+  show_countdown: !input show_countdown
+triggers:
+  - trigger: homeassistant
+    event: start
+  - trigger: time_pattern
+    seconds: "/30"
+  # React to state AND attribute updates (including countdown minutes).
+  - trigger: state
+    entity_id: !input countdown
+  - trigger: state
+    entity_id: !input nowplaying
+  - trigger: state
+    entity_id: !input test_sensor
+  - trigger: state
+    entity_id: !input test_switch
+actions:
+  - condition: template
+    value_template: "{{ (prefix | trim).rstrip('/') | length > 0 and '+' not in prefix and '#' not in prefix }}"
+  - action: mqtt.publish
+    data:
+      topic: "{{ (prefix | trim).rstrip('/') }}/{{ 'cmd/apps/pushed' if firmware == 'ng' else 'custom' }}/quevinsta_top2000"
+      retain: false
+      payload: >-
+        {%- set phase = state_attr(cd, 'phase') if has_value(cd) else none -%}
+        {%- set testing = phase == 'countdown' and is_state(sw, 'on') -%}
+        {%- set source = ts if testing else np -%}
+        {%- set rank = state_attr(source, 'position') -%}
+        {%- set artist = state_attr(source, 'artist') -%}
+        {%- set title = state_attr(source, 'title') -%}
+        {%- set change = state_attr(source, 'position_change') -%}
+        {%- set valid = has_value(source) and artist and title
+           and rank is integer and 1 <= rank <= 2000
+           and (testing or (phase == 'live'
+             and state_attr(np, 'ranking_active') == true
+             and state_attr(np, 'connected') == true
+             and state_attr(np, 'playing_music') == true
+             and state_attr(np, 'matched') == true)) -%}
+        {%- set selected_color = ([60, 220, 125] if change > 0 else [255, 90, 100]) if movement and change is number and change != 0 else color -%}
+        {%- set countdown_visible = phase == 'countdown' and show_countdown and not testing -%}
+        {%- set active_icon = icon | trim if show_icon else '' -%}
+        {%- if valid or countdown_visible -%}
+          {%- set heading = 'TOP2000 #' ~ rank if valid else 'TOP2000' -%}
+          {%- set minutes = state_attr(cd, 'minutes') -%}
+          {%- set countdown_text = states(cd) ~ ' ' ~ ('%02d' | format(minutes)) ~ 'M' if minutes is integer and 0 <= minutes < 60 else states(cd) -%}
+          {%- set days = state_attr(cd, 'days') -%}
+          {%- set hours = state_attr(cd, 'hours') -%}
+          {%- set seconds = state_attr(cd, 'seconds') -%}
+          {%- if days is integer and days >= 0 and hours is integer and 0 <= hours < 24 and minutes is integer and 0 <= minutes < 60 and seconds is integer and 0 <= seconds < 60 -%}
+            {%- set total = days * 1440 + hours * 60 + minutes + (1 if seconds > 0 else 0) -%}
+            {%- set countdown_text = (total // 1440) ~ 'D ' ~ (total % 1440 // 60) ~ 'U ' ~ ('%02d' | format(total % 60)) ~ 'M' -%}
+          {%- endif -%}
+          {%- set detail = ('TEST ' if testing else '') ~ artist ~ ' - ' ~ title if valid else countdown_text -%}
+          {%- set heading_color = selected_color if valid else color -%}
+          {%- if firmware == 'ng' -%}
+            {%- set x = 16 if active_icon else 0 -%}
+            {%- set regions = [
+              dict(id='heading', box=[x, 0, 52-x, 6], text=('TOP#' ~ rank if valid and active_icon else heading) | upper, font='small', color=heading_color, textCase='upper', scroll='static'),
+              dict(id='track', box=[x, 6, 52-x, 10], text=(detail if valid or not active_icon else detail | replace(' ', '')) | upper, font=(track_font if valid else 'large'), color=heading_color, textCase='upper', scroll=dict(mode='wrap', speed=scroll | int, whenFits='static'))
+            ] -%}
+            {%- if active_icon -%}
+              {%- set regions = regions + [dict(id='logo', box=[0, 0, 16, 16], icon=active_icon)] -%}
+            {%- endif -%}
+            {{ dict(layout=dict(version=1, regions=regions), lifetimeMs=90000, lifetimeExpiry='remove') | to_json }}
+          {%- else -%}
+            {%- set message = ('TEST ' if testing else '') ~ '#' ~ rank ~ ' ' ~ artist ~ ' - ' ~ title if valid else 'TOP 2000 ' ~ countdown_text -%}
+            {{ dict(text=message | upper, icon=active_icon, color=heading_color, scrollSpeed=scroll | int, lifetime=90) | to_json }}
+          {%- endif -%}
+        {%- endif -%}
+mode: restart
+
+

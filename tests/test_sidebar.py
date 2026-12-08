@@ -1,5 +1,6 @@
 """Exercise sidebar lifecycle with mocked Home Assistant frontend APIs."""
 import ast
+import json
 import asyncio
 from pathlib import Path
 from types import SimpleNamespace
@@ -31,7 +32,7 @@ class SidebarTests(IsolatedAsyncioTestCase):
         tree = ast.parse(SOURCE.read_text())
         selected = [node for node in tree.body if isinstance(node, ast.AsyncFunctionDef)
                     and node.name in ("async_sync_panel", "async_update_options", "async_unload_entry")]
-        namespace = dict(asyncio=asyncio, DOMAIN="top2000", CONF_SHOW_CONTROL_CENTER="show_control_center", CONF_ALLOW_NON_ADMIN="allow_non_admin",
+        namespace = dict(VERSION=json.loads(SOURCE.with_name('manifest.json').read_text())['version'], asyncio=asyncio, DOMAIN="top2000", CONF_SHOW_CONTROL_CENTER="show_control_center", CONF_ALLOW_NON_ADMIN="allow_non_admin",
                          CONF_FESTIVE_THEME="festive_theme", CONF_FESTIVE_ANIMATIONS="festive_animations", CONF_FESTIVE_PREVIEW="festive_preview",
                          frontend=self.frontend, panel_custom=SimpleNamespace(async_register_panel=self.register),
                          entity_registry=SimpleNamespace(async_get=lambda hass: registry),
@@ -44,6 +45,9 @@ class SidebarTests(IsolatedAsyncioTestCase):
     async def test_default_and_toggle(self):
         await self.sync(self.hass)
         self.assertIn("top2000-control", self.panels)
+        version = json.loads(SOURCE.with_name("manifest.json").read_text())["version"]
+        self.assertEqual(self.register.call_args.kwargs["config"]["version"], version)
+        self.assertEqual(self.register.call_args.kwargs["module_url"], f"/top2000-panel.js?v={version}")
         self.assertTrue(self.register.call_args.kwargs["require_admin"])
         self.entries["a"].options = {"show_control_center": False}
         await self.update(self.hass, self.entries["a"])
@@ -108,3 +112,27 @@ class SidebarTests(IsolatedAsyncioTestCase):
         self.assertEqual(self.register.await_count, 2)
         await self.sync(self.hass)
         self.assertEqual(self.register.await_count, 2)
+
+
+    async def test_home_path_refreshes_panel(self):
+        await self.sync(self.hass)
+        self.assertEqual(self.register.call_args.kwargs["config"]["home_dashboard_path"], "")
+        self.entries["a"].options = {"home_dashboard_path": "/dashboard-tablet/home"}
+        await self.update(self.hass, self.entries["a"])
+        self.assertEqual(self.register.call_args.kwargs["config"]["home_dashboard_path"], "/dashboard-tablet/home")
+        self.entries["a"].options = {"home_dashboard_path": ""}
+        await self.update(self.hass, self.entries["a"])
+        self.assertEqual(self.register.call_args.kwargs["config"]["home_dashboard_path"], "")
+        self.assertEqual(self.register.await_count, 3)
+
+    def test_home_path_validation(self):
+        import re
+        tree = ast.parse(SOURCE.with_name("config_flow.py").read_text())
+        node = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "valid_home_path")
+        namespace = {"re": re}
+        exec(compile(ast.Module(body=[node], type_ignores=[]), "<test>", "exec"), namespace)
+        valid = namespace["valid_home_path"]
+        for path in ("", "/lovelace/home", "/dashboard-tablet/home", "/dashboard_2"):
+            self.assertTrue(valid(path), path)
+        for path in ("//example.com", "https://example.com", "/../home", "/%2fexample", "/home?x=1", "/home#fragment"):
+            self.assertFalse(valid(path), path)

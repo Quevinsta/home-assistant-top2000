@@ -37,9 +37,16 @@
           "allow_non_admin": "Control Center ook voor gewone gebruikers tonen",
           "festive_theme": "Feestdagenthema’s inschakelen",
           "festive_animations": "Feestanimaties inschakelen",
-          "festive_preview": "Themavoorbeeld (auto = op datum)"
+          "festive_preview": "Themavoorbeeld (auto = op datum)",
+          "home_dashboard_path": "Home-knop: dashboardpad (leeg = uit)"
+        },
+        "data_description": {
+          "home_dashboard_path": "Bijvoorbeeld /lovelace/home of /dashboard-tablet/home. Alleen lokale paden."
         }
       }
+    },
+    "error": {
+      "invalid_home_path": "Vul een lokaal dashboardpad in, bijvoorbeeld /lovelace/home."
     }
   },
   "selector": {

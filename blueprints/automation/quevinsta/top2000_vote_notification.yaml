@@ -1,0 +1,58 @@
+blueprint:
+  name: Top 2000 - Stemlijstmelding / Voting list alert
+  description: >-
+    Meld een gekozen nummer op de ingestelde afstand. / Notify when a voted track is approaching.
+    Testmeldingen zijn optioneel. / Test alerts are optional.
+  domain: automation
+  input:
+    distance:
+      name: Afstand in nummers / Songs remaining (0 = now)
+      default: "1"
+      selector:
+        select:
+          options:
+            - "0"
+            - "1"
+            - "3"
+            - "5"
+    list_name:
+      name: Stemlijstnaam / Voting list name (optional, blank = all)
+      default: ""
+      selector:
+        text:
+    allow_test:
+      name: Testmeldingen toestaan / Allow test alerts
+      default: false
+      selector:
+        boolean:
+    notify_target:
+      name: Notificatie-entiteit / Notification entity
+      selector:
+        entity:
+          filter:
+            - domain: notify
+variables:
+  distance: !input distance
+  list_name: !input list_name
+  allow_test: !input allow_test
+triggers:
+  - trigger: event
+    event_type: top2000_stemlijst
+conditions:
+  - condition: template
+    value_template: >-
+      {{ trigger.event.data.distance == distance | int
+         and (allow_test or trigger.event.data.test == false)
+         and (not list_name.split() or
+             ' '.join(list_name.lower().replace("’", "'").replace("‘", "'").split())
+             == ' '.join((trigger.event.data.list_name | default('', true)).lower().replace("’", "'").replace("‘", "'").split())) }}
+actions:
+  - action: notify.send_message
+    target:
+      entity_id: !input notify_target
+    data:
+      title: Top 2000
+      message: >-
+        {{ '[TEST] ' if trigger.event.data.test else '' }}{{ trigger.event.data.artist }} - {{ trigger.event.data.title }}
+        (#{{ trigger.event.data.position | default('?', true) }}) · {{ trigger.event.data.list_name }}
+mode: queued

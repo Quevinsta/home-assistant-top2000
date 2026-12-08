@@ -2,6 +2,14 @@
 
 # Changelog
 
+## V1.7.0 – 9 December 2026
+
+- App and integration version numbers aligned; server management preserves the view after actions. Optional Home button and improved voting list visibility. AWTRIX and automation blueprints refined.
+
+## V1.7.0-beta.1
+
+- AWTRIX via MQTT and seven optional automation blueprints. Integration 0.12.0-beta.1; server app unchanged. Field testing pending.
+
 ## V1.6.0 – 7 December 2026
 
 - App 0.5.0 and integration 0.11.0: festive themes, historical rankings from 2020, rank movements and best known position.
@@ -217,3 +225,4 @@
 
 - Mobile field testing, final privacy and security review, and documentation.
 - Live processing of the 2026 chart not yet tested during the broadcast.
+
