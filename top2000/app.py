@@ -1501,6 +1501,7 @@ label{display:block;font-weight:650;margin:16px 0 7px}
 input,select,button{font:inherit;max-width:100%}
 select,input[type=file]{width:100%;padding:11px;border:1px solid #ffffff24;border-radius:9px;background:#04131f;color:#fff}
 button{display:block;width:100%;background:#c90920;color:white;border:0;border-radius:10px;padding:13px;margin-top:18px;font-weight:750;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}
 button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:3px}
 a{color:#ff9ca5}
 .notice{padding:12px;border:1px solid #ffffff20;border-radius:10px;background:#ffffff09;margin:12px 0}
@@ -1525,12 +1526,12 @@ footer{text-align:right;color:#b4cbd0;font-size:12px;padding:16px 2px}
 </section></div>
 <section><div class="eyebrow">Ranglijst importeren</div><h2>Officiële Top 2000-lijst</h2>
 <p class="muted">Download de officiële Excel-ranglijst bij <a href="https://www.nporadio2.nl/top2000" target="_blank" rel="noopener noreferrer">NPO Radio 2</a>. Kies het bijbehorende editiejaar. De lijst moet alle 2000 unieke posities bevatten.</p>
-{% if melding %}<p class="notice" role="status">{{ melding }}</p>{% endif %}
+{% if melding %}<p class="notice" role="status" data-action-message>{{ melding }}</p>{% endif %}
 <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 {% for j in official_years %}<div class="status"><label style="margin:0"><input type="checkbox" name="download_year" value="{{ j }}" {% if j in history_years or download_info.running %}disabled{% endif %}> {{ j }}</label><strong class="{{ 'ok' if j in history_years else 'muted' }}">{{ "Geïmporteerd" if j in history_years else "Nog niet geïmporteerd" }}</strong></div>{% endfor %}
 {% if download_info.message %}<p class="notice" role="status">{{ download_info.message }}</p>{% endif %}
-{% if download_info.running %}<p class="muted">Download loopt. <a href="">Bekijk de voortgang</a>.</p>{% else %}<button name="ranking_action" value="download_selected">Importeer geselecteerde edities</button><button name="ranking_action" value="download_missing">Importeer alle ontbrekende edities</button>{% endif %}</form>
-<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><h2 style="margin-top:20px">Automatische import {{ jaar }}</h2><label><input type="checkbox" name="auto_enabled" value="yes" {% if auto.enabled %}checked{% endif %}> Nieuwe officiële editie automatisch ophalen</label><p class="muted">Controleert maximaal elke zes uur. {{ "Editie geladen; controle gestopt." if jaar in history_years else auto.status|default("Nog niet gecontroleerd") }}</p><button name="ranking_action" value="auto_settings">Instelling opslaan</button></form><details><summary>Geïmporteerde ranglijsten beheren</summary>{% for j in history_years %}<div class="status"><span>{{ j }}</span>{% if j == editie %}<strong class="ok">Actieve editie · beschermd</strong>{% elif download_info.running %}<span class="muted">Download loopt</span>{% else %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="delete_year" value="{{ j }}"><label><input type="checkbox" name="confirm_delete" value="yes" required> Verwijderen bevestigen</label><button name="ranking_action" value="delete">Verwijder {{ j }}</button></form>{% endif %}</div>{% else %}<p class="muted">Geen edities geïmporteerd.</p>{% endfor %}</details><details><summary>Handmatig importeren</summary><form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+{% if download_info.running %}<p class="muted">Download loopt. <a href="" data-refresh>Bekijk de voortgang</a>.</p>{% else %}<button name="ranking_action" value="download_selected">Importeer geselecteerde edities</button><button name="ranking_action" value="download_missing">Importeer alle ontbrekende edities</button>{% endif %}</form>
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><h2 style="margin-top:20px">Automatische import {{ jaar }}</h2><label><input type="checkbox" name="auto_enabled" value="yes" {% if auto.enabled %}checked{% endif %}> Nieuwe officiële editie automatisch ophalen</label><p class="muted">Controleert maximaal elke zes uur. {{ "Editie geladen; controle gestopt." if jaar in history_years else auto.status|default("Nog niet gecontroleerd") }}</p><button name="ranking_action" value="auto_settings">Instelling opslaan</button></form><details id="ranking-management"><summary>Geïmporteerde ranglijsten beheren</summary>{% for j in history_years %}<div class="status"><span>{{ j }}</span>{% if j == editie %}<strong class="ok">Actieve editie · beschermd</strong>{% elif download_info.running %}<span class="muted">Download loopt</span>{% else %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="delete_year" value="{{ j }}"><label><input type="checkbox" name="confirm_delete" value="yes" required> Verwijderen bevestigen</label><button name="ranking_action" value="delete">Verwijder {{ j }}</button></form>{% endif %}</div>{% else %}<p class="muted">Geen edities geïmporteerd.</p>{% endfor %}</details><details id="ranking-manual"><summary>Handmatig importeren</summary><form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 <label for="jaar">Editie</label><select id="jaar" name="jaar">{% for j in range(jaar, min_edition_year - 1, -1) %}<option {% if gekozen_jaar == j %}selected{% endif %}>{{ j }}</option>{% endfor %}</select>
 <p class="muted">Beschikbare edities: {{ history_years|join(", ") or "Geen" }}. Oudere edities worden alleen voor historie gebruikt.</p>
 <label for="bestand">Officieel Excel-bestand</label><input id="bestand" name="bestand" type="file" accept=".xls,.xlsx" required aria-describedby="bestand-hulp">
@@ -1542,13 +1543,71 @@ footer{text-align:right;color:#b4cbd0;font-size:12px;padding:16px 2px}
 <label for="vote_label">Naam stemlijst</label><input id="vote_label" name="vote_label" maxlength="60" required>
 <label for="vote_url">NPO-stemlijstlink</label><input id="vote_url" name="vote_url" type="url" autocomplete="off" maxlength="300" required>
 <button name="vote_action" value="import">Stemlijst importeren</button></form>
-<details><summary>Handmatig invoeren</summary><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<details id="vote-manual"><summary>Handmatig invoeren</summary><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 <label>Naam stemlijst<input name="vote_label" maxlength="60" required></label>
 <label>Artiest | Titel (één nummer per regel)<textarea name="vote_manual" rows="6" maxlength="22000" required></textarea></label>
 <button name="vote_action" value="manual">Stemlijst opslaan</button></form></details>
 {% for vote in vote_lists %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="vote_id" value="{{ vote.id }}"><p>{{ vote.label }} · {{ vote.year }} · {{ vote.tracks|length }} nummers</p><button name="vote_action" value="delete">Verwijder deze stemlijst</button></form>{% endfor %}
 </section><footer>Top 2000 · Server-app v{{ app_version }} · Onafhankelijk communityproject</footer>
-</main></body></html>""", editie=editie, aantal=aantal, jaar=YEAR, min_edition_year=MIN_EDITION_YEAR, melding=melding,
+</main>
+<script>
+(() => {
+  let busy = false;
+  async function update(url, options, source) {
+    if (busy) return;
+    busy = true;
+    const main = document.querySelector("main");
+    const controls = [...main.querySelectorAll("button:not(:disabled)")];
+    controls.forEach(button => button.disabled = true);
+    main.setAttribute("aria-busy", "true");
+    try {
+      const response = await fetch(url, options);
+      if (!response.ok) throw new Error("request failed");
+      const next = new DOMParser().parseFromString(await response.text(), "text/html").querySelector("main");
+      if (!next || !next.querySelector("header")) throw new Error("invalid response");
+      const opened = new Set([...main.querySelectorAll("details[open]")].map(d => d.id));
+      const y = window.scrollY;
+      next.querySelectorAll("details").forEach(d => d.open = opened.has(d.id));
+      const message = next.querySelector("[data-action-message]");
+      const sectionIndex = [...main.querySelectorAll("section")].indexOf(source.closest("section"));
+      if (message && sectionIndex >= 0) {
+        const section = next.querySelectorAll("section")[sectionIndex];
+        const target = source.closest("details");
+        (target ? next.querySelector("#" + target.id) : section)?.append(message);
+      }
+      main.replaceWith(next);
+      window.scrollTo(0, y);
+    } catch (error) {
+      const notice = document.createElement("p");
+      notice.className = "notice";
+      notice.setAttribute("role", "alert");
+      notice.textContent = "Actie of vernieuwing mislukt. Controleer de actuele status voordat je opnieuw probeert.";
+      source.after(notice);
+    } finally {
+      controls.forEach(button => button.disabled = false);
+      main.removeAttribute("aria-busy");
+      busy = false;
+    }
+  }
+  document.addEventListener("submit", event => {
+    const form = event.target;
+    if (!form.closest("main") || form.method !== "post") return;
+    event.preventDefault();
+    if (busy) return;
+    const data = new FormData(form);
+    const button = event.submitter;
+    if (button && button.name) data.append(button.name, button.value);
+    update(form.action || location.href, {method: "POST", body: data, credentials: "same-origin"}, form);
+  });
+  document.addEventListener("click", event => {
+    const link = event.target.closest("a[data-refresh]");
+    if (!link) return;
+    event.preventDefault();
+    update(location.href, {method: "GET", credentials: "same-origin"}, link);
+  });
+})();
+</script>
+</body></html>""", editie=editie, aantal=aantal, jaar=YEAR, min_edition_year=MIN_EDITION_YEAR, melding=melding,
         auto=auto_settings(), history_years=history_years, download_info=download_info, official_years=sorted((j for j in OFFICIAL_RANKINGS if MIN_EDITION_YEAR <= j <= YEAR), reverse=True), gekozen_jaar=gekozen_jaar, csrf_token=import_token,
         verbonden=current["connected"], laatste_contact=format_contact(current["last_contact"]), vote_lists=vote_lists, app_version=APP_VERSION)
 

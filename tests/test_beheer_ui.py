@@ -52,8 +52,21 @@ class BeheerUITest(unittest.TestCase):
             self.assertIn("Server-app v9.8.7-beta.1", html)
             self.assertEqual(self.client.get("/health").get_json()["app_version"], "9.8.7-beta.1")
 
+    def test_management_preserves_view(self):
+        html = self.client.get("/beheer", environ_overrides=self.ingress).get_data(as_text=True)
+        for section in ("ranking-management", "ranking-manual", "vote-manual"):
+            self.assertIn(f'<details id="{section}">', html)
+        self.assertIn('document.addEventListener("submit"', html)
+        self.assertIn('new FormData(form)', html)
+        self.assertIn('data.append(button.name, button.value)', html)
+        self.assertIn('details[open]', html)
+        self.assertIn('window.scrollTo(0, y)', html)
+        self.assertIn('main.replaceWith(next)', html)
+        self.assertIn('a[data-refresh]', html)
+
     def test_contact_format(self):
         self.assertEqual(server.format_contact("2026-12-05T23:44:34+00:00"), "06-12-2026 om 00:44:34")
         self.assertEqual(server.format_contact("2026-07-01T10:00:00+00:00"), "01-07-2026 om 12:00:00")
         self.assertIsNone(server.format_contact(None))
         self.assertIsNone(server.format_contact("<test>"))
+
