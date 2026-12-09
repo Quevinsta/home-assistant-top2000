@@ -155,6 +155,10 @@ class Top2000Panel extends HTMLElement {
       draft.order.forEach((id,i)=>{
         const row=document.createElement("div");row.style.cssText="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px";
         const handle=document.createElement("span");handle.textContent="⠿";handle.draggable=true;handle.style.cursor="grab";
+        handle.style.touchAction="none";
+        handle.onpointerdown=e=>{if(e.pointerType==="mouse")return;e.preventDefault();handle.setPointerCapture(e.pointerId);};
+        handle.onpointerup=e=>{if(e.pointerType==="mouse")return;const target=root.elementFromPoint(e.clientX,e.clientY);const dest=target?.closest("[data-layout-id]");if(dest)move(i,draft.order.indexOf(dest.dataset.layoutId));};
+        row.dataset.layoutId=id;
         handle.ondragstart=e=>{e.dataTransfer.setData("text/plain",id);e.dataTransfer.effectAllowed="move";};
         row.ondragover=e=>{e.preventDefault();};
         row.ondrop=e=>{e.preventDefault();move(draft.order.indexOf(e.dataTransfer.getData("text/plain")),i);};
