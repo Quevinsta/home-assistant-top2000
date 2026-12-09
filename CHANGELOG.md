@@ -2,6 +2,14 @@
 
 # Wijzigingen
 
+## V1.8.0-beta.2
+
+- Uitklapbare nummerhistorie in de ranglijstzoeker, grafiek en uiterste noteringen; ontbrekende en dubbelzinnige edities blijven onderscheiden.
+
+## V1.8.0-beta.1
+
+- Insights per editie: artiesten, decennia en ranglijstbewegingen.
+
 ## V1.7.0-beta.12
 
 - Versienummers app en integratie gelijkgetrokken; serverbeheer behoudt de weergave na handelingen. Optionele Home-knop en verbeterde zichtbaarheid van stemlijsten. AWTRIX en automatiseringsblueprints verfijnd.

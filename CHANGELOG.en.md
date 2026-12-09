@@ -2,6 +2,14 @@
 
 # Changelog
 
+## V1.8.0-beta.2
+
+- Expandable track history in ranking search, chart and ranking extremes; missing and ambiguous editions remain distinct.
+
+## V1.8.0-beta.1
+
+- Edition insights: artist counts, decades and ranking changes.
+
 ## V1.7.0-beta.12
 
 - App and integration version numbers aligned; server management preserves the view after actions. Optional Home button and improved voting list visibility. AWTRIX and automation blueprints refined.
