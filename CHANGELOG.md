@@ -1,3 +1,8 @@
+## 1.8.0-beta.8
+- Control Center: segmenten verbergen, verplaatsen en lokaal opslaan.
+- Stemlijsten importeren naar favorieten.
+- Geschatte uitzendplanning en optionele kalender.
+
 **Nederlands** | [English](CHANGELOG.en.md)
 
 # Wijzigingen
