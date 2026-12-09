@@ -8,8 +8,8 @@
 
 **The list of lists, directly in your Home Assistant.**
 
-![Integration](https://img.shields.io/badge/integratie-1.8.0--beta.2-06434b)
-![App](https://img.shields.io/badge/app-1.8.0--beta.2-e50914)
+![Integration](https://img.shields.io/badge/integratie-1.8.0--beta.3-06434b)
+![App](https://img.shields.io/badge/app-1.8.0--beta.3-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacy checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
@@ -18,13 +18,13 @@
 
 </div>
 
-> Independent community project by Quevinsta. Stable: **v1.7.0**. This branch contains **v1.8.0-beta.2**. The 2026 live broadcast has not yet been tested in practice.
+> Independent community project by Quevinsta. Stable: **v1.7.0**. This branch contains **v1.8.0-beta.3**. The 2026 live broadcast has not yet been tested in practice.
 
 ## Features
 
 - Live NPO Radio 2 metadata, album art, DJ and programme.
 - Countdown, test mode, live ranking and next five entries.
-- Historical rankings (2020 onwards), year-on-year movement and best known ranking.
+- Historical rankings (from 1999 with optional archive), year-on-year movement and best known ranking.
 - Ranking search, estimated airtimes and personal voting lists with notifications.
 - Optional radio playback on Home Assistant media players.
 - Eleven dashboard cards, optional sidebar, home button and non-admin access.
@@ -34,6 +34,7 @@
 
 ## What's new
 
+- **v1.8.0-beta.3:** Direct track details and optional historical archive 1999–2025.
 - **v1.8.0-beta.2:** Interactive track history with charts and ranking extremes.
 - **v1.8.0-beta.1:** Edition insights, artist counts, decades and ranking changes.
 - **v1.7.0:** Automation blueprints, AWTRIX, improved server management, aligned versions and optional home button.
@@ -61,7 +62,9 @@ Install Top 2000, start the app and open its web interface. Check the edition ye
 Open the app web interface. Select the desired editions and download them directly from NPO Radio 2, or manually upload the official XLS/XLSX file for the selected year. Verify 2000 / 2000 tracks. The previous edition remains usable until the new edition appears.
 
 ### Download official rankings
-Open the app, select the desired years and click **Importeer geselecteerde edities** (Import selected editions), or select **Importeer alle ontbrekende edities** to download missing historical Excel rankings (2020–2025) directly from NPO Radio 2. Existing editions are skipped. Under **Geïmporteerde ranglijsten beheren** (Manage imported rankings), historical editions can be removed after confirmation; the active edition is protected. Manual import remains available. Enable **Nieuwe officiële editie automatisch ophalen** (Automatically retrieve the new official edition) in the app to check the official publication at most every six hours. Checks stop after a successful import. The Home Assistant event `top2000_ranglijst_geimporteerd` contains `year` and `entry_id` (once per edition and integration).
+Open the app, select the desired years and click **Importeer geselecteerde edities** (Import selected editions), or select **Importeer alle ontbrekende officiële edities** to download missing historical Excel rankings (2020–2025) directly from NPO Radio 2. Existing editions are skipped. Under **Geïmporteerde ranglijsten beheren** (Manage imported rankings), historical editions can be removed after confirmation; the active edition is protected. Manual import remains available. Enable **Nieuwe officiële editie automatisch ophalen** (Automatically retrieve the new official edition) in the app to check the official publication at most every six hours. Checks stop after a successful import. The Home Assistant event `top2000_ranglijst_geimporteerd` contains `year` and `entry_id` (once per edition and integration).
+
+Choose **Importeer historische database 1999–2025** to download missing years from [Top 2000 Database – Erwin Groenhof](https://top2000database.wordpress.com/). This unofficial archive never becomes the active ranking; official editions take priority. Expand tracks in now playing, upcoming tracks, Insights or search results.
 
 ### 3. Install the integration
 
@@ -253,3 +256,4 @@ Questions or problems? Use [GitHub Issues](https://github.com/Quevinsta/home-ass
 - [Test plan](documentatie/testplan.en.md)
 - [Initial release notes](documentatie/release-v1.0.0.en.md)
 - [App documentation](top2000/DOCS.en.md)
+

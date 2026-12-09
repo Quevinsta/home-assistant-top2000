@@ -2,6 +2,10 @@
 
 # Wijzigingen
 
+## V1.8.0-beta.3
+
+- Optionele historische database vanaf 1999, direct uitklapbare nummerinformatie en compacte hoofdkaart.
+
 ## V1.8.0-beta.2
 
 - Uitklapbare nummerhistorie in de ranglijstzoeker, grafiek en uiterste noteringen; ontbrekende en dubbelzinnige edities blijven onderscheiden.
@@ -233,4 +237,5 @@
 
 - Mobiele praktijktest, definitieve privacy- en veiligheidscontrole en documentatie.
 - Live ranglijstverwerking van 2026 nog niet in de uitzending getest.
+
 

@@ -8,8 +8,8 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-![Integratie](https://img.shields.io/badge/integratie-1.8.0--beta.2-06434b)
-![App](https://img.shields.io/badge/app-1.8.0--beta.2-e50914)
+![Integratie](https://img.shields.io/badge/integratie-1.8.0--beta.3-06434b)
+![App](https://img.shields.io/badge/app-1.8.0--beta.3-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 
@@ -19,13 +19,13 @@
 
 </div>
 
-> Onafhankelijk communityproject van Quevinsta. Stabiel: **v1.7.0**. Deze branch bevat **v1.8.0-beta.2**. De live-uitzending van 2026 is nog niet in de praktijk getest.
+> Onafhankelijk communityproject van Quevinsta. Stabiel: **v1.7.0**. Deze branch bevat **v1.8.0-beta.3**. De live-uitzending van 2026 is nog niet in de praktijk getest.
 
 ## Functies
 
 - Live NPO Radio 2-metadata, albumhoes, DJ en programma.
 - Countdown, testmodus, live ranglijst en volgende vijf noteringen.
-- Historische ranglijsten vanaf 2020, stijgers/dalers en beste bekende notering.
+- Historische ranglijsten vanaf 1999 (optioneel archief), stijgers/dalers en beste bekende notering.
 - Ranglijstzoeker, indicatieve afspeeltijden en persoonlijke stemlijsten met meldingen.
 - Optionele radiobediening via Home Assistant-mediaspelers.
 - Elf dashboardkaarten, optionele zijbalk, Home-knop en toegang voor gewone gebruikers.
@@ -35,6 +35,7 @@
 
 ## Nieuw
 
+- **v1.8.0-beta.3:** Nummerdetails direct openen en optionele historische database 1999–2025.
 - **v1.8.0-beta.2:** Interactieve nummerhistorie met grafiek en uiterste noteringen.
 - **v1.8.0-beta.1:** Insights per editie, artiesten, decennia en ranglijstbewegingen.
 - **v1.7.0:** Automatiseringsblueprints, AWTRIX, verbeterd serverbeheer, gelijke versienummers en optionele Home-knop.
@@ -62,7 +63,9 @@ Installeer Top 2000, start de app en open de webinterface. Controleer het editie
 Open de webinterface van de app. Vink de gewenste edities aan om ze direct bij NPO Radio 2 op te halen, of upload handmatig het officiële XLS/XLSX-bestand voor het juiste jaar. Controleer 2000 / 2000 nummers. De vorige editie blijft bruikbaar totdat de nieuwe verschijnt.
 
 ### Officiële ranglijsten ophalen
-Open de app, vink gewenste edities aan en kies **Importeer geselecteerde edities**, of kies **Importeer alle ontbrekende edities** om historische Excel-lijsten (2020–2025) rechtstreeks bij NPO Radio 2 op te halen. Bestaande edities worden overgeslagen. Onder **Geïmporteerde ranglijsten beheren** kun je historische edities na bevestiging verwijderen; de actieve editie is beschermd. Handmatig importeren blijft beschikbaar. Schakel **Nieuwe officiële editie automatisch ophalen** in de app in om maximaal elke zes uur de officiële publicatie te controleren. Na succesvolle import stopt de controle. Het Home Assistant-event `top2000_ranglijst_geimporteerd` bevat `year` en `entry_id` (één keer per editie en integratie).
+Open de app, vink gewenste edities aan en kies **Importeer geselecteerde edities**, of kies **Importeer alle ontbrekende officiële edities** om historische Excel-lijsten (2020–2025) rechtstreeks bij NPO Radio 2 op te halen. Bestaande edities worden overgeslagen. Onder **Geïmporteerde ranglijsten beheren** kun je historische edities na bevestiging verwijderen; de actieve editie is beschermd. Handmatig importeren blijft beschikbaar. Schakel **Nieuwe officiële editie automatisch ophalen** in de app in om maximaal elke zes uur de officiële publicatie te controleren. Na succesvolle import stopt de controle. Het Home Assistant-event `top2000_ranglijst_geimporteerd` bevat `year` en `entry_id` (één keer per editie en integratie).
+
+Kies **Importeer historische database 1999–2025** om ontbrekende jaren rechtstreeks te downloaden van [Top 2000 Database – Erwin Groenhof](https://top2000database.wordpress.com/). Dit is een onofficieel archief; officiële edities hebben voorrang en het archief wordt nooit de actieve ranglijst. Open nummerinformatie bij Nu op de radio, volgende noteringen, Insights of zoekresultaten.
 
 ### 3. Installeer de integratie
 
@@ -255,3 +258,4 @@ Vragen of problemen? Gebruik [GitHub Issues](https://github.com/Quevinsta/home-a
 - [Testplan](documentatie/testplan.md)
 - [Eerste release](documentatie/release-v1.0.0.md)
 - [App-documentatie](top2000/DOCS.md)
+

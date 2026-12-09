@@ -106,3 +106,21 @@ class BeheerUITest(unittest.TestCase):
         self.assertIsNone(server.format_contact("<test>"))
 
 
+
+class ArchiveTest(unittest.TestCase):
+    def test_archive_import_preserves_official(self):
+        import tempfile
+        from io import BytesIO
+        from openpyxl import Workbook
+        book = Workbook()
+        sheet = book.active
+        sheet.title = "1999"
+        sheet.append(["Notering 1999", "Artiest", "Titel", "Jaar"])
+        for rank in range(1, 2001):
+            sheet.append([rank, "Artist", 1999 if rank == 1 else f"Track {rank}", 1982])
+        data = BytesIO()
+        book.save(data)
+        with tempfile.TemporaryDirectory() as directory, patch.object(server, "DATA_DIR", Path(directory)), patch.object(server, "YEAR", 2001), patch.object(server, "history_indexes", {2000: {}}), patch.object(server, "insight_tracks", {}), patch.object(server, "list_year", None), patch.object(server, "load_database"):
+            self.assertEqual(server.import_archive(data.getvalue()), 1)
+            self.assertTrue((Path(directory) / "archive_1999.json").exists())
+            self.assertFalse((Path(directory) / "archive_2000.json").exists())

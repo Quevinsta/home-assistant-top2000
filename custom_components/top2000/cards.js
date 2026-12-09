@@ -9,18 +9,19 @@ function historyMarkup(a, esc, year = a.list_year) {
   const best = Number.isInteger(a.best_position) ? "Beste bekende notering: #" + a.best_position + (bestYears.length ? " (" + bestYears.join(", ") + ")" : "") : "";
   const rows = a.history.filter(r=>Number.isInteger(r.year)&&Number.isInteger(r.position)).map(r=>esc(r.year)+": #"+esc(r.position)).join(" · ");
   const cls = prior && change > 0 ? "rise" : prior && change < 0 ? "fall" : "";
-  return '<div class="history-info"><div class="history-summary"><span>'+esc(status)+'</span>'+(movement?'<span class="'+cls+'">'+esc(movement)+'</span>':"")+'</div>'+(best?'<div class="history-best">'+esc(best)+'</div>':"")+(rows?'<div class="history-years">'+rows+'</div>':"")+'</div>';
+  return '<div class="history-info"><div class="history-summary"><span>'+esc(status)+'</span>'+(movement?'<span class="'+cls+'">'+esc(movement)+'</span>':"")+'</div>'+(best?'<div class="history-best">'+esc(best)+'</div>':"")+'</div>';
 }
 // Rank 1 is at the top; missing and ambiguous editions never connect the line.
 function trackHistoryDetail(track, edition, esc) {
-  const validYear = y => Number.isInteger(y) && y >= 2020 && y <= 2100;
+  const validYear = y => Number.isInteger(y) && y >= 1999 && y <= 2100;
   if (!validYear(edition)) return "";
   const history = new Map((Array.isArray(track.history) ? track.history : []).filter(r=>r && validYear(r.year) && r.year <= edition && Number.isInteger(r.position) && r.position >= 1 && r.position <= 2000).map(r=>[r.year,r.position]));
   const loaded = new Set((Array.isArray(track.history_years)?track.history_years:[]).filter(validYear));
   const ambiguous = new Set((Array.isArray(track.history_ambiguous_years)?track.history_ambiguous_years:[]).filter(validYear));
   if (!history.size) return '<p class="muted">Geen eenduidige nummerhistorie beschikbaar.</p>';
-  const years = Array.from({length:edition-2020+1},(_,i)=>2020+i);
-  const x = y => 48+(y-2020)*300/Math.max(1,edition-2020);
+  const start = Math.min(2020, ...loaded, edition);
+  const years = Array.from({length:edition-start+1},(_,i)=>start+i);
+  const x = y => 48+(y-start)*300/Math.max(1,edition-start);
   const y = rank => 12+(rank-1)*126/1999;
   const ranks = [...history.values()], best = Math.min(...ranks), worst = Math.max(...ranks);
   const labels = rank => years.filter(a=>history.get(a)===rank).join(", ");
@@ -32,8 +33,9 @@ function trackHistoryDetail(track, edition, esc) {
   const dots = years.filter(a=>history.has(a)).map(a=>'<circle cx="'+x(a)+'" cy="'+y(history.get(a))+'" r="3" fill="var(--primary-color)"><title>'+a+': #'+history.get(a)+'</title></circle>').join("");
   const ticks=years.filter((a,i)=>i===0||a===edition||i%Math.max(1,Math.ceil(years.length/7))===0).map(a=>'<text x="'+x(a)+'" y="156" text-anchor="middle">'+a+'</text>').join("");
   const rows=years.map(a=>'<div class="history-row"><span>'+a+'</span><strong>'+(history.has(a)?'#'+history.get(a):ambiguous.has(a)?'Meerdere matches':loaded.has(a)?'Niet genoteerd':'Niet geïmporteerd')+'</strong></div>').join("");
-  return '<div class="history-detail"><div class="history-metrics"><span>Beste bekende notering<strong>#'+best+' ('+labels(best)+')</strong></span><span>Slechtste bekende notering<strong>#'+worst+' ('+labels(worst)+')</strong></span><span>Genoteerde edities<strong>'+history.size+' / '+[...loaded].filter(a=>a<=edition).length+'</strong></span><span>Grootste stijging<strong>'+(rise?'↑ '+rise.change+' ('+rise.year+')':'–')+'</strong></span><span>Grootste daling<strong>'+(fall?'↓ '+Math.abs(fall.change)+' ('+fall.year+')':'–')+'</strong></span></div><svg viewBox="0 0 370 165" role="img" aria-label="Historische noteringen, positie 1 bovenaan" style="width:100%;max-height:230px;font-size:10px;fill:currentColor">'+grid+segments+dots+ticks+'</svg><small>Alleen eenduidige noteringen; ontbrekende edities onderbreken de lijn. Stijging en daling tussen opeenvolgende jaren.</small>'+rows+'</div>';
+  return '<div class="history-detail"><div class="history-metrics"><span>Beste bekende notering<strong>#'+best+' ('+labels(best)+')</strong></span><span>Slechtste bekende notering<strong>#'+worst+' ('+labels(worst)+')</strong></span><span>Genoteerde edities<strong>'+history.size+' / '+[...loaded].filter(a=>a<=edition).length+'</strong></span><span>Grootste stijging<strong>'+(rise?'↑ '+rise.change+' ('+rise.year+')':'–')+'</strong></span><span>Grootste daling<strong>'+(fall?'↓ '+Math.abs(fall.change)+' ('+fall.year+')':'–')+'</strong></span></div><svg viewBox="0 0 370 165" role="img" aria-label="Historische noteringen, positie 1 bovenaan" style="width:100%;max-height:230px;font-size:10px;fill:currentColor">'+grid+segments+dots+ticks+'</svg><small>Alleen eenduidige noteringen; ontbrekende edities onderbreken de lijn. Stijging en daling tussen opeenvolgende jaren.</small>'+ '<details><summary>Alle historische noteringen</summary>'+rows+'</details></div>';
 }
+if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHistoryDetail;
 // Top 2000 Lovelace cards. No external dependencies.
 (() => {
   const specs = {
@@ -126,7 +128,7 @@ function trackHistoryDetail(track, edition, esc) {
       switch (kind) {
         case "now-playing":
           if (!available(state(test?"test":"nowplaying"))) { body = missing; break; }
-          body = '<div class="media now-playing"><div class="copy"><h2>'+esc(a.artist || (live.connected?"Radioprogramma":"Geen verbinding"))+'</h2><p>'+esc(a.title || "")+'</p><small>'+esc(test?"Testmodus":live.ranking_active?"Live ranglijst":rank!=null?"Historische notering "+(a.list_year||""):"NPO Radio 2")+'</small>'+historyMarkup(a,esc)+(c.show_cover===false&&rank!=null&&c.show_rank!==false?'<b class="rank">#'+esc(rank)+'</b>':"")+'</div>'+(c.show_cover!==false?'<div class="art">'+(image(a.cover_url)||'<ha-icon icon="mdi:music-note"></ha-icon>')+(rank!=null&&c.show_rank!==false?'<b class="rank">#'+esc(rank)+'</b>':"")+'</div>':"")+'</div>'; break;
+          body = '<div class="media now-playing"><div class="copy"><h2>'+esc(a.artist || (live.connected?"Radioprogramma":"Geen verbinding"))+'</h2><p>'+esc(a.title || "")+'</p><small>'+esc(test?"Testmodus":live.ranking_active?"Live ranglijst":rank!=null?"Historische notering "+(a.list_year||""):"NPO Radio 2")+'</small>'+historyMarkup(a,esc)+(c.show_cover===false&&rank!=null&&c.show_rank!==false?'<b class="rank">#'+esc(rank)+'</b>':"")+'</div>'+(c.show_cover!==false?'<div class="art">'+(image(a.cover_url)||'<ha-icon icon="mdi:music-note"></ha-icon>')+(rank!=null&&c.show_rank!==false?'<b class="rank">#'+esc(rank)+'</b>':"")+'</div>':"")+'</div>'+(Array.isArray(a.history)&&a.history.length?'<details id="current-history" class="track-history"><summary>Nummerinformatie &amp; historie</summary>'+trackHistoryDetail(a,a.list_year,esc)+'</details>':""); break;
         case "countdown": {
           if (!available(state("countdown"))) { body = missing; break; }
           const seconds = Math.max(0, Math.floor((Date.parse(d.start)-Date.now())/1000));
@@ -141,7 +143,7 @@ function trackHistoryDetail(track, edition, esc) {
           body = '<h2>'+esc(a.progress!=null&&(test||live.ranking_active)?a.progress+"%":played===0?"0 / "+total:"Nog niet actief")+'</h2>'+bar(test||live.ranking_active?a.progress:0)+'<div class="counts"><span>Afgespeeld <b>'+esc(played??"–")+'</b></span><span>Resterend <b>'+esc(played===null?"–":total-played)+'</b></span></div>'; break;
         case "next-tracks": {
           const n = Math.max(1,Math.min(5,Number(c.count)||5));
-          body = (Array.isArray(a.next_tracks)?a.next_tracks.filter(t=>t&&typeof t==="object").slice(0,n):[]).map(t=>'<div class="track"><b>#'+esc(t.position)+'</b><div>'+esc(t.artist)+'<small>'+esc(t.title)+'</small></div></div>').join("")||missing;
+          body = (Array.isArray(a.next_tracks)?a.next_tracks.filter(t=>t&&typeof t==="object").slice(0,n):[]).map(t=>'<details class="track-history"><summary><b>#'+esc(t.position)+'</b><span>'+esc(t.artist)+'<small>'+esc(t.title)+'</small></span></summary>'+trackHistoryDetail(t,a.list_year,esc)+'</details>').join("")||missing;
           body += '<small>'+esc(test?"Testlijst":live.ranking_active?"Volgende noteringen":"Historische lijst, geen radiovoorspelling")+'</small>'; break;
         }
         case "status":
@@ -205,7 +207,7 @@ function trackHistoryDetail(track, edition, esc) {
       if (html === this.html) return;
       if(kind==="ranking" && this.shadowRoot?.activeElement?.id==="ranking-query" && !this.rankingBusy) return;
       this.html = html;
-      const root = this.shadowRoot || this.attachShadow({mode:"open"}); root.innerHTML=html;
+      const root = this.shadowRoot || this.attachShadow({mode:"open"}); const opened = [...(root.querySelectorAll?.("details.track-history") || [])].map((e,i)=>e.open?i:-1); root.innerHTML=html; [...(root.querySelectorAll?.("details.track-history") || [])].forEach((e,i)=>{if(opened.includes(i))e.open=true;});
       const on=(id,event,fn)=>{const el=root.getElementById(id);if(el)el[event]=fn;};
       if(kind==="ranking"){
         const input=root.getElementById("ranking-query");

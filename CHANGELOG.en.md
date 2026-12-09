@@ -2,6 +2,10 @@
 
 # Changelog
 
+## V1.8.0-beta.3
+
+- Optional historical archive from 1999, expandable track details and compact now-playing card.
+
 ## V1.8.0-beta.2
 
 - Expandable track history in ranking search, chart and ranking extremes; missing and ambiguous editions remain distinct.
@@ -233,4 +237,5 @@
 
 - Mobile field testing, final privacy and security review, and documentation.
 - Live processing of the 2026 chart not yet tested during the broadcast.
+
 

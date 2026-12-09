@@ -49,6 +49,8 @@ import_token = secrets.token_urlsafe(32)
 TZ = ZoneInfo("Europe/Amsterdam")
 YEAR = int(os.environ.get("TOP2000_YEAR", "2026"))
 MIN_EDITION_YEAR = 2020
+ARCHIVE_MIN_YEAR = 1999
+ARCHIVE_URL = "https://top2000database.wordpress.com/wp-content/uploads/2025/12/251225-top-2000-database-2025.xlsx"
 
 START = datetime(YEAR, 12, 25, 0, 0, tzinfo=TZ)
 END = datetime(YEAR + 1, 1, 1, 0, 0, tzinfo=TZ)
@@ -344,7 +346,8 @@ history_indexes = {}
 insight_tracks = {}
 
 
-def history_for(track):
+def history_for(track, edition=None):
+    list_year = edition if edition is not None else globals()["list_year"]
     if list_year not in history_indexes:
         return {}
     key = (track.get("_artist") or normalize_artist(track["artist"]), track.get("_title") or normalize(track["title"]))
@@ -363,7 +366,7 @@ def history_for(track):
         "position_change": previous_position - track["position"] if previous_position is not None else None,
         "new_since_previous": previous == [],
         "best_position": min((r["position"] for r in history), default=None),
-        "history_complete": years == list(range(MIN_EDITION_YEAR, list_year + 1)) and all(len(r) <= 1 for r in matches.values()),
+        "history_complete": years == list(range(ARCHIVE_MIN_YEAR, list_year + 1)) and all(len(r) <= 1 for r in matches.values()),
     }
 
 
@@ -372,12 +375,13 @@ def load_database():
     indexes = {}
     editions = {}
     active = None
-    for year in range(YEAR, MIN_EDITION_YEAR - 1, -1):
+    for year in range(YEAR, ARCHIVE_MIN_YEAR - 1, -1):
         kandidaten = sorted(p for p in DATA_DIR.glob("*")
                             if p.is_file() and p.suffix.lower() in (".xls", ".xlsx") and edition_years(p.stem) == [year]
                             and not p.name.startswith("~$"))
         kandidaten.sort(key=lambda p: (p.stem != f"top2000_{year}", -p.stat().st_mtime_ns, p.name))
         kandidaten.append(DATA_DIR / f"top2000_{year}.json")
+        kandidaten.append(DATA_DIR / f"archive_{year}.json")
         for filename in kandidaten:
             if not filename.exists():
                 continue
@@ -397,7 +401,7 @@ def load_database():
                     raise ValueError("Onvolledige ranglijst")
                 indexes[year] = ranking_index(loaded)
                 editions[year] = loaded
-                if active is None and year in (YEAR, YEAR - 1):
+                if active is None and year in (YEAR, YEAR - 1) and not filename.name.startswith("archive_"):
                     active = (loaded, ranks, year)
                 print(f"[TOP2000] Database {year} geladen: {len(loaded)} nummers", flush=True)
                 break
@@ -736,7 +740,7 @@ def ranking_data(artist, title, test=False):
 
     next_track = positions.get(position - 1)
     result["next_tracks"] = [
-        {k: positions[rank][k] for k in ("position", "artist", "title")}
+        dict({k: positions[rank][k] for k in ("position", "artist", "title")}, **history_for(positions[rank]))
         for rank in range(position - 1, max(0, position - 6), -1)
         if rank in positions
     ]
@@ -987,7 +991,7 @@ def edition_insights(edition, loaded):
                 new += 1
             elif len(ranks) == 1:
                 delta = ranks[0] - track["position"]
-                row = dict(artist=track["artist"], title=track["title"], position=track["position"], previous_position=ranks[0], change=delta)
+                row = dict(artist=track["artist"], title=track["title"], position=track["position"], previous_position=ranks[0], change=delta, **history_for(track, edition))
                 if delta > 0:
                     rises.append(row)
                 elif delta < 0:
@@ -1279,6 +1283,7 @@ def store_ranking(tijdelijk, jaar, extensie):
         if oud_pad.exists():
             shutil.copy2(oud_pad, oud_pad.with_suffix(oud_pad.suffix + ".bak"))
     tijdelijk.replace(doel)
+    (DATA_DIR / f"archive_{jaar}.json").unlink(missing_ok=True)
     # Bij twee canonieke bestanden krijgt de laatst gewijzigde voorrang.
     with database_lock:
         global tracks, positions, list_year
@@ -1395,6 +1400,65 @@ def auto_ranking_worker():
         auto_ranking_check()
         time.sleep(60)
 
+def import_archive(content):
+    from openpyxl import load_workbook
+    if len(content) > 10 * 1024 * 1024:
+        raise ValueError("Archive too large")
+    with zipfile.ZipFile(BytesIO(content)) as archive:
+        parts = archive.infolist()
+        if len(parts) > 1000 or sum(p.file_size for p in parts) > 128 * 1024 * 1024 or any(p.flag_bits & 1 for p in parts):
+            raise ValueError("Invalid archive")
+    book = load_workbook(BytesIO(content), read_only=True, data_only=True, keep_links=False)
+    editions = {}
+    try:
+        for year in range(ARCHIVE_MIN_YEAR, min(YEAR - 1, 2025) + 1):
+            if year in history_indexes:
+                continue
+            sheet = book[str(year)]
+            rows = sheet.iter_rows(min_row=1, max_row=2001, max_col=4, values_only=True)
+            header = next(rows)
+            if [str(v).strip().lower() for v in header[:3]] != [f"notering {year}", "artiest", "titel"]:
+                raise ValueError("Invalid header")
+            songs = []
+            for position, artist, title, release_year in rows:
+                if type(position) is not int or not isinstance(artist, str) or not artist.strip() or not isinstance(title, (str, int)) or not str(title).strip():
+                    raise ValueError("Invalid row")
+                songs.append(dict(position=position, artist=artist.strip(), title=str(title).strip(), release_year=release_year if type(release_year) is int else None))
+            if len(songs) != 2000 or {t["position"] for t in songs} != set(range(1, 2001)):
+                raise ValueError("Incomplete edition")
+            editions[year] = songs
+    finally:
+        book.close()
+    for year, songs in editions.items():
+        path = DATA_DIR / f"archive_{year}.json"
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(dict(year=year, tracks=songs, source=ARCHIVE_URL), ensure_ascii=False), encoding="utf-8")
+        tmp.replace(path)
+    load_database()
+    return len(editions)
+
+
+def download_archive():
+    try:
+        content = bytearray()
+        with requests.get(ARCHIVE_URL, stream=True, timeout=(5, 30), allow_redirects=False) as response:
+            response.raise_for_status()
+            if response.status_code != 200:
+                raise ValueError("Download unavailable")
+            for chunk in response.iter_content(chunk_size=65536):
+                content.extend(chunk)
+                if len(content) > 10 * 1024 * 1024:
+                    raise ValueError("Archive too large")
+        count = import_archive(content)
+        download_status["message"] = f"Historische database: {count} edities toegevoegd."
+    except Exception as error:
+        print("[TOP2000] Archive:", type(error).__name__, flush=True)
+        download_status["message"] = "Historische database kon niet worden geïmporteerd."
+    finally:
+        download_status["running"] = False
+        import_lock.release()
+
+
 def download_missing_rankings(jaren=None):
     try:
         geslaagd, mislukt = [], []
@@ -1402,7 +1466,7 @@ def download_missing_rankings(jaren=None):
             if not MIN_EDITION_YEAR <= jaar <= YEAR:
                 continue
             with database_lock:
-                if jaar in history_indexes:
+                if jaar in history_indexes and not (DATA_DIR / f"archive_{jaar}.json").exists():
                     continue
                 download_status["message"] = f"Editie {jaar} ophalen..."
             try:
@@ -1419,7 +1483,7 @@ def download_missing_rankings(jaren=None):
         import_lock.release()
 
 def delete_ranking(jaar):
-    if not MIN_EDITION_YEAR <= jaar <= YEAR:
+    if not ARCHIVE_MIN_YEAR <= jaar <= YEAR:
         raise ValueError("Ongeldige editie.")
     with database_lock:
         if jaar == list_year:
@@ -1430,7 +1494,7 @@ def delete_ranking(jaar):
             if not pad.is_file() or pad.name.startswith("~$"):
                 continue
             bron = pad.with_suffix("") if pad.suffix == ".bak" else pad
-            if (bron.suffix.lower() in (".xls", ".xlsx") and edition_years(bron.stem) == [jaar]) or bron.name == f"top2000_{jaar}.json":
+            if (bron.suffix.lower() in (".xls", ".xlsx") and edition_years(bron.stem) == [jaar]) or bron.name in (f"top2000_{jaar}.json", f"archive_{jaar}.json"):
                 pad.unlink()
         history_indexes.pop(jaar, None)
         insight_tracks.pop(jaar, None)
@@ -1479,6 +1543,14 @@ def beheer():
             finally:
                 import_lock.release()
             return beheer_page(melding, gekozen_jaar)
+        if request.form.get("ranking_action") == "download_archive":
+            download_status.update(running=True, message="Historische database ophalen...")
+            try:
+                threading.Thread(target=download_archive, daemon=True).start()
+            except Exception:
+                download_status.update(running=False, message="Download kon niet starten.")
+                import_lock.release()
+            return beheer_page("", gekozen_jaar)
         if request.form.get("ranking_action") in ("download_missing", "download_selected"):
             jaren = None
             if request.form.get("ranking_action") == "download_selected":
@@ -1594,10 +1666,10 @@ footer{text-align:right;color:#b4cbd0;font-size:12px;padding:16px 2px}
 <p class="muted">Download de officiële Excel-ranglijst bij <a href="https://www.nporadio2.nl/top2000" target="_blank" rel="noopener noreferrer">NPO Radio 2</a>. Kies het bijbehorende editiejaar. De lijst moet alle 2000 unieke posities bevatten.</p>
 {% if melding %}<p class="notice" role="status" data-action-message>{{ melding }}</p>{% endif %}
 <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-{% for j in official_years %}<div class="status"><label style="margin:0"><input type="checkbox" name="download_year" value="{{ j }}" {% if j in history_years or download_info.running %}disabled{% endif %}> {{ j }}</label><strong class="{{ 'ok' if j in history_years else 'muted' }}">{{ "Geïmporteerd" if j in history_years else "Nog niet geïmporteerd" }}</strong></div>{% endfor %}
+{% for j in official_years %}<div class="status"><label style="margin:0"><input type="checkbox" name="download_year" value="{{ j }}" {% if (j in history_years and j not in archive_years) or download_info.running %}disabled{% endif %}> {{ j }}</label><strong class="{{ 'ok' if j in history_years else 'muted' }}">{{ "Geïmporteerd" if j in history_years else "Nog niet geïmporteerd" }}</strong></div>{% endfor %}
 {% if download_info.message %}<p class="notice" role="status">{{ download_info.message }}</p>{% endif %}
-{% if download_info.running %}<p class="muted">Download loopt. <a href="" data-refresh>Bekijk de voortgang</a>.</p>{% else %}<button name="ranking_action" value="download_selected">Importeer geselecteerde edities</button><button name="ranking_action" value="download_missing">Importeer alle ontbrekende edities</button>{% endif %}</form>
-<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><h2 style="margin-top:20px">Automatische import {{ jaar }}</h2><label><input type="checkbox" name="auto_enabled" value="yes" {% if auto.enabled %}checked{% endif %}> Nieuwe officiële editie automatisch ophalen</label><p class="muted">Controleert maximaal elke zes uur. {{ "Editie geladen; controle gestopt." if jaar in history_years else auto.status|default("Nog niet gecontroleerd") }}</p><button name="ranking_action" value="auto_settings">Instelling opslaan</button></form><details id="ranking-management"><summary>Geïmporteerde ranglijsten beheren</summary>{% for j in history_years %}<div class="status"><span>{{ j }}</span>{% if j == editie %}<strong class="ok">Actieve editie · beschermd</strong>{% elif download_info.running %}<span class="muted">Download loopt</span>{% else %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="delete_year" value="{{ j }}"><label><input type="checkbox" name="confirm_delete" value="yes" required> Verwijderen bevestigen</label><button name="ranking_action" value="delete">Verwijder {{ j }}</button></form>{% endif %}</div>{% else %}<p class="muted">Geen edities geïmporteerd.</p>{% endfor %}</details><details id="ranking-manual"><summary>Handmatig importeren</summary><form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+{% if download_info.running %}<p class="muted">Download loopt. <a href="" data-refresh>Bekijk de voortgang</a>.</p>{% else %}<button name="ranking_action" value="download_selected">Importeer geselecteerde edities</button><button name="ranking_action" value="download_missing">Importeer alle ontbrekende officiële edities</button><button name="ranking_action" value="download_archive">Importeer historische database 1999–2025</button><p class="muted">Vrijwillige download van <a href="https://top2000database.wordpress.com/" target="_blank" rel="noopener noreferrer">Top 2000 Database – Erwin Groenhof</a> (onofficieel; alleen ontbrekende edities).</p>{% endif %}</form>
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><h2 style="margin-top:20px">Automatische import {{ jaar }}</h2><label><input type="checkbox" name="auto_enabled" value="yes" {% if auto.enabled %}checked{% endif %}> Nieuwe officiële editie automatisch ophalen</label><p class="muted">Controleert maximaal elke zes uur. {{ "Editie geladen; controle gestopt." if jaar in history_years else auto.status|default("Nog niet gecontroleerd") }}</p><button name="ranking_action" value="auto_settings">Instelling opslaan</button></form><details id="ranking-management"><summary>Geïmporteerde ranglijsten beheren</summary>{% for j in history_years %}<div class="status"><span>{{ j }}{% if j in archive_years %} · Top 2000 Database{% endif %}</span>{% if j == editie %}<strong class="ok">Actieve editie · beschermd</strong>{% elif download_info.running %}<span class="muted">Download loopt</span>{% else %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="delete_year" value="{{ j }}"><label><input type="checkbox" name="confirm_delete" value="yes" required> Verwijderen bevestigen</label><button name="ranking_action" value="delete">Verwijder {{ j }}</button></form>{% endif %}</div>{% else %}<p class="muted">Geen edities geïmporteerd.</p>{% endfor %}</details><details id="ranking-manual"><summary>Handmatig importeren</summary><form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 <label for="jaar">Editie</label><select id="jaar" name="jaar">{% for j in range(jaar, min_edition_year - 1, -1) %}<option {% if gekozen_jaar == j %}selected{% endif %}>{{ j }}</option>{% endfor %}</select>
 <p class="muted">Beschikbare edities: {{ history_years|join(", ") or "Geen" }}. Oudere edities worden alleen voor historie gebruikt.</p>
 <label for="bestand">Officieel Excel-bestand</label><input id="bestand" name="bestand" type="file" accept=".xls,.xlsx" required aria-describedby="bestand-hulp">
@@ -1674,7 +1746,7 @@ footer{text-align:right;color:#b4cbd0;font-size:12px;padding:16px 2px}
 })();
 </script>
 </body></html>""", editie=editie, aantal=aantal, jaar=YEAR, min_edition_year=MIN_EDITION_YEAR, melding=melding,
-        auto=auto_settings(), history_years=history_years, download_info=download_info, official_years=sorted((j for j in OFFICIAL_RANKINGS if MIN_EDITION_YEAR <= j <= YEAR), reverse=True), gekozen_jaar=gekozen_jaar, csrf_token=import_token,
+        auto=auto_settings(), history_years=history_years, archive_years=[j for j in history_years if (DATA_DIR / f"archive_{j}.json").exists()], download_info=download_info, official_years=sorted((j for j in OFFICIAL_RANKINGS if MIN_EDITION_YEAR <= j <= YEAR), reverse=True), gekozen_jaar=gekozen_jaar, csrf_token=import_token,
         verbonden=current["connected"], laatste_contact=format_contact(current["last_contact"]), vote_lists=vote_lists, app_version=APP_VERSION)
 
 
