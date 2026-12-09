@@ -2,6 +2,10 @@
 
 # Changelog
 
+## V1.8.0-beta.5
+
+- Fixed Insights for historical editions, overlapping chart labels and expanded history state. Permanent credit to Erwin Groenhof.
+
 ## V1.8.0-beta.4
 
 - Track history: statistics tiles, readable historical rankings and red chart across all views.

@@ -8,8 +8,8 @@
 
 **The list of lists, directly in your Home Assistant.**
 
-![Integration](https://img.shields.io/badge/integratie-1.8.0--beta.4-06434b)
-![App](https://img.shields.io/badge/app-1.8.0--beta.4-e50914)
+![Integration](https://img.shields.io/badge/integratie-1.8.0--beta.5-06434b)
+![App](https://img.shields.io/badge/app-1.8.0--beta.5-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacy checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
@@ -18,7 +18,9 @@
 
 </div>
 
-> Independent community project by Quevinsta. Stable: **v1.7.0**. This branch contains **v1.8.0-beta.4**. The 2026 live broadcast has not yet been tested in practice.
+> Independent community project by Quevinsta. Stable: **v1.7.0**. This branch contains **v1.8.0-beta.5**. The 2026 live broadcast has not yet been tested in practice.
+
+**Historical database:** special thanks to **Erwin Groenhof**, creator and maintainer of the [Top 2000 Database](https://top2000database.wordpress.com/). His independent archive provides historical editions from 1999 onward.
 
 ## Features
 
@@ -34,6 +36,7 @@
 
 ## What's new
 
+- **v1.8.0-beta.5:** Fixed Insights, chart labels and expanded history state.
 - **v1.8.0-beta.4:** Clear statistics tiles and red history chart.
 - **v1.8.0-beta.3:** Direct track details and optional historical archive 1999–2025.
 - **v1.8.0-beta.2:** Interactive track history with charts and ranking extremes.

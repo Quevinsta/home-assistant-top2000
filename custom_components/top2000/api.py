@@ -20,7 +20,7 @@ def valideer(pad, gegevens):
             raise ValueError("Ongeldig API-veld: " + veld)
     if pad == "insights":
         years, stats = gegevens["years"], gegevens.get("stats")
-        if len(years) > 100 or any(type(y) is not int or not 2020 <= y <= 2100 for y in years):
+        if len(years) > 102 or any(type(y) is not int or not 1999 <= y <= 2100 for y in years):
             raise ValueError("Ongeldige edities")
         if stats is not None:
             if not isinstance(stats, dict) or stats.get("year") not in years:

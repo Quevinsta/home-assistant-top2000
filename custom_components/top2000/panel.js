@@ -199,9 +199,9 @@ section{padding:14px;border-radius:16px}.eyebrow{margin-bottom:10px}.music{min-h
     if (previousVotes) this._votesOpen = previousVotes.open;
     const previousCard = root.getElementById("vote-card");
     const animationTimes = previousFestiveTheme === festive.theme && festive.animations ? festiveAnimationTimes(root) : [];
-    const opened = [...(root.querySelectorAll?.("#current-history, details.track-history")||[])].map((e,i)=>e.open?i:-1);
+    const opened = [...(root.querySelectorAll?.("#current-history, details.track-history, details.history-all")||[])].map((e,i)=>e.open?i:-1);
     root.innerHTML = html;
-    [...(root.querySelectorAll?.("#current-history, details.track-history")||[])].forEach((e,i)=>{if(opened.includes(i))e.open=true;});
+    [...(root.querySelectorAll?.("#current-history, details.track-history, details.history-all")||[])].forEach((e,i)=>{if(opened.includes(i))e.open=true;});
     if (animationTimes.length) restoreFestiveAnimationTimes(root, animationTimes);
     const festiveTimer=root.getElementById("festive-clock");
     if(festiveTimer)festiveTimer.textContent=festive.preview?"23:59:59":festiveClock(festive.seconds);
@@ -321,7 +321,7 @@ class Top2000Insights extends HTMLElement {
       this._data = result;
     } catch (e) {
       if (sequence !== this._sequence) return;
-      this._error = true;
+      this._error = e?.code || "ranking_unavailable";
     } finally {
       if (sequence === this._sequence) {
         this._loading = false;
@@ -337,7 +337,7 @@ class Top2000Insights extends HTMLElement {
     const movement = rows => rows.length ? rows.map(t=>'<details><summary class="line"><span>'+esc(t.artist)+' – '+esc(t.title)+'<small>#'+esc(t.previous_position)+' → #'+esc(t.position)+'</small></span><b class="'+(t.change>0?'up':'down')+'">'+(t.change>0?'+':'')+esc(t.change)+'</b></summary>'+(window.top2000TrackHistoryDetail?.(t,stats.year,esc)||'')+'</details>').join("") : '<p>Geen eenduidige wijzigingen.</p>';
     this.shadowRoot.innerHTML = `<style>:host{display:block;color:#fff;font:inherit}button,select{font:inherit;color:#fff;background:#14343e;border:1px solid #ffffff30;border-radius:8px;padding:8px}button{cursor:pointer}.toolbar,.line{display:flex;align-items:center;justify-content:space-between;gap:12px}.toolbar{flex-wrap:wrap;margin-bottom:16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}.card{background:#071923;border:1px solid #ffffff16;border-radius:12px;padding:14px;min-width:0}.line{padding:7px 0;overflow-wrap:anywhere}.line b{flex-shrink:0}.track{background:#ffffff15;height:6px;border-radius:6px;overflow:hidden}.track i{display:block;height:100%;background:#e50914}.up{color:#70e4a4}.down{color:#ff9ca5}h3{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:#b4cbd0;margin:0 0 12px}p,small{color:#b4cbd0}small{display:block}.numbers{font-size:18px;font-weight:700}</style>
       <div class="toolbar"><label>Editie <select id="year" ${this._loading?"disabled":""}>${years.map(y=>'<option '+(stats?.year===y?'selected':'')+'>'+esc(y)+'</option>').join("")}</select></label><button id="refresh" ${this._loading?"disabled":""}>Vernieuwen</button></div>
-      ${this._loading?'<p role="status">Statistieken ophalen…</p>':this._error?'<p role="alert">Insights niet beschikbaar. Controleer of de server-app 1.8.0 of hoger draait.</p>':!stats?'<p>Importeer een officiële ranglijst om statistieken te bekijken.</p>':
+      ${this._loading?'<p role="status">Statistieken ophalen…</p>':this._error?'<p role="alert">Insights niet beschikbaar. '+esc(({ranking_invalid:"Ongeldig antwoord van de server.",ranking_timeout:"De server reageert niet op tijd.",ranking_missing:"Deze editie is niet beschikbaar.",unauthorized:"Geen toegang tot deze ranglijst."})[this._error] || "Controleer de verbinding met de server-app.")+'</p>':!stats?'<p>Importeer een officiële ranglijst om statistieken te bekijken.</p>':
       '<p class="numbers">'+esc(stats.total)+' nummers · '+esc(stats.artist_count)+' unieke artiesten'+(stats.previous_available?' · '+esc(stats.new_entries)+' niet in vorige editie':'')+'</p><div class="grid"><div class="card"><h3>Meeste noteringen</h3>'+stats.top_artists.map(t=>bar(t.artist,t.count,stats.top_artists[0]?.count)).join("")+'</div><div class="card"><h3>Decennia</h3>'+stats.decades.map(t=>bar(t.decade+"–"+(t.decade+9),t.count,stats.total)).join("")+'<p>Onbekend uitgavejaar: '+esc(stats.unknown_release_year)+'</p></div><div class="card"><h3>Grootste stijgers</h3>'+(stats.previous_available?movement(stats.rises):'<p>Importeer de voorgaande editie voor vergelijking.</p>')+'</div><div class="card"><h3>Grootste dalers</h3>'+(stats.previous_available?movement(stats.falls):'<p>Importeer de voorgaande editie voor vergelijking.</p>')+'</div></div>'}
     `;
     this.shadowRoot.getElementById("year").onchange = e=>this.load(Number(e.target.value));

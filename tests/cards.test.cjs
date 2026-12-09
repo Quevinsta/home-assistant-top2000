@@ -301,6 +301,16 @@ test("track detail styles travel with markup across shadow roots", ()=>{
   assert.match(html,/history-metrics>span strong\{display:block/);
   assert.match(html,/class="history-count">Genoteerde edities<strong>27 \/ 27/);
   assert.match(html,/stroke="#e50914" stroke-width="2.5"/);
-  assert.match(html,/<details><summary>Alle historische noteringen<\/summary>/);
+  assert.match(html,/<details class="history-all"><summary>Alle historische noteringen<\/summary>/);
   assert.match(html,/1999<\/span><strong>#100/);
+});
+
+ test("history axis always leaves room for final year",()=>{
+  for(let end=1999;end<=2026;end++){
+    const years=Array.from({length:end-1999+1},(_,i)=>1999+i);
+    const html=window.top2000TrackHistoryDetail({history_years:years,history:years.map(year=>({year,position:100}))},end,String);
+    const ticks=[...html.matchAll(/<text x="([\d.]+)" y="156" text-anchor="middle">(\d{4})<\/text>/g)];
+    assert.equal(Number(ticks[0][2]),1999);assert.equal(Number(ticks.at(-1)[2]),end);
+    for(let i=1;i<ticks.length;i++)assert.ok(Number(ticks[i][1])-Number(ticks[i-1][1])>=40);
+  }
 });

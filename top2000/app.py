@@ -991,7 +991,7 @@ def edition_insights(edition, loaded):
                 new += 1
             elif len(ranks) == 1:
                 delta = ranks[0] - track["position"]
-                row = dict(artist=track["artist"], title=track["title"], position=track["position"], previous_position=ranks[0], change=delta, **history_for(track, edition))
+                row = {**history_for(track, edition), "artist": track["artist"], "title": track["title"], "position": track["position"], "previous_position": ranks[0], "change": delta}
                 if delta > 0:
                     rises.append(row)
                 elif delta < 0:

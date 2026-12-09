@@ -150,7 +150,7 @@ async def async_unload_entry(hass, entry):
     vol.Required("entity_id"): str,
     vol.Optional("query", default=""): vol.All(str, vol.Length(max=120)),
     vol.Optional("insights", default=False): bool,
-    vol.Optional("year"): vol.All(int, vol.Range(min=2020, max=2100)),
+    vol.Optional("year"): vol.All(int, vol.Range(min=1999, max=2100)),
     vol.Optional("offset", default=0): vol.All(int, vol.Range(min=0, max=2000)),
 })
 @websocket_api.async_response

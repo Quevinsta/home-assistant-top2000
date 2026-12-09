@@ -2,6 +2,10 @@
 
 # Wijzigingen
 
+## V1.8.0-beta.5
+
+- Insights hersteld voor historische edities; grafieklabels overlappen niet en historische details blijven open. Permanente bronvermelding voor Erwin Groenhof.
+
 ## V1.8.0-beta.4
 
 - Nummerhistorie: statistiektegels, leesbare historische noteringen en rode grafiek in alle weergaven.

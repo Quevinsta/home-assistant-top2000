@@ -71,7 +71,7 @@ class BeheerUITest(unittest.TestCase):
         current = [track("Queen", "A", 1, 1975), track("Queen", "B", 2, None),
                    track("Other", "C", 3, 2020)]
         previous = [track("Queen", "A", 8, 1975), track("Other", "C", 1, 2020)]
-        with patch.object(server, "insight_tracks", {2025: current}), patch.object(server, "history_indexes", {2024: server.ranking_index(previous)}):
+        with patch.object(server, "insight_tracks", {2025: current}), patch.object(server, "history_indexes", {1999: server.ranking_index(previous), 2024: server.ranking_index(previous), 2025: server.ranking_index(current)}):
             result = self.client.get("/insights").get_json()
             stats = result["stats"]
             self.assertEqual(result["years"], [2025])
@@ -80,6 +80,8 @@ class BeheerUITest(unittest.TestCase):
             self.assertEqual(stats["unknown_release_year"], 1)
             self.assertEqual(stats["new_entries"], 1)
             self.assertEqual(stats["rises"][0]["change"], 7)
+            self.assertEqual(stats["rises"][0]["previous_position"], 8)
+            self.assertEqual(stats["rises"][0]["history_years"], [1999, 2024, 2025])
             self.assertEqual(stats["falls"][0]["change"], -2)
             self.assertEqual(self.client.get("/insights?year=2023").status_code, 404)
         with patch.object(server, "insight_tracks", {}):
