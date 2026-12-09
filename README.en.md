@@ -18,68 +18,101 @@
 
 </div>
 
-> This is an independent Dutch-language community project with English documentation. The app and integration, including 17 additional entities, have been tested on an existing Home Assistant OS installation. Live processing of the 2026 ranking still needs testing during the broadcast.
+> Independent community project by Quevinsta. Stable: **v1.7.0**. The 2026 live broadcast has not yet been tested in practice.
 
-## Overview
+## Features
 
-Follow NPO Radio 2 and the Top 2000 from one Control Center on your phone, tablet or computer. Install the app and integration, import the official ranking yourself and open the sidebar panel.
+- Live NPO Radio 2 metadata, album art, DJ and programme.
+- Countdown, test mode, live ranking and next five entries.
+- Historical rankings (2020 onwards), year-on-year movement and best known ranking.
+- Ranking search, estimated airtimes and personal voting lists with notifications.
+- Optional radio playback on Home Assistant media players.
+- Eleven dashboard cards, optional sidebar, home button and non-admin access.
+- Holiday themes, AWTRIX displays and seven automation blueprints.
+- Automatic official ranking downloads and local ranking management.
 
-## New in v1.7.0
+## What's new
 
-App and integration now use matching version numbers. Server management updates without a full page reload and preserves expanded sections and scroll position.
+- **v1.7.0:** Automation blueprints, AWTRIX, improved server management, aligned versions and optional home button.
 
-Optional Home button: open **Settings → Devices & services → Top 2000 → Configure**, enter a local dashboard path (e.g. `/dashboard-tablet/home`) and save. Leave the field empty to hide the button. My voting list remains collapsed on opening; if its sensor is missing, the section now shows troubleshooting guidance. Check that the app and integration use the same server.
+[Full changelog](CHANGELOG.en.md) · [All releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
 
-The integration version matches the GitHub release. The Control Center and JavaScript cache automatically use the manifest version.
+## Installation
 
-Seven optional automation blueprints, including AWTRIX via MQTT. Open **Settings → Automations & scenes → Blueprints → Import blueprint**, paste a link below, then create an automation from the blueprint.
+You need Home Assistant OS with Apps and Marketplace. No manual YAML, Docker commands, MQTT or button-card required for basic installation. AWTRIX requires MQTT. Use a current Home Assistant version supporting these features. The app supports amd64 and aarch64.
 
-- [AWTRIX display](https://github.com/Quevinsta/home-assistant-top2000/blob/main/blueprints/automation/quevinsta/top2000_awtrix.yaml)
-- [AWTRIX voting alert](https://github.com/Quevinsta/home-assistant-top2000/blob/main/blueprints/automation/quevinsta/top2000_awtrix_vote.yaml)
-- [Voting list notification](https://github.com/Quevinsta/home-assistant-top2000/blob/main/blueprints/automation/quevinsta/top2000_vote_notification.yaml)
-- [Ranking import](https://github.com/Quevinsta/home-assistant-top2000/blob/main/blueprints/automation/quevinsta/top2000_ranking_notification.yaml)
-- [Milestone](https://github.com/Quevinsta/home-assistant-top2000/blob/main/blueprints/automation/quevinsta/top2000_milestone.yaml)
-- [Broadcast start](https://github.com/Quevinsta/home-assistant-top2000/blob/main/blueprints/automation/quevinsta/top2000_start.yaml)
-- [Favorite playing](https://github.com/Quevinsta/home-assistant-top2000/blob/main/blueprints/automation/quevinsta/top2000_vote_actions.yaml)
+### 1. Install the Top 2000 app
 
-AWTRIX requires MQTT in Home Assistant and a clock running AWTRIX 3 or AWTRIX NG. Select the firmware in both AWTRIX blueprints (AWTRIX 3 remains the default; select AWTRIX NG for TC002). Re-import the updated blueprints and reload automations. Enter the clock's MQTT prefix without a trailing slash and an installed icon (default `nporadio2`). Select Now Playing, Countdown, Test and Test mode from the same integration; suffixed entities are supported. The display refreshes every 30 seconds and disappears after the broadcast, on invalid live data, or at most 90 seconds after updates stop. Test mode shows a TEST label during countdown. On AWTRIX NG (TC002), the display blueprint uses two rows: TOP2000 with rank in a small static top row (6 pixels), artist – title in a larger bottom row (10 pixels, scrolls when needed). The larger NG font is configurable; the countdown uses a narrow font for readability. With an icon, the heading is shortened to TOP#rank. The countdown displays days, hours and minutes (e.g. 17D 22U 07M), rounding remaining seconds up to the next whole minute. Both rows use uppercase text. The icon is off by default but can be enabled. AWTRIX 3 retains a single row. Global clock brightness is intentionally unchanged. Disable competing custom Top 2000 clock automations to avoid duplicates. Voting alerts can filter the list name; capitalization, straight or curly apostrophes and extra whitespace are ignored. Test alerts are disabled by default. Enable them in the notification or AWTRIX voting alert blueprint to use the Control Center test button; select the same list and distance. The favorite-playing action blueprint only responds to real broadcasts. Milestone actions may retrigger if the same live rank is lost and restored. Start actions only respond to countdown → live. 
-- The display reacts immediately to sensor and attribute changes, with a fallback refresh every 30 seconds.
+[![Add repository](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FQuevinsta%2Fhome-assistant-top2000)
 
-## New in v1.6.0
+Or open Settings → Apps → app store → repositories and add:
 
-- Import historical editions (2020–current) in the app. Compare with the previous year and view the best known position with edition year and history. Older editions do not change the active list. Editions before 2020 are not loaded; imports also support Excel files using the NR. column (such as 2020). Missing years are not treated as absence. History requires app 0.5.0.
+```
+https://github.com/Quevinsta/home-assistant-top2000
+```
 
-- Festive Control Center themes: Christmas on 25–26 December, New Year's Eve on 31 December and Happy New Year with fireworks and confetti on 1 January (Amsterdam time). In integration options, disable themes or animations separately, or preview any theme. Return preview to `auto` afterwards. 
+Install Top 2000, start the app and open its web interface. Check the edition year in the app configuration.
 
-## New in v1.5.1
+### 2. Load the ranking
 
-- Clear result ranges and page numbers in ranking search; navigation only for multiple pages.
+Open the app web interface. Select the desired editions and download them directly from NPO Radio 2, or manually upload the official XLS/XLSX file for the selected year. Verify 2000 / 2000 tracks. The previous edition remains usable until the new edition appears.
 
-## App 0.4.1
+### Download official rankings
+Open the app, select the desired years and click **Importeer geselecteerde edities** (Import selected editions), or select **Importeer alle ontbrekende edities** to download missing historical Excel rankings (2020–2025) directly from NPO Radio 2. Existing editions are skipped. Under **Geïmporteerde ranglijsten beheren** (Manage imported rankings), historical editions can be removed after confirmation; the active edition is protected. Manual import remains available. Enable **Nieuwe officiële editie automatisch ophalen** (Automatically retrieve the new official edition) in the app to check the official publication at most every six hours. Checks stop after a successful import. The Home Assistant event `top2000_ranglijst_geimporteerd` contains `year` and `entry_id` (once per edition and integration).
 
-- Fix version display: the management page and health API now use the app manifest version.
+### 3. Install the integration
 
-## New in v1.5.0
+[![Add to Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Quevinsta&repository=home-assistant-top2000&category=integration)
 
-- Personal voting-list statistics and the new **Mijn Top 2000** (My Top 2000) card.
-- Search the loaded ranking by artist, title or position in the Control Center or **Ranglijst zoeken** (Search ranking) card (50 results per page).
-- Approximate playing times for the current edition, distributed evenly across the broadcast period before the event and recalculated from the recognised live position during it. Not official broadcast times; no estimates for historical rankings or missing live data.
-- Device manufacturer: Quevinsta. Existing entity IDs are preserved.
-- App 0.4.0, integration 0.10.0. Update both components and back up first. Search and typing were tested on an existing installation; the live 2026 broadcast still needs testing.
+Click to open the repository directly in your Home Assistant. Confirm adding it if prompted and select Install. You can also add the repository manually:
 
-## New in v1.4.2
+Open Marketplace and add this GitHub repository as a custom integration repository. Install Top 2000 and restart Home Assistant if prompted. Open the integration and add it. The app from this repository is normally detected automatically.
 
-- Extended automatic server detection and clear Dutch and English configuration instructions.
+### Manual server setup
 
-## New in app 0.3.1
+The integration tries to detect the local app automatically. Start the app first and wait until it is running. If prompted for a server address:
 
-- Last contact on the management page is shown as a readable Dutch date and time, without microseconds or timezone codes.
+1. Use `http://9ab1dc9c-top2000:5060` for a typical internal installation.
+2. For another repository or development branch, use the actual hostname from the installed app information, prefixed with `http://` and followed by `:5060`.
+3. For an existing external server, use the full local URL including its port, e.g. `http://192.168.1.100:5060` (example).
+4. If connection fails, check that the app runs and the address is reachable from Home Assistant. The Ingress web interface is not the API address.
 
-## New in v1.4.1
+Leave the host port disabled for the internal app. The API has no authentication; do not expose port 5060 to the internet.
 
-- My voting list is collapsed by default in the Control Center. Click its title to expand it.
+### 4. Open the Control Center
 
-## New in v1.4.0 – My voting list
+Open **Top 2000 Control Center** in the sidebar (available to administrators). Since v1.3.2 administrators can allow regular users through integration options. By default, the panel remains administrators-only. It uses automatically created entities even when their IDs differ. Existing dashboards are not overwritten. Try test mode to preview the ranking display.
+
+### Hide the Control Center from the sidebar
+
+Open **Settings → Devices & services → Top 2000 → Configure** and disable **Show Control Center in sidebar**. Standalone cards, sensors and automations remain available. The option is enabled by default and can be restored at any time. Since v1.3.2 you can also enable **Show Control Center to regular users**. Control Center test mode controls remain administrators-only; radio controls follow normal Home Assistant permissions.
+
+### Personalise the Control Center
+
+In the integration options, configure an optional Home button using a local dashboard path, for example `/dashboard-tablet/home`. Holiday themes and animations can be disabled independently; set the preview back to `auto` afterwards. Entity IDs may end in `_2` if Home Assistant already had an entity with the same name; use the actual IDs in custom YAML.
+
+### 5. Create your own dashboard (optional)
+
+Open Edit dashboard → Add card and search for **Top 2000**. Choose one of the eleven cards. Entities are prefilled where possible. See the [dashboard card guide](documentatie/dashboardkaarten.en.md).
+
+### Using live radio
+
+Enable Live radio in the Control Center, choose an available speaker and press **Luisteren** (Listen). Use **Speakers instellen** (Configure speakers) to hide duplicate or unwanted entities. **Stop** stops the selected player (or pauses it when stopping is unsupported); unrecognised media requires confirmation. Volume controls appear only when supported by the player. The player streams directly; the integration does not provide video or an audio proxy.
+
+## Supported installations
+
+| Installation | Support |
+| --- | --- |
+| Home Assistant OS (amd64/aarch64) | Recommended; app and integration tested in practice |
+| Other installations | Not tested separately |
+
+Two optional YAML dashboards are in `home-assistant/`. The built-in Control Center requires no YAML.
+
+## Updating
+
+Back up first. Update the server app via Apps and the integration via Marketplace. Select matching stable or beta versions and restart Home Assistant after the integration update. Do not remove the existing integration or entities.
+
+## Voting lists and notifications
 
 Open the Top 2000 app web interface, name your list and paste the personal NPO link. Manual entry is also supported (Artist | Title per line). Up to 35 tracks per list and ten lists per installation. The URL is not stored. Voting lists are shared with anyone with access to the local API and Home Assistant entities; avoid personal names if undesirable. Keep the API port internal.
 
@@ -115,83 +148,27 @@ Add `test: false` under `event_data` to receive real notifications only.
 
 See the [voting lists and notifications guide](documentatie/stemlijsten.en.md) for installation, testing and automation examples.
 
-## New in v1.3.3
+## Automation blueprints
 
-- Browser Mod: automatically unmute after starting the radio if the player is muted or requires interaction.
-- Enable sound button in both radio cards if local browser interaction remains necessary.
-- Android testing by the community is pending; integration 0.8.8, app 0.2.8.
+Import the desired blueprint under Settings → Automations & scenes → Blueprints → Import blueprint.
 
-## New in app 0.2.8
+- [AWTRIX display](https://github.com/Quevinsta/home-assistant-top2000/blob/main/blueprints/automation/quevinsta/top2000_awtrix.yaml)
+- [AWTRIX voting alert](https://github.com/Quevinsta/home-assistant-top2000/blob/main/blueprints/automation/quevinsta/top2000_awtrix_vote.yaml)
+- [Voting list notification](https://github.com/Quevinsta/home-assistant-top2000/blob/main/blueprints/automation/quevinsta/top2000_vote_notification.yaml)
+- [Ranking import](https://github.com/Quevinsta/home-assistant-top2000/blob/main/blueprints/automation/quevinsta/top2000_ranking_notification.yaml)
+- [Milestone](https://github.com/Quevinsta/home-assistant-top2000/blob/main/blueprints/automation/quevinsta/top2000_milestone.yaml)
+- [Broadcast start](https://github.com/Quevinsta/home-assistant-top2000/blob/main/blueprints/automation/quevinsta/top2000_start.yaml)
+- [Favorite playing](https://github.com/Quevinsta/home-assistant-top2000/blob/main/blueprints/automation/quevinsta/top2000_vote_actions.yaml)
 
-- Redesigned management page in the Control Center's red and petrol style, with the Top 2000 logo, radio and ranking status.
-- Existing import functionality and security retained.
+AWTRIX requires MQTT in Home Assistant and a clock running AWTRIX 3 or AWTRIX NG. Select the firmware in both AWTRIX blueprints (AWTRIX 3 remains the default; select AWTRIX NG for TC002). Re-import the updated blueprints and reload automations. Enter the clock's MQTT prefix without a trailing slash and an installed icon (default `nporadio2`). Select Now Playing, Countdown, Test and Test mode from the same integration; suffixed entities are supported. The display refreshes every 30 seconds and disappears after the broadcast, on invalid live data, or at most 90 seconds after updates stop. Test mode shows a TEST label during countdown. On AWTRIX NG (TC002), the display blueprint uses two rows: TOP2000 with rank in a small static top row (6 pixels), artist – title in a larger bottom row (10 pixels, scrolls when needed). The larger NG font is configurable; the countdown uses a narrow font for readability. With an icon, the heading is shortened to TOP#rank. The countdown displays days, hours and minutes (e.g. 17D 22U 07M), rounding remaining seconds up to the next whole minute. Both rows use uppercase text. The icon is off by default but can be enabled. AWTRIX 3 retains a single row. Global clock brightness is intentionally unchanged. Disable competing custom Top 2000 clock automations to avoid duplicates. Voting alerts can filter the list name; capitalization, straight or curly apostrophes and extra whitespace are ignored. Test alerts are disabled by default. Enable them in the notification or AWTRIX voting alert blueprint to use the Control Center test button; select the same list and distance. The favorite-playing action blueprint only responds to real broadcasts. Milestone actions may retrigger if the same live rank is lost and restored. Start actions only respond to countdown → live. 
+- The display reacts immediately to sensor and attribute changes, with a fallback refresh every 30 seconds.
 
-## New in v1.3.2
+## Permanent beta app
 
-- Optional Control Center access for regular signed-in users; administrators only by default.
-- The test mode button remains visible only to administrators; radio controls follow existing Home Assistant permissions.
-- Integration 0.8.7; app 0.2.7 unchanged.
+Add `https://github.com/Quevinsta/home-assistant-top2000#beta` in the app store. Install **Top 2000 (Beta)** separately. Beta data lives in `/share/top2000_beta`; stable data lives in `/share/top2000`. Both can run simultaneously with host port publishing disabled by default. If external access is required, use distinct host ports. Connect the integration using the beta app's internal hostname and port 5060. The integration itself is installed once per Home Assistant; switch its server connection for testing. Import rankings and vote lists separately into beta; stable files remain unchanged. Future beta app updates use this permanent branch.
 
-## Previously added in v1.3.1
-
-- Control Center sidebar visibility is optional through integration settings.
-- Standalone cards, sensors and automations remain available.
-- Integration 0.8.7; app 0.2.7 unchanged.
-
-## Previously added in v1.3.0
-
-- Eight standalone dashboard cards for custom layouts.
-- Automatic entity selection, including IDs with suffixes such as `_2`.
-- Top 2000 styling or your own Home Assistant theme; larger artwork with ranking badge.
-- Visual card editor and optional speaker selection.
-- Integration 0.8.3; app 0.2.7 unchanged.
-
-See the [dashboard card guide](documentatie/dashboardkaarten.en.md) for all cards and settings.
-
-## Previously added in v1.2.0
-
-- Optional live NPO Radio 2 controls in the Control Center: play, stop and volume using available Home Assistant media players.
-- Choose visible speakers; preferences are stored per browser.
-- Stream recognition for Sonos and Music Assistant; confirmation before stopping unrecognised media.
-- Integration 0.7.4; app 0.2.7 unchanged. Radio controls tested on one installation.
-
-## Previously added in v1.1.1
-
-Test mode is automatically disabled during the live broadcast. The test button disappears and enabling test mode through Home Assistant is blocked. Automated simulation tests passed; the actual live transition has not yet been tested.
-
-## Previously added in v1.1.0
-
-The integration adds 11 sensors, 4 binary sensors and 2 image entities under the Top 2000 device. Existing entities and unique IDs are preserved. Entity IDs can differ per installation. Ranking checks also use the local health API; no additional NPO requests are needed.
-
-| Type | Entities |
-| --- | --- |
-| Sensors | Artist, title, DJ, programme, next DJ, position, list year, progress |
-| Diagnostics | Last contact, match confidence, API error |
-| Binary sensors | Connected, live, ranking match, ranking ready |
-| Images | Album artwork, programme |
-
-**Why does an entity ID end in `_2`?** Home Assistant prevents duplicate IDs when, for example, old REST sensors still exist. The built-in Control Center uses the actual IDs. Adapt any custom YAML to your installation's IDs.
-
-## Previously added in v1.0.1
-
-- Improved presenter name processing, including multiple presenters.
-- The Control Center shows the programme name when a DJ name is missing, without duplicating the programme name.
-- Existing sensors and attributes remain available.
-- App 0.2.7 and integration 0.5.12.
-
-See the [release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.0.1) for details.
-
-## Features
-
-- Current artist, title and album artwork from NPO Radio 2.
-- Optional live audio through Home Assistant media players.
-- Historical rankings and current positions during the Top 2000.
-- Next five positions and ranking progress.
-- Radio programme, presenter, broadcast times and programme progress.
-- Countdown to 25 December at 00:00.
-- Test mode to preview the Control Center.
-- Automatically created sensors and a standalone sidebar Control Center.
-- Official XLS and XLSX ranking import through the management page.
+### Switch server without reinstalling
+Use Settings → Devices & services → Top 2000 → Reconfigure. Select Stable, Beta or External/manual. Existing entity IDs and options are retained. The beta app uses its own data, so import lists separately.
 
 ## Screenshots
 
@@ -231,74 +208,6 @@ Mobile view on an iPhone:
 </div>
 
 Screenshots were taken before the live 2026 Top 2000, using the historical 2025 ranking. Some interface labels remain Dutch.
-
-## Installation
-
-You need Home Assistant OS with Apps and Marketplace. No manual YAML, Docker commands, MQTT or button-card required. Use a current Home Assistant version supporting these features. The app supports amd64 and aarch64.
-
-### 1. Install the Top 2000 app
-
-[![Add repository](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FQuevinsta%2Fhome-assistant-top2000)
-
-Or open Settings → Apps → app store → repositories and add:
-
-```
-https://github.com/Quevinsta/home-assistant-top2000
-```
-
-Install Top 2000, start the app and open its web interface. Check the edition year in the app configuration.
-
-### 2. Import the ranking
-
-Download the original Excel file from [NPO Radio 2](https://www.nporadio2.nl/top2000). On the management page, select the correct edition year, choose the file and click **Ranglijst importeren** (Import ranking). Check that 2,000 / 2,000 tracks are loaded. The previous edition can be used until the new one is available.
-
-### 3. Install the integration
-
-[![Add to Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Quevinsta&repository=home-assistant-top2000&category=integration)
-
-Click to open the repository directly in your Home Assistant. Confirm adding it if prompted and select Install. You can also add the repository manually:
-
-Open Marketplace and add this GitHub repository as a custom integration repository. Install Top 2000 and restart Home Assistant if prompted. Open the integration and add it. The app from this repository is normally detected automatically.
-
-### Manual server setup
-
-The integration tries to detect the local app automatically. Start the app first and wait until it is running. If prompted for a server address:
-
-1. Use `http://9ab1dc9c-top2000:5060` for a typical internal installation.
-2. For another repository or development branch, use the actual hostname from the installed app information, prefixed with `http://` and followed by `:5060`.
-3. For an existing external server, use the full local URL including its port, e.g. `http://192.168.1.100:5060` (example).
-4. If connection fails, check that the app runs and the address is reachable from Home Assistant. The Ingress web interface is not the API address.
-
-Leave the host port disabled for the internal app. The API has no authentication; do not expose port 5060 to the internet.
-
-### 4. Open the Control Center
-
-Open **Top 2000 Control Center** in the sidebar (available to administrators). Since v1.3.2 administrators can allow regular users through integration options. By default, the panel remains administrators-only. It uses automatically created entities even when their IDs differ. Existing dashboards are not overwritten. Try test mode to preview the ranking display.
-
-### Hide the Control Center from the sidebar (v1.3.1)
-
-Open **Settings → Devices & services → Top 2000 → Configure** and disable **Show Control Center in sidebar**. Standalone cards, sensors and automations remain available. The option is enabled by default and can be restored at any time. Since v1.3.2 you can also enable **Show Control Center to regular users**. Control Center test mode controls remain administrators-only; radio controls follow normal Home Assistant permissions.
-
-### 5. Create your own dashboard (optional)
-
-Open Edit dashboard → Add card and search for **Top 2000**. Choose one of the eleven cards. Entities are prefilled where possible. See the [dashboard card guide](documentatie/dashboardkaarten.en.md).
-
-### Using live radio
-
-Enable Live radio in the Control Center, choose an available speaker and press **Luisteren** (Listen). Use **Speakers instellen** (Configure speakers) to hide duplicate or unwanted entities. **Stop** stops the selected player (or pauses it when stopping is unsupported); unrecognised media requires confirmation. Volume controls appear only when supported by the player. The player streams directly; the integration does not provide video or an audio proxy.
-
-## Supported installations
-
-| Installation | Support |
-| --- | --- |
-| Home Assistant OS (amd64/aarch64) | Recommended; app and integration tested in practice |
-| Other installations | Not tested separately |
-
-Two optional YAML dashboards are in `home-assistant/`. The built-in Control Center requires no YAML.
-
-## Updating
-
-Back up first. Update the app to 1.7.0 through Apps and select v1.7.0 in Marketplace. Do not remove the existing installation or entities. These remain separate components, with matching release versions. Restart Home Assistant after an integration update. Back up your configuration and ranking before major updates.
 
 ## FAQ
 
@@ -341,16 +250,3 @@ Questions or problems? Use [GitHub Issues](https://github.com/Quevinsta/home-ass
 - [Test plan](documentatie/testplan.en.md)
 - [Initial release notes](documentatie/release-v1.0.0.en.md)
 - [App documentation](top2000/DOCS.en.md)
-
-## Permanent beta app
-
-Add `https://github.com/Quevinsta/home-assistant-top2000#beta` in the app store. Install **Top 2000 (Beta)** separately. Beta data lives in `/share/top2000_beta`; stable data lives in `/share/top2000`. Both can run simultaneously with host port publishing disabled by default. If external access is required, use distinct host ports. Connect the integration using the beta app's internal hostname and port 5060. The integration itself is installed once per Home Assistant; switch its server connection for testing. Import rankings and vote lists separately into beta; stable files remain unchanged. Future beta app updates use this permanent branch.
-
-### Switch server without reinstalling
-Use Settings → Devices & services → Top 2000 → Reconfigure. Select Stable, Beta or External/manual. Existing entity IDs and options are retained. The beta app uses its own data, so import lists separately.
-
-### Download official rankings
-Open the app, select the desired years and click **Importeer geselecteerde edities** (Import selected editions), or select **Importeer alle ontbrekende edities** to download missing historical Excel rankings (2020–2025) directly from NPO Radio 2. Existing editions are skipped. Under **Geïmporteerde ranglijsten beheren** (Manage imported rankings), historical editions can be removed after confirmation; the active edition is protected. Manual import remains available. Enable **Nieuwe officiële editie automatisch ophalen** (Automatically retrieve the new official edition) in the app to check the official publication at most every six hours. Checks stop after a successful import. The Home Assistant event `top2000_ranglijst_geimporteerd` contains `year` and `entry_id` (once per edition and integration).
-
-
-
