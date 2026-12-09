@@ -8,8 +8,8 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-![Integratie](https://img.shields.io/badge/integratie-1.8.0--beta.1-06434b)
-![App](https://img.shields.io/badge/app-1.8.0--beta.1-e50914)
+![Integratie](https://img.shields.io/badge/integratie-1.8.0--beta.2-06434b)
+![App](https://img.shields.io/badge/app-1.8.0--beta.2-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 
@@ -24,6 +24,10 @@
 ## In het kort
 
 Volg NPO Radio 2 en de Top 2000 vanuit één Control Center op je telefoon, tablet of computer. Je installeert de app en integratie, importeert zelf de officiële ranglijst en opent het paneel in de zijbalk.
+
+## Nieuw in v1.8.0-beta.2
+
+- Klik op een nummer in de ranglijstzoeker voor een historische grafiek, beste en slechtste bekende notering en grootste stijging en daling. Ontbrekende, niet-genoteerde en dubbelzinnige edities worden onderscheiden.
 
 ## Nieuw in v1.8.0-beta.1
 
@@ -305,7 +309,7 @@ De twee optionele YAML-dashboards staan in `home-assistant/`. Het ingebouwde Con
 
 ## Bijwerken
 
-Maak een back-up. Werk de beta-app bij naar 1.8.0-beta.1 via Apps en kies v1.8.0-beta.1 via Marketplace. Verwijder de bestaande installatie of entiteiten niet. Dit blijven afzonderlijke onderdelen met gelijke releaseversies. Herstart Home Assistant na een integratie-update. Maak voor belangrijke updates een back-up van je configuratie en ranglijst.
+Maak een back-up. Werk de beta-app bij naar 1.8.0-beta.2 via Apps en kies v1.8.0-beta.2 via Marketplace. Verwijder de bestaande installatie of entiteiten niet. Dit blijven afzonderlijke onderdelen met gelijke releaseversies. Herstart Home Assistant na een integratie-update. Maak voor belangrijke updates een back-up van je configuratie en ranglijst.
 
 ## Veelgestelde vragen
 

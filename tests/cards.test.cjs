@@ -276,3 +276,20 @@ test("Insights lazily loads edition statistics and escapes artist names",async()
   await card.load(2024);
   assert.equal(calls[1].year,2024);
 });
+
+test("ranking track history displays gaps and known extremes safely", async()=>{
+  const c=new (classes.get("top2000-ranking-card"))();
+  c.setConfig({nowplaying:"sensor.example_nowplaying_2"});
+  c.hass={states,callWS:async()=>({year:2026,total:1,offset:0,tracks:[{position:12,artist:"A < B",title:"Song",history_years:[2020,2022,2023,2024,2025,2026],history_ambiguous_years:[2023],history:[{year:2022,position:100},{year:2024,position:12},{year:2025,position:50},{year:2026,position:12}]}]})};
+  await c.searchRanking(0);
+  const html=c.shadowRoot.innerHTML;
+  assert.match(html,/<details class="track-history"/);
+  assert.match(html,/A &lt; B/);
+  assert.match(html,/Beste bekende notering<strong>#12 \(2024, 2026\)/);
+  assert.match(html,/Slechtste bekende notering<strong>#100 \(2022\)/);
+  assert.match(html,/2021<\/span><strong>Niet geïmporteerd/);
+  assert.match(html,/2020<\/span><strong>Niet genoteerd/);
+  assert.match(html,/2023<\/span><strong>Meerdere matches/);
+  assert.match(html,/Grootste stijging<strong>↑ 38 \(2026\)/);
+  assert.equal((html.match(/stroke-width="2.5"/g)||[]).length,2);
+});

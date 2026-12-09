@@ -85,6 +85,20 @@ class BeheerUITest(unittest.TestCase):
         with patch.object(server, "insight_tracks", {}):
             self.assertEqual(self.client.get("/insights").get_json(), {"years": [], "stats": None})
 
+    def test_track_history_ambiguous_editions(self):
+        track = {"artist": "Queen", "title": "A", "position": 12}
+        key = (server.normalize_artist("Queen"), server.normalize("A"))
+        indexes = {2020: {}, 2022: {key: [100]}, 2023: {key: [40, 50]},
+                   2024: {key: [12]}, 2025: {key: [50]}, 2026: {key: [12]}}
+        with patch.object(server, "history_indexes", indexes), patch.object(server, "list_year", 2026):
+            result = server.history_for(track)
+            self.assertEqual(result["history_ambiguous_years"], [2023])
+            self.assertEqual(result["history_years"], sorted(indexes))
+            self.assertEqual(result["best_position"], 12)
+            self.assertEqual(result["position_change"], 38)
+            self.assertFalse(result["history_complete"])
+            self.assertNotIn(2023, [row["year"] for row in result["history"]])
+
     def test_contact_format(self):
         self.assertEqual(server.format_contact("2026-12-05T23:44:34+00:00"), "06-12-2026 om 00:44:34")
         self.assertEqual(server.format_contact("2026-07-01T10:00:00+00:00"), "01-07-2026 om 12:00:00")

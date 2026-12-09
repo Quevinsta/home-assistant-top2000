@@ -8,8 +8,8 @@
 
 **The list of lists, directly in your Home Assistant.**
 
-![Integration](https://img.shields.io/badge/integratie-1.8.0--beta.1-06434b)
-![App](https://img.shields.io/badge/app-1.8.0--beta.1-e50914)
+![Integration](https://img.shields.io/badge/integratie-1.8.0--beta.2-06434b)
+![App](https://img.shields.io/badge/app-1.8.0--beta.2-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacy checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
@@ -23,6 +23,10 @@
 ## Overview
 
 Follow NPO Radio 2 and the Top 2000 from one Control Center on your phone, tablet or computer. Install the app and integration, import the official ranking yourself and open the sidebar panel.
+
+## New in v1.8.0-beta.2
+
+- Expand a ranking search result for a historical chart, best and worst known rankings, and largest rise and fall. Missing, unranked and ambiguous editions are distinguished.
 
 ## New in v1.8.0-beta.1
 
@@ -302,7 +306,7 @@ Two optional YAML dashboards are in `home-assistant/`. The built-in Control Cent
 
 ## Updating
 
-Back up first. Update the beta app to 1.8.0-beta.1 through Apps and select v1.8.0-beta.1 in Marketplace. Do not remove the existing installation or entities. These remain separate components, with matching release versions. Restart Home Assistant after an integration update. Back up your configuration and ranking before major updates.
+Back up first. Update the beta app to 1.8.0-beta.2 through Apps and select v1.8.0-beta.2 in Marketplace. Do not remove the existing installation or entities. These remain separate components, with matching release versions. Restart Home Assistant after an integration update. Back up your configuration and ranking before major updates.
 
 ## FAQ
 

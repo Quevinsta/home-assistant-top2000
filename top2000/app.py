@@ -358,6 +358,7 @@ def history_for(track):
     return {
         "history": history,
         "history_years": years,
+        "history_ambiguous_years": [y for y, ranks in matches.items() if len(ranks) > 1],
         "previous_position": previous_position,
         "position_change": previous_position - track["position"] if previous_position is not None else None,
         "new_since_previous": previous == [],
