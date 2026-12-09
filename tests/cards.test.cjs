@@ -293,3 +293,14 @@ test("ranking track history displays gaps and known extremes safely", async()=>{
   assert.match(html,/Grootste stijging<strong>↑ 38 \(2026\)/);
   assert.equal((html.match(/stroke-width="2.5"/g)||[]).length,2);
 });
+
+test("track detail styles travel with markup across shadow roots", ()=>{
+  const years=Array.from({length:27},(_,i)=>1999+i);
+  const html=window.top2000TrackHistoryDetail({history_years:years,history:years.map((year,i)=>({year,position:100+i}))},2025,String);
+  assert.match(html,/history-metrics\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(html,/history-metrics>span strong\{display:block/);
+  assert.match(html,/class="history-count">Genoteerde edities<strong>27 \/ 27/);
+  assert.match(html,/stroke="#e50914" stroke-width="2.5"/);
+  assert.match(html,/<details><summary>Alle historische noteringen<\/summary>/);
+  assert.match(html,/1999<\/span><strong>#100/);
+});

@@ -2,6 +2,10 @@
 
 # Changelog
 
+## V1.8.0-beta.4
+
+- Track history: statistics tiles, readable historical rankings and red chart across all views.
+
 ## V1.8.0-beta.3
 
 - Optional historical archive from 1999, expandable track details and compact now-playing card.

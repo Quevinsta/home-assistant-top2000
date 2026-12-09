@@ -8,8 +8,8 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-![Integratie](https://img.shields.io/badge/integratie-1.8.0--beta.3-06434b)
-![App](https://img.shields.io/badge/app-1.8.0--beta.3-e50914)
+![Integratie](https://img.shields.io/badge/integratie-1.8.0--beta.4-06434b)
+![App](https://img.shields.io/badge/app-1.8.0--beta.4-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 
@@ -19,7 +19,7 @@
 
 </div>
 
-> Onafhankelijk communityproject van Quevinsta. Stabiel: **v1.7.0**. Deze branch bevat **v1.8.0-beta.3**. De live-uitzending van 2026 is nog niet in de praktijk getest.
+> Onafhankelijk communityproject van Quevinsta. Stabiel: **v1.7.0**. Deze branch bevat **v1.8.0-beta.4**. De live-uitzending van 2026 is nog niet in de praktijk getest.
 
 ## Functies
 
@@ -35,6 +35,7 @@
 
 ## Nieuw
 
+- **v1.8.0-beta.4:** Overzichtelijke statistiektegels en rode historische grafiek.
 - **v1.8.0-beta.3:** Nummerdetails direct openen en optionele historische database 1999–2025.
 - **v1.8.0-beta.2:** Interactieve nummerhistorie met grafiek en uiterste noteringen.
 - **v1.8.0-beta.1:** Insights per editie, artiesten, decennia en ranglijstbewegingen.

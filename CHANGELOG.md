@@ -2,6 +2,10 @@
 
 # Wijzigingen
 
+## V1.8.0-beta.4
+
+- Nummerhistorie: statistiektegels, leesbare historische noteringen en rode grafiek in alle weergaven.
+
 ## V1.8.0-beta.3
 
 - Optionele historische database vanaf 1999, direct uitklapbare nummerinformatie en compacte hoofdkaart.
