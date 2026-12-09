@@ -114,8 +114,9 @@ class Top2000Panel extends HTMLElement {
     this.render();
     return success;
   }
+  layoutText(nl,en) { return String(this._hass?.language||'nl').startsWith('en')?en:nl; }
   layoutSegments() {
-    return [["music-card","Nu op de radio"],["program-card","Radioprogramma"],["countdown-card","Countdown"],["tracks-card","Volgende nummers"],["monitor-card","Servermonitoring"],["progress-card","Ranglijstvoortgang"],["votes-panel","Mijn stemlijst"],["favorites-panel","Favorieten"],["ranking-panel","Ranglijst zoeken"],["insights-panel","Top 2000 Insights"]];
+    return [["music-card",this.layoutText("Nu op de radio","Now playing")],["program-card",this.layoutText("Radioprogramma","Radio programme")],["countdown-card","Countdown"],["tracks-card",this.layoutText("Volgende nummers","Next tracks")],["monitor-card",this.layoutText("Servermonitoring","Server monitoring")],["progress-card",this.layoutText("Ranglijstvoortgang","Ranking progress")],["votes-panel",this.layoutText("Mijn stemlijst","My voting list")],["favorites-panel",this.layoutText("Favorieten","Favorites")],["ranking-panel",this.layoutText("Ranglijst zoeken","Search ranking")],["insights-panel","Top 2000 Insights"]];
   }
   layoutKey() { return "top2000.layout.v1."+ (this._hass.user?.id || "default"); }
   readLayout() {
@@ -135,7 +136,7 @@ class Top2000Panel extends HTMLElement {
     }
     for(const [id,node] of nodes)if(node)node.hidden=layout.hidden.includes(id);
     const button=document.createElement("button");
-    button.textContent="Dashboard bewerken";button.type="button";
+    button.textContent=this.layoutText("Dashboard bewerken","Edit dashboard");button.type="button";
     root.querySelector(".header-actions")?.append(button);
     button.onclick=()=>this.editLayout(root);
   }
@@ -149,7 +150,7 @@ class Top2000Panel extends HTMLElement {
     const close=()=>{this._layoutEditing=false;editor.remove();this._html=null;this.render();};
     const draw=()=>{
       editor.replaceChildren();
-      const heading=document.createElement("h2");heading.textContent="Dashboard bewerken";editor.append(heading);
+      const heading=document.createElement("h2");heading.textContent=this.layoutText("Dashboard bewerken","Edit dashboard");editor.append(heading);
       const addButton=(parent,label,fn,disabled=false)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.disabled=disabled;b.onclick=fn;parent.append(b);return b;};
       const move=(from,to)=>{if(from<0||to<0||to>=draft.order.length||from===to)return;draft.order.splice(to,0,draft.order.splice(from,1)[0]);draft.custom=true;draw();};
       draft.order.forEach((id,i)=>{
@@ -165,11 +166,11 @@ class Top2000Panel extends HTMLElement {
         const label=document.createElement("label"), check=document.createElement("input");check.type="checkbox";check.checked=!draft.hidden.includes(id);
         check.onchange=()=>{draft.hidden=draft.hidden.filter(x=>x!==id);if(!check.checked)draft.hidden.push(id);};
         label.append(check,document.createTextNode(" "+labels.get(id)));label.style.flex="1";
-        row.append(handle,label);addButton(row,"↑",()=>move(i,i-1),i===0).setAttribute("aria-label","Omhoog");addButton(row,"↓",()=>move(i,i+1),i===draft.order.length-1).setAttribute("aria-label","Omlaag");editor.append(row);
+        row.append(handle,label);addButton(row,"↑",()=>move(i,i-1),i===0).setAttribute("aria-label",this.layoutText("Omhoog","Move up"));addButton(row,"↓",()=>move(i,i+1),i===draft.order.length-1).setAttribute("aria-label",this.layoutText("Omlaag","Move down"));editor.append(row);
       });
-      addButton(editor,"Opslaan",()=>{try{localStorage.setItem(this.layoutKey(),JSON.stringify(draft));}catch{const p=document.createElement("p");p.textContent="Opslaan mislukt: browseropslag niet beschikbaar.";editor.append(p);return;}close();});
-      addButton(editor,"Annuleren",close);
-      addButton(editor,"Standaard herstellen",()=>{draft.order=this.layoutSegments().map(([id])=>id);draft.hidden=[];draft.custom=false;draw();});
+      addButton(editor,this.layoutText("Opslaan","Save"),()=>{try{localStorage.setItem(this.layoutKey(),JSON.stringify(draft));}catch{const p=document.createElement("p");p.textContent=this.layoutText("Opslaan mislukt: browseropslag niet beschikbaar.","Unable to save: browser storage unavailable.");editor.append(p);return;}close();});
+      addButton(editor,this.layoutText("Annuleren","Cancel"),close);
+      addButton(editor,this.layoutText("Standaard herstellen","Restore defaults"),()=>{draft.order=this.layoutSegments().map(([id])=>id);draft.hidden=[];draft.custom=false;draw();});
     };
     draw();
   }
