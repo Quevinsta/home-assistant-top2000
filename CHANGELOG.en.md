@@ -2,6 +2,11 @@
 
 # Changelog
 
+## V1.8.0-beta.6
+
+- Artist statistics in Now Playing, collapsed by default; all loaded editions, unique tracks, best rank and trend.
+- API via the existing permission-checked Home Assistant WebSocket.
+
 ## V1.8.0-beta.5
 
 - Fixed Insights for historical editions, overlapping chart labels and expanded history state. Permanent credit to Erwin Groenhof.

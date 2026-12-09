@@ -13,3 +13,11 @@ class InsightValidationTest(unittest.TestCase):
         self.assertEqual(api.valideer("insights", data), data)
         with self.assertRaises(ValueError):
             api.valideer("insights", {"years": [1998], "stats": None})
+
+    def test_artist_validation(self):
+        data = {"artist": "Example", "years": [{"year": 1999, "count": 1}], "total": 1, "unique_tracks": 1,
+                "best": {"year": 1999, "position": 1, "title": "Song"},
+                "tracks": [{"title": "Song", "count": 1, "best_position": 1, "best_year": 1999}]}
+        self.assertEqual(api.valideer("artist-insights", data), data)
+        with self.assertRaises(ValueError):
+            api.valideer("artist-insights", {**data, "unique_tracks": 2})

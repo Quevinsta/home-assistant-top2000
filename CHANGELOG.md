@@ -2,6 +2,11 @@
 
 # Wijzigingen
 
+## V1.8.0-beta.6
+
+- Artiestenstatistieken bij Nu op de radio, standaard ingeklapt; alle geladen edities, unieke nummers, beste notering en trend.
+- API via de bestaande beveiligde Home Assistant-websocket.
+
 ## V1.8.0-beta.5
 
 - Insights hersteld voor historische edities; grafieklabels overlappen niet en historische details blijven open. Permanente bronvermelding voor Erwin Groenhof.

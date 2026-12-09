@@ -8,8 +8,8 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-![Integratie](https://img.shields.io/badge/integratie-1.8.0--beta.5-06434b)
-![App](https://img.shields.io/badge/app-1.8.0--beta.5-e50914)
+![Integratie](https://img.shields.io/badge/integratie-1.8.0--beta.6-06434b)
+![App](https://img.shields.io/badge/app-1.8.0--beta.6-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 
@@ -19,7 +19,7 @@
 
 </div>
 
-> Onafhankelijk communityproject van Quevinsta. Stabiel: **v1.7.0**. Deze branch bevat **v1.8.0-beta.5**. De live-uitzending van 2026 is nog niet in de praktijk getest.
+> Onafhankelijk communityproject van Quevinsta. Stabiel: **v1.7.0**. Deze branch bevat **v1.8.0-beta.6**. De live-uitzending van 2026 is nog niet in de praktijk getest.
 
 **Historische database:** met dank aan **Erwin Groenhof**, maker en beheerder van de [Top 2000 Database](https://top2000database.wordpress.com/). Zijn onafhankelijke archief vormt de bron voor de historische edities vanaf 1999.
 
@@ -37,6 +37,7 @@
 
 ## Nieuw
 
+- **v1.8.0-beta.6:** Artiestenstatistieken bij Nu op de radio: unieke nummers, beste bekende notering en noteringen per geladen editie.
 - **v1.8.0-beta.5:** Insights hersteld, grafieklabels en behoud van uitklapstatus.
 - **v1.8.0-beta.4:** Overzichtelijke statistiektegels en rode historische grafiek.
 - **v1.8.0-beta.3:** Nummerdetails direct openen en optionele historische database 1999–2025.

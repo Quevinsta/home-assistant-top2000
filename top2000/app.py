@@ -1020,6 +1020,37 @@ def insights():
     return jsonify(years=years, stats=edition_insights(edition, insight_tracks[edition]))
 
 
+def artist_insights(artist, editions):
+    key = normalize_artist(artist)
+    years = sorted(editions)
+    songs = {}
+    counts = []
+    best = None
+    for year in years:
+        matches = [t for t in editions[year] if t["_artist"] == key]
+        counts.append({"year": year, "count": len(matches)})
+        for t in sorted(matches, key=lambda t: t["position"]):
+            song = songs.setdefault(t["_title"], {"title": t["title"], "count": 0, "best_position": t["position"], "best_year": year})
+            song["title"] = t["title"]
+            song["count"] += 1
+            if t["position"] <= song["best_position"]:
+                song.update(best_position=t["position"], best_year=year)
+            if best is None or t["position"] <= best["position"]:
+                best = {"position": t["position"], "year": year, "title": t["title"]}
+    return {"artist": artist, "years": counts, "total": sum(r["count"] for r in counts),
+            "unique_tracks": len(songs), "best": best,
+            "tracks": sorted(songs.values(), key=lambda t: (t["best_position"], t["title"]))}
+
+
+@app.route("/artist-insights")
+@database_lezer
+def artist_lookup():
+    artist = request.args.get("artist", "").strip()
+    if not artist or len(artist) > 160 or not normalize_artist(artist):
+        return jsonify(error="Ongeldige artiest"), 400
+    return jsonify(artist_insights(artist, insight_tracks))
+
+
 @app.route("/ranking")
 @database_lezer
 def ranking_search():
