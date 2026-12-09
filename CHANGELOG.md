@@ -1,3 +1,7 @@
+## 1.8.0-beta.9
+- Herstel koppeling tussen stemlijsten en favorieten, ook vóór publicatie van de officiële ranglijst.
+- Vernieuw beschikbare stemlijsten bij gewijzigde sensorgegevens.
+
 ## 1.8.0-beta.8
 - Control Center: segmenten verbergen, verplaatsen en lokaal opslaan.
 - Stemlijsten importeren naar favorieten.
