@@ -1,3 +1,7 @@
+## 1.8.0-beta.9
+- Fix voting-list binding in favorites before the official ranking is published.
+- Refresh available voting lists when sensor data changes.
+
 ## 1.8.0-beta.8
 - Control Center: hide, reorder and locally save segments.
 - Import voting lists into favorites.
