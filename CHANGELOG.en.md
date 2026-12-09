@@ -1,3 +1,8 @@
+## 1.8.0-beta.8
+- Control Center: hide, reorder and locally save segments.
+- Import voting lists into favorites.
+- Estimated broadcast schedule and optional calendar.
+
 [Nederlands](CHANGELOG.md) | **English**
 
 # Changelog
