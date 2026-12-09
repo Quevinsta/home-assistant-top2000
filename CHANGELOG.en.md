@@ -2,6 +2,10 @@
 
 # Changelog
 
+## v1.8.0-beta.7
+
+- Favorite track and artist lists, dashboard card and notifications.
+
 ## V1.8.0-beta.6
 
 - Artist statistics in Now Playing, collapsed by default; all loaded editions, unique tracks, best rank and trend.

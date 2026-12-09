@@ -29,9 +29,9 @@ function card(kind,config={}) {
   const c=new (classes.get("top2000-"+kind+"-card"))();
   c.setConfig(config);c.hass={states};return c.shadowRoot.innerHTML;
 }
-test("all eleven cards register and render",()=>{
-  assert.equal(classes.size,11);assert.equal(window.customCards.length,11);
-  for(const kind of ["now-playing","countdown","program","progress","next-tracks","status","test","radio","votes","ranking","vote-progress"])assert.match(card(kind),/<ha-card(?: | >|>)/);
+test("all twelve cards register and render",()=>{
+  assert.equal(classes.size,12);assert.equal(window.customCards.length,12);
+  for(const kind of ["now-playing","countdown","program","progress","next-tracks","status","test","radio","votes","ranking","vote-progress","favorites"])assert.match(card(kind),/<ha-card(?: | >|>)/);
 });
 test("automatic role detection and escaping",()=>assert.match(card("now-playing"),/Example &amp; &lt;artist&gt;/));
 test("explicit entity selection",()=>assert.match(card("now-playing",{nowplaying:"sensor.nonexistent"}),/Geen gegevens beschikbaar/));
@@ -314,3 +314,5 @@ test("track detail styles travel with markup across shadow roots", ()=>{
     for(let i=1;i<ticks.length;i++)assert.ok(Number(ticks[i][1])-Number(ticks[i-1][1])>=40);
   }
 });
+
+test("favorites card loads and escapes saved lists",async()=>{const c=new (classes.get("top2000-favorites-card"))();c.setConfig({});c.hass={states,user:{is_admin:true},callWS:async()=>({revision:0,lists:[{id:"one",label:"Favorites",items:[{artist:"A & B",title:"<song>"}]}]})};await new Promise(r=>setImmediate(r));assert.match(c.shadowRoot.innerHTML,/A &amp; B – &lt;song&gt;/);assert.match(c.shadowRoot.innerHTML,/Lijst verwijderen/);});

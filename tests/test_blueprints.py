@@ -15,7 +15,7 @@ Loader.add_constructor("!input", lambda loader, node: ("input", loader.construct
 class BlueprintsTest(unittest.TestCase):
     def test_inputs_and_templates(self):
         paths = list(ROOT.glob("*.yaml"))
-        self.assertEqual(len(paths), 7)
+        self.assertEqual(len(paths), 8)
         env = Environment()
         env.filters["to_json"] = json.dumps
         for path in paths:

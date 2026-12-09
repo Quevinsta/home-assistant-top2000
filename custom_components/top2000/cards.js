@@ -267,5 +267,32 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
     window.customCards = window.customCards || [];
     window.customCards.push({type:tag,name:"Top 2000 – "+name,description:"Losse Top 2000-kaart voor je eigen dashboard.",preview:false,documentationURL:"https://github.com/Quevinsta/home-assistant-top2000"});
   }
+  class FavoritesCard extends HTMLElement {
+    constructor(){super();this.attachShadow({mode:"open"});this.lists=[];this.selected="";this.error="";}
+    static getStubConfig(hass){return {nowplaying:idFor(hass,{},"nowplaying")};}
+    static getConfigForm(){return {schema:[{name:"title",selector:{text:{}}},{name:"nowplaying",selector:{entity:{domain:"sensor",integration:"top2000"}}}]};}
+    setConfig(c){this.config=c;this.update();}
+    set hass(h){this._hass=h;this.update();}
+    getCardSize(){return 4;}
+    update(){if(!this._hass||!this.config)return;const id=idFor(this._hass,this.config,"nowplaying");if(id===this.entity)return;this.entity=id;this.lists=[];this.selected="";this.revision=undefined;this.render();if(id)this.load();}
+    async load(lists){if(!this.entity||this.busy)return;this.busy=true;const entity=this.entity;try{const result=await this._hass.callWS({type:"top2000/favorites",entity_id:entity,...(lists?{lists,revision:this.revision}: {})});if(entity!==this.entity)return;this.lists=result.lists;this.revision=result.revision;this.error="";if(!this.lists.some(l=>l.id===this.selected))this.selected=this.lists[0]?.id||"";}catch(e){this.error=e.message||"Favorieten niet beschikbaar";}finally{this.busy=false;}this.render();}
+    render(){const row=this.lists.find(l=>l.id===this.selected), admin=this._hass?.user?.is_admin && this.revision!==undefined;this.shadowRoot.innerHTML=`<ha-card><style>:host{display:block}ha-card{padding:18px;background:linear-gradient(145deg,#102c35,#071923);color:#fff;border-radius:18px}h3{margin:0 0 12px}input,select,button{box-sizing:border-box;font:inherit;color:inherit;background:#17343d;border:1px solid #ffffff33;border-radius:8px;padding:9px;min-width:0}button{cursor:pointer}button.primary{background:#d50921} .line{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.line input,.line select{flex:1;min-width:120px}.item{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #ffffff18;padding:8px 0}.muted{color:#b4cbd0;font-size:13px}</style><h3>${esc(this.config?.title||"Favorieten")}</h3><div class="line"><select id="list"><option value="">Kies een lijst</option>${this.lists.map(l=>`<option value="${esc(l.id)}" ${l.id===this.selected?"selected":""}>${esc(l.label)}</option>`).join("")}</select><button id="refresh">Vernieuwen</button></div>${row?row.items.map((i,n)=>`<div class="item"><span>${esc(i.artist)}${i.title?" – "+esc(i.title):" · alle nummers"}</span>${admin?`<button id="remove-${n}" aria-label="Verwijder favoriet">×</button>`:""}</div>`).join(""):"<p>Geen favorietenlijst geselecteerd.</p>"}${admin?`<div class="line"><input id="name" maxlength="60" placeholder="Nieuwe lijstnaam"><button id="create" class="primary">Lijst maken</button></div>${row?`<div class="line"><input id="artist" maxlength="160" placeholder="Artiest"><input id="title" maxlength="160" placeholder="Titel (optioneel)"><button id="add" class="primary">Toevoegen</button></div><div class="line"><button id="delete">Lijst verwijderen</button></div>`:""}`:""}<p class="muted">Meldingen via de favorieten-blueprint. Een lege titel volgt alle nummers van die artiest.</p><p role="status">${esc(this.error)}</p></ha-card>`;
+      const get=id=>this.shadowRoot.getElementById(id), on=(id,fn)=>{const el=get(id);if(el)el.onclick=fn;};
+      for(const id of ["name","artist","title","list"]){const el=get(id);if(el)el.onkeydown=e=>e.stopPropagation();}
+      const select=get("list");if(select)select.onchange=e=>{this.selected=e.target.value;this.render();};
+      on("refresh",()=>this.load());
+      if(!admin)return;
+      on("create",()=>{const label=get("name").value.trim();if(label)this.load([...this.lists,{label,items:[]}]);});
+      if(!row)return;
+      const change=items=>this.load(this.lists.map(l=>l.id===row.id?{...l,items}:l));
+      on("add",()=>{const artist=get("artist").value.trim(),title=get("title").value.trim();if(artist)change([...row.items,{artist,title}]);});
+      row.items.forEach((_,n)=>on("remove-"+n,()=>change(row.items.filter((_,i)=>i!==n))));
+      on("delete",()=>{if(window.confirm("Favorietenlijst verwijderen?"))this.load(this.lists.filter(l=>l.id!==row.id));});
+    }
+  }
+  if(!customElements.get("top2000-favorites-card")){
+    customElements.define("top2000-favorites-card",FavoritesCard);
+    window.customCards.push({type:"top2000-favorites-card",name:"Top 2000 – Favorieten",description:"Volg favoriete nummers en artiesten.",preview:false});
+  }
 })();
 

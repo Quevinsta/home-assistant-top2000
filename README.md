@@ -8,8 +8,8 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-![Integratie](https://img.shields.io/badge/integratie-1.8.0--beta.6-06434b)
-![App](https://img.shields.io/badge/app-1.8.0--beta.6-e50914)
+![Integratie](https://img.shields.io/badge/integratie-1.8.0--beta.7-06434b)
+![App](https://img.shields.io/badge/app-1.8.0--beta.7-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 
@@ -19,7 +19,7 @@
 
 </div>
 
-> Onafhankelijk communityproject van Quevinsta. Stabiel: **v1.7.0**. Deze branch bevat **v1.8.0-beta.6**. De live-uitzending van 2026 is nog niet in de praktijk getest.
+> Onafhankelijk communityproject van Quevinsta. Stabiel: **v1.7.0**. Deze branch bevat **v1.8.0-beta.7**. De live-uitzending van 2026 is nog niet in de praktijk getest.
 
 **Historische database:** met dank aan **Erwin Groenhof**, maker en beheerder van de [Top 2000 Database](https://top2000database.wordpress.com/). Zijn onafhankelijke archief vormt de bron voor de historische edities vanaf 1999.
 
@@ -37,6 +37,7 @@
 
 ## Nieuw
 
+- **v1.8.0-beta.7:** Favorietenlijsten voor nummers en artiesten, een losse kaart en meldingen.
 - **v1.8.0-beta.6:** Artiestenstatistieken bij Nu op de radio: unieke nummers, beste bekende notering en noteringen per geladen editie.
 - **v1.8.0-beta.5:** Insights hersteld, grafieklabels en behoud van uitklapstatus.
 - **v1.8.0-beta.4:** Overzichtelijke statistiektegels en rode historische grafiek.
@@ -264,3 +265,6 @@ Vragen of problemen? Gebruik [GitHub Issues](https://github.com/Quevinsta/home-a
 - [Eerste release](documentatie/release-v1.0.0.md)
 - [App-documentatie](top2000/DOCS.md)
 
+
+### Favorieten (beta 7)
+Open **Favorieten** in het Control Center of voeg de losse kaart toe (`custom:top2000-favorites-card`). Maak als beheerder maximaal tien lijsten met ieder maximaal honderd favorieten. Laat de titel leeg om alle nummers van een artiest te volgen. De lijsten worden lokaal per integratie opgeslagen en staan los van de officiële stemlijst. Gebruikers met leesrechten op de integratie kunnen de lijsten bekijken. Importeer de blueprint [Favorietenmelding](blueprints/automation/quevinsta/top2000_favorite_notification.yaml) voor een melding bij 0, 1, 3 of 5 nummers afstand tijdens de echte uitzending.

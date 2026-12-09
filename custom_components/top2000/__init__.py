@@ -14,6 +14,7 @@ from homeassistant.helpers import entity_registry
 from homeassistant.helpers.storage import Store
 from .const import DOMAIN, CONF_SHOW_CONTROL_CENTER, CONF_ALLOW_NON_ADMIN, CONF_FESTIVE_THEME, CONF_FESTIVE_ANIMATIONS, CONF_FESTIVE_PREVIEW
 from .api import lees_api
+from .favorites import clean_lists, events as favorite_events
 
 _LOGGER = logging.getLogger(__name__)
 VERSION = json.loads(Path(__file__).with_name("manifest.json").read_text(encoding="utf-8"))["version"]
@@ -22,12 +23,19 @@ async def async_setup_entry(hass, entry):
     if not hass.data.get("top2000_ranking_ws"):
         websocket_api.async_register_command(hass, websocket_ranking)
         hass.data["top2000_ranking_ws"] = True
+    if not hass.data.get("top2000_favorites_ws"):
+        websocket_api.async_register_command(hass, websocket_favorites)
+        hass.data["top2000_favorites_ws"] = True
     sessie = async_get_clientsession(hass)
     url = entry.data["url"].rstrip("/")
 
     from .votes import VoteEvents
     vote_events = VoteEvents(hass, entry.entry_id)
     await vote_events.load()
+    favorite_store = Store(hass, 1, "top2000_favorites_" + entry.entry_id)
+    favorite_data = await favorite_store.async_load() or {"lists": [], "sent": []}
+    favorite_lock = asyncio.Lock()
+    favorites = {"store": favorite_store, "data": favorite_data, "lock": favorite_lock}
     ranking_store = Store(hass, 1, "top2000_ranking_events_" + entry.entry_id)
     ranking_sent = set(await ranking_store.async_load() or [])
 
@@ -42,6 +50,28 @@ async def async_setup_entry(hass, entry):
         if not any(pad in gegevens for pad in paden if pad not in ("health", "votes")):
             raise UpdateFailed("Top 2000-server niet bereikbaar of ongeldig antwoord")
         await vote_events.update(gegevens)
+        async with favorite_lock:
+            data = favorites["data"]
+            live = gegevens.get("nowplaying", {})
+            sent = set(data.get("sent", []))
+            if live.get("ranking_active") and type(live.get("list_year")) is int:
+                sent = {x for x in sent if x.startswith(str(live["list_year"]) + ":")}
+            pending = []
+            for event in favorite_events(data["lists"], live):
+                ident = f"{event['year']}:{event['list_id']}:{event['position']}:{event['distance']}"
+                if ident not in sent:
+                    sent.add(ident)
+                    pending.append(event)
+            if pending:
+                updated = {**data, "sent": sorted(sent)}
+                try:
+                    await favorite_store.async_save(updated)
+                except OSError:
+                    _LOGGER.warning("Favorietenmeldingen konden niet worden opgeslagen")
+                else:
+                    favorites["data"] = updated
+                    for event in pending:
+                        hass.bus.async_fire("top2000_favoriet", {**event, "entry_id": entry.entry_id})
         health = gegevens.get("health", {})
         imported = health.get("auto_imported_year")
         if (type(imported) is int and health.get("list_year") == imported
@@ -56,6 +86,7 @@ async def async_setup_entry(hass, entry):
         update_method=ophalen, update_interval=timedelta(seconds=10))
     await coordinator.async_config_entry_first_refresh()
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
+    hass.data.setdefault("top2000_favorites", {})[entry.entry_id] = favorites
     await hass.config_entries.async_forward_entry_setups(entry, ["sensor", "switch", "binary_sensor", "image"])
     try:
         if not hass.data.get("top2000_cards_static"):
@@ -141,6 +172,7 @@ async def async_unload_entry(hass, entry):
     gelukt = await hass.config_entries.async_unload_platforms(entry, ["sensor", "switch", "binary_sensor", "image"])
     if gelukt:
         hass.data[DOMAIN].pop(entry.entry_id, None)
+        hass.data.get("top2000_favorites", {}).pop(entry.entry_id, None)
         await async_sync_panel(hass)
     return gelukt
 
@@ -196,3 +228,39 @@ async def websocket_ranking(hass, connection, msg):
 
 
 
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "top2000/favorites",
+    vol.Required("entity_id"): str,
+    vol.Optional("lists"): list,
+    vol.Optional("revision"): int,
+})
+@websocket_api.async_response
+async def websocket_favorites(hass, connection, msg):
+    entity_id = msg["entity_id"]
+    entity = entity_registry.async_get(hass).async_get(entity_id)
+    if entity is None or entity.platform != DOMAIN or not entity.unique_id.endswith("_nowplaying") or not connection.user.permissions.check_entity(entity_id, POLICY_READ):
+        connection.send_error(msg["id"], "unauthorized", "Geen toegang")
+        return
+    state = hass.data.get("top2000_favorites", {}).get(entity.config_entry_id)
+    if state is None:
+        connection.send_error(msg["id"], "not_found", "Integratie niet geladen")
+        return
+    async with state["lock"]:
+        if "lists" in msg:
+            if not connection.user.is_admin:
+                connection.send_error(msg["id"], "unauthorized", "Alleen beheerders kunnen wijzigen")
+                return
+            try:
+                if msg.get("revision") != state["data"].get("revision", 0):
+                    connection.send_error(msg["id"], "conflict", "Lijst gewijzigd; vernieuw eerst")
+                    return
+                lists = clean_lists(msg["lists"])
+                updated = {**state["data"], "lists": lists, "revision": state["data"].get("revision", 0) + 1}
+                await state["store"].async_save(updated)
+                state["data"] = updated
+            except (ValueError, TypeError, AttributeError, OSError):
+                connection.send_error(msg["id"], "invalid", "Favorieten niet opgeslagen")
+                return
+        connection.send_result(msg["id"], {"lists": state["data"]["lists"], "revision": state["data"].get("revision", 0)})

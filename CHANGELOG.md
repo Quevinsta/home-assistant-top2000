@@ -2,6 +2,10 @@
 
 # Wijzigingen
 
+## v1.8.0-beta.7
+
+- Favorietenlijsten voor nummers en artiesten, dashboardkaart en meldingen.
+
 ## V1.8.0-beta.6
 
 - Artiestenstatistieken bij Nu op de radio, standaard ingeklapt; alle geladen edities, unieke nummers, beste notering en trend.

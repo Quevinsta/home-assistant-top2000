@@ -8,8 +8,8 @@
 
 **The list of lists, directly in your Home Assistant.**
 
-![Integration](https://img.shields.io/badge/integratie-1.8.0--beta.6-06434b)
-![App](https://img.shields.io/badge/app-1.8.0--beta.6-e50914)
+![Integration](https://img.shields.io/badge/integratie-1.8.0--beta.7-06434b)
+![App](https://img.shields.io/badge/app-1.8.0--beta.7-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacy checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
@@ -18,7 +18,7 @@
 
 </div>
 
-> Independent community project by Quevinsta. Stable: **v1.7.0**. This branch contains **v1.8.0-beta.6**. The 2026 live broadcast has not yet been tested in practice.
+> Independent community project by Quevinsta. Stable: **v1.7.0**. This branch contains **v1.8.0-beta.7**. The 2026 live broadcast has not yet been tested in practice.
 
 **Historical database:** special thanks to **Erwin Groenhof**, creator and maintainer of the [Top 2000 Database](https://top2000database.wordpress.com/). His independent archive provides historical editions from 1999 onward.
 
@@ -36,6 +36,7 @@
 
 ## What's new
 
+- **v1.8.0-beta.7:** Favorite track and artist lists, a standalone card and notifications.
 - **v1.8.0-beta.6:** Artist statistics in Now Playing: unique tracks, best known rank and entries per loaded edition.
 - **v1.8.0-beta.5:** Fixed Insights, chart labels and expanded history state.
 - **v1.8.0-beta.4:** Clear statistics tiles and red history chart.
@@ -262,3 +263,6 @@ Questions or problems? Use [GitHub Issues](https://github.com/Quevinsta/home-ass
 - [Initial release notes](documentatie/release-v1.0.0.en.md)
 - [App documentation](top2000/DOCS.en.md)
 
+
+### Favorites (beta 7)
+Open **Favorites** in the Control Center or add the standalone card (`custom:top2000-favorites-card`). Administrators can create up to ten lists with up to one hundred favorites each. Leave the title blank to follow every song by an artist. Lists are stored locally per integration entry, separately from official voting lists. Users with read access to the integration can view them. Import the [Favorites alert blueprint](blueprints/automation/quevinsta/top2000_favorite_notification.yaml) for notifications at 0, 1, 3 or 5 songs remaining during the real broadcast.
