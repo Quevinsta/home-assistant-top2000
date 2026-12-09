@@ -274,6 +274,8 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
     setConfig(c){this.config=c;this.update();}
     set hass(h){this._hass=h;this.update();}
     getCardSize(){return 4;}
+    connectedCallback(){this.scheduleTimer=setInterval(()=>{if(this.scheduleOpen&&this.selected&&!this.shadowRoot.activeElement)this.loadSchedule();},300000);}
+    disconnectedCallback(){clearInterval(this.scheduleTimer);}
     update(){if(!this._hass||!this.config)return;const id=idFor(this._hass,this.config,"nowplaying");if(id===this.entity)return;this.entity=id;this.lists=[];this.selected="";this.revision=undefined;this.render();if(id)this.load();}
     async load(lists){if(!this.entity||this.busy)return;this.busy=true;const entity=this.entity;try{const result=await this._hass.callWS({type:"top2000/favorites",entity_id:entity,...(lists?{lists,revision:this.revision}: {})});if(entity!==this.entity)return;this.lists=result.lists;this.revision=result.revision;this.error="";if(!this.lists.some(l=>l.id===this.selected))this.selected=this.lists[0]?.id||"";}catch(e){this.error=e.message||"Favorieten niet beschikbaar";}finally{this.busy=false;}this.render();}
     async loadSchedule(){
@@ -286,6 +288,7 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
         const matches=new Map();
         for(let offset=0;offset<2000;offset+=50){
           const result=await this._hass.callWS({type:"top2000/ranking",entity_id:entity,offset});
+          if(entity!==this.entity||selected!==this.selected)return;
           if(!result.official){this.schedule=[];this.scheduleError="Wacht op de officiële ranglijst.";return;}
           for(const track of result.tracks||[])if(items.some(i=>key(i.artist)===key(track.artist)&&(!i.title||key(i.title)===key(track.title))))matches.set(track.position,track);
           if(offset+50>=result.total)break;
@@ -300,7 +303,7 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
       const select=get("list");if(select)select.onchange=e=>{this.selected=e.target.value;this.schedule=[];this.scheduleError="";this.render();};
       on("refresh",()=>this.load());
       on("schedule-refresh",()=>this.loadSchedule());
-      const schedule=get("schedule");if(schedule)schedule.ontoggle=()=>{this.scheduleOpen=schedule.open;};
+      const schedule=get("schedule");if(schedule)schedule.ontoggle=()=>{this.scheduleOpen=schedule.open;if(schedule.open&&!this.scheduleBusy&&!this.schedule&&!this.scheduleError)this.loadSchedule();};
       if(!admin)return;
       on("create",()=>{const label=get("name").value.trim();if(label)this.load([...this.lists,{label,items:[]}]);});
       const importVotes=(existing)=>{
