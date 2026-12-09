@@ -87,7 +87,7 @@ async def async_setup_entry(hass, entry):
     await coordinator.async_config_entry_first_refresh()
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
     hass.data.setdefault("top2000_favorites", {})[entry.entry_id] = favorites
-    await hass.config_entries.async_forward_entry_setups(entry, ["sensor", "switch", "binary_sensor", "image"])
+    await hass.config_entries.async_forward_entry_setups(entry, ["sensor", "switch", "binary_sensor", "image", "calendar"])
     try:
         if not hass.data.get("top2000_cards_static"):
             await hass.http.async_register_static_paths([
@@ -169,7 +169,7 @@ async def async_sync_panel(hass):
             _LOGGER.exception("Top 2000-zijbalk kon niet worden bijgewerkt")
 
 async def async_unload_entry(hass, entry):
-    gelukt = await hass.config_entries.async_unload_platforms(entry, ["sensor", "switch", "binary_sensor", "image"])
+    gelukt = await hass.config_entries.async_unload_platforms(entry, ["sensor", "switch", "binary_sensor", "image", "calendar"])
     if gelukt:
         hass.data[DOMAIN].pop(entry.entry_id, None)
         hass.data.get("top2000_favorites", {}).pop(entry.entry_id, None)
