@@ -124,7 +124,13 @@ class Top2000Panel extends HTMLElement {
     let saved={};
     try { saved=JSON.parse(localStorage.getItem(this.layoutKey())||"{}")||{}; } catch {}
     const order=Array.isArray(saved.order)?[...new Set(saved.order.filter(id=>ids.includes(id)))]:[];
-    return {order:[...order,...ids.filter(id=>!order.includes(id))],hidden:Array.isArray(saved.hidden)?saved.hidden.filter(id=>ids.includes(id)):[],custom:saved.custom===true};
+    for(const id of ids){
+      if(order.includes(id))continue;
+      const previous=ids.slice(0,ids.indexOf(id)).reverse().find(candidate=>order.includes(candidate));
+      if(previous)order.splice(order.indexOf(previous)+1,0,id);
+      else order.unshift(id);
+    }
+    return {order,hidden:Array.isArray(saved.hidden)?saved.hidden.filter(id=>ids.includes(id)):[],custom:saved.custom===true};
   }
   applyLayout(root) {
     const layout=this.readLayout(), grid=root.querySelector(".grid");
