@@ -269,3 +269,24 @@ Open **Favorites** in the Control Center or add the standalone card (`custom:top
 
 ## Beta 8 – personal layout and schedule
 Edit the Control Center to hide or reorder segments. Layout preferences are stored per user in the browser. Import voting lists into new or existing favorites lists. The schedule shows estimated times and refreshes every five minutes while open. Enable the disabled-by-default Top 2000 Favorites calendar entity in Settings → Devices & services → Entities. Calendar entries are estimates, not official broadcast times.
+
+
+### Additional dashboard cards (1.8.0-beta.15)
+
+```yaml
+type: custom:top2000-recent-tracks-card
+style: top2000
+```
+Shows up to three observed live tracks, stored locally in the browser.
+
+```yaml
+type: custom:top2000-vote-statistics-card
+style: top2000
+```
+Shows rankings and, when available, risers and fallers.
+
+```yaml
+type: custom:top2000-countdown-card
+hide_during_live: true
+```
+Hides the card during the live phase; the dashboard layout may retain an empty slot.
