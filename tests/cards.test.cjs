@@ -357,5 +357,18 @@ test("two instances require a choice and use matching entities",()=>{
  assert.doesNotMatch(render("now-playing",{instance:b}),/Main artist/);
  assert.match(render("program",{instance:b}),/Beta DJ/);
  assert.doesNotMatch(render("program",{instance:b}),/Main DJ/);
- assert.ok(classes.get("top2000-now-playing-card").getConfigForm().schema.some(x=>x.name==="instance"));
+ assert.ok(classes.get("top2000-now-playing-card").getConfigForm({states,entities}).schema.some(x=>x.name==="instance"));
+});
+
+test("instance dropdown uses names and hides for single instance",()=>{
+ const C=classes.get("top2000-now-playing-card"),a="sensor.main_now",b="sensor.beta_now";
+ const states=Object.fromEntries([a,b].map(entity_id=>[entity_id,{entity_id,state:"ok",attributes:{top2000_role:"nowplaying"}}]));
+ const entities={[a]:{config_entry_id:"main",device_id:"a"},[b]:{config_entry_id:"beta",device_id:"b"}};
+ const hass={states,entities,devices:{a:{name_by_user:"Main"},b:{name_by_user:"Beta"}}};
+ const field=C.getConfigForm(hass).schema.find(x=>x.name==="instance");
+ assert.equal(field.selector.select.options.length,3);
+ assert.match(field.selector.select.options[1].label,/Main/);
+ assert.match(field.selector.select.options[2].label,/Beta/);
+ assert.ok(!C.getConfigForm({...hass,states:{[a]:states[a]}}).schema.some(x=>x.name==="instance"));
+ assert.ok(C.getConfigForm({...hass,states:{[a]:states[a]}},{instance:b}).schema.some(x=>x.name==="instance"));
 });
