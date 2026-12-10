@@ -62,15 +62,20 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
   const estimate = x => {const d=new Date(x);return x && Number.isFinite(d.getTime()) ? d.toLocaleString("nl-NL",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Europe/Amsterdam"}) : "";};
   const time = x => { const d = new Date(x); return x && Number.isFinite(d.getTime()) ? d.toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Amsterdam"}) : "–"; };
   const idFor = (hass, config, role) => {
+    config={...config,...(config.entity_overrides||{})};
     if (typeof config[role] === "string" && config[role].trim()) return config[role];
-    const candidates = Object.values(hass.states).filter(e => e.attributes?.top2000_role === role);
+    const registryEntry = id => hass.entities?.[id]?.config_entry_id;
+    const anchors = [...new Set(["nowplaying","countdown","program","test","testmodus","votes"].map(key=>registryEntry(config[key])).filter(Boolean))];
+    if(anchors.length>1)return undefined;
+    const sameEntry = e => !anchors.length || registryEntry(e.entity_id)===anchors[0];
+    const candidates = Object.values(hass.states).filter(e => sameEntry(e) && e.attributes?.top2000_role === role);
     if (candidates.length === 1) return candidates[0].entity_id;
     // Registry metadata is authoritative for legacy or renamed entities.
     const expected = {nowplaying:"top_2000_now_playing",countdown:"top_2000_countdown",program:"npo_radio_2_programma",test:"top_2000_test",testmodus:"top_2000_testmodus",votes:"top_2000_stemlijst"}[role];
     const domain = role === "testmodus" ? "switch" : "sensor";
     const matching = Object.values(hass.states).filter(e => {
       const registry = hass.entities?.[e.entity_id];
-      return registry?.platform === "top2000" && e.entity_id.startsWith(domain+".") &&
+      return sameEntry(e) && registry?.platform === "top2000" && e.entity_id.startsWith(domain+".") &&
         (registry.unique_id?.endsWith("_"+role) || e.entity_id.split(".")[1].replace(/_\d+$/, "") === expected);
     });
     return matching.length === 1 ? matching[0].entity_id : undefined;
@@ -273,9 +278,9 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
     if (customElements.get(tag)) continue;
     class Card extends TopCard {
       get kind() {return kind;}
-      static getStubConfig(hass) { return {style:"top2000", ...Object.fromEntries(roles.flatMap(role => {const id=hass?.states && idFor(hass,{},role);return id?[[role,id]]:[];}))}; }
+      static getStubConfig() { return {style:"top2000"}; }
       static getConfigForm() {
-        const schema = [{name:"title",selector:{text:{}}},{name:"style",selector:{select:{options:[{value:"top2000",label:"Top 2000 (rood/petrol)"},{value:"theme",label:"Home Assistant-thema"}]}}},...roles.map(role=>({name:role,selector:{entity:{domain:role==="testmodus"?"switch":"sensor",integration:"top2000"}}}))];
+        const schema = [{name:"title",selector:{text:{}}},{name:"style",selector:{select:{options:[{value:"top2000",label:"Top 2000 (rood/petrol)"},{value:"theme",label:"Home Assistant-thema"}]}}},...(roles.length?[{name:"entity_overrides",type:"expandable",title:"Entiteiten handmatig instellen (optioneel)",schema:roles.map(role=>({name:role,required:false,selector:{entity:{domain:role==="testmodus"?"switch":"sensor",integration:"top2000"}}}))}]:[])];
         if (["now-playing","program"].includes(kind)) schema.push({name:"show_cover",selector:{boolean:{}}});
         if (kind==="now-playing") schema.push({name:"show_rank",selector:{boolean:{}}});
         if (kind==="countdown") schema.push({name:"hide_during_live",selector:{boolean:{}}});
@@ -290,8 +295,8 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
   }
   class FavoritesCard extends HTMLElement {
     constructor(){super();this.attachShadow({mode:"open"});this.lists=[];this.selected="";this.error="";}
-    static getStubConfig(hass){return {nowplaying:idFor(hass,{},"nowplaying")};}
-    static getConfigForm(){return {schema:[{name:"title",selector:{text:{}}},{name:"nowplaying",selector:{entity:{domain:"sensor",integration:"top2000"}}}]};}
+    static getStubConfig(){return {};}
+    static getConfigForm(){return {schema:[{name:"title",selector:{text:{}}},{name:"entity_overrides",type:"expandable",title:"Entiteiten handmatig instellen (optioneel)",schema:[{name:"nowplaying",required:false,selector:{entity:{domain:"sensor",integration:"top2000"}}},{name:"votes",required:false,selector:{entity:{domain:"sensor",integration:"top2000"}}}]}]};}
     setConfig(c){this.config=c;this.update();}
     set hass(h){this._hass=h;this.update();}
     getCardSize(){return 4;}
