@@ -29,9 +29,9 @@ function card(kind,config={}) {
   const c=new (classes.get("top2000-"+kind+"-card"))();
   c.setConfig(config);c.hass={states};return c.shadowRoot.innerHTML;
 }
-test("all twelve cards register and render",()=>{
-  assert.equal(classes.size,12);assert.equal(window.customCards.length,12);
-  for(const kind of ["now-playing","countdown","program","progress","next-tracks","status","test","radio","votes","ranking","vote-progress","favorites"])assert.match(card(kind),/<ha-card(?: | >|>)/);
+test("all fourteen cards register and render",()=>{
+  assert.equal(classes.size,14);assert.equal(window.customCards.length,14);
+  for(const kind of ["now-playing","countdown","program","progress","next-tracks","status","test","radio","votes","ranking","vote-progress","favorites","recent-tracks","vote-statistics"])assert.match(card(kind),/<ha-card(?: | >|>)/);
 });
 test("automatic role detection and escaping",()=>assert.match(card("now-playing"),/Example &amp; &lt;artist&gt;/));
 test("explicit entity selection",()=>assert.match(card("now-playing",{nowplaying:"sensor.nonexistent"}),/Geen gegevens beschikbaar/));
@@ -316,3 +316,21 @@ test("track detail styles travel with markup across shadow roots", ()=>{
 });
 
 test("favorites card loads and escapes saved lists",async()=>{const c=new (classes.get("top2000-favorites-card"))();c.setConfig({});c.hass={states,user:{is_admin:true},callWS:async()=>({revision:0,lists:[{id:"one",label:"Favorites",items:[{artist:"A & B",title:"<song>"}]}]})};await new Promise(r=>setImmediate(r));assert.match(c.shadowRoot.innerHTML,/A &amp; B – &lt;song&gt;/);assert.match(c.shadowRoot.innerHTML,/Lijst verwijderen/);});
+
+test("recent tracks keeps three distinct live tracks and ignores unmatched tracks",()=>{
+ const id="sensor.example_nowplaying_2",c=new (classes.get("top2000-recent-tracks-card"))();
+ c.setConfig({nowplaying:id});
+ for(let n=10;n>=7;n--)c.hass={states:{[id]:{entity_id:id,state:"ok",attributes:{ranking_active:true,playing_music:true,matched:true,artist:"Artist",title:"Track "+n,position:n,list_year:2026}}}};
+ assert.match(c.shadowRoot.innerHTML,/Track 7/);assert.match(c.shadowRoot.innerHTML,/Track 9/);assert.doesNotMatch(c.shadowRoot.innerHTML,/Track 10/);
+ c.hass={states:{[id]:{entity_id:id,state:"ok",attributes:{ranking_active:true,playing_music:true,matched:false,artist:"Artist",title:"Unmatched",position:6}}}};
+ assert.doesNotMatch(c.shadowRoot.innerHTML,/Unmatched/);
+});
+test("vote statistics and compact vote list",()=>{
+ const id="sensor.stats",data={states:{[id]:{entity_id:id,state:"ok",attributes:{ready:true,lists:[{label:"List",tracks:[{artist:"A",title:"Rise",position:10,previous_position:20},{artist:"B",title:"Fall",position:30,previous_position:15}]}]}}}};
+ for(const kind of ["vote-statistics","votes"]){const c=new (classes.get("top2000-"+kind+"-card"))();c.setConfig({votes:id});c.hass=data;assert.match(c.shadowRoot.innerHTML,/2 \/ 2 genoteerd/);assert.match(c.shadowRoot.innerHTML,/Rise \(\+10\)/);assert.match(c.shadowRoot.innerHTML,/Fall \(-15\)/);if(kind==="votes")assert.match(c.shadowRoot.innerHTML,/<details class="vote-list">/);}
+});
+test("countdown hiding is optional and reverses outside live phase",()=>{
+ const C=classes.get("top2000-countdown-card"),c=new C();c.setConfig({hide_during_live:true});c.hass={states};assert.equal(c.hidden,true);
+ c.hass={states:{"sensor.example_countdown_2":states["sensor.example_countdown_2"]}};assert.equal(c.hidden,false);
+ c.setConfig({});c.hass={states};assert.equal(c.hidden,false);
+});
