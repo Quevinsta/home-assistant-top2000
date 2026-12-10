@@ -185,6 +185,13 @@ class Top2000Panel extends HTMLElement {
     const canManageTest = this._hass.user?.is_admin === true;
     const locked = live.ranking_active || live.phase === "live" || d.phase === "live";
     const test = states[ids.testmodus]?.state === "on" && !locked;
+    const spoilerKey="top2000.spoiler."+ (this._hass.user?.id||"default");
+    let spoiler=false;try{spoiler=localStorage.getItem(spoilerKey)==="true";}catch{}
+    if(!test && live.ranking_active && live.playing_music && live.matched && live.artist && live.title && Number.isInteger(Number(live.position))){
+      const track={artist:live.artist,title:live.title,position:Number(live.position),year:live.list_year};
+      const history=this._recentTracks||[];
+      if(history[0]?.position!==track.position||history[0]?.year!==track.year)this._recentTracks=[track,...history.filter(t=>t.position!==track.position||t.year!==track.year)].slice(0,10);
+    }
     const a = test ? (beschikbaar(ids.test) ? states[ids.test].attributes : {}) : live;
     const p = beschikbaar(ids.program) ? states[ids.program].attributes : {};
     const c = states[ids.countdown]?.state || "Onbekend";
@@ -268,6 +275,19 @@ section{padding:14px;border-radius:16px}.eyebrow{margin-bottom:10px}.music{min-h
     const opened = [...(root.querySelectorAll?.("#current-history, details.track-history, details.history-all")||[])].map((e,i)=>e.open?i:-1);
     root.innerHTML = html;
     this.applyLayout(root);
+    const grid=root.querySelector?.(".grid");
+    if(grid){
+      const extra=document.createElement("section");extra.className="votes-panel";
+      const toggle=document.createElement("button");toggle.textContent=this.layoutText("Spoilervrije modus","Spoiler-free mode")+": "+(spoiler?"ON":"OFF");toggle.setAttribute("aria-pressed",String(spoiler));toggle.onclick=()=>{try{localStorage.setItem(spoilerKey,String(!spoiler));}catch{}this._html=null;this.render();};extra.append(toggle);
+      const recent=document.createElement("details");recent.open=!!this._recentOpen;recent.ontoggle=()=>{this._recentOpen=recent.open;};const summary=document.createElement("summary");summary.textContent=this.layoutText("Recent afgespeeld","Recently played");recent.append(summary);
+      for(const t of this._recentTracks||[]){const p=document.createElement("p");p.textContent=t.artist+" – "+t.title;recent.append(p);}
+      if(!(this._recentTracks||[]).length){const p=document.createElement("p");p.textContent=this.layoutText("Nog geen live nummers geregistreerd","No live tracks recorded yet");recent.append(p);}
+      extra.append(recent);
+      const stats=document.createElement("details");stats.open=!!this._statsOpen;stats.ontoggle=()=>{this._statsOpen=stats.open;};const label=document.createElement("summary");label.textContent=this.layoutText("Stemlijststatistieken","Voting list statistics");stats.append(label);
+      for(const list of states[ids.votes]?.attributes?.lists||[]){const tracks=list.tracks||[], ranks=tracks.map(t=>t.position).filter(n=>Number.isInteger(n)&&n>0);const p=document.createElement("p");p.textContent=list.label+" · "+tracks.length+" "+this.layoutText("nummers","tracks")+(spoiler?"":" · "+ranks.length+" "+this.layoutText("genoteerd","ranked")+(ranks.length?" · "+this.layoutText("hoogste","highest")+" #"+Math.min(...ranks)+" · "+this.layoutText("laagste","lowest")+" #"+Math.max(...ranks):""));stats.append(p);}
+      extra.append(stats);grid.append(extra);
+      if(spoiler)for(const id of ["tracks-card","votes-panel","favorites-panel","ranking-panel","insights-panel","artist-panel"]){const node=root.getElementById(id)||root.querySelector?.("."+id);if(node)node.hidden=true;}
+    }
     [...(root.querySelectorAll?.("#current-history, details.track-history, details.history-all")||[])].forEach((e,i)=>{if(opened.includes(i))e.open=true;});
     if (animationTimes.length) restoreFestiveAnimationTimes(root, animationTimes);
     const festiveTimer=root.getElementById("festive-clock");
