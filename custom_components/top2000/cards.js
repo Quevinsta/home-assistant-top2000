@@ -75,7 +75,19 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
       return e.attributes?.top2000_role===role || (registry?.platform==="top2000" && (registry.unique_id?.endsWith("_"+role)||e.entity_id.split(".")[1].replace(/_\d+$/,"")===expected));
     });
   };
-  const instanceField={name:"instance",required:false,selector:{entity:{domain:"sensor",integration:"top2000"}}};
+  const instanceFields=(hass,config={})=>{
+    if(!hass?.states)return [];
+    const candidates=roleCandidates(hass,"nowplaying");
+    if(candidates.length<2&&!config.instance)return [];
+    const options=candidates.map(e=>{
+      const reg=hass.entities?.[e.entity_id],device=hass.devices?.[reg?.device_id];
+      const entry=hass.configEntries?.[reg?.config_entry_id];
+      const name=entry?.title||device?.name_by_user||device?.name||"Top 2000";
+      return {value:e.entity_id,label:name+" ("+e.entity_id+")"};
+    });
+    if(config.instance&&!options.some(o=>o.value===config.instance))options.push({value:config.instance,label:config.instance});
+    return [{name:"instance",required:false,selector:{select:{mode:"dropdown",options:[{value:"",label:"Automatisch detecteren"},...options]}}}];
+  };
   const idFor = (hass, config, role) => {
     config={...config,...(config.entity_overrides||{})};
     if(typeof config[role]==="string"&&config[role].trim())return config[role];
@@ -88,7 +100,7 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
     return candidates.length===1?candidates[0].entity_id:undefined;
   };
   const instanceAmbiguous=(hass,c)=>!c.instance&&!c.nowplaying&&!c.entity_overrides?.nowplaying&&(roleCandidates(hass,"nowplaying").length>1||new Set(rolesAll.flatMap(role=>roleCandidates(hass,role).map(e=>registryKey(hass,e.entity_id))).filter(Boolean)).size>1);
-  const configLabel=schema=>({instance:"Top 2000-instantie (kies een sensor bij meerdere instanties)",style:"Stijl",show_cover:"Albumhoes tonen",show_rank:"Ranglijstpositie tonen",title:"Titel",hide_during_live:"Verbergen tijdens uitzending"}[schema.name]||schema.name);
+  const configLabel=schema=>({instance:"Top 2000-integratie",style:"Stijl",show_cover:"Albumhoes tonen",show_rank:"Ranglijstpositie tonen",title:"Titel",hide_during_live:"Verbergen tijdens uitzending"}[schema.name]||schema.name);
   const streamUrl = "https://icecast.omroep.nl/radio2-bb-mp3";
   const isRadio = e => {
     const a = e?.attributes || {};
@@ -288,8 +300,8 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
     class Card extends TopCard {
       get kind() {return kind;}
       static getStubConfig() { return {style:"top2000",...(["now-playing","program"].includes(kind)?{show_cover:true}:{}),...(kind==="now-playing"?{show_rank:true}:{})}; }
-      static getConfigForm() {
-        const schema = [{name:"title",selector:{text:{}}},{name:"style",selector:{select:{options:[{value:"top2000",label:"Top 2000 (rood/petrol)"},{value:"theme",label:"Home Assistant-thema"}]}}},...(roles.length?[instanceField,{name:"entity_overrides",type:"expandable",title:"Entiteiten handmatig instellen (optioneel)",schema:roles.map(role=>({name:role,required:false,selector:{entity:{domain:role==="testmodus"?"switch":"sensor",integration:"top2000"}}}))}]:[])];
+      static getConfigForm(hass,config={}) {
+        const schema = [{name:"title",selector:{text:{}}},{name:"style",selector:{select:{options:[{value:"top2000",label:"Top 2000 (rood/petrol)"},{value:"theme",label:"Home Assistant-thema"}]}}},...(roles.length?[...instanceFields(hass,config),{name:"entity_overrides",type:"expandable",title:"Entiteiten handmatig instellen (optioneel)",schema:roles.map(role=>({name:role,required:false,selector:{entity:{domain:role==="testmodus"?"switch":"sensor",integration:"top2000"}}}))}]:[])];
         if (["now-playing","program"].includes(kind)) schema.push({name:"show_cover",selector:{boolean:{}}});
         if (kind==="now-playing") schema.push({name:"show_rank",selector:{boolean:{}}});
         if (kind==="countdown") schema.push({name:"hide_during_live",selector:{boolean:{}}});
@@ -305,7 +317,7 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
   class FavoritesCard extends HTMLElement {
     constructor(){super();this.attachShadow({mode:"open"});this.lists=[];this.selected="";this.error="";}
     static getStubConfig(){return {};}
-    static getConfigForm(){return {computeLabel:configLabel,schema:[{name:"title",selector:{text:{}}},instanceField,{name:"entity_overrides",type:"expandable",title:"Entiteiten handmatig instellen (optioneel)",schema:[{name:"nowplaying",required:false,selector:{entity:{domain:"sensor",integration:"top2000"}}},{name:"votes",required:false,selector:{entity:{domain:"sensor",integration:"top2000"}}}]}]};}
+    static getConfigForm(hass,config={}){return {computeLabel:configLabel,schema:[{name:"title",selector:{text:{}}},...instanceFields(hass,config),{name:"entity_overrides",type:"expandable",title:"Entiteiten handmatig instellen (optioneel)",schema:[{name:"nowplaying",required:false,selector:{entity:{domain:"sensor",integration:"top2000"}}},{name:"votes",required:false,selector:{entity:{domain:"sensor",integration:"top2000"}}}]}]};}
     setConfig(c){this.config=c;this.update();}
     set hass(h){this._hass=h;this.update();}
     getCardSize(){return 4;}
