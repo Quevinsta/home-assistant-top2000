@@ -61,25 +61,34 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
   const image = x => typeof x === "string" && x.startsWith("https://") ? '<img alt="" referrerpolicy="no-referrer" src="'+esc(x)+'">' : "";
   const estimate = x => {const d=new Date(x);return x && Number.isFinite(d.getTime()) ? d.toLocaleString("nl-NL",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Europe/Amsterdam"}) : "";};
   const time = x => { const d = new Date(x); return x && Number.isFinite(d.getTime()) ? d.toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Amsterdam"}) : "–"; };
+  const rolesAll = ["nowplaying","countdown","program","test","testmodus","votes"];
+  const registryKey = (hass,id) => {
+    const e=hass.entities?.[id];
+    return e?.config_entry_id || e?.device_id || hass.states[id]?.attributes?.top2000_instance;
+  };
+  const roleCandidates = (hass,role) => {
+    const expected={nowplaying:"top_2000_now_playing",countdown:"top_2000_countdown",program:"npo_radio_2_programma",test:"top_2000_test",testmodus:"top_2000_testmodus",votes:"top_2000_stemlijst"}[role];
+    const domain=role==="testmodus"?"switch":"sensor";
+    return Object.values(hass.states).filter(e=>{
+      if(!e.entity_id.startsWith(domain+"."))return false;
+      const registry=hass.entities?.[e.entity_id];
+      return e.attributes?.top2000_role===role || (registry?.platform==="top2000" && (registry.unique_id?.endsWith("_"+role)||e.entity_id.split(".")[1].replace(/_\d+$/,"")===expected));
+    });
+  };
+  const instanceField={name:"instance",required:false,selector:{entity:{domain:"sensor",integration:"top2000"}}};
   const idFor = (hass, config, role) => {
     config={...config,...(config.entity_overrides||{})};
-    if (typeof config[role] === "string" && config[role].trim()) return config[role];
-    const registryEntry = id => hass.entities?.[id]?.config_entry_id;
-    const anchors = [...new Set(["nowplaying","countdown","program","test","testmodus","votes"].map(key=>registryEntry(config[key])).filter(Boolean))];
+    if(typeof config[role]==="string"&&config[role].trim())return config[role];
+    const anchors=[...new Set([config.instance,...rolesAll.map(key=>config[key])].map(id=>registryKey(hass,id)).filter(Boolean))];
     if(anchors.length>1)return undefined;
-    const sameEntry = e => !anchors.length || registryEntry(e.entity_id)===anchors[0];
-    const candidates = Object.values(hass.states).filter(e => sameEntry(e) && e.attributes?.top2000_role === role);
-    if (candidates.length === 1) return candidates[0].entity_id;
-    // Registry metadata is authoritative for legacy or renamed entities.
-    const expected = {nowplaying:"top_2000_now_playing",countdown:"top_2000_countdown",program:"npo_radio_2_programma",test:"top_2000_test",testmodus:"top_2000_testmodus",votes:"top_2000_stemlijst"}[role];
-    const domain = role === "testmodus" ? "switch" : "sensor";
-    const matching = Object.values(hass.states).filter(e => {
-      const registry = hass.entities?.[e.entity_id];
-      return sameEntry(e) && registry?.platform === "top2000" && e.entity_id.startsWith(domain+".") &&
-        (registry.unique_id?.endsWith("_"+role) || e.entity_id.split(".")[1].replace(/_\d+$/, "") === expected);
-    });
-    return matching.length === 1 ? matching[0].entity_id : undefined;
+    if(config.instance && !registryKey(hass,config.instance))return roleCandidates(hass,role).some(e=>e.entity_id===config.instance)?config.instance:undefined;
+    const allKeys=new Set(rolesAll.flatMap(key=>roleCandidates(hass,key).map(e=>registryKey(hass,e.entity_id))).filter(Boolean));
+    if(!anchors.length && allKeys.size>1)return undefined;
+    const candidates=roleCandidates(hass,role).filter(e=>!anchors.length||registryKey(hass,e.entity_id)===anchors[0]);
+    return candidates.length===1?candidates[0].entity_id:undefined;
   };
+  const instanceAmbiguous=(hass,c)=>!c.instance&&!c.nowplaying&&!c.entity_overrides?.nowplaying&&(roleCandidates(hass,"nowplaying").length>1||new Set(rolesAll.flatMap(role=>roleCandidates(hass,role).map(e=>registryKey(hass,e.entity_id))).filter(Boolean)).size>1);
+  const configLabel=schema=>({instance:"Top 2000-instantie (kies een sensor bij meerdere instanties)",style:"Stijl",show_cover:"Albumhoes tonen",show_rank:"Ranglijstpositie tonen",title:"Titel",hide_during_live:"Verbergen tijdens uitzending"}[schema.name]||schema.name);
   const streamUrl = "https://icecast.omroep.nl/radio2-bb-mp3";
   const isRadio = e => {
     const a = e?.attributes || {};
@@ -131,7 +140,7 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
       const total = Number(a.total) || 2000;
       const activeRank = (test || live.ranking_active) && a.position != null ? Number(a.position) : null;
       const played = activeRank !== null && Number.isInteger(activeRank) && activeRank >= 1 && activeRank <= total ? total-activeRank : d.phase === "countdown" && !test ? 0 : null;
-      const missing = "<p class='muted'>Geen gegevens beschikbaar. Controleer de kaartconfiguratie.</p>";
+      const missing = instanceAmbiguous(hass,c) ? "<p class='muted'>Meerdere Top 2000-instanties gevonden. Kies een Top 2000-instantie in de kaartconfiguratie.</p>" : "<p class='muted'>Geen gegevens beschikbaar. Controleer de kaartconfiguratie.</p>";
       const stats=list=>{const tracks=Array.isArray(list.tracks)?list.tracks:[],ranks=tracks.map(t=>t.position).filter(n=>Number.isInteger(n)&&n>0),changes=tracks.filter(t=>Number.isInteger(t.position)&&Number.isInteger(t.previous_position)).map(t=>({name:t.artist+" – "+t.title,delta:t.previous_position-t.position}));return '<div class="status"><span>'+esc(list.label)+'</span><b>'+ranks.length+' / '+tracks.length+' genoteerd</b></div>'+(ranks.length?'<p>Hoogste: #'+Math.min(...ranks)+' · Laagste: #'+Math.max(...ranks)+'</p>':"")+[["Stijgers",changes.filter(t=>t.delta>0).sort((a,b)=>b.delta-a.delta)],["Dalers",changes.filter(t=>t.delta<0).sort((a,b)=>a.delta-b.delta)]].map(([label,rows])=>'<p class="muted">'+label+': '+(rows.length?rows.slice(0,3).map(t=>esc(t.name)+" ("+(t.delta>0?"+":"")+t.delta+")").join(", "):"Geen vergelijkingsgegevens")+'</p>').join("");};
       if(kind==="countdown")this.hidden=c.hide_during_live===true&&locked;
       let body = "", player, canStop;
@@ -278,15 +287,15 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
     if (customElements.get(tag)) continue;
     class Card extends TopCard {
       get kind() {return kind;}
-      static getStubConfig() { return {style:"top2000"}; }
+      static getStubConfig() { return {style:"top2000",...(["now-playing","program"].includes(kind)?{show_cover:true}:{}),...(kind==="now-playing"?{show_rank:true}:{})}; }
       static getConfigForm() {
-        const schema = [{name:"title",selector:{text:{}}},{name:"style",selector:{select:{options:[{value:"top2000",label:"Top 2000 (rood/petrol)"},{value:"theme",label:"Home Assistant-thema"}]}}},...(roles.length?[{name:"entity_overrides",type:"expandable",title:"Entiteiten handmatig instellen (optioneel)",schema:roles.map(role=>({name:role,required:false,selector:{entity:{domain:role==="testmodus"?"switch":"sensor",integration:"top2000"}}}))}]:[])];
+        const schema = [{name:"title",selector:{text:{}}},{name:"style",selector:{select:{options:[{value:"top2000",label:"Top 2000 (rood/petrol)"},{value:"theme",label:"Home Assistant-thema"}]}}},...(roles.length?[instanceField,{name:"entity_overrides",type:"expandable",title:"Entiteiten handmatig instellen (optioneel)",schema:roles.map(role=>({name:role,required:false,selector:{entity:{domain:role==="testmodus"?"switch":"sensor",integration:"top2000"}}}))}]:[])];
         if (["now-playing","program"].includes(kind)) schema.push({name:"show_cover",selector:{boolean:{}}});
         if (kind==="now-playing") schema.push({name:"show_rank",selector:{boolean:{}}});
         if (kind==="countdown") schema.push({name:"hide_during_live",selector:{boolean:{}}});
         if (kind==="next-tracks") schema.push({name:"count",selector:{number:{min:1,max:5,mode:"box"}}});
         if (kind==="radio") schema.push({name:"speaker",selector:{entity:{domain:"media_player"}}},{name:"speakers",selector:{entity:{domain:"media_player",multiple:true}}});
-        return {schema};
+        return {schema,computeLabel:configLabel};
       }
     }
     customElements.define(tag,Card);
@@ -296,7 +305,7 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
   class FavoritesCard extends HTMLElement {
     constructor(){super();this.attachShadow({mode:"open"});this.lists=[];this.selected="";this.error="";}
     static getStubConfig(){return {};}
-    static getConfigForm(){return {schema:[{name:"title",selector:{text:{}}},{name:"entity_overrides",type:"expandable",title:"Entiteiten handmatig instellen (optioneel)",schema:[{name:"nowplaying",required:false,selector:{entity:{domain:"sensor",integration:"top2000"}}},{name:"votes",required:false,selector:{entity:{domain:"sensor",integration:"top2000"}}}]}]};}
+    static getConfigForm(){return {computeLabel:configLabel,schema:[{name:"title",selector:{text:{}}},instanceField,{name:"entity_overrides",type:"expandable",title:"Entiteiten handmatig instellen (optioneel)",schema:[{name:"nowplaying",required:false,selector:{entity:{domain:"sensor",integration:"top2000"}}},{name:"votes",required:false,selector:{entity:{domain:"sensor",integration:"top2000"}}}]}]};}
     setConfig(c){this.config=c;this.update();}
     set hass(h){this._hass=h;this.update();}
     getCardSize(){return 4;}
