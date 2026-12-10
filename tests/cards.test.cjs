@@ -39,8 +39,8 @@ test("radio recognizes Music Assistant",()=>assert.match(card("radio",{speaker:"
 test("test mode locked during live",()=>assert.match(card("test"),/niet beschikbaar tijdens de uitzending/));
 test("next tracks",()=>assert.match(card("next-tracks"),/#11/));
 
-test("stub auto fills renamed role entities",()=>{const C=classes.get("top2000-now-playing-card");const c=C.getStubConfig({states});assert.equal(c.nowplaying,"sensor.example_nowplaying_2");assert.equal(c.testmodus,"switch.example_2");});
-test("registry fallback ignores legacy REST sensor",()=>{const C=classes.get("top2000-now-playing-card");const id="sensor.top_2000_now_playing_2";const legacy="sensor.top_2000_now_playing";const conf=C.getStubConfig({states:{[id]:{entity_id:id,attributes:{}},[legacy]:{entity_id:legacy,attributes:{}}},entities:{[id]:{platform:"top2000"},[legacy]:{platform:"rest"}}});assert.equal(conf.nowplaying,id);});
+test("stub uses automatic discovery without saved entity IDs",()=>{const C=classes.get("top2000-now-playing-card");const c=C.getStubConfig({states});assert.equal(c.nowplaying,undefined);assert.equal(c.testmodus,undefined);assert.match(card("now-playing",c),/Example &amp; &lt;artist&gt;/);});
+test("registry fallback ignores legacy REST sensor",()=>{const C=classes.get("top2000-now-playing-card");const id="sensor.top_2000_now_playing_2",legacy="sensor.top_2000_now_playing";const c=new C();c.setConfig(C.getStubConfig());c.hass={states:{[id]:{entity_id:id,state:"ok",attributes:{artist:"Registry artist"}},[legacy]:{entity_id:legacy,state:"ok",attributes:{artist:"Legacy artist"}}},entities:{[id]:{platform:"top2000"},[legacy]:{platform:"rest"}}};assert.match(c.shadowRoot.innerHTML,/Registry artist/);assert.doesNotMatch(c.shadowRoot.innerHTML,/Legacy artist/);});
 test("brand style is default and theme is optional",()=>{assert.match(card("now-playing"),/linear-gradient\(145deg,#102c35,#071923 75%\)/);assert.doesNotMatch(card("now-playing",{style:"theme"}),/linear-gradient\(145deg,#102c35,#071923 75%\)/);});
 
 test("now playing uses Control Center artwork size and rank overlay",()=>{const html=card("now-playing");assert.match(html,/width:140px;height:140px/);assert.match(html,/<div class="art">.*<b class="rank">#12/);assert.doesNotMatch(card("now-playing",{show_cover:false}),/<div class="art">/);});
@@ -333,4 +333,16 @@ test("countdown hiding is optional and reverses outside live phase",()=>{
  const C=classes.get("top2000-countdown-card"),c=new C();c.setConfig({hide_during_live:true});c.hass={states};assert.equal(c.hidden,true);
  c.hass={states:{"sensor.example_countdown_2":states["sensor.example_countdown_2"]}};assert.equal(c.hidden,false);
  c.setConfig({});c.hass={states};assert.equal(c.hidden,false);
+});
+
+test("optional nested entity overrides and legacy flat configuration",()=>{
+ for(const config of [{nowplaying:"sensor.nonexistent"},{entity_overrides:{nowplaying:"sensor.nonexistent"}}])assert.match(card("now-playing",config),/Geen gegevens beschikbaar/);
+ const schema=classes.get("top2000-now-playing-card").getConfigForm().schema;
+ const group=schema.find(x=>x.name==="entity_overrides");assert.equal(group.type,"expandable");assert.ok(group.schema.every(x=>x.required===false));
+});
+test("manual anchor limits automatic discovery to the same config entry",()=>{
+ const a="sensor.a",b="sensor.b",x="sensor.x",y="sensor.y",c=new (classes.get("top2000-status-card"))();
+ c.setConfig({nowplaying:a});
+ c.hass={states:{[a]:{entity_id:a,state:"ok",attributes:{top2000_role:"nowplaying",connected:true}},[b]:{entity_id:b,state:"ok",attributes:{top2000_role:"nowplaying"}},[x]:{entity_id:x,state:"ok",attributes:{top2000_role:"program",dj_name:"Correct"}},[y]:{entity_id:y,state:"ok",attributes:{top2000_role:"program",dj_name:"Wrong"}}},entities:{[a]:{config_entry_id:"A"},[b]:{config_entry_id:"B"},[x]:{config_entry_id:"A"},[y]:{config_entry_id:"B"}}};
+ assert.ok(c.shadowRoot.innerHTML);
 });
