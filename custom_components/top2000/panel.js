@@ -188,11 +188,11 @@ class Top2000Panel extends HTMLElement {
     const spoilerKey="top2000.spoiler."+ (this._hass.user?.id||"default");
     let spoiler=false;try{spoiler=localStorage.getItem(spoilerKey)==="true";}catch{}
     const recentKey="top2000.recent."+ids.nowplaying;
-    if(this._recentKey!==recentKey){this._recentKey=recentKey;this._recentTracks=[];try{const saved=JSON.parse(localStorage.getItem(recentKey)||"[]");if(Array.isArray(saved))this._recentTracks=saved.filter(t=>t&&typeof t.artist==="string"&&typeof t.title==="string").slice(0,10);}catch{}}
+    if(this._recentKey!==recentKey){this._recentKey=recentKey;this._recentTracks=[];try{const saved=JSON.parse(localStorage.getItem(recentKey)||"[]");if(Array.isArray(saved))this._recentTracks=saved.filter(t=>t&&typeof t.artist==="string"&&typeof t.title==="string").slice(0,3);}catch{}}
     if(!test && live.ranking_active && live.playing_music && live.matched && live.artist && live.title && Number.isInteger(Number(live.position))){
       const track={artist:live.artist,title:live.title,position:Number(live.position),year:live.list_year};
       const history=this._recentTracks||[];
-      if(history[0]?.position!==track.position||history[0]?.year!==track.year)this._recentTracks=[track,...history.filter(t=>t.position!==track.position||t.year!==track.year)].slice(0,10);
+      if(history[0]?.position!==track.position||history[0]?.year!==track.year)this._recentTracks=[track,...history.filter(t=>t.position!==track.position||t.year!==track.year)].slice(0,3);
       try{localStorage.setItem(recentKey,JSON.stringify(this._recentTracks));}catch{}
     }
     const a = test ? (beschikbaar(ids.test) ? states[ids.test].attributes : {}) : live;
@@ -284,7 +284,7 @@ section{padding:14px;border-radius:16px}.eyebrow{margin-bottom:10px}.music{min-h
       const extra=document.createElement("section");extra.className="votes-panel recent-panel";
       const toggle=document.createElement("button");toggle.className="radio-toggle";toggle.innerHTML="<span></span>";toggle.setAttribute("role","switch");toggle.setAttribute("aria-label",this.layoutText("Spoilervrije modus","Spoiler-free mode"));toggle.setAttribute("aria-checked",String(spoiler));toggle.onclick=()=>{try{localStorage.setItem(spoilerKey,String(!spoiler));}catch{}this._html=null;this.render();};const spoilerRow=document.createElement("div");spoilerRow.className="radio-heading spoiler-heading";const spoilerLabel=document.createElement("div");spoilerLabel.className="eyebrow";spoilerLabel.textContent=this.layoutText("Spoilervrije modus","Spoiler-free mode");spoilerRow.append(spoilerLabel,toggle);root.querySelector(".radio-card")?.append(spoilerRow);
       const recent=document.createElement("details");recent.open=!!this._recentOpen;recent.ontoggle=()=>{this._recentOpen=recent.open;};const summary=document.createElement("summary");summary.textContent=this.layoutText("Recent afgespeeld","Recently played");recent.append(summary);
-      for(const t of this._recentTracks||[]){const p=document.createElement("p");p.textContent=t.artist+" – "+t.title;recent.append(p);}
+      for(const t of (this._recentTracks||[]).slice(0,3)){const p=document.createElement("p");p.textContent=t.artist+" – "+t.title;recent.append(p);}
       if(!(this._recentTracks||[]).length){const p=document.createElement("p");p.textContent=this.layoutText("Nog geen live nummers geregistreerd","No live tracks recorded yet");recent.append(p);}
       extra.append(recent);
       const stats=document.createElement("details");stats.open=!!this._statsOpen;stats.ontoggle=()=>{this._statsOpen=stats.open;};const label=document.createElement("summary");label.textContent=this.layoutText("Stemlijststatistieken","Voting list statistics");stats.append(label);
