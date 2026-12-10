@@ -271,3 +271,24 @@ Open **Favorieten** in het Control Center of voeg de losse kaart toe (`custom:to
 
 ## Beta 8 – persoonlijke indeling en planning
 Bewerk het Control Center om segmenten te verbergen of te verplaatsen. De indeling wordt per gebruiker in de browser opgeslagen. Importeer stemlijsten als nieuwe of bestaande favorietenlijst. De planning toont geschatte tijden en wordt elke vijf minuten vernieuwd zolang deze geopend is. Schakel de standaard uitgeschakelde kalenderentiteit Top 2000 Favorieten in via Instellingen → Apparaten en diensten → Entiteiten. Kalenderitems zijn schattingen, geen officiële uitzendtijden.
+
+
+### Extra dashboardkaarten (1.8.0-beta.15)
+
+```yaml
+type: custom:top2000-recent-tracks-card
+style: top2000
+```
+Toont maximaal drie waargenomen live nummers; de geschiedenis wordt lokaal in de browser opgeslagen.
+
+```yaml
+type: custom:top2000-vote-statistics-card
+style: top2000
+```
+Toont noteringen en, indien beschikbaar, stijgers en dalers.
+
+```yaml
+type: custom:top2000-countdown-card
+hide_during_live: true
+```
+Verbergt de kaart zelf tijdens de livefase; de dashboardindeling kan afhankelijk van de gebruikte layout een lege ruimte behouden.
