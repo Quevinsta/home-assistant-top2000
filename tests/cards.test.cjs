@@ -346,3 +346,16 @@ test("manual anchor limits automatic discovery to the same config entry",()=>{
  c.hass={states:{[a]:{entity_id:a,state:"ok",attributes:{top2000_role:"nowplaying",connected:true}},[b]:{entity_id:b,state:"ok",attributes:{top2000_role:"nowplaying"}},[x]:{entity_id:x,state:"ok",attributes:{top2000_role:"program",dj_name:"Correct"}},[y]:{entity_id:y,state:"ok",attributes:{top2000_role:"program",dj_name:"Wrong"}}},entities:{[a]:{config_entry_id:"A"},[b]:{config_entry_id:"B"},[x]:{config_entry_id:"A"},[y]:{config_entry_id:"B"}}};
  assert.ok(c.shadowRoot.innerHTML);
 });
+
+test("two instances require a choice and use matching entities",()=>{
+ const a="sensor.main_now",b="sensor.beta_now",x="sensor.main_program",y="sensor.beta_program";
+ const states=Object.fromEntries([[a,"nowplaying","Main artist"],[b,"nowplaying","Beta artist"],[x,"program","Main DJ"],[y,"program","Beta DJ"]].map(([entity_id,role,name])=>[entity_id,{entity_id,state:"ok",attributes:{top2000_role:role,artist:name,dj_name:name,program_available:true}}]));
+ const entities=Object.fromEntries([[a,"main"],[b,"beta"],[x,"main"],[y,"beta"]].map(([id,device_id])=>[id,{platform:"top2000",device_id}]));
+ const render=(kind,config)=>{const c=new (classes.get("top2000-"+kind+"-card"))();c.setConfig(config);c.hass={states,entities};return c.shadowRoot.innerHTML;};
+ assert.match(render("now-playing",{}),/Meerdere Top 2000-instanties/);
+ assert.match(render("now-playing",{instance:b}),/Beta artist/);
+ assert.doesNotMatch(render("now-playing",{instance:b}),/Main artist/);
+ assert.match(render("program",{instance:b}),/Beta DJ/);
+ assert.doesNotMatch(render("program",{instance:b}),/Main DJ/);
+ assert.ok(classes.get("top2000-now-playing-card").getConfigForm().schema.some(x=>x.name==="instance"));
+});
