@@ -338,7 +338,7 @@ test("countdown hiding is optional and reverses outside live phase",()=>{
 
 test("optional nested entity overrides and legacy flat configuration",()=>{
  for(const config of [{nowplaying:"sensor.nonexistent"},{entity_overrides:{nowplaying:"sensor.nonexistent"}}])assert.match(card("now-playing",config),/Geen gegevens beschikbaar/);
- const schema=classes.get("top2000-now-playing-card").getConfigForm().schema;
+ const schema=classes.get("top2000-now-playing-card").buildConfigForm().schema;
  const group=schema.find(x=>x.name==="entity_overrides");assert.equal(group.type,"expandable");assert.ok(group.schema.every(x=>x.required===false));
 });
 test("manual anchor limits automatic discovery to the same config entry",()=>{
@@ -358,7 +358,7 @@ test("two instances require a choice and use matching entities",()=>{
  assert.doesNotMatch(render("now-playing",{instance:b}),/Main artist/);
  assert.match(render("program",{instance:b}),/Beta DJ/);
  assert.doesNotMatch(render("program",{instance:b}),/Main DJ/);
- assert.ok(classes.get("top2000-now-playing-card").getConfigForm({states,entities}).schema.some(x=>x.name==="instance"));
+ assert.ok(classes.get("top2000-now-playing-card").buildConfigForm({states,entities}).schema.some(x=>x.name==="instance"));
 });
 
 test("instance dropdown uses names and hides for single instance",()=>{
@@ -366,12 +366,12 @@ test("instance dropdown uses names and hides for single instance",()=>{
  const states=Object.fromEntries([a,b].map(entity_id=>[entity_id,{entity_id,state:"ok",attributes:{top2000_role:"nowplaying"}}]));
  const entities={[a]:{config_entry_id:"main",device_id:"a"},[b]:{config_entry_id:"beta",device_id:"b"}};
  const hass={states,entities,devices:{a:{name_by_user:"Main"},b:{name_by_user:"Beta"}}};
- const field=C.getConfigForm(hass).schema.find(x=>x.name==="instance");
+ const field=C.buildConfigForm(hass).schema.find(x=>x.name==="instance");
  assert.equal(field.selector.select.options.length,3);
  assert.match(field.selector.select.options[1].label,/Main/);
  assert.match(field.selector.select.options[2].label,/Beta/);
- assert.ok(!C.getConfigForm({...hass,states:{[a]:states[a]}}).schema.some(x=>x.name==="instance"));
- assert.ok(C.getConfigForm({...hass,states:{[a]:states[a]}},{instance:b}).schema.some(x=>x.name==="instance"));
+ assert.ok(!C.buildConfigForm({...hass,states:{[a]:states[a]}}).schema.some(x=>x.name==="instance"));
+ assert.ok(C.buildConfigForm({...hass,states:{[a]:states[a]}},{instance:b}).schema.some(x=>x.name==="instance"));
 });
 
 test("custom editor receives hass after setConfig and emits complete configuration",()=>{
@@ -396,4 +396,20 @@ test("custom editor receives hass after setConfig and emits complete configurati
   assert.ok(!editor.form.schema.some(x=>x.name==="instance"));
  }
  const radio=classes.get("top2000-radio-card").getConfigElement();radio.hass=hass;radio.setConfig({});assert.ok(!radio.form.schema.some(x=>x.name==="instance"));
+});
+
+test("custom editor is the only public editor API and offers fallback",()=>{
+ const C=classes.get("top2000-now-playing-card");
+ assert.equal(C.getConfigForm,undefined);
+ assert.equal(typeof C.getConfigElement,"function");
+ const editor=C.getConfigElement();editor.setConfig({});editor.hass={states:{}};
+ assert.equal(editor.form.schema.find(x=>x.name==="instance").selector.entity.domain,"sensor");
+});
+test("compact ranking search retains form and accessible submit",()=>{
+ const html=card("ranking",{compact:true});
+ assert.match(html,/class="compact-search"/);
+ assert.match(html,/aria-label="Zoeken"/);
+ assert.match(html,/mdi:magnify/);
+ assert.match(html,/\.heading\{display:none\}/);
+ assert.doesNotMatch(card("ranking"),/class="compact-search"/);
 });
