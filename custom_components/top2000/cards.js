@@ -445,5 +445,99 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
     customElements.define("top2000-favorites-card",FavoritesCard);
     window.customCards.push({type:"top2000-favorites-card",name:"Top 2000 – Favorieten",description:"Volg favoriete nummers en artiesten.",preview:false});
   }
-})();
+class Top2000Insights extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({mode:"open"});
+    this._sequence = 0;
+    this._tab = 'artists'; this._page = 0;
+  }
+  configure(hass, entity) {
+    this._hass = hass;
+    if (entity !== this._entity) {
+      this._entity = entity;
+      this._page = 0;
+      this._data = null;
+      this._error = false;
+      this._loading = false;
+      this._sequence++;
+      this.render();
+    }
+  }
+  ensureLoaded() {
+    if (!this._data && !this._loading && !this._error) this.load();
+  }
+  async load(year) {
+    const sequence = ++this._sequence;
+    this._page = 0;
+    this._loading = true;
+    this._error = false;
+    this.render();
+    try {
+      const result = await this._hass.callWS({type:"top2000/ranking", entity_id:this._entity, insights:true, ...(year ? {year} : {})});
+      if (sequence !== this._sequence) return;
+      this._data = result;
+    } catch (e) {
+      if (sequence !== this._sequence) return;
+      this._error = e?.code || "ranking_unavailable";
+    } finally {
+      if (sequence === this._sequence) {
+        this._loading = false;
+        this.render();
+      }
+    }
+  }
+  render() {
+    const esc = v => String(v ?? "").replace(/[&<>"']/g, x => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]));
+    const stats = this._data?.stats;
+    const years = this._data?.years || [];
+    const bar = (label,count,max) => '<div class="line"><span>'+esc(label)+'</span><b>'+esc(count)+'</b></div><div class="track"><i style="width:'+Math.max(0,Math.min(100,Number(count)/Math.max(1,max)*100))+'%"></i></div>';
+    const movement = rows => rows.length ? rows.map(t=>'<details><summary class="line"><span>'+esc(t.artist)+' – '+esc(t.title)+'<small>#'+esc(t.previous_position)+' → #'+esc(t.position)+'</small></span><b class="'+(t.change>0?'up':'down')+'">'+(t.change>0?'+':'')+esc(t.change)+'</b></summary>'+(window.top2000TrackHistoryDetail?.(t,stats.year,esc)||'')+'</details>').join("") : '<p>Geen eenduidige wijzigingen.</p>';
+    const tabs=[["artists","Artiesten"],["decades","Decennia"],["rises","Stijgers"],["falls","Dalers"]];
+    const rows=stats?({artists:stats.top_artists,decades:stats.decades,rises:stats.previous_available?stats.rises:[],falls:stats.previous_available?stats.falls:[]}[this._tab]||[]):[];
+    const pages=Math.max(1,Math.ceil(rows.length/5));
+    this._page=Math.max(0,Math.min(this._page,pages-1));
+    const visible=rows.slice(this._page*5,this._page*5+5);
+    const content=!stats?"":this._tab==="artists"?visible.map(t=>bar(t.artist,t.count,stats.top_artists[0]?.count)).join(""):this._tab==="decades"?visible.map(t=>bar(t.decade+"–"+(t.decade+9),t.count,stats.total)).join("")+'<small>Onbekend uitgavejaar: '+esc(stats.unknown_release_year)+'</small>':stats.previous_available?movement(visible):'<p>Importeer de voorgaande editie voor vergelijking.</p>';
+    const metrics=stats?[[stats.total,"Nummers"],[stats.artist_count,"Unieke artiesten"],...(stats.previous_available?[[stats.new_entries,"Niet in vorige editie"]]:[])]:[];
+    this.shadowRoot.innerHTML = `<style>:host{display:block;color:var(--primary-text-color,#fff);font:inherit}button,select{font:inherit;color:var(--primary-text-color,#fff);background:var(--card-background-color,#14343e);border:1px solid #ffffff30;border-radius:8px;padding:8px}button{cursor:pointer}.toolbar,.line{display:flex;align-items:center;justify-content:space-between;gap:12px}.toolbar{flex-wrap:wrap;margin-bottom:16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}.card{background:#071923;border:1px solid #ffffff16;border-radius:12px;padding:14px;min-width:0}.line{padding:7px 0;overflow-wrap:anywhere}.line b{flex-shrink:0}.track{background:#ffffff15;height:6px;border-radius:6px;overflow:hidden}.track i{display:block;height:100%;background:#e50914}.up{color:#70e4a4}.down{color:#ff9ca5}h3{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--secondary-text-color,#b4cbd0);margin:0 0 12px}p,small{color:var(--secondary-text-color,#b4cbd0)}small{display:block}.numbers{font-size:18px;font-weight:700}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,100px),1fr));gap:6px;margin-bottom:10px}.metrics>div{background:#ffffff08;border-radius:8px;padding:8px;min-width:0}.metrics strong{font-size:18px}.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:8px}.tabs button{padding:7px 3px;font-size:12px;min-width:0}.tabs button[aria-pressed=true]{background:#c90920;border-color:#c90920}.results .line{padding:5px 0}.results .track{height:4px;margin-bottom:4px}.pagination{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}.pagination button{padding:5px 8px;font-size:12px}button:disabled{opacity:.45;cursor:default}.toolbar{margin-bottom:8px}.toolbar button{padding:5px 8px}@media(max-width:350px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>
+      <div class="toolbar"><label>Editie <select id="year" ${this._loading?"disabled":""}>${years.map(y=>'<option '+(stats?.year===y?'selected':'')+'>'+esc(y)+'</option>').join("")}</select></label><button id="refresh" ${this._loading?"disabled":""} aria-label="Vernieuwen" title="Vernieuwen">↻</button></div>
+      ${this._loading?'<p role="status">Statistieken ophalen…</p>':this._error?'<p role="alert">Insights niet beschikbaar. '+esc(({ranking_invalid:"Ongeldig antwoord van de server.",ranking_timeout:"De server reageert niet op tijd.",ranking_missing:"Deze editie is niet beschikbaar.",unauthorized:"Geen toegang tot deze ranglijst."})[this._error] || "Controleer de verbinding met de server-app.")+'</p>':!stats?'<p>Importeer een officiële ranglijst om statistieken te bekijken.</p>':
+      '<div class="metrics">'+metrics.map(([n,label])=>'<div><strong>'+esc(n)+'</strong><small>'+esc(label)+'</small></div>').join("")+'</div><nav class="tabs" aria-label="Insights categorie">'+tabs.map(([key,label])=>'<button id="tab-'+key+'" aria-pressed="'+(this._tab===key)+'">'+label+'</button>').join("")+'</nav><div class="results">'+(content||'<p>Geen gegevens beschikbaar.</p>')+'</div>'+(pages>1?'<div class="pagination"><button id="prev" '+(this._page===0?'disabled':'')+'>‹ Vorige</button><small>Pagina '+(this._page+1)+' / '+pages+'</small><button id="next" '+(this._page===pages-1?'disabled':'')+'>Volgende ›</button></div>':'')}
 
+    `;
+    this.shadowRoot.getElementById("year").onchange = e=>this.load(Number(e.target.value));
+    this.shadowRoot.getElementById("refresh").onclick = ()=>this.load(stats?.year);
+    for(const [key] of tabs){const el=this.shadowRoot.getElementById("tab-"+key);if(el)el.onclick=()=>{this._tab=key;this._page=0;this.render();};}
+    for(const [id,delta] of [["prev",-1],["next",1]]){const el=this.shadowRoot.getElementById(id);if(el)el.onclick=()=>{this._page+=delta;this.render();};}
+  }
+}
+if (!customElements.get("top2000-insights")) customElements.define("top2000-insights", Top2000Insights);
+
+
+  class InsightsCard extends HTMLElement {
+    constructor(){super();this.attachShadow({mode:"open"});}
+    static getStubConfig(){return {style:"top2000"};}
+    static getConfigElement(){return createCardEditor(this);}
+    static buildConfigForm(hass,config={}){return {computeLabel:configLabel,schema:[{name:"title",selector:{text:{}}},...instanceFields(hass,config)]};}
+    getCardSize(){return 5;}
+    setConfig(c){this.config=c;this.update();}
+    set hass(h){this._hass=h;this.update();}
+    update(){
+      if(!this.config||!this._hass)return;
+      const entity=idFor(this._hass,this.config,"nowplaying");
+      if(!this.insights||this.entity!==entity||this.heading!==this.config.title){
+        this.entity=entity;this.heading=this.config.title;
+        this.shadowRoot.innerHTML='<style>ha-card{padding:16px;box-sizing:border-box;min-width:0}h3{margin:0 0 12px;font-size:16px}</style><ha-card><h3>'+esc(this.config.title||"Insights")+'</h3><div id="content">'+(!entity?"Kies een Top 2000-instantie.":"")+'</div></ha-card>';
+        this.insights=entity?document.createElement("top2000-insights"):null;
+        if(this.insights)this.shadowRoot.getElementById("content").appendChild(this.insights);
+      }
+      if(this.insights){this.insights.configure(this._hass,entity);this.insights.ensureLoaded();}
+    }
+  }
+  if(!customElements.get("top2000-insights-card")){
+    customElements.define("top2000-insights-card",InsightsCard);
+    window.customCards.push({type:"top2000-insights-card",name:"Top 2000 – Insights",description:"Statistieken per editie.",preview:false});
+  }
+
+})();
