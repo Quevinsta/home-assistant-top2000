@@ -405,11 +405,13 @@ class Top2000Insights extends HTMLElement {
     super();
     this.attachShadow({mode:"open"});
     this._sequence = 0;
+    this._tab = 'artists'; this._page = 0;
   }
   configure(hass, entity) {
     this._hass = hass;
     if (entity !== this._entity) {
       this._entity = entity;
+      this._page = 0;
       this._data = null;
       this._error = false;
       this._loading = false;
@@ -422,6 +424,7 @@ class Top2000Insights extends HTMLElement {
   }
   async load(year) {
     const sequence = ++this._sequence;
+    this._page = 0;
     this._loading = true;
     this._error = false;
     this.render();
@@ -445,13 +448,23 @@ class Top2000Insights extends HTMLElement {
     const years = this._data?.years || [];
     const bar = (label,count,max) => '<div class="line"><span>'+esc(label)+'</span><b>'+esc(count)+'</b></div><div class="track"><i style="width:'+Math.max(0,Math.min(100,Number(count)/Math.max(1,max)*100))+'%"></i></div>';
     const movement = rows => rows.length ? rows.map(t=>'<details><summary class="line"><span>'+esc(t.artist)+' – '+esc(t.title)+'<small>#'+esc(t.previous_position)+' → #'+esc(t.position)+'</small></span><b class="'+(t.change>0?'up':'down')+'">'+(t.change>0?'+':'')+esc(t.change)+'</b></summary>'+(window.top2000TrackHistoryDetail?.(t,stats.year,esc)||'')+'</details>').join("") : '<p>Geen eenduidige wijzigingen.</p>';
-    this.shadowRoot.innerHTML = `<style>:host{display:block;color:#fff;font:inherit}button,select{font:inherit;color:#fff;background:#14343e;border:1px solid #ffffff30;border-radius:8px;padding:8px}button{cursor:pointer}.toolbar,.line{display:flex;align-items:center;justify-content:space-between;gap:12px}.toolbar{flex-wrap:wrap;margin-bottom:16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}.card{background:#071923;border:1px solid #ffffff16;border-radius:12px;padding:14px;min-width:0}.line{padding:7px 0;overflow-wrap:anywhere}.line b{flex-shrink:0}.track{background:#ffffff15;height:6px;border-radius:6px;overflow:hidden}.track i{display:block;height:100%;background:#e50914}.up{color:#70e4a4}.down{color:#ff9ca5}h3{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:#b4cbd0;margin:0 0 12px}p,small{color:#b4cbd0}small{display:block}.numbers{font-size:18px;font-weight:700}</style>
-      <div class="toolbar"><label>Editie <select id="year" ${this._loading?"disabled":""}>${years.map(y=>'<option '+(stats?.year===y?'selected':'')+'>'+esc(y)+'</option>').join("")}</select></label><button id="refresh" ${this._loading?"disabled":""}>Vernieuwen</button></div>
+    const tabs=[["artists","Artiesten"],["decades","Decennia"],["rises","Stijgers"],["falls","Dalers"]];
+    const rows=stats?({artists:stats.top_artists,decades:stats.decades,rises:stats.previous_available?stats.rises:[],falls:stats.previous_available?stats.falls:[]}[this._tab]||[]):[];
+    const pages=Math.max(1,Math.ceil(rows.length/5));
+    this._page=Math.max(0,Math.min(this._page,pages-1));
+    const visible=rows.slice(this._page*5,this._page*5+5);
+    const content=!stats?"":this._tab==="artists"?visible.map(t=>bar(t.artist,t.count,stats.top_artists[0]?.count)).join(""):this._tab==="decades"?visible.map(t=>bar(t.decade+"–"+(t.decade+9),t.count,stats.total)).join("")+'<small>Onbekend uitgavejaar: '+esc(stats.unknown_release_year)+'</small>':stats.previous_available?movement(visible):'<p>Importeer de voorgaande editie voor vergelijking.</p>';
+    const metrics=stats?[[stats.total,"Nummers"],[stats.unique_artists,"Unieke artiesten"],...(stats.previous_available?[[stats.new_entries,"Niet in vorige editie"]]:[])]:[];
+    this.shadowRoot.innerHTML = `<style>:host{display:block;color:#fff;font:inherit}button,select{font:inherit;color:#fff;background:#14343e;border:1px solid #ffffff30;border-radius:8px;padding:8px}button{cursor:pointer}.toolbar,.line{display:flex;align-items:center;justify-content:space-between;gap:12px}.toolbar{flex-wrap:wrap;margin-bottom:16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}.card{background:#071923;border:1px solid #ffffff16;border-radius:12px;padding:14px;min-width:0}.line{padding:7px 0;overflow-wrap:anywhere}.line b{flex-shrink:0}.track{background:#ffffff15;height:6px;border-radius:6px;overflow:hidden}.track i{display:block;height:100%;background:#e50914}.up{color:#70e4a4}.down{color:#ff9ca5}h3{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:#b4cbd0;margin:0 0 12px}p,small{color:#b4cbd0}small{display:block}.numbers{font-size:18px;font-weight:700}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,100px),1fr));gap:6px;margin-bottom:10px}.metrics>div{background:#ffffff08;border-radius:8px;padding:8px;min-width:0}.metrics strong{font-size:18px}.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:8px}.tabs button{padding:7px 3px;font-size:12px;min-width:0}.tabs button[aria-pressed=true]{background:#c90920;border-color:#c90920}.results .line{padding:5px 0}.results .track{height:4px;margin-bottom:4px}.pagination{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}.pagination button{padding:5px 8px;font-size:12px}button:disabled{opacity:.45;cursor:default}.toolbar{margin-bottom:8px}.toolbar button{padding:5px 8px}@media(max-width:350px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>
+      <div class="toolbar"><label>Editie <select id="year" ${this._loading?"disabled":""}>${years.map(y=>'<option '+(stats?.year===y?'selected':'')+'>'+esc(y)+'</option>').join("")}</select></label><button id="refresh" ${this._loading?"disabled":""} aria-label="Vernieuwen" title="Vernieuwen">↻</button></div>
       ${this._loading?'<p role="status">Statistieken ophalen…</p>':this._error?'<p role="alert">Insights niet beschikbaar. '+esc(({ranking_invalid:"Ongeldig antwoord van de server.",ranking_timeout:"De server reageert niet op tijd.",ranking_missing:"Deze editie is niet beschikbaar.",unauthorized:"Geen toegang tot deze ranglijst."})[this._error] || "Controleer de verbinding met de server-app.")+'</p>':!stats?'<p>Importeer een officiële ranglijst om statistieken te bekijken.</p>':
-      '<p class="numbers">'+esc(stats.total)+' nummers · '+esc(stats.artist_count)+' unieke artiesten'+(stats.previous_available?' · '+esc(stats.new_entries)+' niet in vorige editie':'')+'</p><div class="grid"><div class="card"><h3>Meeste noteringen</h3>'+stats.top_artists.map(t=>bar(t.artist,t.count,stats.top_artists[0]?.count)).join("")+'</div><div class="card"><h3>Decennia</h3>'+stats.decades.map(t=>bar(t.decade+"–"+(t.decade+9),t.count,stats.total)).join("")+'<p>Onbekend uitgavejaar: '+esc(stats.unknown_release_year)+'</p></div><div class="card"><h3>Grootste stijgers</h3>'+(stats.previous_available?movement(stats.rises):'<p>Importeer de voorgaande editie voor vergelijking.</p>')+'</div><div class="card"><h3>Grootste dalers</h3>'+(stats.previous_available?movement(stats.falls):'<p>Importeer de voorgaande editie voor vergelijking.</p>')+'</div></div>'}
+      '<div class="metrics">'+metrics.map(([n,label])=>'<div><strong>'+esc(n)+'</strong><small>'+esc(label)+'</small></div>').join("")+'</div><nav class="tabs" aria-label="Insights categorie">'+tabs.map(([key,label])=>'<button id="tab-'+key+'" aria-pressed="'+(this._tab===key)+'">'+label+'</button>').join("")+'</nav><div class="results">'+(content||'<p>Geen gegevens beschikbaar.</p>')+'</div>'+(pages>1?'<div class="pagination"><button id="prev" '+(this._page===0?'disabled':'')+'>‹ Vorige</button><small>Pagina '+(this._page+1)+' / '+pages+'</small><button id="next" '+(this._page===pages-1?'disabled':'')+'>Volgende ›</button></div>':'')}
+
     `;
     this.shadowRoot.getElementById("year").onchange = e=>this.load(Number(e.target.value));
     this.shadowRoot.getElementById("refresh").onclick = ()=>this.load(stats?.year);
+    for(const [key] of tabs){const el=this.shadowRoot.getElementById("tab-"+key);if(el)el.onclick=()=>{this._tab=key;this._page=0;this.render();};}
+    for(const [id,delta] of [["prev",-1],["next",1]]){const el=this.shadowRoot.getElementById(id);if(el)el.onclick=()=>{this._page+=delta;this.render();};}
   }
 }
 if (!customElements.get("top2000-insights")) customElements.define("top2000-insights", Top2000Insights);
