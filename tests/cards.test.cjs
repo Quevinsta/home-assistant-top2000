@@ -323,14 +323,16 @@ test("track detail styles travel with markup across shadow roots", ()=>{
 
 test("favorites card loads and escapes saved lists",async()=>{const c=new (classes.get("top2000-favorites-card"))();c.setConfig({});c.hass={states,user:{is_admin:true},callWS:async()=>({revision:0,lists:[{id:"one",label:"Favorites",items:[{artist:"A & B",title:"<song>"}]}]})};await new Promise(r=>setImmediate(r));assert.match(c.shadowRoot.innerHTML,/A &amp; B – &lt;song&gt;/);assert.match(c.shadowRoot.innerHTML,/Lijst verwijderen/);});
 
-test("recent tracks keeps three distinct live tracks and ignores unmatched tracks",()=>{
+test("recent tracks uses central history, not browser observations",()=>{
  const id="sensor.example_nowplaying_2",c=new (classes.get("top2000-recent-tracks-card"))();
  c.setConfig({nowplaying:id});
- for(let n=10;n>=7;n--)c.hass={states:{[id]:{entity_id:id,state:"ok",attributes:{ranking_active:true,playing_music:true,matched:true,artist:"Artist",title:"Track "+n,position:n,list_year:2026}}}};
- assert.match(c.shadowRoot.innerHTML,/Track 7/);assert.match(c.shadowRoot.innerHTML,/Track 9/);assert.doesNotMatch(c.shadowRoot.innerHTML,/Track 10/);
- c.hass={states:{[id]:{entity_id:id,state:"ok",attributes:{ranking_active:true,playing_music:true,matched:false,artist:"Artist",title:"Unmatched",position:6}}}};
- assert.doesNotMatch(c.shadowRoot.innerHTML,/Unmatched/);
+ const recent_tracks=[7,8,9,10].map(n=>({artist:"Artist",title:"Track "+n,position:n,year:2026}));
+ c.hass={states:{[id]:{entity_id:id,state:"ok",attributes:{recent_tracks,artist:"Unmatched",title:"Not recorded",position:6}}}};
+ assert.match(c.shadowRoot.innerHTML,/Track 7/);
+ assert.match(c.shadowRoot.innerHTML,/Track 9/);
+ assert.doesNotMatch(c.shadowRoot.innerHTML,/Track 10|Not recorded/);
 });
+
 test("vote statistics and compact vote list",()=>{
  const id="sensor.stats",data={states:{[id]:{entity_id:id,state:"ok",attributes:{ready:true,lists:[{label:"List",tracks:[{artist:"A",title:"Rise",position:10,previous_position:20},{artist:"B",title:"Fall",position:30,previous_position:15}]}]}}}};
  for(const kind of ["vote-statistics","votes"]){const c=new (classes.get("top2000-"+kind+"-card"))();c.setConfig({votes:id});c.hass=data;assert.match(c.shadowRoot.innerHTML,/2 \/ 2 genoteerd/);assert.match(c.shadowRoot.innerHTML,/Rise \(\+10\)/);assert.match(c.shadowRoot.innerHTML,/Fall \(-15\)/);if(kind==="votes")assert.match(c.shadowRoot.innerHTML,/<details class="vote-list">/);}
