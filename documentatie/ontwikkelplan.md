@@ -2,14 +2,27 @@
 
 # Ontwikkelplan
 
-## Doel
+De stabiele versie 1.8.0 blijft beschikbaar terwijl nieuwe functies eerst in bèta worden ontwikkeld. De echte Top 2000-uitzending van 2026 is nog niet in de praktijk getest.
 
-Installatie op Home Assistant OS zonder kennis van Docker, Python of YAML.
+## 1.9.0 – Live Experience (gepland)
 
-De app, Excel-import, integratie, automatische adresdetectie en het Control Center zijn in de praktijk getest. De zelfstandige Docker-server en handmatige REST-configuratie worden niet langer aangeboden.
+| Bèta | Onderdeel |
+| --- | --- |
+| 1 | Live-simulatie en herstelcontroles |
+| 2 | Live Timeline |
+| 3 | Losse Timeline-dashboardkaart |
+| 4 | Spoilervrije modus |
+| 5 | Dagplanning |
+| 6 | Diagnostiek zonder persoonlijke gegevens |
+| 7 | Optimalisaties en afrondende controles |
 
-## Resterende controles
+Voor publicatie: automatische tests, praktijktest op Home Assistant en controle op privacy. Behoud bestaande entiteiten en gegevens.
 
-- Volledige privacycontrole van historische bestanden en afbeeldingen.
-- Live ranglijstverwerking.
-- Voorbereiding van de eerste stabiele release.
+## Daarna (voorlopig)
+
+- 1.10.0 – Smart Home Experience: automatiseringen en blueprints.
+- 1.11.0 – Personal Experience: stemlijsten vergelijken, playlists en persoonlijke statistieken.
+- 1.12.0 – Top 2000 Records: historische statistieken.
+- 2.0.0 – Top 2000 Wrapped: na de uitzending.
+
+Historische gegevens: [Top 2000 Database – Erwin Groenhof](https://top2000database.wordpress.com/).
