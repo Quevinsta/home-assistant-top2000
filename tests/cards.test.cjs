@@ -8,7 +8,7 @@ class Element {
   dispatchEvent(event){this.lastEvent=event;}
   attachShadow() {
     this.nodes = {};
-    return this.shadowRoot = {appendChild: el=>{this.child=el;},innerHTML:"", getElementById: id => this.nodes[id] ||= {listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}}};
+    return this.shadowRoot = {appendChild: el=>{this.child=el;},innerHTML:"", getElementById: id => this.nodes[id] ||= {listeners:{},appendChild(el){this.child=el;},addEventListener(type,fn){this.listeners[type]=fn;}}};
   }
 }
 const window = {};
@@ -30,8 +30,8 @@ function card(kind,config={}) {
   const c=new (classes.get("top2000-"+kind+"-card"))();
   c.setConfig(config);c.hass={states};return c.shadowRoot.innerHTML;
 }
-test("all fourteen cards register and render",()=>{
-  assert.equal(classes.size,14);assert.equal(window.customCards.length,14);
+test("all fifteen cards register and render",()=>{
+  assert.equal(classes.size,16);assert.equal(window.customCards.length,15);
   for(const kind of ["now-playing","countdown","program","progress","next-tracks","status","test","radio","votes","ranking","vote-progress","favorites","recent-tracks","vote-statistics"])assert.match(card(kind),/<ha-card(?: | >|>)/);
 });
 test("automatic role detection and escaping",()=>assert.match(card("now-playing"),/Example &amp; &lt;artist&gt;/));
@@ -419,4 +419,16 @@ test("compact ranking search retains form and accessible submit",()=>{
  assert.match(html,/mdi:magnify/);
  assert.match(html,/\.heading\{display:none\}/);
  assert.doesNotMatch(card("ranking"),/class="compact-search"/);
+});
+
+test("standalone insights loads the selected instance",async()=>{
+ const c=new (classes.get("top2000-insights-card"))();
+ const requests=[];
+ c.setConfig({nowplaying:"sensor.example_nowplaying_2"});
+ c.hass={states,callWS:async req=>{requests.push(req);return {years:[2026],stats:{year:2026,total:2000,artist_count:1000,top_artists:[{artist:"Example",count:5}],decades:[],previous_available:false}};}};
+ await new Promise(r=>setImmediate(r));
+ assert.equal(requests.length,1);
+ assert.equal(requests[0].entity_id,"sensor.example_nowplaying_2");
+ assert.equal(requests[0].insights,true);
+ assert.match(c.insights.shadowRoot.innerHTML,/Example/);
 });
