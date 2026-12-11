@@ -1,3 +1,14 @@
+## v1.8.0
+
+- Historical archive 1999–2025, interactive track history and artist statistics.
+- Edition Insights and standalone Insights card.
+- Favorites, voting-list import, notifications and optional estimated broadcast calendar.
+- Personalized Control Center with reorderable sections, compact search results and mobile improvements.
+- Fifteen dashboard cards with automatic instance selection and optional manual settings.
+- Persistent recent playback history independent of open dashboards.
+- Test mode automatically switches off during live broadcasts.
+- The 2026 live broadcast still requires field testing.
+
 ## 1.8.0-beta.9
 - Fix voting-list binding in favorites before the official ranking is published.
 - Refresh available voting lists when sensor data changes.
