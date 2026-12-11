@@ -26,7 +26,7 @@
 
 - Live NPO Radio 2 metadata, album art, DJ and programme.
 - Countdown, test mode, live ranking and next five entries.
-- Historical rankings (from 1999 with optional archive), year-on-year movement and best known ranking.
+- Historical rankings (from 1999 with optional archive), year-on-year movement and best-known ranking.
 - Ranking search, estimated airtimes and personal voting lists with notifications.
 - Optional radio playback on Home Assistant media players.
 - Fifteen dashboard cards, optional sidebar, home button and non-admin access.
@@ -65,7 +65,7 @@ Install Top 2000, start the app and open its web interface. Check the edition ye
 
 ### 2. Load the ranking
 
-Open the app web interface. Select the desired editions and download them directly from NPO Radio 2, or manually upload the official XLS/XLSX file for the selected year. Verify 2000 / 2000 tracks. The previous edition remains usable until the new edition appears.
+Open the app web interface. Select the desired editions and download them directly from NPO Radio 2, or manually upload the official XLS/XLSX file for the selected year. Verify 2,000 / 2,000 tracks. The previous edition remains usable until the new edition appears.
 
 ### Download official rankings
 Open the app, select the desired years and click **Importeer geselecteerde edities** (Import selected editions), or select **Importeer alle ontbrekende officiële edities** to download missing historical Excel rankings (2020–2025) directly from NPO Radio 2. Existing editions are skipped. Under **Geïmporteerde ranglijsten beheren** (Manage imported rankings), historical editions can be removed after confirmation; the active edition is protected. Manual import remains available. Enable **Nieuwe officiële editie automatisch ophalen** (Automatically retrieve the new official edition) in the app to check the official publication at most every six hours. Checks stop after a successful import. The Home Assistant event `top2000_ranglijst_geimporteerd` contains `year` and `entry_id` (once per edition and integration).
@@ -93,23 +93,23 @@ Leave the host port disabled for the internal app. The API has no authentication
 
 ### 4. Open the Control Center
 
-Open **Top 2000 Control Center** in the sidebar (available to administrators). Since v1.3.2 administrators can allow regular users through integration options. By default, the panel remains administrators-only. It uses automatically created entities even when their IDs differ. Existing dashboards are not overwritten. Try test mode to preview the ranking display.
+Open **Top 2000 Control Center** in the sidebar (available to administrators). Since v1.3.2, administrators can allow regular users through integration options. By default, the panel remains administrators-only. It uses automatically created entities even when their IDs differ. Existing dashboards are not overwritten. Try test mode to preview the ranking display.
 
 ### Hide the Control Center from the sidebar
 
-Open **Settings → Devices & services → Top 2000 → Configure** and disable **Show Control Center in sidebar**. Standalone cards, sensors and automations remain available. The option is enabled by default and can be restored at any time. Since v1.3.2 you can also enable **Show Control Center to regular users**. Control Center test mode controls remain administrators-only; radio controls follow normal Home Assistant permissions.
+Open **Settings → Devices & services → Top 2000 → Configure** and disable **Show Control Center in sidebar**. Standalone cards, sensors and automations remain available. The option is enabled by default and can be restored at any time. Since v1.3.2, you can also enable **Show Control Center to regular users**. Control Center test mode controls remain administrators-only; radio controls follow normal Home Assistant permissions.
 
-### Personalise the Control Center
+### Personalize the Control Center
 
 In the integration options, configure an optional Home button using a local dashboard path, for example `/dashboard-tablet/home`. Holiday themes and animations can be disabled independently; set the preview back to `auto` afterwards. Entity IDs may end in `_2` if Home Assistant already had an entity with the same name; use the actual IDs in custom YAML.
 
 ### 5. Create your own dashboard (optional)
 
-Open Edit dashboard → Add card and search for **Top 2000**. Choose one of the eleven cards. Entities are prefilled where possible. See the [dashboard card guide](documentatie/dashboardkaarten.en.md).
+Open Edit dashboard → Add card and search for **Top 2000**. Choose one of the fifteen cards. Entities are prefilled where possible. See the [dashboard card guide](documentatie/dashboardkaarten.en.md).
 
 ### Using live radio
 
-Enable Live radio in the Control Center, choose an available speaker and press **Luisteren** (Listen). Use **Speakers instellen** (Configure speakers) to hide duplicate or unwanted entities. **Stop** stops the selected player (or pauses it when stopping is unsupported); unrecognised media requires confirmation. Volume controls appear only when supported by the player. The player streams directly; the integration does not provide video or an audio proxy.
+Enable Live radio in the Control Center, choose an available speaker and press **Luisteren** (Listen). Use **Speakers instellen** (Configure speakers) to hide duplicate or unwanted entities. **Stop** stops the selected player (or pauses it when stopping is unsupported); unrecognized media requires confirmation. Volume controls appear only when supported by the player. The player streams directly; the integration does not provide video or an audio proxy.
 
 ## Supported installations
 
@@ -128,7 +128,7 @@ Back up first. Update the server app via Apps and the integration via Marketplac
 
 Open the Top 2000 app web interface, name your list and paste the personal NPO link. Manual entry is also supported (Artist | Title per line). Up to 35 tracks per list and ten lists per installation. The URL is not stored. Voting lists are shared with anyone with access to the local API and Home Assistant entities; avoid personal names if undesirable. Keep the API port internal.
 
-The My voting list card displays matches against the official ranking of the same year. No exact match means the track has not been automatically linked, not necessarily that it is absent. Notifications are events independent of an open dashboard. Create a Home Assistant automation with event type `top2000_stemlijst` and event data `distance: 1` (or 3, 5, 0 for now live). Choose your own notification action. Each list, edition, ranking and distance combination is notified at most once per integration installation. Notifications follow ranking order, not a guaranteed broadcast timetable. Test mode does not generate real notifications. Administrators can send explicit test events from the voting list card by selecting a list and distance. `test: true` distinguishes test events from real events (`test: false`). Omit the test filter to receive both or filter on `test: false` for real events only. Test events do not affect deduplication.
+The **My voting list** card displays matches against the official ranking of the same year. No exact match means the track has not been automatically linked, not necessarily that it is absent. Notifications are events independent of an open dashboard. Create a Home Assistant automation with event type `top2000_stemlijst` and event data `distance: 1` (or 3, 5, 0 for the currently playing track). Choose your own notification action. Each list, edition, ranking and distance combination is notified at most once per integration installation. Notifications follow ranking order, not a guaranteed broadcast timetable. Test mode does not generate real notifications. Administrators can send explicit test events from the voting list card by selecting a list and distance. `test: true` distinguishes test events from real events (`test: false`). Omit the test filter to receive both or filter on `test: false` for real events only. Test events do not affect deduplication.
 
 ### Example: Home Assistant push notification
 
@@ -172,7 +172,7 @@ Import the desired blueprint under Settings → Automations & scenes → Bluepri
 - [Broadcast start](https://github.com/Quevinsta/home-assistant-top2000/blob/main/blueprints/automation/quevinsta/top2000_start.yaml)
 - [Favorite playing](https://github.com/Quevinsta/home-assistant-top2000/blob/main/blueprints/automation/quevinsta/top2000_vote_actions.yaml)
 
-AWTRIX requires MQTT in Home Assistant and a clock running AWTRIX 3 or AWTRIX NG. Select the firmware in both AWTRIX blueprints (AWTRIX 3 remains the default; select AWTRIX NG for TC002). Re-import the updated blueprints and reload automations. Enter the clock's MQTT prefix without a trailing slash and an installed icon (default `nporadio2`). Select Now Playing, Countdown, Test and Test mode from the same integration; suffixed entities are supported. The display refreshes every 30 seconds and disappears after the broadcast, on invalid live data, or at most 90 seconds after updates stop. Test mode shows a TEST label during countdown. On AWTRIX NG (TC002), the display blueprint uses two rows: TOP2000 with rank in a small static top row (6 pixels), artist – title in a larger bottom row (10 pixels, scrolls when needed). The larger NG font is configurable; the countdown uses a narrow font for readability. With an icon, the heading is shortened to TOP#rank. The countdown displays days, hours and minutes (e.g. 17D 22U 07M), rounding remaining seconds up to the next whole minute. Both rows use uppercase text. The icon is off by default but can be enabled. AWTRIX 3 retains a single row. Global clock brightness is intentionally unchanged. Disable competing custom Top 2000 clock automations to avoid duplicates. Voting alerts can filter the list name; capitalization, straight or curly apostrophes and extra whitespace are ignored. Test alerts are disabled by default. Enable them in the notification or AWTRIX voting alert blueprint to use the Control Center test button; select the same list and distance. The favorite-playing action blueprint only responds to real broadcasts. Milestone actions may retrigger if the same live rank is lost and restored. Start actions only respond to countdown → live. 
+AWTRIX requires MQTT in Home Assistant and a clock running AWTRIX 3 or AWTRIX NG. Select the firmware in both AWTRIX blueprints (AWTRIX 3 remains the default; select AWTRIX NG for TC002). Re-import the updated blueprints and reload automations. Enter the clock's MQTT prefix without a trailing slash and optionally an installed icon, such as `nporadio2`. Select Now Playing, Countdown, Test and Test mode from the same integration; suffixed entities are supported. The display refreshes every 30 seconds and disappears after the broadcast, on invalid live data, or at most 90 seconds after updates stop. Test mode shows a TEST label during countdown. On AWTRIX NG (TC002), the display blueprint uses two rows: TOP2000 with rank in a small static top row (6 pixels), artist – title in a larger bottom row (10 pixels, scrolls when needed). The larger NG font is configurable; the countdown uses a narrow font for readability. With an icon, the heading is shortened to TOP#rank. The countdown displays days, hours and minutes (e.g. 17D 22U 07M), rounding remaining seconds up to the next whole minute. Both rows use uppercase text. The icon is off by default but can be enabled. AWTRIX 3 retains a single row. Global clock brightness is intentionally unchanged. Disable competing custom Top 2000 clock automations to avoid duplicates. Voting alerts can filter the list name; capitalization, straight or curly apostrophes and extra whitespace are ignored. Test alerts are disabled by default. Enable them in the notification or AWTRIX voting alert blueprint to use the Control Center test button; select the same list and distance. The favorite-playing action blueprint only responds to real broadcasts. Milestone actions may retrigger if the same live rank is lost and restored. Start actions only respond to countdown → live.
 - The display reacts immediately to sensor and attribute changes, with a fallback refresh every 30 seconds.
 
 ## Screenshots
@@ -222,7 +222,7 @@ Screenshots were taken before the live 2026 Top 2000, using the historical 2025 
 
 **Why do I see Radio programme instead of an artist?** The stream does not continuously provide music metadata.
 
-**Why do I see the programme name instead of the current DJ?** NPO programming does not always contain a presenter name. Since v1.0.1 the built-in Control Center shows the programme name instead; the DJ attribute remains empty.
+**Why do I see the programme name instead of the current DJ?** NPO programming does not always contain a presenter name. Since v1.0.1, the built-in Control Center shows the programme name instead; the DJ attribute remains empty.
 
 **Why is the next DJ unknown?** The available programme information does not always include the next broadcast.
 
@@ -256,13 +256,11 @@ Questions or problems? Use [GitHub Issues](https://github.com/Quevinsta/home-ass
 - [Initial release notes](documentatie/release-v1.0.0.en.md)
 - [App documentation](top2000/DOCS.en.md)
 
-
 ### Favorites
 Open **Favorites** in the Control Center or add the standalone card (`custom:top2000-favorites-card`). Administrators can create up to ten lists with up to one hundred favorites each. Leave the title blank to follow every song by an artist. Lists are stored locally per integration entry, separately from official voting lists. Users with read access to the integration can view them. Import the [Favorites alert blueprint](blueprints/automation/quevinsta/top2000_favorite_notification.yaml) for notifications at 0, 1, 3 or 5 songs remaining during the real broadcast.
 
-### personal layout and schedule
+### Personal layout and schedule
 Edit the Control Center to hide or reorder segments. Layout preferences are stored per user in the browser. Import voting lists into new or existing favorites lists. The schedule shows estimated times and refreshes every five minutes while open. Enable the disabled-by-default Top 2000 Favorites calendar entity in Settings → Devices & services → Entities. Calendar entries are estimates, not official broadcast times.
-
 
 ### Additional dashboard cards
 
@@ -283,7 +281,6 @@ type: custom:top2000-countdown-card
 hide_during_live: true
 ```
 Hides the card during the live phase; the dashboard layout may retain an empty slot.
-
 
 ### Insights
 
