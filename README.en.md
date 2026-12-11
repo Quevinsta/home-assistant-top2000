@@ -8,8 +8,8 @@
 
 **The list of lists, directly in your Home Assistant.**
 
-![Integration](https://img.shields.io/badge/integratie-1.8.0--beta.7-06434b)
-![App](https://img.shields.io/badge/app-1.8.0--beta.7-e50914)
+![Integration](https://img.shields.io/badge/integratie-1.8.0-06434b)
+![App](https://img.shields.io/badge/app-1.8.0-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacy checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
@@ -18,7 +18,7 @@
 
 </div>
 
-> Independent community project by Quevinsta. Stable: **v1.7.0**. This branch contains **v1.8.0-beta.7**. The 2026 live broadcast has not yet been tested in practice.
+> Independent community project by Quevinsta. **v1.8.0**. The 2026 live broadcast has not yet been tested in practice.
 
 **Historical database:** special thanks to **Erwin Groenhof**, creator and maintainer of the [Top 2000 Database](https://top2000database.wordpress.com/). His independent archive provides historical editions from 1999 onward.
 
@@ -29,21 +29,21 @@
 - Historical rankings (from 1999 with optional archive), year-on-year movement and best known ranking.
 - Ranking search, estimated airtimes and personal voting lists with notifications.
 - Optional radio playback on Home Assistant media players.
-- Eleven dashboard cards, optional sidebar, home button and non-admin access.
+- Fifteen dashboard cards, optional sidebar, home button and non-admin access.
 - Holiday themes, AWTRIX displays and seven automation blueprints.
 - Automatic official ranking downloads and local ranking management.
 - Insights by edition and expandable track history.
 
-## What's new
+## What's new in v1.8.0
 
-- **v1.8.0-beta.7:** Favorite track and artist lists, a standalone card and notifications.
-- **v1.8.0-beta.6:** Artist statistics in Now Playing: unique tracks, best known rank and entries per loaded edition.
-- **v1.8.0-beta.5:** Fixed Insights, chart labels and expanded history state.
-- **v1.8.0-beta.4:** Clear statistics tiles and red history chart.
-- **v1.8.0-beta.3:** Direct track details and optional historical archive 1999–2025.
-- **v1.8.0-beta.2:** Interactive track history with charts and ranking extremes.
-- **v1.8.0-beta.1:** Edition insights, artist counts, decades and ranking changes.
-- **v1.7.0:** Automation blueprints, AWTRIX, improved server management, aligned versions and optional home button.
+- Historical archive 1999–2025, interactive track history and artist statistics.
+- Edition Insights and standalone Insights card.
+- Favorites, voting-list import, notifications and optional estimated broadcast calendar.
+- Personalized Control Center with reorderable sections, compact search results and mobile improvements.
+- Fifteen dashboard cards with automatic instance selection and optional manual settings.
+- Persistent recent playback history independent of open dashboards.
+- Test mode automatically switches off during live broadcasts.
+- The 2026 live broadcast still requires field testing.
 
 [Full changelog](CHANGELOG.en.md) · [All releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
 
@@ -290,3 +290,10 @@ type: custom:top2000-countdown-card
 hide_during_live: true
 ```
 Hides the card during the live phase; the dashboard layout may retain an empty slot.
+
+
+### Insights
+
+```yaml
+type: custom:top2000-insights-card
+```
