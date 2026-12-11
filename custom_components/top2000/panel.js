@@ -328,7 +328,7 @@ section{padding:14px;border-radius:16px}.eyebrow{margin-bottom:10px}.music{min-h
     if(newRanking)newRanking.open=rankingOpen;
     if(previousRanking && root.getElementById("ranking-card"))root.getElementById("ranking-card").replaceWith(previousRanking);
     const rankingCard=root.getElementById("ranking-card");
-    if(rankingCard)customElements.whenDefined("top2000-ranking-card").then(()=>{if(rankingCard.isConnected){rankingCard.setConfig({nowplaying:ids.nowplaying});rankingCard.hass=this._hass;}});
+    if(rankingCard)customElements.whenDefined("top2000-ranking-card").then(()=>{if(rankingCard.isConnected){rankingCard.setConfig({nowplaying:ids.nowplaying,compact:true});rankingCard.hass=this._hass;}});
     const votesPanel = root.getElementById("votes-panel");
     if (votesPanel) votesPanel.open = this._votesOpen === true;
     if (previousCard && root.getElementById("vote-card")) root.getElementById("vote-card").replaceWith(previousCard);
