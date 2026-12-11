@@ -8,8 +8,8 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-![Integratie](https://img.shields.io/badge/integratie-1.8.0--beta.7-06434b)
-![App](https://img.shields.io/badge/app-1.8.0--beta.7-e50914)
+![Integratie](https://img.shields.io/badge/integratie-1.8.0-06434b)
+![App](https://img.shields.io/badge/app-1.8.0-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 
@@ -19,7 +19,7 @@
 
 </div>
 
-> Onafhankelijk communityproject van Quevinsta. Stabiel: **v1.7.0**. Deze branch bevat **v1.8.0-beta.7**. De live-uitzending van 2026 is nog niet in de praktijk getest.
+> Onafhankelijk communityproject van Quevinsta. **v1.8.0**. De live-uitzending van 2026 is nog niet in de praktijk getest.
 
 **Historische database:** met dank aan **Erwin Groenhof**, maker en beheerder van de [Top 2000 Database](https://top2000database.wordpress.com/). Zijn onafhankelijke archief vormt de bron voor de historische edities vanaf 1999.
 
@@ -30,21 +30,21 @@
 - Historische ranglijsten vanaf 1999 (optioneel archief), stijgers/dalers en beste bekende notering.
 - Ranglijstzoeker, indicatieve afspeeltijden en persoonlijke stemlijsten met meldingen.
 - Optionele radiobediening via Home Assistant-mediaspelers.
-- Elf dashboardkaarten, optionele zijbalk, Home-knop en toegang voor gewone gebruikers.
+- Vijftien dashboardkaarten, optionele zijbalk, Home-knop en toegang voor gewone gebruikers.
 - Feestdagenthema’s, AWTRIX-schermen en zeven automatiseringsblueprints.
 - Automatisch ophalen van officiële ranglijsten en lokaal ranglijstbeheer.
 - Insights per editie en uitklapbare nummerhistorie.
 
-## Nieuw
+## Nieuw in v1.8.0
 
-- **v1.8.0-beta.7:** Favorietenlijsten voor nummers en artiesten, een losse kaart en meldingen.
-- **v1.8.0-beta.6:** Artiestenstatistieken bij Nu op de radio: unieke nummers, beste bekende notering en noteringen per geladen editie.
-- **v1.8.0-beta.5:** Insights hersteld, grafieklabels en behoud van uitklapstatus.
-- **v1.8.0-beta.4:** Overzichtelijke statistiektegels en rode historische grafiek.
-- **v1.8.0-beta.3:** Nummerdetails direct openen en optionele historische database 1999–2025.
-- **v1.8.0-beta.2:** Interactieve nummerhistorie met grafiek en uiterste noteringen.
-- **v1.8.0-beta.1:** Insights per editie, artiesten, decennia en ranglijstbewegingen.
-- **v1.7.0:** Automatiseringsblueprints, AWTRIX, verbeterd serverbeheer, gelijke versienummers en optionele Home-knop.
+- Historische database 1999–2025, interactieve nummerhistorie en artiestenstatistieken.
+- Insights per editie en als losse dashboardkaart.
+- Favorieten, stemlijstimport, meldingen en optionele kalender met geschatte uitzendtijden.
+- Persoonlijk Control Center met verplaatsbare segmenten, compacte zoekresultaten en mobiele verbeteringen.
+- Vijftien dashboardkaarten met automatische instantieselectie en optionele handmatige instellingen.
+- Centrale opslag van recent afgespeelde nummers, onafhankelijk van open dashboards.
+- Testmodus wordt tijdens de live-uitzending automatisch uitgeschakeld.
+- De live-uitzending van 2026 moet nog in de praktijk worden getest.
 
 [Volledig wijzigingsoverzicht](CHANGELOG.md) · [Alle releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
 
@@ -292,3 +292,10 @@ type: custom:top2000-countdown-card
 hide_during_live: true
 ```
 Verbergt de kaart zelf tijdens de livefase; de dashboardindeling kan afhankelijk van de gebruikte layout een lege ruimte behouden.
+
+
+### Insights
+
+```yaml
+type: custom:top2000-insights-card
+```
