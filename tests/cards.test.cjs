@@ -161,22 +161,24 @@ test("ranking pagination only appears for multiple pages and shows ranges",async
   const c=new (classes.get("top2000-ranking-card"))();
   c.setConfig({nowplaying:"sensor.example_nowplaying_2"});
   const calls=[];
-  let total=50;
+  let total=5;
   c.hass={states,callWS:async msg=>{calls.push(msg.offset);return {year:2025,total,offset:msg.offset,tracks:Array.from({length:Math.min(50,Math.max(0,total-msg.offset))},(_,i)=>({position:msg.offset+i+1,artist:"A",title:"B"}))};}};
   await c.searchRanking(0);
-  assert.match(c.shadowRoot.innerHTML,/Resultaten 1–50 van 50/);
+  assert.match(c.shadowRoot.innerHTML,/Resultaten 1–5 van 5/);
   assert.doesNotMatch(c.shadowRoot.innerHTML,/id="ranking-(prev|next)"/);
-  total=124;await c.searchRanking(0);
+  total=54;await c.searchRanking(0);
   assert.match(c.shadowRoot.innerHTML,/id="ranking-prev" disabled/);
-  assert.match(c.shadowRoot.innerHTML,/1 \/ 3/);
+  assert.match(c.shadowRoot.innerHTML,/1 \/ 11/);
   await c.nodes["ranking-next"].onclick();
-  assert.match(c.shadowRoot.innerHTML,/Resultaten 51–100 van 124/);
-  assert.match(c.shadowRoot.innerHTML,/2 \/ 3/);
+  assert.match(c.shadowRoot.innerHTML,/Resultaten 6–10 van 54/);
+  assert.equal(c.rankingResult.tracks.length,5);
+  await c.searchRanking(45);
   await c.nodes["ranking-next"].onclick();
-  assert.match(c.shadowRoot.innerHTML,/Resultaten 101–124 van 124/);
+  assert.match(c.shadowRoot.innerHTML,/Resultaten 51–54 van 54/);
   assert.match(c.shadowRoot.innerHTML,/id="ranking-next" disabled/);
   await c.nodes["ranking-prev"].onclick();
-  assert.deepEqual(calls,[0,0,50,100,50]);
+  assert.equal(c.rankingResult.tracks[0].position,46);
+  assert.deepEqual(calls,[0,0,0,0,50,0]);
   total=0;await c.searchRanking(0);
   assert.match(c.shadowRoot.innerHTML,/Geen resultaten gevonden/);
   assert.doesNotMatch(c.shadowRoot.innerHTML,/id="ranking-(prev|next)"/);
@@ -262,7 +264,7 @@ test("historical ranking indicators distinguish missing data and movement",()=>{
 test("Insights lazily loads edition statistics and escapes artist names",async()=>{
   let Insights;
   class Element {
-    attachShadow(){const nodes={year:{},refresh:{}};return this.shadowRoot={innerHTML:"",getElementById:id=>nodes[id]};}
+    attachShadow(){const nodes={year:{},refresh:{},"tab-rises":{},"tab-artists":{},next:{},prev:{}};this.nodes=nodes;return this.shadowRoot={innerHTML:"",getElementById:id=>nodes[id]};}
   }
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8"),{
     HTMLElement:Element,URL,customElements:{get:()=>undefined,define:(name,cls)=>{if(name==="top2000-insights")Insights=cls;}}
@@ -273,7 +275,10 @@ test("Insights lazily loads edition statistics and escapes artist names",async()
   await card.load();
   assert.equal(calls[0].insights,true);
   assert.match(card.shadowRoot.innerHTML,/&lt;Artist&gt;/);
+  card.nodes["tab-rises"].onclick();
   assert.match(card.shadowRoot.innerHTML,/Importeer de voorgaande editie/);
+  card.nodes["tab-artists"].onclick();
+  assert.match(card.shadowRoot.innerHTML,/&lt;Artist&gt;/);
   await card.load(2024);
   assert.equal(calls[1].year,2024);
 });
