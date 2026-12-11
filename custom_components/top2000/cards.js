@@ -132,7 +132,11 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
       if(this.rankingBusy)return;
       const id=idFor(this._hass,this.config,"nowplaying");if(!id)return;
       this.rankingBusy=true;this.rankingError="";this.render();
-      try {this.rankingResult=await this._hass.callWS({type:"top2000/ranking",entity_id:id,query:this.rankingQuery||"",offset});}
+      try {
+        const result=await this._hass.callWS({type:"top2000/ranking",entity_id:id,query:this.rankingQuery||"",offset:Math.floor(offset/50)*50});
+        const start=offset%50;
+        this.rankingResult={...result,offset,tracks:(result.tracks||[]).slice(start,start+5)};
+      }
       catch(error) {
         this.rankingResult=null;
         const code=error?.code;
@@ -211,7 +215,7 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
             const count=(result.tracks||[]).length;
             if(total===0)body+='<small>Geen resultaten gevonden.</small>';
             else if(count>0)body+='<small style="text-align:center;margin-top:12px" role="status">Resultaten '+(offset+1)+'–'+Math.min(offset+count,total)+' van '+total+'</small>';
-            if(total>50)body+='<div class="buttons" style="align-items:center"><button id="ranking-prev" '+(this.rankingBusy||offset===0?"disabled":"")+'>‹ Vorige</button><small style="white-space:nowrap" aria-label="Paginanummer">'+(Math.floor(offset/50)+1)+' / '+Math.ceil(total/50)+'</small><button id="ranking-next" '+(this.rankingBusy||offset+50>=total?"disabled":"")+'>Volgende ›</button></div>';
+            if(total>5)body+='<div class="buttons" style="align-items:center"><button id="ranking-prev" '+(this.rankingBusy||offset===0?"disabled":"")+'>‹ Vorige</button><small style="white-space:nowrap" aria-label="Paginanummer">'+(Math.floor(offset/5)+1)+' / '+Math.ceil(total/5)+'</small><button id="ranking-next" '+(this.rankingBusy||offset+5>=total?"disabled":"")+'>Volgende ›</button></div>';
           }
           break;
         }
@@ -264,8 +268,8 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
           input.oninput=e=>{this.rankingDraft=e.target.value;};
         }
         on("ranking-form","onsubmit",e=>{e.preventDefault();this.rankingQuery=(this.rankingDraft||"").trim();this.searchRanking(0);});
-        on("ranking-prev","onclick",()=>this.searchRanking(Math.max(0,this.rankingResult.offset-50)));
-        on("ranking-next","onclick",()=>this.searchRanking(this.rankingResult.offset+50));
+        on("ranking-prev","onclick",()=>this.searchRanking(Math.max(0,this.rankingResult.offset-5)));
+        on("ranking-next","onclick",()=>this.searchRanking(this.rankingResult.offset+5));
       }
       if(kind==="votes" && hass.user?.is_admin===true){
         on("vote-test-list","onchange",e=>{this.voteTestList=e.target.value;});
