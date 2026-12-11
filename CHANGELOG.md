@@ -1,3 +1,14 @@
+## v1.8.0
+
+- Historische database 1999–2025, interactieve nummerhistorie en artiestenstatistieken.
+- Insights per editie en als losse dashboardkaart.
+- Favorieten, stemlijstimport, meldingen en optionele kalender met geschatte uitzendtijden.
+- Persoonlijk Control Center met verplaatsbare segmenten, compacte zoekresultaten en mobiele verbeteringen.
+- Vijftien dashboardkaarten met automatische instantieselectie en optionele handmatige instellingen.
+- Centrale opslag van recent afgespeelde nummers, onafhankelijk van open dashboards.
+- Testmodus wordt tijdens de live-uitzending automatisch uitgeschakeld.
+- De live-uitzending van 2026 moet nog in de praktijk worden getest.
+
 ## 1.8.0-beta.9
 - Herstel koppeling tussen stemlijsten en favorieten, ook vóór publicatie van de officiële ranglijst.
 - Vernieuw beschikbare stemlijsten bij gewijzigde sensorgegevens.
