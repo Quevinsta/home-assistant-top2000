@@ -1,4 +1,6 @@
 import importlib.util
+import json
+import re
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -63,6 +65,23 @@ class BeheerUITest(unittest.TestCase):
         self.assertIn('window.scrollTo(0, y)', html)
         self.assertIn('main.replaceWith(next)', html)
         self.assertIn('a[data-refresh]', html)
+
+    def test_live_simulation_uses_ranking_without_changing_radio(self):
+        rows = [
+            dict(position=rank, artist="Example", title=f"Song {rank}",
+                 _artist=server.normalize_artist("Example"), _title=server.normalize(f"Song {rank}"))
+            for rank in range(1, 2001)
+        ]
+        with patch.object(server, "tracks", rows), patch.object(server, "positions", {r["position"]: r for r in rows}), patch.object(server, "list_year", server.YEAR - 1):
+            before = server.radio.copy()
+            page = self.client.get("/beheer", environ_overrides=self.ingress)
+            self.assertEqual(page.status_code, 200)
+            data = re.search(r'<script type="application/json" id="simulation-steps">(.*?)</script>', page.get_data(as_text=True))
+            self.assertIsNotNone(data)
+            steps = json.loads(data.group(1))
+            self.assertEqual([s["position"] for s in steps], [None, 2000, 1999, None, None, 1998, 1, None])
+            self.assertTrue(all(s["ok"] and s["mode"] == "simulation" for s in steps))
+            self.assertEqual(before, server.radio)
 
     def test_insights_statistics(self):
         def track(artist, title, rank, year):
