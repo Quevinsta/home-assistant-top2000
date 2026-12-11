@@ -30,20 +30,16 @@
 - Ranking search, estimated airtimes and personal voting lists with notifications.
 - Optional radio playback on Home Assistant media players.
 - Fifteen dashboard cards, optional sidebar, home button and non-admin access.
-- Holiday themes, AWTRIX displays and seven automation blueprints.
+- Holiday themes, AWTRIX displays and automation blueprints.
 - Automatic official ranking downloads and local ranking management.
 - Insights by edition and expandable track history.
 
 ## What's new in v1.8.0
 
-- Historical archive 1999–2025, interactive track history and artist statistics.
-- Edition Insights and standalone Insights card.
-- Favorites, voting-list import, notifications and optional estimated broadcast calendar.
-- Personalized Control Center with reorderable sections, compact search results and mobile improvements.
-- Fifteen dashboard cards with automatic instance selection and optional manual settings.
-- Persistent recent playback history independent of open dashboards.
-- Test mode automatically switches off during live broadcasts.
-- The 2026 live broadcast still requires field testing.
+- Interactive history from 1999, edition Insights and artist statistics.
+- Favorites, voting-list import, notifications and estimated broadcast calendar.
+- Customizable Control Center, fifteen standalone cards and persistent recent live tracks.
+- Automatic test-mode shutdown during the live broadcast.
 
 [Full changelog](CHANGELOG.en.md) · [All releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
 
@@ -124,6 +120,10 @@ Two optional YAML dashboards are in `home-assistant/`. The built-in Control Cent
 
 Back up first. Update the server app via Apps and the integration via Marketplace. Select matching stable or beta versions and restart Home Assistant after the integration update. Do not remove the existing integration or entities.
 
+### Testing beta versions (optional)
+
+Add `https://github.com/Quevinsta/home-assistant-top2000#beta` to the app store to install **Top 2000 (Beta)** separately when a beta is available. The beta uses `/share/top2000_beta`; stable uses `/share/top2000`. Keep host ports disabled. Reconfigure the existing integration to use the beta server hostname and port 5060; do not remove your integration or entities. The integration itself cannot be installed twice. Imports and voting lists must be configured separately. Choose matching beta releases of the app and integration.
+
 ## Voting lists and notifications
 
 Open the Top 2000 app web interface, name your list and paste the personal NPO link. Manual entry is also supported (Artist | Title per line). Up to 35 tracks per list and ten lists per installation. The URL is not stored. Voting lists are shared with anyone with access to the local API and Home Assistant entities; avoid personal names if undesirable. Keep the API port internal.
@@ -160,6 +160,38 @@ Add `test: false` under `event_data` to receive real notifications only.
 
 See the [voting lists and notifications guide](documentatie/stemlijsten.en.md) for installation, testing and automation examples.
 
+### Favorites
+Open **Favorites** in the Control Center or add the standalone card (`custom:top2000-favorites-card`). Administrators can create up to ten lists with up to one hundred favorites each. Leave the title blank to follow every song by an artist. Lists are stored locally per integration entry, separately from official voting lists. Users with read access to the integration can view them. Import the [Favorites alert blueprint](blueprints/automation/quevinsta/top2000_favorite_notification.yaml) for notifications at 0, 1, 3 or 5 songs remaining during the real broadcast.
+
+### Personal layout and schedule
+Edit the Control Center to hide or reorder segments. Layout preferences are stored per user in the browser. Import voting lists into new or existing favorites lists. The schedule shows estimated times and refreshes every five minutes while open. Enable the disabled-by-default Top 2000 Favorites calendar entity in Settings → Devices & services → Entities. Calendar entries are estimates, not official broadcast times.
+
+### Additional dashboard cards
+
+```yaml
+type: custom:top2000-recent-tracks-card
+style: top2000
+```
+Shows up to three previously played, observed live tracks. History is stored centrally per integration entry and persists when the dashboard is closed or Home Assistant restarts.
+
+```yaml
+type: custom:top2000-vote-statistics-card
+style: top2000
+```
+Shows rankings and, when available, risers and fallers.
+
+```yaml
+type: custom:top2000-countdown-card
+hide_during_live: true
+```
+Hides the card during the live phase; the dashboard layout may retain an empty slot.
+
+### Insights
+
+```yaml
+type: custom:top2000-insights-card
+```
+
 ## Automation blueprints
 
 Import the desired blueprint under Settings → Automations & scenes → Blueprints → Import blueprint.
@@ -170,6 +202,7 @@ Import the desired blueprint under Settings → Automations & scenes → Bluepri
 - [Ranking import](https://github.com/Quevinsta/home-assistant-top2000/blob/main/blueprints/automation/quevinsta/top2000_ranking_notification.yaml)
 - [Milestone](https://github.com/Quevinsta/home-assistant-top2000/blob/main/blueprints/automation/quevinsta/top2000_milestone.yaml)
 - [Broadcast start](https://github.com/Quevinsta/home-assistant-top2000/blob/main/blueprints/automation/quevinsta/top2000_start.yaml)
+- [Favorites alert](blueprints/automation/quevinsta/top2000_favorite_notification.yaml)
 - [Favorite playing](https://github.com/Quevinsta/home-assistant-top2000/blob/main/blueprints/automation/quevinsta/top2000_vote_actions.yaml)
 
 AWTRIX requires MQTT in Home Assistant and a clock running AWTRIX 3 or AWTRIX NG. Select the firmware in both AWTRIX blueprints (AWTRIX 3 remains the default; select AWTRIX NG for TC002). Re-import the updated blueprints and reload automations. Enter the clock's MQTT prefix without a trailing slash and optionally an installed icon, such as `nporadio2`. Select Now Playing, Countdown, Test and Test mode from the same integration; suffixed entities are supported. The display refreshes every 30 seconds and disappears after the broadcast, on invalid live data, or at most 90 seconds after updates stop. Test mode shows a TEST label during countdown. On AWTRIX NG (TC002), the display blueprint uses two rows: TOP2000 with rank in a small static top row (6 pixels), artist – title in a larger bottom row (10 pixels, scrolls when needed). The larger NG font is configurable; the countdown uses a narrow font for readability. With an icon, the heading is shortened to TOP#rank. The countdown displays days, hours and minutes (e.g. 17D 22U 07M), rounding remaining seconds up to the next whole minute. Both rows use uppercase text. The icon is off by default but can be enabled. AWTRIX 3 retains a single row. Global clock brightness is intentionally unchanged. Disable competing custom Top 2000 clock automations to avoid duplicates. Voting alerts can filter the list name; capitalization, straight or curly apostrophes and extra whitespace are ignored. Test alerts are disabled by default. Enable them in the notification or AWTRIX voting alert blueprint to use the Control Center test button; select the same list and distance. The favorite-playing action blueprint only responds to real broadcasts. Milestone actions may retrigger if the same live rank is lost and restored. Start actions only respond to countdown → live.
@@ -177,7 +210,7 @@ AWTRIX requires MQTT in Home Assistant and a clock running AWTRIX 3 or AWTRIX NG
 
 ## Screenshots
 
-The Control Center adapts automatically to screen width. The screenshots below show version 0.5.9.
+The Control Center adapts automatically to screen width. The screenshots below are illustrative and show an older interface.
 
 ### Desktop
 
@@ -255,35 +288,3 @@ Questions or problems? Use [GitHub Issues](https://github.com/Quevinsta/home-ass
 - [Test plan](documentatie/testplan.en.md)
 - [Initial release notes](documentatie/release-v1.0.0.en.md)
 - [App documentation](top2000/DOCS.en.md)
-
-### Favorites
-Open **Favorites** in the Control Center or add the standalone card (`custom:top2000-favorites-card`). Administrators can create up to ten lists with up to one hundred favorites each. Leave the title blank to follow every song by an artist. Lists are stored locally per integration entry, separately from official voting lists. Users with read access to the integration can view them. Import the [Favorites alert blueprint](blueprints/automation/quevinsta/top2000_favorite_notification.yaml) for notifications at 0, 1, 3 or 5 songs remaining during the real broadcast.
-
-### Personal layout and schedule
-Edit the Control Center to hide or reorder segments. Layout preferences are stored per user in the browser. Import voting lists into new or existing favorites lists. The schedule shows estimated times and refreshes every five minutes while open. Enable the disabled-by-default Top 2000 Favorites calendar entity in Settings → Devices & services → Entities. Calendar entries are estimates, not official broadcast times.
-
-### Additional dashboard cards
-
-```yaml
-type: custom:top2000-recent-tracks-card
-style: top2000
-```
-Shows up to three previously played, observed live tracks. History is stored centrally per integration entry and persists when the dashboard is closed or Home Assistant restarts.
-
-```yaml
-type: custom:top2000-vote-statistics-card
-style: top2000
-```
-Shows rankings and, when available, risers and fallers.
-
-```yaml
-type: custom:top2000-countdown-card
-hide_during_live: true
-```
-Hides the card during the live phase; the dashboard layout may retain an empty slot.
-
-### Insights
-
-```yaml
-type: custom:top2000-insights-card
-```
