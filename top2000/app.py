@@ -17,6 +17,12 @@ from difflib import SequenceMatcher
 from flask import Flask, jsonify, request, render_template_string
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
+if __package__:
+    from .live_checks import phase_at, radio_snapshot, simulation_steps
+elif __name__ == "__main__":
+    from live_checks import phase_at, radio_snapshot, simulation_steps
+else:
+    from top2000.live_checks import phase_at, radio_snapshot, simulation_steps
 
 def lees_appversie():
     """Read the version from the same manifest Home Assistant uses."""
@@ -102,15 +108,7 @@ def format_contact(value):
 
 
 def phase():
-    now = datetime.now(TZ)
-
-    if now < START:
-        return "countdown"
-
-    if now < END:
-        return "live"
-
-    return "finished"
+    return phase_at(datetime.now(TZ), START, END)
 
 
 def normalize(value):
@@ -494,7 +492,7 @@ def update_radio(**values):
 def get_radio():
 
     with lock:
-        return radio.copy()
+        return radio_snapshot(radio, datetime.now(TZ))
 
 
 def read_exact(stream, length):
@@ -1635,6 +1633,9 @@ def beheer_page(melding, gekozen_jaar):
         editie, aantal = list_year, len(tracks)
         history_years = sorted(history_indexes, reverse=True)
         download_info = dict(download_status)
+        simulation = simulation_steps(
+            START, END, positions, lambda artist, title: ranking_data(artist, title, test=True)
+        ) if len(positions) == 2000 else []
     with vote_lock:
         try:
             vote_lists = read_votes()
@@ -1693,6 +1694,15 @@ footer{text-align:right;color:#b4cbd0;font-size:12px;padding:16px 2px}
 <div class="status"><span>Laatste contact</span><strong>{{ laatste_contact or 'Onbekend' }}</strong></div>
 <div class="status"><span>Appversie</span><strong>{{ app_version }}</strong></div>
 </section></div>
+<section style="margin-bottom:14px"><details id="live-simulation"><summary>Live-simulatie (veilig voorbeeld)</summary>
+<p class="muted">Versnelde oefening met de geladen editie. Geen echte uitzending, geen wijzigingen in de radiostatus en geen Home Assistant-meldingen.</p>
+{% if simulation %}<p class="muted">Oefeneditie: {{ editie }} · 8 scenario’s</p>
+<div id="simulation-result" role="status" class="notice">Druk op Start simulatie.</div>
+<button type="button" data-simulation-start>Start simulatie</button>
+<button type="button" data-simulation-stop>Stop simulatie</button>
+<script type="application/json" id="simulation-steps">{{ simulation|tojson }}</script>
+{% else %}<p class="muted">Importeer eerst een volledige ranglijst van 2000 nummers.</p>{% endif %}
+</details></section>
 <section><div class="eyebrow">Ranglijst importeren</div><h2>Officiële Top 2000-lijst</h2>
 <p class="muted">Download de officiële Excel-ranglijst bij <a href="https://www.nporadio2.nl/top2000" target="_blank" rel="noopener noreferrer">NPO Radio 2</a>. Kies het bijbehorende editiejaar. De lijst moet alle 2000 unieke posities bevatten.</p>
 {% if melding %}<p class="notice" role="status" data-action-message>{{ melding }}</p>{% endif %}
@@ -1722,6 +1732,36 @@ footer{text-align:right;color:#b4cbd0;font-size:12px;padding:16px 2px}
 <script>
 (() => {
   let busy = false;
+  let simulationTimer = null;
+  const stopSimulation = () => { clearInterval(simulationTimer); simulationTimer = null; };
+  const labels = {countdown: "Countdown", start: "Start uitzending", next: "Volgend nummer",
+    outage: "Verbinding weg", stale: "Verouderde metadata", recovery: "Verbinding hersteld",
+    final: "Nummer 1", finished: "Uitzending afgelopen"};
+  document.addEventListener("click", event => {
+    if (event.target.closest("[data-simulation-stop]")) {
+      stopSimulation();
+      document.querySelector("#simulation-result").textContent = "Simulatie gestopt.";
+    }
+    if (!event.target.closest("[data-simulation-start]")) return;
+    stopSimulation();
+    const output = document.querySelector("#simulation-result");
+    const steps = JSON.parse(document.querySelector("#simulation-steps").textContent);
+    let index = 0;
+    function show() {
+      if (index >= steps.length) {
+        stopSimulation();
+        output.textContent = "Simulatie voltooid · " + steps.filter(s => s.ok).length + "/" + steps.length + " controles geslaagd.";
+        return;
+      }
+      const step = steps[index++];
+      output.textContent = index + "/" + steps.length + " · " + labels[step.step] +
+        " · " + (step.connected ? "Verbonden" : "Niet verbonden") +
+        (step.position ? " · #" + step.position + " " + step.artist + " – " + step.title : "") +
+        " · " + (step.ok ? "OK" : "Controleer match");
+    }
+    show();
+    simulationTimer = setInterval(show, 2000);
+  });
   async function update(url, options, source) {
     if (busy) return;
     busy = true;
@@ -1744,6 +1784,7 @@ footer{text-align:right;color:#b4cbd0;font-size:12px;padding:16px 2px}
         const target = source.closest("details");
         (target ? next.querySelector("#" + target.id) : section)?.append(message);
       }
+      stopSimulation();
       main.replaceWith(next);
       window.scrollTo(0, y);
     } catch (error) {
@@ -1778,7 +1819,7 @@ footer{text-align:right;color:#b4cbd0;font-size:12px;padding:16px 2px}
 </script>
 </body></html>""", editie=editie, aantal=aantal, jaar=YEAR, min_edition_year=MIN_EDITION_YEAR, melding=melding,
         auto=auto_settings(), history_years=history_years, archive_years=[j for j in history_years if (DATA_DIR / f"archive_{j}.json").exists()], download_info=download_info, official_years=sorted((j for j in OFFICIAL_RANKINGS if MIN_EDITION_YEAR <= j <= YEAR), reverse=True), gekozen_jaar=gekozen_jaar, csrf_token=import_token,
-        verbonden=current["connected"], laatste_contact=format_contact(current["last_contact"]), vote_lists=vote_lists, app_version=APP_VERSION)
+        simulation=simulation, verbonden=current["connected"], laatste_contact=format_contact(current["last_contact"]), vote_lists=vote_lists, app_version=APP_VERSION)
 
 
 if __name__ == "__main__":
