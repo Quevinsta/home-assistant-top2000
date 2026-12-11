@@ -15,6 +15,7 @@ from homeassistant.helpers.storage import Store
 from .const import DOMAIN, CONF_SHOW_CONTROL_CENTER, CONF_ALLOW_NON_ADMIN, CONF_FESTIVE_THEME, CONF_FESTIVE_ANIMATIONS, CONF_FESTIVE_PREVIEW
 from .api import lees_api
 from .favorites import clean_lists, events as favorite_events
+from .recent import RecentHistory
 
 _LOGGER = logging.getLogger(__name__)
 VERSION = json.loads(Path(__file__).with_name("manifest.json").read_text(encoding="utf-8"))["version"]
@@ -39,11 +40,10 @@ async def async_setup_entry(hass, entry):
     ranking_store = Store(hass, 1, "top2000_ranking_events_" + entry.entry_id)
     ranking_sent = set(await ranking_store.async_load() or [])
 
-    recent_store = Store(hass, 1, "top2000_recent_" + entry.entry_id)
-    recent = await recent_store.async_load() or []
+    recent = RecentHistory(Store(hass, 1, "top2000_recent_" + entry.entry_id))
+    await recent.load()
 
     async def ophalen():
-        nonlocal recent
         paden = ("nowplaying", "countdown", "program", "test", "health", "votes")
         waarden = await asyncio.gather(
             *(lees_api(sessie, url, pad) for pad in paden),
@@ -55,25 +55,11 @@ async def async_setup_entry(hass, entry):
             raise UpdateFailed("Top 2000-server niet bereikbaar of ongeldig antwoord")
         live = gegevens.get("nowplaying")
         if live is not None:
-            updated = recent
-            year, rank = live.get("list_year"), live.get("position")
-            if (live.get("phase") == "live" and live.get("ranking_active") is True
-                    and live.get("connected") is True and live.get("matched") is True
-                    and live.get("playing_music") is True and live.get("year") == year
-                    and type(year) is int and type(rank) is int and 1 <= rank <= 2000
-                    and isinstance(live.get("artist"), str) and live["artist"].strip()
-                    and isinstance(live.get("title"), str) and live["title"].strip()):
-                track = {"year": year, "position": rank, "artist": live["artist"], "title": live["title"]}
-                updated = [track] + [t for t in recent if t["year"] == year and t["position"] != rank]
-                updated = updated[:3]
-            if updated != recent:
-                try:
-                    await recent_store.async_save(updated)
-                except OSError:
-                    _LOGGER.warning("Recente nummers konden niet worden opgeslagen")
-                else:
-                    recent = updated
-            live["recent_tracks"] = recent
+            try:
+                await recent.update(live)
+            except OSError:
+                _LOGGER.warning("Recente nummers konden niet worden opgeslagen")
+            live["recent_tracks"] = recent.state.get("tracks", [])
         await vote_events.update(gegevens)
         async with favorite_lock:
             data = favorites["data"]
