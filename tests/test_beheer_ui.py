@@ -64,9 +64,65 @@ class BeheerUITest(unittest.TestCase):
         self.assertIn('main.replaceWith(next)', html)
         self.assertIn('a[data-refresh]', html)
 
+    def test_insights_statistics(self):
+        def track(artist, title, rank, year):
+            return dict(artist=artist, title=title, position=rank, release_year=year,
+                        _artist=server.normalize_artist(artist), _title=server.normalize(title))
+        current = [track("Queen", "A", 1, 1975), track("Queen", "B", 2, None),
+                   track("Other", "C", 3, 2020)]
+        previous = [track("Queen", "A", 8, 1975), track("Other", "C", 1, 2020)]
+        with patch.object(server, "insight_tracks", {2025: current}), patch.object(server, "history_indexes", {1999: server.ranking_index(previous), 2024: server.ranking_index(previous), 2025: server.ranking_index(current)}):
+            result = self.client.get("/insights").get_json()
+            stats = result["stats"]
+            self.assertEqual(result["years"], [2025])
+            self.assertEqual(stats["artist_count"], 2)
+            self.assertEqual(stats["top_artists"][0], {"artist": "Queen", "count": 2})
+            self.assertEqual(stats["unknown_release_year"], 1)
+            self.assertEqual(stats["new_entries"], 1)
+            self.assertEqual(stats["rises"][0]["change"], 7)
+            self.assertEqual(stats["rises"][0]["previous_position"], 8)
+            self.assertEqual(stats["rises"][0]["history_years"], [1999, 2024, 2025])
+            self.assertEqual(stats["falls"][0]["change"], -2)
+            self.assertEqual(self.client.get("/insights?year=2023").status_code, 404)
+        with patch.object(server, "insight_tracks", {}):
+            self.assertEqual(self.client.get("/insights").get_json(), {"years": [], "stats": None})
+
+    def test_track_history_ambiguous_editions(self):
+        track = {"artist": "Queen", "title": "A", "position": 12}
+        key = (server.normalize_artist("Queen"), server.normalize("A"))
+        indexes = {2020: {}, 2022: {key: [100]}, 2023: {key: [40, 50]},
+                   2024: {key: [12]}, 2025: {key: [50]}, 2026: {key: [12]}}
+        with patch.object(server, "history_indexes", indexes), patch.object(server, "list_year", 2026):
+            result = server.history_for(track)
+            self.assertEqual(result["history_ambiguous_years"], [2023])
+            self.assertEqual(result["history_years"], sorted(indexes))
+            self.assertEqual(result["best_position"], 12)
+            self.assertEqual(result["position_change"], 38)
+            self.assertFalse(result["history_complete"])
+            self.assertNotIn(2023, [row["year"] for row in result["history"]])
+
     def test_contact_format(self):
         self.assertEqual(server.format_contact("2026-12-05T23:44:34+00:00"), "06-12-2026 om 00:44:34")
         self.assertEqual(server.format_contact("2026-07-01T10:00:00+00:00"), "01-07-2026 om 12:00:00")
         self.assertIsNone(server.format_contact(None))
         self.assertIsNone(server.format_contact("<test>"))
 
+
+
+class ArchiveTest(unittest.TestCase):
+    def test_archive_import_preserves_official(self):
+        import tempfile
+        from io import BytesIO
+        from openpyxl import Workbook
+        book = Workbook()
+        sheet = book.active
+        sheet.title = "1999"
+        sheet.append(["Notering 1999", "Artiest", "Titel", "Jaar"])
+        for rank in range(1, 2001):
+            sheet.append([rank, "Artist", 1999 if rank == 1 else f"Track {rank}", 1982])
+        data = BytesIO()
+        book.save(data)
+        with tempfile.TemporaryDirectory() as directory, patch.object(server, "DATA_DIR", Path(directory)), patch.object(server, "YEAR", 2001), patch.object(server, "history_indexes", {2000: {}}), patch.object(server, "insight_tracks", {}), patch.object(server, "list_year", None), patch.object(server, "load_database"):
+            self.assertEqual(server.import_archive(data.getvalue()), 1)
+            self.assertTrue((Path(directory) / "archive_1999.json").exists())
+            self.assertFalse((Path(directory) / "archive_2000.json").exists())

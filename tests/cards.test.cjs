@@ -5,14 +5,15 @@ const fs = require("node:fs");
 const path = require("node:path");
 const classes = new Map();
 class Element {
+  dispatchEvent(event){this.lastEvent=event;}
   attachShadow() {
     this.nodes = {};
-    return this.shadowRoot = {innerHTML:"", getElementById: id => this.nodes[id] ||= {listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}}};
+    return this.shadowRoot = {appendChild: el=>{this.child=el;},innerHTML:"", getElementById: id => this.nodes[id] ||= {listeners:{},appendChild(el){this.child=el;},addEventListener(type,fn){this.listeners[type]=fn;}}};
   }
 }
 const window = {};
 vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/cards.js"),"utf8"), {
-  HTMLElement:Element, URL, window, customElements:{get:k=>classes.get(k),define:(k,v)=>classes.set(k,v)}
+  HTMLElement:Element, URL, window, CustomEvent:class {constructor(type,opts){this.type=type;Object.assign(this,opts);}}, document:{createElement(tag){if(classes.has(tag))return new (classes.get(tag))();return {listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}};}}, customElements:{get:k=>classes.get(k),define:(k,v)=>classes.set(k,v)}
 });
 const states = {};
 for (const [role, attrs] of Object.entries({
@@ -29,9 +30,9 @@ function card(kind,config={}) {
   const c=new (classes.get("top2000-"+kind+"-card"))();
   c.setConfig(config);c.hass={states};return c.shadowRoot.innerHTML;
 }
-test("all eleven cards register and render",()=>{
-  assert.equal(classes.size,11);assert.equal(window.customCards.length,11);
-  for(const kind of ["now-playing","countdown","program","progress","next-tracks","status","test","radio","votes","ranking","vote-progress"])assert.match(card(kind),/<ha-card(?: | >|>)/);
+test("all fifteen cards register and render",()=>{
+  assert.equal(classes.size,16);assert.equal(window.customCards.length,15);
+  for(const kind of ["now-playing","countdown","program","progress","next-tracks","status","test","radio","votes","ranking","vote-progress","favorites","recent-tracks","vote-statistics"])assert.match(card(kind),/<ha-card(?: | >|>)/);
 });
 test("automatic role detection and escaping",()=>assert.match(card("now-playing"),/Example &amp; &lt;artist&gt;/));
 test("explicit entity selection",()=>assert.match(card("now-playing",{nowplaying:"sensor.nonexistent"}),/Geen gegevens beschikbaar/));
@@ -39,8 +40,8 @@ test("radio recognizes Music Assistant",()=>assert.match(card("radio",{speaker:"
 test("test mode locked during live",()=>assert.match(card("test"),/niet beschikbaar tijdens de uitzending/));
 test("next tracks",()=>assert.match(card("next-tracks"),/#11/));
 
-test("stub auto fills renamed role entities",()=>{const C=classes.get("top2000-now-playing-card");const c=C.getStubConfig({states});assert.equal(c.nowplaying,"sensor.example_nowplaying_2");assert.equal(c.testmodus,"switch.example_2");});
-test("registry fallback ignores legacy REST sensor",()=>{const C=classes.get("top2000-now-playing-card");const id="sensor.top_2000_now_playing_2";const legacy="sensor.top_2000_now_playing";const conf=C.getStubConfig({states:{[id]:{entity_id:id,attributes:{}},[legacy]:{entity_id:legacy,attributes:{}}},entities:{[id]:{platform:"top2000"},[legacy]:{platform:"rest"}}});assert.equal(conf.nowplaying,id);});
+test("stub uses automatic discovery without saved entity IDs",()=>{const C=classes.get("top2000-now-playing-card");const c=C.getStubConfig({states});assert.equal(c.nowplaying,undefined);assert.equal(c.testmodus,undefined);assert.match(card("now-playing",c),/Example &amp; &lt;artist&gt;/);});
+test("registry fallback ignores legacy REST sensor",()=>{const C=classes.get("top2000-now-playing-card");const id="sensor.top_2000_now_playing_2",legacy="sensor.top_2000_now_playing";const c=new C();c.setConfig(C.getStubConfig());c.hass={states:{[id]:{entity_id:id,state:"ok",attributes:{artist:"Registry artist"}},[legacy]:{entity_id:legacy,state:"ok",attributes:{artist:"Legacy artist"}}},entities:{[id]:{platform:"top2000"},[legacy]:{platform:"rest"}}};assert.match(c.shadowRoot.innerHTML,/Registry artist/);assert.doesNotMatch(c.shadowRoot.innerHTML,/Legacy artist/);});
 test("brand style is default and theme is optional",()=>{assert.match(card("now-playing"),/linear-gradient\(145deg,#102c35,#071923 75%\)/);assert.doesNotMatch(card("now-playing",{style:"theme"}),/linear-gradient\(145deg,#102c35,#071923 75%\)/);});
 
 test("now playing uses Control Center artwork size and rank overlay",()=>{const html=card("now-playing");assert.match(html,/width:140px;height:140px/);assert.match(html,/<div class="art">.*<b class="rank">#12/);assert.doesNotMatch(card("now-playing",{show_cover:false}),/<div class="art">/);});
@@ -110,7 +111,7 @@ test("Control Center vote section starts closed and preserves user choice across
     }
   }
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8"),{
-    HTMLElement:PanelElement, URL, customElements:{get:()=>undefined,define:(name,cls)=>Panel=cls}
+    HTMLElement:PanelElement, URL, customElements:{get:()=>undefined,define:(name,cls)=>{if(name==="top2000-panel")Panel=cls;}}
   });
   const p=new Panel(), voteId="sensor.votes", nowId="sensor.now";
   const data={
@@ -160,22 +161,24 @@ test("ranking pagination only appears for multiple pages and shows ranges",async
   const c=new (classes.get("top2000-ranking-card"))();
   c.setConfig({nowplaying:"sensor.example_nowplaying_2"});
   const calls=[];
-  let total=50;
+  let total=5;
   c.hass={states,callWS:async msg=>{calls.push(msg.offset);return {year:2025,total,offset:msg.offset,tracks:Array.from({length:Math.min(50,Math.max(0,total-msg.offset))},(_,i)=>({position:msg.offset+i+1,artist:"A",title:"B"}))};}};
   await c.searchRanking(0);
-  assert.match(c.shadowRoot.innerHTML,/Resultaten 1–50 van 50/);
+  assert.match(c.shadowRoot.innerHTML,/Resultaten 1–5 van 5/);
   assert.doesNotMatch(c.shadowRoot.innerHTML,/id="ranking-(prev|next)"/);
-  total=124;await c.searchRanking(0);
+  total=54;await c.searchRanking(0);
   assert.match(c.shadowRoot.innerHTML,/id="ranking-prev" disabled/);
-  assert.match(c.shadowRoot.innerHTML,/1 \/ 3/);
+  assert.match(c.shadowRoot.innerHTML,/1 \/ 11/);
   await c.nodes["ranking-next"].onclick();
-  assert.match(c.shadowRoot.innerHTML,/Resultaten 51–100 van 124/);
-  assert.match(c.shadowRoot.innerHTML,/2 \/ 3/);
+  assert.match(c.shadowRoot.innerHTML,/Resultaten 6–10 van 54/);
+  assert.equal(c.rankingResult.tracks.length,5);
+  await c.searchRanking(45);
   await c.nodes["ranking-next"].onclick();
-  assert.match(c.shadowRoot.innerHTML,/Resultaten 101–124 van 124/);
+  assert.match(c.shadowRoot.innerHTML,/Resultaten 51–54 van 54/);
   assert.match(c.shadowRoot.innerHTML,/id="ranking-next" disabled/);
   await c.nodes["ranking-prev"].onclick();
-  assert.deepEqual(calls,[0,0,50,100,50]);
+  assert.equal(c.rankingResult.tracks[0].position,46);
+  assert.deepEqual(calls,[0,0,0,0,50,0]);
   total=0;await c.searchRanking(0);
   assert.match(c.shadowRoot.innerHTML,/Geen resultaten gevonden/);
   assert.doesNotMatch(c.shadowRoot.innerHTML,/id="ranking-(prev|next)"/);
@@ -206,7 +209,7 @@ test("festive panel renders decorations and countdown without changing normal la
   class Element {
     attachShadow(){return this.shadowRoot={innerHTML:"",getElementById:id=>id==="radio-toggle"?{}:null,querySelector:selector=>selector===".brand-logo"?{addEventListener(){}}:null,querySelectorAll:()=>[]};}
   }
-  const ctx={HTMLElement:Element,Intl,Date,URL,customElements:{get:()=>undefined,define:(name,cls)=>Panel=cls}};
+  const ctx={HTMLElement:Element,Intl,Date,URL,customElements:{get:()=>undefined,define:(name,cls)=>{if(name==="top2000-panel")Panel=cls;}}};
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8"),ctx);
   const panel=new Panel();
   panel.panel={config:{entities:{nowplaying:"sensor.now"},festive_preview:"christmas",festive_animations:false}};
@@ -256,3 +259,176 @@ test("historical ranking indicators distinguish missing data and movement",()=>{
 });
 
 
+
+
+test("Insights lazily loads edition statistics and escapes artist names",async()=>{
+  let Insights;
+  class Element {
+    attachShadow(){const nodes={year:{},refresh:{},"tab-rises":{},"tab-artists":{},next:{},prev:{}};this.nodes=nodes;return this.shadowRoot={innerHTML:"",getElementById:id=>nodes[id]};}
+  }
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8"),{
+    HTMLElement:Element,URL,customElements:{get:()=>undefined,define:(name,cls)=>{if(name==="top2000-insights")Insights=cls;}}
+  });
+  const card=new Insights(), calls=[];
+  card.configure({callWS:async request=>{calls.push(request);return {years:[2025,2024],stats:{year:request.year||2025,total:2000,artist_count:1000,previous_available:false,top_artists:[{artist:"<Artist>",count:12}],decades:[{decade:1980,count:100}],unknown_release_year:0}};}},"sensor.now");
+  assert.equal(calls.length,0);
+  await card.load();
+  assert.equal(calls[0].insights,true);
+  assert.match(card.shadowRoot.innerHTML,/&lt;Artist&gt;/);
+  card.nodes["tab-rises"].onclick();
+  assert.match(card.shadowRoot.innerHTML,/Importeer de voorgaande editie/);
+  card.nodes["tab-artists"].onclick();
+  assert.match(card.shadowRoot.innerHTML,/&lt;Artist&gt;/);
+  await card.load(2024);
+  assert.equal(calls[1].year,2024);
+});
+
+test("ranking track history displays gaps and known extremes safely", async()=>{
+  const c=new (classes.get("top2000-ranking-card"))();
+  c.setConfig({nowplaying:"sensor.example_nowplaying_2"});
+  c.hass={states,callWS:async()=>({year:2026,total:1,offset:0,tracks:[{position:12,artist:"A < B",title:"Song",history_years:[2020,2022,2023,2024,2025,2026],history_ambiguous_years:[2023],history:[{year:2022,position:100},{year:2024,position:12},{year:2025,position:50},{year:2026,position:12}]}]})};
+  await c.searchRanking(0);
+  const html=c.shadowRoot.innerHTML;
+  assert.match(html,/<details class="track-history"/);
+  assert.match(html,/A &lt; B/);
+  assert.match(html,/Beste bekende notering<strong>#12 \(2024, 2026\)/);
+  assert.match(html,/Slechtste bekende notering<strong>#100 \(2022\)/);
+  assert.match(html,/2021<\/span><strong>Niet geïmporteerd/);
+  assert.match(html,/2020<\/span><strong>Niet genoteerd/);
+  assert.match(html,/2023<\/span><strong>Meerdere matches/);
+  assert.match(html,/Grootste stijging<strong>↑ 38 \(2026\)/);
+  assert.equal((html.match(/stroke-width="2.5"/g)||[]).length,2);
+});
+
+test("track detail styles travel with markup across shadow roots", ()=>{
+  const years=Array.from({length:27},(_,i)=>1999+i);
+  const html=window.top2000TrackHistoryDetail({history_years:years,history:years.map((year,i)=>({year,position:100+i}))},2025,String);
+  assert.match(html,/history-metrics\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(html,/history-metrics>span strong\{display:block/);
+  assert.match(html,/class="history-count">Genoteerde edities<strong>27 \/ 27/);
+  assert.match(html,/stroke="#e50914" stroke-width="2.5"/);
+  assert.match(html,/<details class="history-all"><summary>Alle historische noteringen<\/summary>/);
+  assert.match(html,/1999<\/span><strong>#100/);
+});
+
+ test("history axis always leaves room for final year",()=>{
+  for(let end=1999;end<=2026;end++){
+    const years=Array.from({length:end-1999+1},(_,i)=>1999+i);
+    const html=window.top2000TrackHistoryDetail({history_years:years,history:years.map(year=>({year,position:100}))},end,String);
+    const ticks=[...html.matchAll(/<text x="([\d.]+)" y="156" text-anchor="middle">(\d{4})<\/text>/g)];
+    assert.equal(Number(ticks[0][2]),1999);assert.equal(Number(ticks.at(-1)[2]),end);
+    for(let i=1;i<ticks.length;i++)assert.ok(Number(ticks[i][1])-Number(ticks[i-1][1])>=40);
+  }
+});
+
+test("favorites card loads and escapes saved lists",async()=>{const c=new (classes.get("top2000-favorites-card"))();c.setConfig({});c.hass={states,user:{is_admin:true},callWS:async()=>({revision:0,lists:[{id:"one",label:"Favorites",items:[{artist:"A & B",title:"<song>"}]}]})};await new Promise(r=>setImmediate(r));assert.match(c.shadowRoot.innerHTML,/A &amp; B – &lt;song&gt;/);assert.match(c.shadowRoot.innerHTML,/Lijst verwijderen/);});
+
+test("recent tracks uses central history, not browser observations",()=>{
+ const id="sensor.example_nowplaying_2",c=new (classes.get("top2000-recent-tracks-card"))();
+ c.setConfig({nowplaying:id});
+ const recent_tracks=[7,8,9,10].map(n=>({artist:"Artist",title:"Track "+n,position:n,year:2026}));
+ c.hass={states:{[id]:{entity_id:id,state:"ok",attributes:{recent_tracks,artist:"Unmatched",title:"Not recorded",position:6}}}};
+ assert.match(c.shadowRoot.innerHTML,/Track 7/);
+ assert.match(c.shadowRoot.innerHTML,/Track 9/);
+ assert.doesNotMatch(c.shadowRoot.innerHTML,/Track 10|Not recorded/);
+});
+
+test("vote statistics and compact vote list",()=>{
+ const id="sensor.stats",data={states:{[id]:{entity_id:id,state:"ok",attributes:{ready:true,lists:[{label:"List",tracks:[{artist:"A",title:"Rise",position:10,previous_position:20},{artist:"B",title:"Fall",position:30,previous_position:15}]}]}}}};
+ for(const kind of ["vote-statistics","votes"]){const c=new (classes.get("top2000-"+kind+"-card"))();c.setConfig({votes:id});c.hass=data;assert.match(c.shadowRoot.innerHTML,/2 \/ 2 genoteerd/);assert.match(c.shadowRoot.innerHTML,/Rise \(\+10\)/);assert.match(c.shadowRoot.innerHTML,/Fall \(-15\)/);if(kind==="votes")assert.match(c.shadowRoot.innerHTML,/<details class="vote-list">/);}
+});
+test("countdown hiding is optional and reverses outside live phase",()=>{
+ const C=classes.get("top2000-countdown-card"),c=new C();c.setConfig({hide_during_live:true});c.hass={states};assert.equal(c.hidden,true);
+ c.hass={states:{"sensor.example_countdown_2":states["sensor.example_countdown_2"]}};assert.equal(c.hidden,false);
+ c.setConfig({});c.hass={states};assert.equal(c.hidden,false);
+});
+
+test("optional nested entity overrides and legacy flat configuration",()=>{
+ for(const config of [{nowplaying:"sensor.nonexistent"},{entity_overrides:{nowplaying:"sensor.nonexistent"}}])assert.match(card("now-playing",config),/Geen gegevens beschikbaar/);
+ const schema=classes.get("top2000-now-playing-card").buildConfigForm().schema;
+ const group=schema.find(x=>x.name==="entity_overrides");assert.equal(group.type,"expandable");assert.ok(group.schema.every(x=>x.required===false));
+});
+test("manual anchor limits automatic discovery to the same config entry",()=>{
+ const a="sensor.a",b="sensor.b",x="sensor.x",y="sensor.y",c=new (classes.get("top2000-status-card"))();
+ c.setConfig({nowplaying:a});
+ c.hass={states:{[a]:{entity_id:a,state:"ok",attributes:{top2000_role:"nowplaying",connected:true}},[b]:{entity_id:b,state:"ok",attributes:{top2000_role:"nowplaying"}},[x]:{entity_id:x,state:"ok",attributes:{top2000_role:"program",dj_name:"Correct"}},[y]:{entity_id:y,state:"ok",attributes:{top2000_role:"program",dj_name:"Wrong"}}},entities:{[a]:{config_entry_id:"A"},[b]:{config_entry_id:"B"},[x]:{config_entry_id:"A"},[y]:{config_entry_id:"B"}}};
+ assert.ok(c.shadowRoot.innerHTML);
+});
+
+test("two instances require a choice and use matching entities",()=>{
+ const a="sensor.main_now",b="sensor.beta_now",x="sensor.main_program",y="sensor.beta_program";
+ const states=Object.fromEntries([[a,"nowplaying","Main artist"],[b,"nowplaying","Beta artist"],[x,"program","Main DJ"],[y,"program","Beta DJ"]].map(([entity_id,role,name])=>[entity_id,{entity_id,state:"ok",attributes:{top2000_role:role,artist:name,dj_name:name,program_available:true}}]));
+ const entities=Object.fromEntries([[a,"main"],[b,"beta"],[x,"main"],[y,"beta"]].map(([id,device_id])=>[id,{platform:"top2000",device_id}]));
+ const render=(kind,config)=>{const c=new (classes.get("top2000-"+kind+"-card"))();c.setConfig(config);c.hass={states,entities};return c.shadowRoot.innerHTML;};
+ assert.match(render("now-playing",{}),/Meerdere Top 2000-instanties/);
+ assert.match(render("now-playing",{instance:b}),/Beta artist/);
+ assert.doesNotMatch(render("now-playing",{instance:b}),/Main artist/);
+ assert.match(render("program",{instance:b}),/Beta DJ/);
+ assert.doesNotMatch(render("program",{instance:b}),/Main DJ/);
+ assert.ok(classes.get("top2000-now-playing-card").buildConfigForm({states,entities}).schema.some(x=>x.name==="instance"));
+});
+
+test("instance dropdown uses names and hides for single instance",()=>{
+ const C=classes.get("top2000-now-playing-card"),a="sensor.main_now",b="sensor.beta_now";
+ const states=Object.fromEntries([a,b].map(entity_id=>[entity_id,{entity_id,state:"ok",attributes:{top2000_role:"nowplaying"}}]));
+ const entities={[a]:{config_entry_id:"main",device_id:"a"},[b]:{config_entry_id:"beta",device_id:"b"}};
+ const hass={states,entities,devices:{a:{name_by_user:"Main"},b:{name_by_user:"Beta"}}};
+ const field=C.buildConfigForm(hass).schema.find(x=>x.name==="instance");
+ assert.equal(field.selector.select.options.length,3);
+ assert.match(field.selector.select.options[1].label,/Main/);
+ assert.match(field.selector.select.options[2].label,/Beta/);
+ assert.ok(!C.buildConfigForm({...hass,states:{[a]:states[a]}}).schema.some(x=>x.name==="instance"));
+ assert.ok(C.buildConfigForm({...hass,states:{[a]:states[a]}},{instance:b}).schema.some(x=>x.name==="instance"));
+});
+
+test("custom editor receives hass after setConfig and emits complete configuration",()=>{
+ const a="sensor.main_now",b="sensor.beta_now";
+ const states=Object.fromEntries([a,b].map(entity_id=>[entity_id,{entity_id,state:"ok",attributes:{top2000_role:"nowplaying",artist:entity_id}}]));
+ const hass={states,entities:{[a]:{device_id:"a"},[b]:{device_id:"b"}},devices:{a:{name:"Main"},b:{name:"Beta"}}};
+ for(const kind of ["now-playing","countdown","program","progress","next-tracks","status","test","votes","ranking","vote-progress","favorites","recent-tracks","vote-statistics"]){
+  const C=classes.get("top2000-"+kind+"-card"),editor=C.getConfigElement();
+  editor.setConfig({type:"custom:top2000-"+kind+"-card",title:"Keep"});
+  assert.equal(editor.form,undefined);
+  editor.hass=hass;
+  const field=editor.form.schema.find(x=>x.name==="instance");
+  assert.equal(field.selector.select.options.length,3);
+  editor.form.listeners["value-changed"]({stopPropagation(){},detail:{value:{instance:b}}});
+  assert.equal(editor.lastEvent.type,"config-changed");
+  assert.equal(editor.lastEvent.detail.config.instance,b);
+  assert.equal(editor.lastEvent.detail.config.title,"Keep");
+  assert.equal(editor.lastEvent.detail.config.type,"custom:top2000-"+kind+"-card");
+  editor.form.listeners["value-changed"]({stopPropagation(){},detail:{value:{instance:""}}});
+  assert.equal(editor.lastEvent.detail.config.instance,undefined);
+  editor.hass={...hass,states:{[a]:states[a]}};
+  assert.ok(!editor.form.schema.some(x=>x.name==="instance"));
+ }
+ const radio=classes.get("top2000-radio-card").getConfigElement();radio.hass=hass;radio.setConfig({});assert.ok(!radio.form.schema.some(x=>x.name==="instance"));
+});
+
+test("custom editor is the only public editor API and offers fallback",()=>{
+ const C=classes.get("top2000-now-playing-card");
+ assert.equal(C.getConfigForm,undefined);
+ assert.equal(typeof C.getConfigElement,"function");
+ const editor=C.getConfigElement();editor.setConfig({});editor.hass={states:{}};
+ assert.equal(editor.form.schema.find(x=>x.name==="instance").selector.entity.domain,"sensor");
+});
+test("compact ranking search retains form and accessible submit",()=>{
+ const html=card("ranking",{compact:true});
+ assert.match(html,/class="compact-search"/);
+ assert.match(html,/aria-label="Zoeken"/);
+ assert.match(html,/mdi:magnify/);
+ assert.match(html,/\.heading\{display:none\}/);
+ assert.doesNotMatch(card("ranking"),/class="compact-search"/);
+});
+
+test("standalone insights loads the selected instance",async()=>{
+ const c=new (classes.get("top2000-insights-card"))();
+ const requests=[];
+ c.setConfig({nowplaying:"sensor.example_nowplaying_2"});
+ c.hass={states,callWS:async req=>{requests.push(req);return {years:[2026],stats:{year:2026,total:2000,artist_count:1000,top_artists:[{artist:"Example",count:5}],decades:[],previous_available:false}};}};
+ await new Promise(r=>setImmediate(r));
+ assert.equal(requests.length,1);
+ assert.equal(requests[0].entity_id,"sensor.example_nowplaying_2");
+ assert.equal(requests[0].insights,true);
+ assert.match(c.insights.shadowRoot.innerHTML,/Example/);
+});

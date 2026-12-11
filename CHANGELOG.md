@@ -1,8 +1,57 @@
+## v1.8.0
+
+- Historische database 1999–2025, interactieve nummerhistorie en artiestenstatistieken.
+- Insights per editie en als losse dashboardkaart.
+- Favorieten, stemlijstimport, meldingen en optionele kalender met geschatte uitzendtijden.
+- Persoonlijk Control Center met verplaatsbare segmenten, compacte zoekresultaten en mobiele verbeteringen.
+- Vijftien dashboardkaarten met automatische instantieselectie en optionele handmatige instellingen.
+- Centrale opslag van recent afgespeelde nummers, onafhankelijk van open dashboards.
+- Testmodus wordt tijdens de live-uitzending automatisch uitgeschakeld.
+- De live-uitzending van 2026 moet nog in de praktijk worden getest.
+
+## 1.8.0-beta.9
+- Herstel koppeling tussen stemlijsten en favorieten, ook vóór publicatie van de officiële ranglijst.
+- Vernieuw beschikbare stemlijsten bij gewijzigde sensorgegevens.
+
+## 1.8.0-beta.8
+- Control Center: segmenten verbergen, verplaatsen en lokaal opslaan.
+- Stemlijsten importeren naar favorieten.
+- Geschatte uitzendplanning en optionele kalender.
+
 **Nederlands** | [English](CHANGELOG.en.md)
 
 # Wijzigingen
 
-## V1.7.0 – 9 december 2026
+## v1.8.0-beta.7
+
+- Favorietenlijsten voor nummers en artiesten, dashboardkaart en meldingen.
+
+## V1.8.0-beta.6
+
+- Artiestenstatistieken bij Nu op de radio, standaard ingeklapt; alle geladen edities, unieke nummers, beste notering en trend.
+- API via de bestaande beveiligde Home Assistant-websocket.
+
+## V1.8.0-beta.5
+
+- Insights hersteld voor historische edities; grafieklabels overlappen niet en historische details blijven open. Permanente bronvermelding voor Erwin Groenhof.
+
+## V1.8.0-beta.4
+
+- Nummerhistorie: statistiektegels, leesbare historische noteringen en rode grafiek in alle weergaven.
+
+## V1.8.0-beta.3
+
+- Optionele historische database vanaf 1999, direct uitklapbare nummerinformatie en compacte hoofdkaart.
+
+## V1.8.0-beta.2
+
+- Uitklapbare nummerhistorie in de ranglijstzoeker, grafiek en uiterste noteringen; ontbrekende en dubbelzinnige edities blijven onderscheiden.
+
+## V1.8.0-beta.1
+
+- Insights per editie: artiesten, decennia en ranglijstbewegingen.
+
+## V1.7.0-beta.12
 
 - Versienummers app en integratie gelijkgetrokken; serverbeheer behoudt de weergave na handelingen. Optionele Home-knop en verbeterde zichtbaarheid van stemlijsten. AWTRIX en automatiseringsblueprints verfijnd.
 
@@ -225,4 +274,5 @@
 
 - Mobiele praktijktest, definitieve privacy- en veiligheidscontrole en documentatie.
 - Live ranglijstverwerking van 2026 nog niet in de uitzending getest.
+
 

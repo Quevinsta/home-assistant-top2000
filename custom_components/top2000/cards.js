@@ -9,13 +9,41 @@ function historyMarkup(a, esc, year = a.list_year) {
   const best = Number.isInteger(a.best_position) ? "Beste bekende notering: #" + a.best_position + (bestYears.length ? " (" + bestYears.join(", ") + ")" : "") : "";
   const rows = a.history.filter(r=>Number.isInteger(r.year)&&Number.isInteger(r.position)).map(r=>esc(r.year)+": #"+esc(r.position)).join(" · ");
   const cls = prior && change > 0 ? "rise" : prior && change < 0 ? "fall" : "";
-  return '<div class="history-info"><div class="history-summary"><span>'+esc(status)+'</span>'+(movement?'<span class="'+cls+'">'+esc(movement)+'</span>':"")+'</div>'+(best?'<div class="history-best">'+esc(best)+'</div>':"")+(rows?'<div class="history-years">'+rows+'</div>':"")+'</div>';
+  return '<div class="history-info"><div class="history-summary"><span>'+esc(status)+'</span>'+(movement?'<span class="'+cls+'">'+esc(movement)+'</span>':"")+'</div>'+(best?'<div class="history-best">'+esc(best)+'</div>':"")+'</div>';
 }
+// Rank 1 is at the top; missing and ambiguous editions never connect the line.
+function trackHistoryDetail(track, edition, esc) {
+  const validYear = y => Number.isInteger(y) && y >= 1999 && y <= 2100;
+  if (!validYear(edition)) return "";
+  const history = new Map((Array.isArray(track.history) ? track.history : []).filter(r=>r && validYear(r.year) && r.year <= edition && Number.isInteger(r.position) && r.position >= 1 && r.position <= 2000).map(r=>[r.year,r.position]));
+  const loaded = new Set((Array.isArray(track.history_years)?track.history_years:[]).filter(validYear));
+  const ambiguous = new Set((Array.isArray(track.history_ambiguous_years)?track.history_ambiguous_years:[]).filter(validYear));
+  if (!history.size) return '<p class="muted">Geen eenduidige nummerhistorie beschikbaar.</p>';
+  const start = Math.min(2020, ...loaded, edition);
+  const years = Array.from({length:edition-start+1},(_,i)=>start+i);
+  const x = y => 48+(y-start)*300/Math.max(1,edition-start);
+  const y = rank => 12+(rank-1)*126/1999;
+  const ranks = [...history.values()], best = Math.min(...ranks), worst = Math.max(...ranks);
+  const labels = rank => years.filter(a=>history.get(a)===rank).join(", ");
+  const changes = years.filter(a=>history.has(a)&&history.has(a-1)).map(a=>({year:a,change:history.get(a-1)-history.get(a)}));
+  const rise = changes.filter(a=>a.change>0).sort((a,b)=>b.change-a.change)[0];
+  const fall = changes.filter(a=>a.change<0).sort((a,b)=>a.change-b.change)[0];
+  const grid = [1,500,1000,1500,2000].map(r=>'<line x1="48" x2="348" y1="'+y(r)+'" y2="'+y(r)+'" stroke="currentColor" opacity=".15"/><text x="42" y="'+(y(r)+3)+'" text-anchor="end">'+r+'</text>').join("");
+  const segments = years.filter(a=>history.has(a)&&history.has(a-1)).map(a=>'<line x1="'+x(a-1)+'" y1="'+y(history.get(a-1))+'" x2="'+x(a)+'" y2="'+y(history.get(a))+'" stroke="#e50914" stroke-width="2.5"/>').join("");
+  const dots = years.filter(a=>history.has(a)).map(a=>'<circle cx="'+x(a)+'" cy="'+y(history.get(a))+'" r="3" fill="#e50914"><title>'+a+': #'+history.get(a)+'</title></circle>').join("");
+  const tickStep = Math.max(1, Math.ceil(Math.max(1,edition-start)/6));
+  const ticks=years.filter((a,i)=>i===0||a===edition||(i%tickStep===0 && edition-a>=tickStep)).map(a=>'<text x="'+x(a)+'" y="156" text-anchor="middle">'+a+'</text>').join("");
+  const rows=years.map(a=>'<div class="history-row"><span>'+a+'</span><strong>'+(history.has(a)?'#'+history.get(a):ambiguous.has(a)?'Meerdere matches':loaded.has(a)?'Niet genoteerd':'Niet geïmporteerd')+'</strong></div>').join("");
+  return '<div class="history-detail"><style>.history-detail{--history-accent:#e50914;margin:12px 0;padding:12px;border-radius:12px;background:#ffffff06;min-width:0;overflow-wrap:anywhere}.history-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}.history-metrics>span{display:block;min-width:0;background:#ffffff09;border:1px solid #ffffff12;border-radius:9px;padding:10px;font-size:12px;line-height:1.4;color:var(--secondary-text-color,#b4cbd0)}.history-metrics>span strong{display:block;margin-top:5px;font-size:16px;line-height:1.3;color:var(--primary-text-color,#fff);font-weight:750}.history-metrics>.history-best-metric strong,.history-metrics>.history-rise strong{color:#70e4a4}.history-metrics>.history-worst strong,.history-metrics>.history-fall strong{color:#ff9ca5}.history-metrics>.history-count{grid-column:1/-1}.history-detail svg{display:block;margin:10px 0;color:var(--secondary-text-color,#b4cbd0)}.history-detail small{display:block;line-height:1.5;color:var(--secondary-text-color,#b4cbd0)}.history-detail details{margin-top:12px;border-top:1px solid #ffffff20;padding-top:10px}.history-detail summary,#current-history>summary{cursor:pointer;font-size:13px;font-weight:650;line-height:1.5;text-transform:none;letter-spacing:normal;color:inherit}.history-row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #ffffff16;font-size:13px}.history-row strong{text-align:right}.history-row:last-child{border:0}#current-history{margin-top:12px} .track-history summary{cursor:pointer}</style><div class="history-metrics"><span class="history-best-metric">Beste bekende notering<strong>#'+best+' ('+labels(best)+')</strong></span><span class="history-worst">Slechtste bekende notering<strong>#'+worst+' ('+labels(worst)+')</strong></span><span class="history-rise">Grootste stijging<strong>'+(rise?'↑ '+rise.change+' ('+rise.year+')':'–')+'</strong></span><span class="history-fall">Grootste daling<strong>'+(fall?'↓ '+Math.abs(fall.change)+' ('+fall.year+')':'–')+'</strong></span><span class="history-count">Genoteerde edities<strong>'+history.size+' / '+[...loaded].filter(a=>a<=edition).length+'</strong></span></div><svg viewBox="0 0 370 165" role="img" aria-label="Historische noteringen, positie 1 bovenaan" style="width:100%;max-height:230px;font-size:10px;fill:currentColor">'+grid+segments+dots+ticks+'</svg><small>Alleen eenduidige noteringen; ontbrekende edities onderbreken de lijn. Stijging en daling tussen opeenvolgende jaren.</small>'+ '<details class="history-all"><summary>Alle historische noteringen</summary>'+rows+'</details></div>';
+}
+if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHistoryDetail;
 // Top 2000 Lovelace cards. No external dependencies.
 (() => {
   const specs = {
     "now-playing": ["Nu op de radio", ["nowplaying", "test", "testmodus", "countdown"], 4],
     countdown: ["Countdown", ["countdown"], 2],
+    "recent-tracks": ["Recent afgespeeld", ["nowplaying"], 3],
+    "vote-statistics": ["Stemlijststatistieken", ["votes"], 3],
     program: ["DJ en programmering", ["program"], 3],
     progress: ["Ranglijstvoortgang", ["nowplaying", "test", "testmodus", "countdown"], 2],
     "next-tracks": ["Volgende nummers", ["nowplaying", "test", "testmodus", "countdown"], 4],
@@ -33,20 +61,60 @@ function historyMarkup(a, esc, year = a.list_year) {
   const image = x => typeof x === "string" && x.startsWith("https://") ? '<img alt="" referrerpolicy="no-referrer" src="'+esc(x)+'">' : "";
   const estimate = x => {const d=new Date(x);return x && Number.isFinite(d.getTime()) ? d.toLocaleString("nl-NL",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Europe/Amsterdam"}) : "";};
   const time = x => { const d = new Date(x); return x && Number.isFinite(d.getTime()) ? d.toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Amsterdam"}) : "–"; };
-  const idFor = (hass, config, role) => {
-    if (typeof config[role] === "string" && config[role].trim()) return config[role];
-    const candidates = Object.values(hass.states).filter(e => e.attributes?.top2000_role === role);
-    if (candidates.length === 1) return candidates[0].entity_id;
-    // Registry metadata is authoritative for legacy or renamed entities.
-    const expected = {nowplaying:"top_2000_now_playing",countdown:"top_2000_countdown",program:"npo_radio_2_programma",test:"top_2000_test",testmodus:"top_2000_testmodus",votes:"top_2000_stemlijst"}[role];
-    const domain = role === "testmodus" ? "switch" : "sensor";
-    const matching = Object.values(hass.states).filter(e => {
-      const registry = hass.entities?.[e.entity_id];
-      return registry?.platform === "top2000" && e.entity_id.startsWith(domain+".") &&
-        (registry.unique_id?.endsWith("_"+role) || e.entity_id.split(".")[1].replace(/_\d+$/, "") === expected);
-    });
-    return matching.length === 1 ? matching[0].entity_id : undefined;
+  const rolesAll = ["nowplaying","countdown","program","test","testmodus","votes"];
+  const registryKey = (hass,id) => {
+    const e=hass.entities?.[id];
+    return e?.config_entry_id || e?.device_id || hass.states[id]?.attributes?.top2000_instance;
   };
+  const roleCandidates = (hass,role) => {
+    const expected={nowplaying:"top_2000_now_playing",countdown:"top_2000_countdown",program:"npo_radio_2_programma",test:"top_2000_test",testmodus:"top_2000_testmodus",votes:"top_2000_stemlijst"}[role];
+    const domain=role==="testmodus"?"switch":"sensor";
+    return Object.values(hass.states).filter(e=>{
+      if(!e.entity_id.startsWith(domain+"."))return false;
+      const registry=hass.entities?.[e.entity_id];
+      return e.attributes?.top2000_role===role || (registry?.platform==="top2000" && (registry.unique_id?.endsWith("_"+role)||e.entity_id.split(".")[1].replace(/_\d+$/,"")===expected));
+    });
+  };
+  const automaticInstance=hass=>{
+    const candidates=roleCandidates(hass,"nowplaying");
+    if(candidates.length===1)return candidates[0].entity_id;
+    const main=candidates.filter(e=>{
+      const reg=hass.entities?.[e.entity_id],device=hass.devices?.[reg?.device_id];
+      const names=[hass.configEntries?.[reg?.config_entry_id]?.title,device?.name_by_user,device?.name].filter(Boolean);
+      return names.some(n=>/\b(main|stable|stabiel|productie)\b/i.test(n))&&!names.some(n=>/\bbeta\b/i.test(n));
+    });
+    if(main.length===1&&registryKey(hass,main[0].entity_id))return main[0].entity_id;
+    return undefined;
+  };
+  const instanceFields=(hass,config={})=>{
+    if(!hass?.states)return [{name:"instance",required:false,selector:{entity:{domain:"sensor",integration:"top2000"}}}];
+    const candidates=roleCandidates(hass,"nowplaying");
+    if(candidates.length===1&&!config.instance&&!instanceAmbiguous(hass,config))return [];
+    if(!candidates.length)return [{name:"instance",required:false,selector:{entity:{domain:"sensor",integration:"top2000"}}}];
+    const options=candidates.map(e=>{
+      const reg=hass.entities?.[e.entity_id],device=hass.devices?.[reg?.device_id];
+      const entry=hass.configEntries?.[reg?.config_entry_id];
+      const name=entry?.title||device?.name_by_user||device?.name||"Top 2000";
+      return {value:e.entity_id,label:name+" ("+e.entity_id+")"};
+    });
+    if(config.instance&&!options.some(o=>o.value===config.instance))options.push({value:config.instance,label:config.instance});
+    return [{name:"instance",required:false,selector:{select:{mode:"dropdown",options:[{value:"",label:"Automatisch detecteren"+(automaticInstance(hass)?" ("+automaticInstance(hass)+")":"")},...options]}}}];
+  };
+  const idFor = (hass, config, role) => {
+    config={...config,...(config.entity_overrides||{})};
+    if(typeof config[role]==="string"&&config[role].trim())return config[role];
+    const explicit=rolesAll.some(key=>typeof config[key]==="string"&&config[key].trim());
+    if(!config.instance&&!explicit){const auto=automaticInstance(hass);if(auto&&registryKey(hass,auto))config.instance=auto;}
+    const anchors=[...new Set([config.instance,...rolesAll.map(key=>config[key])].map(id=>registryKey(hass,id)).filter(Boolean))];
+    if(anchors.length>1)return undefined;
+    if(config.instance && !registryKey(hass,config.instance))return roleCandidates(hass,role).some(e=>e.entity_id===config.instance)?config.instance:undefined;
+    const allKeys=new Set(rolesAll.flatMap(key=>roleCandidates(hass,key).map(e=>registryKey(hass,e.entity_id))).filter(Boolean));
+    if(!anchors.length && allKeys.size>1)return undefined;
+    const candidates=roleCandidates(hass,role).filter(e=>!anchors.length||registryKey(hass,e.entity_id)===anchors[0]);
+    return candidates.length===1?candidates[0].entity_id:undefined;
+  };
+  const instanceAmbiguous=(hass,c)=>!automaticInstance(hass)&&!c.instance&&!c.nowplaying&&!c.entity_overrides?.nowplaying&&(roleCandidates(hass,"nowplaying").length>1||new Set(rolesAll.flatMap(role=>roleCandidates(hass,role).map(e=>registryKey(hass,e.entity_id))).filter(Boolean)).size>1);
+  const configLabel=schema=>({instance:"Top 2000-integratie",style:"Stijl",show_cover:"Albumhoes tonen",show_rank:"Ranglijstpositie tonen",title:"Titel",hide_during_live:"Verbergen tijdens uitzending"}[schema.name]||schema.name);
   const streamUrl = "https://icecast.omroep.nl/radio2-bb-mp3";
   const isRadio = e => {
     const a = e?.attributes || {};
@@ -73,11 +141,35 @@ function historyMarkup(a, esc, year = a.list_year) {
       this.render();
       return success;
     }
+    async rankingFavorite(index,listId){
+      if(this.favoriteBusy||this._hass?.user?.is_admin!==true)return;
+      const entity=idFor(this._hass,this.config,"nowplaying"),track=this.rankingResult?.tracks?.[index];
+      if(!entity||!track)return;
+      this.favoriteBusy=true;this.favoriteStatus="";this.render();
+      try{
+        const result=await this._hass.callWS({type:"top2000/favorites",entity_id:entity});
+        if(entity!==idFor(this._hass,this.config,"nowplaying"))return;
+        if(!listId){this.favoriteChoice={index,entity,track,lists:result.lists};this.favoriteStatus=result.lists.length?"Kies een favorietenlijst.":"Maak eerst een favorietenlijst aan bij Favorieten.";return;}
+        const row=result.lists.find(l=>l.id===listId);
+        if(!row)throw Error("missing");
+        const key=v=>String(v||"").normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");
+        if(row.items.some(i=>key(i.artist)===key(track.artist)&&key(i.title)===key(track.title))){this.favoriteStatus="Dit nummer staat al in deze lijst.";this.favoriteChoice=null;return;}
+        if(row.items.length>=100){this.favoriteStatus="Deze lijst bevat al 100 favorieten.";return;}
+        const lists=result.lists.map(l=>l.id===listId?{...l,items:[...l.items,{artist:track.artist,title:track.title}]}:l);
+        await this._hass.callWS({type:"top2000/favorites",entity_id:entity,lists,revision:result.revision});
+        this.favoriteChoice=null;this.favoriteStatus="Toegevoegd aan favorieten.";
+      }catch(e){this.favoriteStatus=e?.code==="conflict"?"Lijst gewijzigd. Probeer opnieuw.":"Favoriet kon niet worden opgeslagen.";}
+      finally{this.favoriteBusy=false;this.render();}
+    }
     async searchRanking(offset=0) {
       if(this.rankingBusy)return;
       const id=idFor(this._hass,this.config,"nowplaying");if(!id)return;
-      this.rankingBusy=true;this.rankingError="";this.render();
-      try {this.rankingResult=await this._hass.callWS({type:"top2000/ranking",entity_id:id,query:this.rankingQuery||"",offset});}
+      this.rankingBusy=true;this.rankingError="";this.favoriteChoice=null;this.favoriteStatus="";this.render();
+      try {
+        const result=await this._hass.callWS({type:"top2000/ranking",entity_id:id,query:this.rankingQuery||"",offset:Math.floor(offset/50)*50});
+        const start=offset%50;
+        this.rankingResult={...result,offset,tracks:(result.tracks||[]).slice(start,start+5)};
+      }
       catch(error) {
         this.rankingResult=null;
         const code=error?.code;
@@ -98,12 +190,22 @@ function historyMarkup(a, esc, year = a.list_year) {
       const total = Number(a.total) || 2000;
       const activeRank = (test || live.ranking_active) && a.position != null ? Number(a.position) : null;
       const played = activeRank !== null && Number.isInteger(activeRank) && activeRank >= 1 && activeRank <= total ? total-activeRank : d.phase === "countdown" && !test ? 0 : null;
-      const missing = "<p class='muted'>Geen gegevens beschikbaar. Controleer de kaartconfiguratie.</p>";
+      const missing = instanceAmbiguous(hass,c) ? "<p class='muted'>Meerdere Top 2000-instanties gevonden. Kies een Top 2000-instantie in de kaartconfiguratie.</p>" : "<p class='muted'>Geen gegevens beschikbaar. Controleer de kaartconfiguratie.</p>";
+      const stats=list=>{const tracks=Array.isArray(list.tracks)?list.tracks:[],ranks=tracks.map(t=>t.position).filter(n=>Number.isInteger(n)&&n>0),changes=tracks.filter(t=>Number.isInteger(t.position)&&Number.isInteger(t.previous_position)).map(t=>({name:t.artist+" – "+t.title,delta:t.previous_position-t.position}));return '<div class="status"><span>'+esc(list.label)+'</span><b>'+ranks.length+' / '+tracks.length+' genoteerd</b></div>'+(ranks.length?'<p>Hoogste: #'+Math.min(...ranks)+' · Laagste: #'+Math.max(...ranks)+'</p>':"")+[["Stijgers",changes.filter(t=>t.delta>0).sort((a,b)=>b.delta-a.delta)],["Dalers",changes.filter(t=>t.delta<0).sort((a,b)=>a.delta-b.delta)]].map(([label,rows])=>'<p class="muted">'+label+': '+(rows.length?rows.slice(0,3).map(t=>esc(t.name)+" ("+(t.delta>0?"+":"")+t.delta+")").join(", "):"Geen vergelijkingsgegevens")+'</p>').join("");};
+      if(kind==="countdown")this.hidden=c.hide_during_live===true&&locked;
       let body = "", player, canStop;
       switch (kind) {
         case "now-playing":
           if (!available(state(test?"test":"nowplaying"))) { body = missing; break; }
-          body = '<div class="media now-playing"><div class="copy"><h2>'+esc(a.artist || (live.connected?"Radioprogramma":"Geen verbinding"))+'</h2><p>'+esc(a.title || "")+'</p><small>'+esc(test?"Testmodus":live.ranking_active?"Live ranglijst":rank!=null?"Historische notering "+(a.list_year||""):"NPO Radio 2")+'</small>'+historyMarkup(a,esc)+(c.show_cover===false&&rank!=null&&c.show_rank!==false?'<b class="rank">#'+esc(rank)+'</b>':"")+'</div>'+(c.show_cover!==false?'<div class="art">'+(image(a.cover_url)||'<ha-icon icon="mdi:music-note"></ha-icon>')+(rank!=null&&c.show_rank!==false?'<b class="rank">#'+esc(rank)+'</b>':"")+'</div>':"")+'</div>'; break;
+          body = '<div class="media now-playing"><div class="copy"><h2>'+esc(a.artist || (live.connected?"Radioprogramma":"Geen verbinding"))+'</h2><p>'+esc(a.title || "")+'</p><small>'+esc(test?"Testmodus":live.ranking_active?"Live ranglijst":rank!=null?"Historische notering "+(a.list_year||""):"NPO Radio 2")+'</small>'+historyMarkup(a,esc)+(c.show_cover===false&&rank!=null&&c.show_rank!==false?'<b class="rank">#'+esc(rank)+'</b>':"")+'</div>'+(c.show_cover!==false?'<div class="art">'+(image(a.cover_url)||'<ha-icon icon="mdi:music-note"></ha-icon>')+(rank!=null&&c.show_rank!==false?'<b class="rank">#'+esc(rank)+'</b>':"")+'</div>':"")+'</div>'+(Array.isArray(a.history)&&a.history.length?'<details id="current-history" class="track-history"><summary>Nummerinformatie &amp; historie</summary>'+trackHistoryDetail(a,a.list_year,esc)+'</details>':""); break;
+        case "recent-tracks": {
+          const history=Array.isArray(live.recent_tracks)?live.recent_tracks.slice(0,3):[];
+          body=history.map(t=>'<div class="track"><b>#'+esc(t.position)+'</b><span>'+esc(t.artist)+'<small>'+esc(t.title)+'</small></span></div>').join("")||'<p class="muted">Beschikbaar tijdens de Top 2000</p>';break;
+        }
+        case "vote-statistics": {
+          const lists=attrs("votes").lists;
+          body=Array.isArray(lists)&&lists.length?lists.map(stats).join(""):missing;break;
+        }
         case "countdown": {
           if (!available(state("countdown"))) { body = missing; break; }
           const seconds = Math.max(0, Math.floor((Date.parse(d.start)-Date.now())/1000));
@@ -118,7 +220,7 @@ function historyMarkup(a, esc, year = a.list_year) {
           body = '<h2>'+esc(a.progress!=null&&(test||live.ranking_active)?a.progress+"%":played===0?"0 / "+total:"Nog niet actief")+'</h2>'+bar(test||live.ranking_active?a.progress:0)+'<div class="counts"><span>Afgespeeld <b>'+esc(played??"–")+'</b></span><span>Resterend <b>'+esc(played===null?"–":total-played)+'</b></span></div>'; break;
         case "next-tracks": {
           const n = Math.max(1,Math.min(5,Number(c.count)||5));
-          body = (Array.isArray(a.next_tracks)?a.next_tracks.filter(t=>t&&typeof t==="object").slice(0,n):[]).map(t=>'<div class="track"><b>#'+esc(t.position)+'</b><div>'+esc(t.artist)+'<small>'+esc(t.title)+'</small></div></div>').join("")||missing;
+          body = (Array.isArray(a.next_tracks)?a.next_tracks.filter(t=>t&&typeof t==="object").slice(0,n):[]).map(t=>'<details class="track-history"><summary><b>#'+esc(t.position)+'</b><span>'+esc(t.artist)+'<small>'+esc(t.title)+'</small></span></summary>'+trackHistoryDetail(t,a.list_year,esc)+'</details>').join("")||missing;
           body += '<small>'+esc(test?"Testlijst":live.ranking_active?"Volgende noteringen":"Historische lijst, geen radiovoorspelling")+'</small>'; break;
         }
         case "status":
@@ -128,17 +230,19 @@ function historyMarkup(a, esc, year = a.list_year) {
           body = !available(state("testmodus"))?missing:locked?'<p>Testmodus niet beschikbaar tijdens de uitzending.</p>':'<button id="test">'+(test?"Testmodus uitschakelen":"Testmodus inschakelen")+'</button>'; break;
         case "ranking": {
           const result=this.rankingResult;
-          body='<form id="ranking-form"><label for="ranking-query">Artiest, titel of positie</label><input id="ranking-query" maxlength="120" value="'+esc(this.rankingDraft||"")+'" placeholder="Bijv. Queen of #1" style="box-sizing:border-box;width:100%;padding:9px;border-radius:8px;background:var(--card-background-color);color:var(--primary-text-color)"><button '+(this.rankingBusy?"disabled":"")+'>Zoeken</button></form>';
+          body=c.compact?'<form id="ranking-form" class="compact-search"><input id="ranking-query" aria-label="Artiest, titel of positie" maxlength="120" value="'+esc(this.rankingDraft||"")+'" placeholder="Artiest, titel of positie…"><button type="submit" aria-label="Zoeken" title="Zoeken" '+(this.rankingBusy?"disabled":"")+'><ha-icon icon="mdi:magnify"></ha-icon></button></form>':'<form id="ranking-form"><label for="ranking-query">Artiest, titel of positie</label><input id="ranking-query" maxlength="120" value="'+esc(this.rankingDraft||"")+'" placeholder="Bijv. Queen of #1" style="box-sizing:border-box;width:100%;padding:9px;border-radius:8px;background:var(--card-background-color);color:var(--primary-text-color)"><button '+(this.rankingBusy?"disabled":"")+'>Zoeken</button></form>';
           if(this.rankingError)body+='<p role="status">'+esc(this.rankingError)+'</p>';
           if(result) {
             body+='<small>'+esc(result.year??"Geen lijst")+' · '+(result.official?"Huidige editie":"Historische lijst")+' · '+esc(result.total)+' resultaten</small>';
-            body+=(result.tracks||[]).map(t=>'<div class="track"><b>#'+esc(t.position)+'</b><div>'+esc(t.artist)+'<small>'+esc(t.title)+(t.estimated_time?' · ca. '+esc(estimate(t.estimated_time)):"")+'</small>'+historyMarkup(t,esc,result.year)+'</div></div>').join("");
+            body+=(result.tracks||[]).map((t,index)=>'<details class="track-history"><summary><b>#'+esc(t.position)+'</b><span>'+esc(t.artist)+'<small>'+esc(t.title)+(t.estimated_time?' · ca. '+esc(estimate(t.estimated_time)):"")+'</small></span>'+(hass.user?.is_admin===true?'<button type="button" class="ranking-star" id="ranking-fav-'+index+'" aria-label="Toevoegen aan favorieten" title="Toevoegen aan favorieten" '+(this.favoriteBusy?'disabled':'')+'>☆</button>':'')+'</summary>'+trackHistoryDetail(t,result.year,esc)+'</details>').join("");
+            if(hass.user?.is_admin===true&&this.favoriteChoice?.lists.length){body+='<div><small>'+esc(this.favoriteChoice.track.artist)+' – '+esc(this.favoriteChoice.track.title)+'</small><select id="ranking-fav-list" aria-label="Favorietenlijst">'+this.favoriteChoice.lists.map(l=>'<option value="'+esc(l.id)+'">'+esc(l.label)+'</option>').join("")+'</select><button id="ranking-fav-save" '+(this.favoriteBusy?'disabled':'')+'>Toevoegen</button><button id="ranking-fav-cancel">Annuleren</button></div>';}
+            if(this.favoriteStatus)body+='<small role="status">'+esc(this.favoriteStatus)+'</small>';
             if(result.official)body+='<small>Afspeeltijden zijn grove schattingen, geen officiële uitzendtijden.</small>';
             const total=Number(result.total)||0, offset=Number(result.offset)||0;
             const count=(result.tracks||[]).length;
             if(total===0)body+='<small>Geen resultaten gevonden.</small>';
             else if(count>0)body+='<small style="text-align:center;margin-top:12px" role="status">Resultaten '+(offset+1)+'–'+Math.min(offset+count,total)+' van '+total+'</small>';
-            if(total>50)body+='<div class="buttons" style="align-items:center"><button id="ranking-prev" '+(this.rankingBusy||offset===0?"disabled":"")+'>‹ Vorige</button><small style="white-space:nowrap" aria-label="Paginanummer">'+(Math.floor(offset/50)+1)+' / '+Math.ceil(total/50)+'</small><button id="ranking-next" '+(this.rankingBusy||offset+50>=total?"disabled":"")+'>Volgende ›</button></div>';
+            if(total>5)body+='<div class="buttons" style="align-items:center"><button id="ranking-prev" '+(this.rankingBusy||offset===0?"disabled":"")+'>‹ Vorige</button><small style="white-space:nowrap" aria-label="Paginanummer">'+(Math.floor(offset/5)+1)+' / '+Math.ceil(total/5)+'</small><button id="ranking-next" '+(this.rankingBusy||offset+5>=total?"disabled":"")+'>Volgende ›</button></div>';
           }
           break;
         }
@@ -154,16 +258,16 @@ function historyMarkup(a, esc, year = a.list_year) {
         case "votes": {
           if (!available(state("votes"))) { body = missing; break; }
           const v = attrs("votes");
-          body = (Array.isArray(v.summaries)?v.summaries.map(s=>'<div class="status"><span>'+esc(s.label)+'</span><b>'+esc(s.matched??"–")+' / '+esc(s.total)+' genoteerd</b></div>').join(""):"") + (v.ready ? "" : '<p class="muted">Wacht op de officiële ranglijst '+esc(v.year)+'</p>')+
-            (Array.isArray(v.lists)?v.lists:[]).map(list=>'<details open><summary>'+esc(list.label)+' · '+esc(list.tracks.length)+' nummers</summary>'+list.tracks.map(t=>{
+          body = (Array.isArray(v.summaries)?v.summaries.map(s=>'<div class="status"><span>'+esc(s.label)+'</span><b>'+esc(s.matched??"–")+' / '+esc(s.total)+' genoteerd</b></div>'+(c.compact?'<progress class="vote-progress" aria-label="Genoteerde nummers" max="'+Math.max(1,Number(s.total)||0)+'" '+(s.matched==null?'value="0"':'value="'+Math.max(0,Number(s.matched)||0)+'"')+'></progress>':'')).join(""):"") + (v.ready ? "" : '<p class="muted">Wacht op de officiële ranglijst '+esc(v.year)+'</p>')+
+            (Array.isArray(v.lists)?v.lists:[]).map(list=>'<details class="vote-list"><summary>'+esc(list.label)+' · '+esc(list.tracks.length)+' nummers</summary><div style="max-height:300px;overflow:auto;overscroll-behavior:contain">'+list.tracks.map(t=>{
               const r=t.position, current=v.current_position;
               const status=!v.ready?"Nog onbekend":r==null?(t.ambiguous?"Meerdere matches":"Geen exacte match"):current==null?"Genoteerd":r>current?"Gepasseerd":r===current?"Nu op de radio":r===current-1?"Hierna":"Nog te gaan";
               return '<div class="track"><b>'+esc(r==null?"–":"#"+r)+'</b><div>'+esc(t.artist)+'<small>'+esc(t.title)+' · '+esc(status)+(t.estimated_time?' · ca. '+esc(estimate(t.estimated_time)):'')+'</small></div></div>';
-            }).join("")+'</details>').join("");
+            }).join("")+'</div></details><details class="vote-list"><summary>Stemlijststatistieken'+(v.lists.length>1?' – '+esc(list.label):'')+'</summary>'+stats(list)+'</details>').join("");
           if (!v.lists?.length) body += '<p>Importeer je stemlijst in de Top 2000-app (Serverbeheer).</p>';
           else if (hass.user?.is_admin === true) {
             const lists = v.lists.filter(l=>l.tracks?.length);
-            if(lists.length) body += '<div class="status"><span>Testmelding (geen live-uitzending)</span></div><label for="vote-test-list">Stemlijst</label><select id="vote-test-list">'+lists.map(l=>'<option value="'+esc(l.id)+'" '+(l.id===this.voteTestList?"selected":"")+'>'+esc(l.label)+'</option>').join("")+'</select><label for="vote-test-distance">Moment</label><select id="vote-test-distance">'+[1,3,5,0].map(n=>'<option value="'+n+'" '+(n===(this.voteTestDistance??1)?"selected":"")+'>'+(n===0?"Nu live":n+" nummer(s) vooraf")+'</option>').join("")+'</select><button id="vote-test" '+(this.voteTestBusy?"disabled":"")+'>Testmelding versturen</button><small role="status">'+esc(this.voteTestStatus||"Test je stemlijstautomatisering of blueprint. Schakel Testmeldingen toestaan in en kies dezelfde stemlijst en afstand.")+'</small>';
+            if(lists.length) body += (c.compact?'<details class="vote-list vote-test"><summary>Testmelding versturen</summary>':'<div class="status"><span>Testmelding (geen live-uitzending)</span></div>')+'<label for="vote-test-list">Stemlijst</label><select id="vote-test-list">'+lists.map(l=>'<option value="'+esc(l.id)+'" '+(l.id===this.voteTestList?"selected":"")+'>'+esc(l.label)+'</option>').join("")+'</select><label for="vote-test-distance">Moment</label><select id="vote-test-distance">'+[1,3,5,0].map(n=>'<option value="'+n+'" '+(n===(this.voteTestDistance??1)?"selected":"")+'>'+(n===0?"Nu live":n+" nummer(s) vooraf")+'</option>').join("")+'</select><button id="vote-test" '+(this.voteTestBusy?"disabled":"")+'>Testmelding versturen</button><small role="status">'+esc(this.voteTestStatus||"Test je stemlijstautomatisering of blueprint. Schakel Testmeldingen toestaan in en kies dezelfde stemlijst en afstand.")+'</small>'+(c.compact?'</details>':'');
           }
           break;
         }
@@ -178,11 +282,11 @@ function historyMarkup(a, esc, year = a.list_year) {
       const branded = c.style !== "theme";
       const brandCss = branded ? 'ha-card.top2000-brand{--ha-card-background:transparent;--ha-card-border-width:0px;--ha-card-box-shadow:none;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;backdrop-filter:none!important} .top2000-surface{box-sizing:border-box;--primary-text-color:#fff;--secondary-text-color:#b4cbd0;--primary-color:#e50914;--divider-color:#ffffff16;--secondary-background-color:#ffffff09;--card-background-color:#102c35;--text-primary-color:#fff;background:linear-gradient(145deg,#102c35,#071923 75%);color:#fff;border:1px solid #ffffff12;border-radius:18px;box-shadow:0 6px 20px #0002;padding:18px}.heading{font-size:11px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;margin-bottom:14px}.media img{width:clamp(76px,25%,140px);height:auto;aspect-ratio:1;flex-shrink:0;border-radius:12px}.rank{transform:rotate(-5deg);background:linear-gradient(145deg,#f00032,#c90025);font-size:22px;font-weight:900;box-shadow:0 4px 14px #0008}.clock strong,.track b{color:#ff5261}.clock strong{display:block;font-variant-numeric:tabular-nums}.bar i{background:#e50914}button{background:#c90920;color:white;font-weight:700;border:0}.warn{color:#ffc56b}' : "";
       const sizeCss = kind === "now-playing" ? ':host{container-type:inline-size}.now-playing{min-height:150px;gap:16px}.now-playing h2{font-size:22px;line-height:1.25}.now-playing p{margin-top:7px}.now-playing .copy{flex:1;min-width:0}.now-playing .art{position:relative;display:grid;place-items:center;flex-shrink:0;width:140px;height:140px;border-radius:12px;background:#ffffff0b}.now-playing .art img{width:100%;height:100%;object-fit:cover;border-radius:12px}.now-playing .art .rank{position:absolute;right:2px;bottom:5px;font-size:26px;padding:5px 9px;margin:0;line-height:1.1}.now-playing .art ha-icon{--mdc-icon-size:48px}@container (max-width:420px){.now-playing{min-height:110px;gap:10px}.now-playing h2{font-size:20px}.now-playing .art{width:clamp(76px,29cqw,140px);height:clamp(76px,29cqw,140px)}.now-playing .art .rank{font-size:22px}}' : "";
-      const html = '<style>:host{display:block}ha-card{padding:16px;color:var(--primary-text-color);background:var(--ha-card-background,var(--card-background-color));box-sizing:border-box}h2,p{margin:4px 0;overflow-wrap:anywhere}h2{font-size:20px;line-height:1.2}.history-info{margin-top:8px;display:grid;gap:3px;min-width:0;overflow-wrap:anywhere;font-size:12px;line-height:1.4;color:var(--secondary-text-color)}.history-summary{display:flex;flex-wrap:wrap;column-gap:10px;row-gap:2px;align-items:baseline}.history-best,.history-years{display:block}.history-years{font-size:11px;opacity:.85}.history-info .rise{color:#70e4a4}.history-info .fall{color:#ff9ca5}small,.muted,label{color:var(--secondary-text-color);font-size:12px}small{display:block}.heading{font-size:13px;font-weight:600;margin-bottom:12px;color:var(--secondary-text-color)}.media{display:flex;gap:12px;align-items:center;justify-content:space-between}.media>div{min-width:0}.media img{width:76px;height:76px;object-fit:cover;border-radius:8px}.rank{display:inline-block;background:#c90920;color:white;padding:3px 8px;border-radius:6px;margin-top:6px}.bar{height:7px;background:var(--divider-color);border-radius:5px;overflow:hidden;margin:12px 0}.bar i{display:block;height:100%;background:var(--primary-color,#c90920)}.clock,.counts,.buttons{display:flex;gap:8px;justify-content:space-between}.clock div{flex:1;min-width:0;text-align:center;background:var(--secondary-background-color);border-radius:8px;padding:6px 2px}.clock strong{font-size:clamp(16px,4vw,25px)}.clock small{font-size:10px}.counts b{display:block;font-size:20px}.track,.status{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--divider-color)}.track b{color:var(--primary-color)}.status{justify-content:space-between}.status b{text-align:right}button,select{font:inherit;padding:9px;border-radius:8px;border:1px solid var(--divider-color);width:100%;box-sizing:border-box}button{cursor:pointer;background:var(--primary-color);color:var(--text-primary-color,#fff);margin:8px 0}button:disabled{opacity:.45;cursor:default}select{background:var(--card-background-color);color:var(--primary-text-color);margin:5px 0}input[type=range]{width:100%;accent-color:var(--primary-color)}.warn{color:var(--error-color)}'+brandCss+sizeCss+'</style><ha-card'+(branded?' class="top2000-brand"><section class="top2000-surface"':'')+'><div class="heading">'+esc(c.title||specs[kind][0])+'</div>'+body+(this.error?'<p class="warn" role="status">'+esc(this.error)+'</p>':"")+(branded?'</section>':'')+'</ha-card>';
+      const html = '<style>:host{display:block}ha-card{padding:16px;color:var(--primary-text-color);background:var(--ha-card-background,var(--card-background-color));box-sizing:border-box}h2,p{margin:4px 0;overflow-wrap:anywhere}h2{font-size:20px;line-height:1.2}.history-info{margin-top:8px;display:grid;gap:3px;min-width:0;overflow-wrap:anywhere;font-size:12px;line-height:1.4;color:var(--secondary-text-color)}.history-summary{display:flex;flex-wrap:wrap;column-gap:10px;row-gap:2px;align-items:baseline}.history-best,.history-years{display:block}.history-years{font-size:11px;opacity:.85}.history-info .rise{color:#70e4a4}.history-info .fall{color:#ff9ca5}small,.muted,label{color:var(--secondary-text-color);font-size:12px}small{display:block}.heading{font-size:13px;font-weight:600;margin-bottom:12px;color:var(--secondary-text-color)}.media{display:flex;gap:12px;align-items:center;justify-content:space-between}.media>div{min-width:0}.media img{width:76px;height:76px;object-fit:cover;border-radius:8px}.rank{display:inline-block;background:#c90920;color:white;padding:3px 8px;border-radius:6px;margin-top:6px}.bar{height:7px;background:var(--divider-color);border-radius:5px;overflow:hidden;margin:12px 0}.bar i{display:block;height:100%;background:var(--primary-color,#c90920)}.clock,.counts,.buttons{display:flex;gap:8px;justify-content:space-between}.clock div{flex:1;min-width:0;text-align:center;background:var(--secondary-background-color);border-radius:8px;padding:6px 2px}.clock strong{font-size:clamp(16px,4vw,25px)}.clock small{font-size:10px}.counts b{display:block;font-size:20px}.track,.status{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--divider-color)}.track b{color:var(--primary-color)}.status{justify-content:space-between}.status b{text-align:right}button,select{font:inherit;padding:9px;border-radius:8px;border:1px solid var(--divider-color);width:100%;box-sizing:border-box}button{cursor:pointer;background:var(--primary-color);color:var(--text-primary-color,#fff);margin:8px 0}button:disabled{opacity:.45;cursor:default}select{background:var(--card-background-color);color:var(--primary-text-color);margin:5px 0}input[type=range]{width:100%;accent-color:var(--primary-color)}.warn{color:var(--error-color)}'+brandCss+sizeCss+(kind==="votes"&&c.compact?'ha-card.top2000-brand .top2000-surface{padding:0;background:transparent;border:0;box-shadow:none}.heading{display:none}.vote-list{margin:6px 0;border-top:1px solid var(--divider-color);padding:7px 0}.vote-list summary{cursor:pointer;font-weight:500}.vote-progress{display:block;width:100%;height:5px;accent-color:#ce0921;margin:4px 0 8px}.vote-test button{width:auto;padding:7px 12px}.vote-test select{margin-bottom:5px}':'')+(kind==="ranking"&&c.compact?'ha-card.top2000-brand .top2000-surface{padding:0;background:transparent;border:0;box-shadow:none}.heading{display:none}.compact-search{display:flex;align-items:center;gap:8px;margin:0 0 8px}.compact-search input{flex:1;min-width:0;width:0;box-sizing:border-box;height:40px;padding:8px 12px;border:1px solid var(--divider-color);border-radius:8px;background:var(--card-background-color);color:var(--primary-text-color);font:inherit}.compact-search button{flex:0 0 42px;width:42px;height:40px;margin:0;padding:6px;display:grid;place-items:center}.compact-search ha-icon{--mdc-icon-size:22px}':'')+'.track-history{border-bottom:1px solid var(--divider-color)}.track-history summary{cursor:pointer;padding:10px 0;display:flex;gap:12px;align-items:center}.track-history summary::after{content:"▾";margin-left:auto}.track-history summary>span{flex:1}.track-history summary .ranking-star{flex:0 0 32px;width:32px;min-width:32px;height:32px;padding:0;margin:0;background:transparent;color:var(--primary-color);border:1px solid currentColor;border-radius:8px;font-size:23px;line-height:1;display:grid;place-items:center}.track-history summary .ranking-star:hover{background:rgba(127,127,127,.15)}.track-history[open] summary::after{content:"▴"}.track-history summary b{color:var(--primary-color)}.track-history summary span{min-width:0;overflow-wrap:anywhere}.history-detail{padding:10px;border-radius:10px;background:var(--secondary-background-color)}.history-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px;font-size:12px}.history-metrics strong{display:block;font-size:14px}.history-row{display:flex;justify-content:space-between;padding:5px 0;font-size:12px;border-bottom:1px solid var(--divider-color)}</style><ha-card'+(branded?' class="top2000-brand"><section class="top2000-surface"':'')+'><div class="heading">'+esc(c.title||specs[kind][0])+'</div>'+body+(this.error?'<p class="warn" role="status">'+esc(this.error)+'</p>':"")+(branded?'</section>':'')+'</ha-card>';
       if (html === this.html) return;
       if(kind==="ranking" && this.shadowRoot?.activeElement?.id==="ranking-query" && !this.rankingBusy) return;
       this.html = html;
-      const root = this.shadowRoot || this.attachShadow({mode:"open"}); root.innerHTML=html;
+      const root = this.shadowRoot || this.attachShadow({mode:"open"}); const opened = [...(root.querySelectorAll?.("details.track-history, details.history-all, details.vote-list") || [])].map((e,i)=>e.open?i:-1); root.innerHTML=html; [...(root.querySelectorAll?.("details.track-history, details.history-all, details.vote-list") || [])].forEach((e,i)=>{if(opened.includes(i))e.open=true;});
       const on=(id,event,fn)=>{const el=root.getElementById(id);if(el)el[event]=fn;};
       if(kind==="ranking"){
         const input=root.getElementById("ranking-query");
@@ -191,8 +295,11 @@ function historyMarkup(a, esc, year = a.list_year) {
           input.oninput=e=>{this.rankingDraft=e.target.value;};
         }
         on("ranking-form","onsubmit",e=>{e.preventDefault();this.rankingQuery=(this.rankingDraft||"").trim();this.searchRanking(0);});
-        on("ranking-prev","onclick",()=>this.searchRanking(Math.max(0,this.rankingResult.offset-50)));
-        on("ranking-next","onclick",()=>this.searchRanking(this.rankingResult.offset+50));
+        (this.rankingResult?.tracks||[]).forEach((_,index)=>on("ranking-fav-"+index,"onclick",e=>{e.preventDefault();e.stopPropagation();return this.rankingFavorite(index);}));
+        on("ranking-fav-save","onclick",()=>{const choice=this.favoriteChoice,list=root.getElementById("ranking-fav-list");if(choice&&list&&choice.entity===idFor(this._hass,this.config,"nowplaying"))return this.rankingFavorite(choice.index,list.value);});
+        on("ranking-fav-cancel","onclick",()=>{this.favoriteChoice=null;this.favoriteStatus="";this.render();});
+        on("ranking-prev","onclick",()=>this.searchRanking(Math.max(0,this.rankingResult.offset-5)));
+        on("ranking-next","onclick",()=>this.searchRanking(this.rankingResult.offset+5));
       }
       if(kind==="votes" && hass.user?.is_admin===true){
         on("vote-test-list","onchange",e=>{this.voteTestList=e.target.value;});
@@ -222,23 +329,215 @@ function historyMarkup(a, esc, year = a.list_year) {
       on("volume","onchange",e=>{if(player)this.action("media_player","volume_set",{entity_id:player.entity_id,volume_level:Number(e.target.value)/100});});
     }
   }
+  // HA calls getConfigElement without hass, then assigns hass and config to the editor.
+  function createCardEditor(cardClass) {
+    const tag="top2000-card-editor";
+    if(!customElements.get(tag)) customElements.define(tag,class extends HTMLElement {
+      constructor(){super();this.attachShadow({mode:"open"});}
+      set hass(hass){this._hass=hass;this.render();}
+      setConfig(config){this._config={...config};this.render();}
+      connectedCallback(){this.render();}
+      render(){
+        if(!this._hass||!this._config||!this.cardClass)return;
+        const {schema,computeLabel}=this.cardClass.buildConfigForm(this._hass,this._config);
+        const signature=JSON.stringify(schema);
+        if(!this.form){
+          this.form=document.createElement("ha-form");
+          this.shadowRoot.appendChild(this.form);
+          this.form.addEventListener("value-changed",event=>{
+            event.stopPropagation();
+            const config={...this._config,...event.detail.value};
+            if(config.instance==="")delete config.instance;
+            this._config=config;
+            this.dispatchEvent(new CustomEvent("config-changed",{detail:{config},bubbles:true,composed:true}));
+          });
+        }
+        this.form.hass=this._hass;
+        if(this.signature!==signature){this.signature=signature;this.form.schema=schema;this.form.computeLabel=computeLabel;}
+        if(this.form.data!==this._config)this.form.data=this._config;
+      }
+    });
+    const editor=document.createElement(tag);editor.cardClass=cardClass;return editor;
+  }
   for (const [kind,[name,roles]] of Object.entries(specs)) {
     const tag = "top2000-"+kind+"-card";
     if (customElements.get(tag)) continue;
     class Card extends TopCard {
       get kind() {return kind;}
-      static getStubConfig(hass) { return {style:"top2000", ...Object.fromEntries(roles.flatMap(role => {const id=hass?.states && idFor(hass,{},role);return id?[[role,id]]:[];}))}; }
-      static getConfigForm() {
-        const schema = [{name:"title",selector:{text:{}}},{name:"style",selector:{select:{options:[{value:"top2000",label:"Top 2000 (rood/petrol)"},{value:"theme",label:"Home Assistant-thema"}]}}},...roles.map(role=>({name:role,selector:{entity:{domain:role==="testmodus"?"switch":"sensor",integration:"top2000"}}}))];
+      static getStubConfig() { return {style:"top2000",...(["now-playing","program"].includes(kind)?{show_cover:true}:{}),...(kind==="now-playing"?{show_rank:true}:{})}; }
+      static getConfigElement(){return createCardEditor(this);}
+      static buildConfigForm(hass,config={}) {
+        const schema = [{name:"title",selector:{text:{}}},{name:"style",selector:{select:{options:[{value:"top2000",label:"Top 2000 (rood/petrol)"},{value:"theme",label:"Home Assistant-thema"}]}}},...(roles.length?[...instanceFields(hass,config),{name:"entity_overrides",type:"expandable",title:"Entiteiten handmatig instellen (optioneel)",schema:roles.map(role=>({name:role,required:false,selector:{entity:{domain:role==="testmodus"?"switch":"sensor",integration:"top2000"}}}))}]:[])];
         if (["now-playing","program"].includes(kind)) schema.push({name:"show_cover",selector:{boolean:{}}});
         if (kind==="now-playing") schema.push({name:"show_rank",selector:{boolean:{}}});
+        if (kind==="countdown") schema.push({name:"hide_during_live",selector:{boolean:{}}});
         if (kind==="next-tracks") schema.push({name:"count",selector:{number:{min:1,max:5,mode:"box"}}});
         if (kind==="radio") schema.push({name:"speaker",selector:{entity:{domain:"media_player"}}},{name:"speakers",selector:{entity:{domain:"media_player",multiple:true}}});
-        return {schema};
+        return {schema,computeLabel:configLabel};
       }
     }
     customElements.define(tag,Card);
     window.customCards = window.customCards || [];
     window.customCards.push({type:tag,name:"Top 2000 – "+name,description:"Losse Top 2000-kaart voor je eigen dashboard.",preview:false,documentationURL:"https://github.com/Quevinsta/home-assistant-top2000"});
   }
+  class FavoritesCard extends HTMLElement {
+    constructor(){super();this.attachShadow({mode:"open"});this.lists=[];this.selected="";this.error="";}
+    static getStubConfig(){return {};}
+    static getConfigElement(){return createCardEditor(this);}
+      static buildConfigForm(hass,config={}){return {computeLabel:configLabel,schema:[{name:"title",selector:{text:{}}},...instanceFields(hass,config),{name:"entity_overrides",type:"expandable",title:"Entiteiten handmatig instellen (optioneel)",schema:[{name:"nowplaying",required:false,selector:{entity:{domain:"sensor",integration:"top2000"}}},{name:"votes",required:false,selector:{entity:{domain:"sensor",integration:"top2000"}}}]}]};}
+    setConfig(c){this.config=c;this.update();}
+    set hass(h){this._hass=h;this.update();}
+    getCardSize(){return 4;}
+    connectedCallback(){this.scheduleTimer=setInterval(()=>{if(this.selected&&!this.shadowRoot.activeElement)this.loadSchedule();},300000);}
+    disconnectedCallback(){clearInterval(this.scheduleTimer);}
+    update(){if(!this._hass||!this.config)return;const id=idFor(this._hass,this.config,"nowplaying");const votes=this._hass.states[idFor(this._hass,this.config,"votes")]?.attributes?.lists; if(id===this.entity){const signature=JSON.stringify(votes||[]);if(signature!==this.voteSignature&&!this.shadowRoot.activeElement){this.voteSignature=signature;this.render();}return;}this.entity=id;this.lists=[];this.selected="";this.revision=undefined;this.render();if(id)this.load();}
+    async load(lists){if(!this.entity||this.busy)return;this.busy=true;const entity=this.entity;try{const result=await this._hass.callWS({type:"top2000/favorites",entity_id:entity,...(lists?{lists,revision:this.revision}: {})});if(entity!==this.entity)return;this.lists=result.lists;this.revision=result.revision;this.error="";if(!this.lists.some(l=>l.id===this.selected))this.selected=this.lists[0]?.id||"";}catch(e){this.error=e.message||"Favorieten niet beschikbaar";}finally{this.busy=false;}this.render();if(this.selected&&!this.shadowRoot.activeElement)this.loadSchedule();}
+    scheduleText(nl,en){return String(this._hass?.language||'nl').startsWith('en')?en:nl;}
+    async loadSchedule(){
+      if(this.scheduleBusy||!this.entity)return;
+      this.scheduleBusy=true;this.scheduleError="";this.render();
+      const entity=this.entity, selected=this.selected;
+      try{
+        const items=this.lists.find(l=>l.id===selected)?.items||[];
+        const key=v=>String(v||"").normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");
+        const matches=new Map();
+        for(let offset=0;offset<2000;offset+=50){
+          const result=await this._hass.callWS({type:"top2000/ranking",entity_id:entity,offset});
+          if(entity!==this.entity||selected!==this.selected)return;
+          if(!result.official){this.schedule=[];this.scheduleError=this.scheduleText("Wacht op de officiële ranglijst.","Waiting for the official ranking.");return;}
+          for(const track of result.tracks||[])if(items.some(i=>key(i.artist)===key(track.artist)&&(!i.title||key(i.title)===key(track.title))))matches.set(track.position,track);
+          if(offset+50>=result.total)break;
+        }
+        if(entity===this.entity&&selected===this.selected)this.schedule=[...matches.values()].sort((a,b)=>b.position-a.position);
+      }catch(e){this.scheduleError=e.message||this.scheduleText("Planning niet beschikbaar","Schedule unavailable");}
+      finally{this.scheduleBusy=false;this.render();}
+    }
+    render(){const scroll=this.shadowRoot.querySelector?.(".favorite-items")?.scrollTop||0;const votes=this._hass?.states[idFor(this._hass,this.config||{},"votes")]?.attributes?.lists;const sources=Array.isArray(votes)?votes.filter(l=>Array.isArray(l.tracks)&&l.tracks.length):[];const next=(this.schedule||[]).find(t=>Date.parse(t.estimated_time)>Date.now());const row=this.lists.find(l=>l.id===this.selected), admin=this._hass?.user?.is_admin && this.revision!==undefined;const compact=this.config?.compact===true,pages=Math.max(1,Math.ceil((row?.items.length||0)/5));this.favoritePage=Math.max(0,Math.min(this.favoritePage||0,pages-1));const start=compact?this.favoritePage*5:0,items=compact?(row?.items||[]).slice(start,start+5):(row?.items||[]);this.shadowRoot.innerHTML=`<ha-card><style>:host{display:block}ha-card{padding:18px;background:linear-gradient(145deg,#102c35,#071923);color:#fff;border-radius:18px}h3{margin:0 0 12px}input,select,button{box-sizing:border-box;font:inherit;color:inherit;background:#17343d;border:1px solid #ffffff33;border-radius:8px;padding:9px;min-width:0}button{cursor:pointer}button.primary{background:#d50921} .line{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.line input,.line select{flex:1;min-width:120px}.item{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #ffffff18;padding:8px 0}.muted{color:#b4cbd0;font-size:13px}details{margin:8px 0}summary{cursor:pointer;padding:8px 0}.favorite-items,.schedule-items{max-height:300px;overflow:auto;overscroll-behavior:contain}.stats{display:flex;gap:8px;align-items:center;margin:10px 0}.stats strong{font-size:22px}dialog{color:#fff;background:#102c35;border:1px solid #ffffff33;border-radius:16px;width:min(420px,85vw);max-height:80vh;overflow:auto}dialog::backdrop{background:#0009}${compact?"ha-card{padding:0;background:transparent;border:0;box-shadow:none}.line{margin:4px 0;gap:6px}.line select{min-width:0}button,select{padding:6px 9px}details{margin:4px 0}summary{padding:6px 0}.item{padding:5px 0}.favorite-items{max-height:none}.muted{margin:6px 0;font-size:12px}.favorite-pagination{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0}.favorite-pagination button:disabled{opacity:.45}#open-import{margin-right:6px}":""}</style>${compact?"":"<h3>"+esc(this.config?.title||"Favorieten")+"</h3>"}<div class="line"><select id="list"><option value="">Kies een lijst</option>${this.lists.map(l=>`<option value="${esc(l.id)}" ${l.id===this.selected?"selected":""}>${esc(l.label)}</option>`).join("")}</select><button id="refresh" aria-label="Vernieuwen" title="Vernieuwen">${compact?"↻":"Vernieuwen"}</button>${compact&&row?`<strong>${row.items.length}</strong>`:""}</div>${row?`${compact?"":`<div class="stats"><strong>${row.items.length}</strong> ${this.scheduleText("Favorieten","Favorites")}</div>`}<p class="muted">${this.scheduleText("Eerstvolgende favoriet","Next favorite")}: ${next?esc(next.artist+" – "+next.title+" · "+new Date(next.estimated_time).toLocaleString(this._hass?.language||"nl",{timeZone:"Europe/Amsterdam"})):esc(this.scheduleError||this.scheduleText("Nog geen uitzendtijd beschikbaar","No broadcast time available yet"))}</p><details id="favorite-items-toggle" ${this.itemsOpen?"open":""}><summary>${this.scheduleText("Alle favorieten","All favorites")} (${row.items.length})</summary><div class="favorite-items">`+items.map((i,n)=>`<div class="item"><span>${esc(i.artist)}${i.title?" – "+esc(i.title):" · alle nummers"}</span>${admin?`<button id="remove-${start+n}" aria-label="Verwijder favoriet">×</button>`:""}</div>`).join("")+"</div>"+(compact&&pages>1?`<div class="favorite-pagination"><button id="fav-prev" ${this.favoritePage===0?"disabled":""}>‹ Vorige</button><small>Pagina ${this.favoritePage+1}/${pages}</small><button id="fav-next" ${this.favoritePage===pages-1?"disabled":""}>Volgende ›</button></div>`:"")+"</details>":"<p>Geen favorietenlijst geselecteerd.</p>"}${admin?`<button id="open-import">${this.scheduleText("Stemlijst importeren","Import voting list")}</button><dialog id="import-toggle"><button id="close-import" aria-label="Close">×</button>`:""}${admin&&sources.length?`<div class="line"><select id="import-source">${sources.map((l,i)=>`<option value="${i}">${esc(l.label)}</option>`).join("")}</select><button id="import-new">${this.scheduleText("Stemlijst als nieuwe lijst","Import voting list as new list")}</button>${row?`<button id="import-existing">${this.scheduleText("Importeer in geselecteerde lijst","Import into selected list")}</button>`:""}</div>`:admin?`<p class="muted">${this.scheduleText("Stemlijst importeren: geen stemlijsten beschikbaar.","Import voting list: no voting lists available.")}</p>`:""}${admin?"</dialog>":""}${admin?`<button id="open-manage">⚙ ${this.scheduleText("Favorieten beheren","Manage favorites")}</button><dialog id="manage-toggle"><button id="close-manage" aria-label="Close">×</button><div class="line"><input id="name" maxlength="60" placeholder="Nieuwe lijstnaam"><button id="create" class="primary">Lijst maken</button></div>${row?`<div class="line"><input id="artist" maxlength="160" placeholder="Artiest"><input id="title" maxlength="160" placeholder="Titel (optioneel)"><button id="add" class="primary">Toevoegen</button></div><div class="line"><button id="delete">Lijst verwijderen</button></div>`:""}</dialog>`:""}${row?`<details ${this.scheduleOpen?"open":""} id="schedule"><summary>${this.scheduleText("Persoonlijke uitzendplanning","Personal broadcast schedule")}</summary><button id="schedule-refresh" ${this.scheduleBusy?"disabled":""}>${this.scheduleBusy?this.scheduleText("Laden…","Loading…"):this.scheduleText("Planning vernieuwen","Refresh schedule")}</button><p class="muted">${this.scheduleText("Uitzendtijden zijn schattingen, geen officiële tijdstippen.","Broadcast times are estimates, not official times.")}</p><div class="schedule-items">${(this.schedule||[]).map(t=>`<div class="item"><span>#${esc(t.position)} · ${esc(t.artist)} – ${esc(t.title)}</span><span>${t.estimated_time?esc(new Date(t.estimated_time).toLocaleString("nl-NL",{timeZone:"Europe/Amsterdam"})):this.scheduleText("Tijd onbekend","Time unknown")}</span></div>`).join("")}</div><p role="status">${esc(this.scheduleError||"")}</p></details>`:""}${compact?`<details><summary class="muted">Over favorietenmeldingen</summary><p class="muted">Meldingen via de favorieten-blueprint. Een lege titel volgt alle nummers van die artiest.</p></details>`:`<p class="muted">Meldingen via de favorieten-blueprint. Een lege titel volgt alle nummers van die artiest.</p>`}<p role="status">${esc(this.error)}</p></ha-card>`;
+      const get=id=>this.shadowRoot.getElementById(id), on=(id,fn)=>{const el=get(id);if(el)el.onclick=fn;};
+      for(const id of ["name","artist","title","list"]){const el=get(id);if(el)el.onkeydown=e=>e.stopPropagation();}
+      for(const kind of ["import","manage"]){on("open-"+kind,()=>get(kind+"-toggle")?.showModal());on("close-"+kind,()=>get(kind+"-toggle")?.close());}for(const [id,prop] of [["favorite-items-toggle","itemsOpen"]]){const el=get(id);if(el)el.ontoggle=()=>{this[prop]=el.open;};}const sc=this.shadowRoot.querySelector?.(".favorite-items");if(sc)sc.scrollTop=scroll;
+      const select=get("list");if(select)select.onchange=e=>{this.selected=e.target.value;this.favoritePage=0;this.schedule=undefined;this.scheduleError="";this.render();this.loadSchedule();};
+      on("fav-prev",()=>{this.favoritePage--;this.render();});on("fav-next",()=>{this.favoritePage++;this.render();});
+      on("refresh",()=>this.load());
+      on("schedule-refresh",()=>this.loadSchedule());
+      const schedule=get("schedule");if(schedule)schedule.ontoggle=()=>{this.scheduleOpen=schedule.open;if(schedule.open&&!this.scheduleBusy&&!this.schedule&&!this.scheduleError)this.loadSchedule();};
+      if(!admin)return;
+      on("create",()=>{const label=get("name").value.trim();if(label)this.load([...this.lists,{label,items:[]}]);});
+      const importVotes=(existing)=>{
+        const source=sources[Number(get("import-source")?.value)];
+        if(!source)return;
+        const items=source.tracks.filter(t=>typeof t.artist==="string"&&t.artist.trim()&&typeof t.title==="string"&&t.title.trim()).map(t=>({artist:t.artist.trim(),title:t.title.trim()}));
+        const key=t=>[t.artist,t.title].map(v=>v.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]/gu,"")).join("|");
+        const merged=[...(existing?row.items:[]),...items], unique=[...new Map(merged.map(t=>[key(t),t])).values()];
+        if(unique.length>100||(!existing&&this.lists.length>=10)){this.error=this.scheduleText("Maximaal 10 lijsten en 100 favorieten per lijst.","Maximum 10 lists and 100 favorites per list.");this.render();return;}
+        this.load(existing?this.lists.map(l=>l.id===row.id?{...l,items:unique}:l):[...this.lists,{label:String(source.label||"Stemlijst").slice(0,60),items:unique}]);
+      };
+      on("import-new",()=>importVotes(false));
+      on("import-existing",()=>importVotes(true));
+      if(!row)return;
+      const change=items=>this.load(this.lists.map(l=>l.id===row.id?{...l,items}:l));
+      on("add",()=>{const artist=get("artist").value.trim(),title=get("title").value.trim();if(artist)change([...row.items,{artist,title}]);});
+      row.items.forEach((_,n)=>on("remove-"+n,()=>change(row.items.filter((_,i)=>i!==n))));
+      on("delete",()=>{if(window.confirm("Favorietenlijst verwijderen?"))this.load(this.lists.filter(l=>l.id!==row.id));});
+    }
+  }
+  if(!customElements.get("top2000-favorites-card")){
+    customElements.define("top2000-favorites-card",FavoritesCard);
+    window.customCards.push({type:"top2000-favorites-card",name:"Top 2000 – Favorieten",description:"Volg favoriete nummers en artiesten.",preview:false});
+  }
+class Top2000Insights extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({mode:"open"});
+    this._sequence = 0;
+    this._tab = 'artists'; this._page = 0;
+  }
+  configure(hass, entity) {
+    this._hass = hass;
+    if (entity !== this._entity) {
+      this._entity = entity;
+      this._page = 0;
+      this._data = null;
+      this._error = false;
+      this._loading = false;
+      this._sequence++;
+      this.render();
+    }
+  }
+  ensureLoaded() {
+    if (!this._data && !this._loading && !this._error) this.load();
+  }
+  async load(year) {
+    const sequence = ++this._sequence;
+    this._page = 0;
+    this._loading = true;
+    this._error = false;
+    this.render();
+    try {
+      const result = await this._hass.callWS({type:"top2000/ranking", entity_id:this._entity, insights:true, ...(year ? {year} : {})});
+      if (sequence !== this._sequence) return;
+      this._data = result;
+    } catch (e) {
+      if (sequence !== this._sequence) return;
+      this._error = e?.code || "ranking_unavailable";
+    } finally {
+      if (sequence === this._sequence) {
+        this._loading = false;
+        this.render();
+      }
+    }
+  }
+  render() {
+    const esc = v => String(v ?? "").replace(/[&<>"']/g, x => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]));
+    const stats = this._data?.stats;
+    const years = this._data?.years || [];
+    const bar = (label,count,max) => '<div class="line"><span>'+esc(label)+'</span><b>'+esc(count)+'</b></div><div class="track"><i style="width:'+Math.max(0,Math.min(100,Number(count)/Math.max(1,max)*100))+'%"></i></div>';
+    const movement = rows => rows.length ? rows.map(t=>'<details><summary class="line"><span>'+esc(t.artist)+' – '+esc(t.title)+'<small>#'+esc(t.previous_position)+' → #'+esc(t.position)+'</small></span><b class="'+(t.change>0?'up':'down')+'">'+(t.change>0?'+':'')+esc(t.change)+'</b></summary>'+(window.top2000TrackHistoryDetail?.(t,stats.year,esc)||'')+'</details>').join("") : '<p>Geen eenduidige wijzigingen.</p>';
+    const tabs=[["artists","Artiesten"],["decades","Decennia"],["rises","Stijgers"],["falls","Dalers"]];
+    const rows=stats?({artists:stats.top_artists,decades:stats.decades,rises:stats.previous_available?stats.rises:[],falls:stats.previous_available?stats.falls:[]}[this._tab]||[]):[];
+    const pages=Math.max(1,Math.ceil(rows.length/5));
+    this._page=Math.max(0,Math.min(this._page,pages-1));
+    const visible=rows.slice(this._page*5,this._page*5+5);
+    const content=!stats?"":this._tab==="artists"?visible.map(t=>bar(t.artist,t.count,stats.top_artists[0]?.count)).join(""):this._tab==="decades"?visible.map(t=>bar(t.decade+"–"+(t.decade+9),t.count,stats.total)).join("")+'<small>Onbekend uitgavejaar: '+esc(stats.unknown_release_year)+'</small>':stats.previous_available?movement(visible):'<p>Importeer de voorgaande editie voor vergelijking.</p>';
+    const metrics=stats?[[stats.total,"Nummers"],[stats.artist_count,"Unieke artiesten"],...(stats.previous_available?[[stats.new_entries,"Niet in vorige editie"]]:[])]:[];
+    this.shadowRoot.innerHTML = `<style>:host{display:block;color:var(--primary-text-color,#fff);font:inherit}button,select{font:inherit;color:var(--primary-text-color,#fff);background:var(--card-background-color,#14343e);border:1px solid #ffffff30;border-radius:8px;padding:8px}button{cursor:pointer}.toolbar,.line{display:flex;align-items:center;justify-content:space-between;gap:12px}.toolbar{flex-wrap:wrap;margin-bottom:16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}.card{background:#071923;border:1px solid #ffffff16;border-radius:12px;padding:14px;min-width:0}.line{padding:7px 0;overflow-wrap:anywhere}.line b{flex-shrink:0}.track{background:#ffffff15;height:6px;border-radius:6px;overflow:hidden}.track i{display:block;height:100%;background:#e50914}.up{color:#70e4a4}.down{color:#ff9ca5}h3{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--secondary-text-color,#b4cbd0);margin:0 0 12px}p,small{color:var(--secondary-text-color,#b4cbd0)}small{display:block}.numbers{font-size:18px;font-weight:700}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,100px),1fr));gap:6px;margin-bottom:10px}.metrics>div{background:#ffffff08;border-radius:8px;padding:8px;min-width:0}.metrics strong{font-size:18px}.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:8px}.tabs button{padding:7px 3px;font-size:12px;min-width:0}.tabs button[aria-pressed=true]{background:#c90920;border-color:#c90920}.results .line{padding:5px 0}.results .track{height:4px;margin-bottom:4px}.pagination{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}.pagination button{padding:5px 8px;font-size:12px}button:disabled{opacity:.45;cursor:default}.toolbar{margin-bottom:8px}.toolbar button{padding:5px 8px}@media(max-width:350px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>
+      <div class="toolbar"><label>Editie <select id="year" ${this._loading?"disabled":""}>${years.map(y=>'<option '+(stats?.year===y?'selected':'')+'>'+esc(y)+'</option>').join("")}</select></label><button id="refresh" ${this._loading?"disabled":""} aria-label="Vernieuwen" title="Vernieuwen">↻</button></div>
+      ${this._loading?'<p role="status">Statistieken ophalen…</p>':this._error?'<p role="alert">Insights niet beschikbaar. '+esc(({ranking_invalid:"Ongeldig antwoord van de server.",ranking_timeout:"De server reageert niet op tijd.",ranking_missing:"Deze editie is niet beschikbaar.",unauthorized:"Geen toegang tot deze ranglijst."})[this._error] || "Controleer de verbinding met de server-app.")+'</p>':!stats?'<p>Importeer een officiële ranglijst om statistieken te bekijken.</p>':
+      '<div class="metrics">'+metrics.map(([n,label])=>'<div><strong>'+esc(n)+'</strong><small>'+esc(label)+'</small></div>').join("")+'</div><nav class="tabs" aria-label="Insights categorie">'+tabs.map(([key,label])=>'<button id="tab-'+key+'" aria-pressed="'+(this._tab===key)+'">'+label+'</button>').join("")+'</nav><div class="results">'+(content||'<p>Geen gegevens beschikbaar.</p>')+'</div>'+(pages>1?'<div class="pagination"><button id="prev" '+(this._page===0?'disabled':'')+'>‹ Vorige</button><small>Pagina '+(this._page+1)+' / '+pages+'</small><button id="next" '+(this._page===pages-1?'disabled':'')+'>Volgende ›</button></div>':'')}
+
+    `;
+    this.shadowRoot.getElementById("year").onchange = e=>this.load(Number(e.target.value));
+    this.shadowRoot.getElementById("refresh").onclick = ()=>this.load(stats?.year);
+    for(const [key] of tabs){const el=this.shadowRoot.getElementById("tab-"+key);if(el)el.onclick=()=>{this._tab=key;this._page=0;this.render();};}
+    for(const [id,delta] of [["prev",-1],["next",1]]){const el=this.shadowRoot.getElementById(id);if(el)el.onclick=()=>{this._page+=delta;this.render();};}
+  }
+}
+if (!customElements.get("top2000-insights")) customElements.define("top2000-insights", Top2000Insights);
+
+
+  class InsightsCard extends HTMLElement {
+    constructor(){super();this.attachShadow({mode:"open"});}
+    static getStubConfig(){return {style:"top2000"};}
+    static getConfigElement(){return createCardEditor(this);}
+    static buildConfigForm(hass,config={}){return {computeLabel:configLabel,schema:[{name:"title",selector:{text:{}}},...instanceFields(hass,config)]};}
+    getCardSize(){return 5;}
+    setConfig(c){this.config=c;this.update();}
+    set hass(h){this._hass=h;this.update();}
+    update(){
+      if(!this.config||!this._hass)return;
+      const entity=idFor(this._hass,this.config,"nowplaying");
+      if(!this.insights||this.entity!==entity||this.heading!==this.config.title){
+        this.entity=entity;this.heading=this.config.title;
+        this.shadowRoot.innerHTML='<style>ha-card{padding:16px;box-sizing:border-box;min-width:0}h3{margin:0 0 12px;font-size:16px}</style><ha-card><h3>'+esc(this.config.title||"Insights")+'</h3><div id="content">'+(!entity?"Kies een Top 2000-instantie.":"")+'</div></ha-card>';
+        this.insights=entity?document.createElement("top2000-insights"):null;
+        if(this.insights)this.shadowRoot.getElementById("content").appendChild(this.insights);
+      }
+      if(this.insights){this.insights.configure(this._hass,entity);this.insights.ensureLoaded();}
+    }
+  }
+  if(!customElements.get("top2000-insights-card")){
+    customElements.define("top2000-insights-card",InsightsCard);
+    window.customCards.push({type:"top2000-insights-card",name:"Top 2000 – Insights",description:"Statistieken per editie.",preview:false});
+  }
+
 })();

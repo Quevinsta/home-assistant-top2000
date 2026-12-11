@@ -8,8 +8,8 @@
 
 **The list of lists, directly in your Home Assistant.**
 
-![Integration](https://img.shields.io/badge/integratie-1.7.0-06434b)
-![App](https://img.shields.io/badge/app-1.7.0-e50914)
+![Integration](https://img.shields.io/badge/integratie-1.8.0-06434b)
+![App](https://img.shields.io/badge/app-1.8.0-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacy checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
@@ -18,22 +18,32 @@
 
 </div>
 
-> Independent community project by Quevinsta. Stable: **v1.7.0**. The 2026 live broadcast has not yet been tested in practice.
+> Independent community project by Quevinsta. **v1.8.0**. The 2026 live broadcast has not yet been tested in practice.
+
+**Historical database:** special thanks to **Erwin Groenhof**, creator and maintainer of the [Top 2000 Database](https://top2000database.wordpress.com/). His independent archive provides historical editions from 1999 onward.
 
 ## Features
 
 - Live NPO Radio 2 metadata, album art, DJ and programme.
 - Countdown, test mode, live ranking and next five entries.
-- Historical rankings (2020 onwards), year-on-year movement and best known ranking.
+- Historical rankings (from 1999 with optional archive), year-on-year movement and best known ranking.
 - Ranking search, estimated airtimes and personal voting lists with notifications.
 - Optional radio playback on Home Assistant media players.
-- Eleven dashboard cards, optional sidebar, home button and non-admin access.
+- Fifteen dashboard cards, optional sidebar, home button and non-admin access.
 - Holiday themes, AWTRIX displays and seven automation blueprints.
 - Automatic official ranking downloads and local ranking management.
+- Insights by edition and expandable track history.
 
-## What's new
+## What's new in v1.8.0
 
-- **v1.7.0:** Automation blueprints, AWTRIX, improved server management, aligned versions and optional home button.
+- Historical archive 1999–2025, interactive track history and artist statistics.
+- Edition Insights and standalone Insights card.
+- Favorites, voting-list import, notifications and optional estimated broadcast calendar.
+- Personalized Control Center with reorderable sections, compact search results and mobile improvements.
+- Fifteen dashboard cards with automatic instance selection and optional manual settings.
+- Persistent recent playback history independent of open dashboards.
+- Test mode automatically switches off during live broadcasts.
+- The 2026 live broadcast still requires field testing.
 
 [Full changelog](CHANGELOG.en.md) · [All releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
 
@@ -58,7 +68,9 @@ Install Top 2000, start the app and open its web interface. Check the edition ye
 Open the app web interface. Select the desired editions and download them directly from NPO Radio 2, or manually upload the official XLS/XLSX file for the selected year. Verify 2000 / 2000 tracks. The previous edition remains usable until the new edition appears.
 
 ### Download official rankings
-Open the app, select the desired years and click **Importeer geselecteerde edities** (Import selected editions), or select **Importeer alle ontbrekende edities** to download missing historical Excel rankings (2020–2025) directly from NPO Radio 2. Existing editions are skipped. Under **Geïmporteerde ranglijsten beheren** (Manage imported rankings), historical editions can be removed after confirmation; the active edition is protected. Manual import remains available. Enable **Nieuwe officiële editie automatisch ophalen** (Automatically retrieve the new official edition) in the app to check the official publication at most every six hours. Checks stop after a successful import. The Home Assistant event `top2000_ranglijst_geimporteerd` contains `year` and `entry_id` (once per edition and integration).
+Open the app, select the desired years and click **Importeer geselecteerde edities** (Import selected editions), or select **Importeer alle ontbrekende officiële edities** to download missing historical Excel rankings (2020–2025) directly from NPO Radio 2. Existing editions are skipped. Under **Geïmporteerde ranglijsten beheren** (Manage imported rankings), historical editions can be removed after confirmation; the active edition is protected. Manual import remains available. Enable **Nieuwe officiële editie automatisch ophalen** (Automatically retrieve the new official edition) in the app to check the official publication at most every six hours. Checks stop after a successful import. The Home Assistant event `top2000_ranglijst_geimporteerd` contains `year` and `entry_id` (once per edition and integration).
+
+Choose **Importeer historische database 1999–2025** to download missing years from [Top 2000 Database – Erwin Groenhof](https://top2000database.wordpress.com/). This unofficial archive never becomes the active ranking; official editions take priority. Expand tracks in now playing, upcoming tracks, Insights or search results.
 
 ### 3. Install the integration
 
@@ -165,7 +177,7 @@ AWTRIX requires MQTT in Home Assistant and a clock running AWTRIX 3 or AWTRIX NG
 
 ## Permanent beta app
 
-Add `https://github.com/Quevinsta/home-assistant-top2000#beta` in the app store. Install **Top 2000 (Beta)** separately. Beta data lives in `/share/top2000_beta`; stable data lives in `/share/top2000`. Both can run simultaneously with host port publishing disabled by default. If external access is required, use distinct host ports. Connect the integration using the beta app's internal hostname and port 5060. The integration itself is installed once per Home Assistant; switch its server connection for testing. Import rankings and vote lists separately into beta; stable files remain unchanged. Future beta app updates use this permanent branch.
+Add `https://github.com/Quevinsta/home-assistant-top2000#beta` in the app store. Install **Top 2000 (Beta)** separately. Beta data lives in `/share/top2000`; stable data lives in `/share/top2000`. Both can run simultaneously with host port publishing disabled by default. If external access is required, use distinct host ports. Connect the integration using the beta app's internal hostname and port 5060. The integration itself is installed once per Home Assistant; switch its server connection for testing. Import rankings and vote lists separately into beta; stable files remain unchanged. Future beta app updates use this permanent branch.
 
 ### Switch server without reinstalling
 Use Settings → Devices & services → Top 2000 → Reconfigure. Select Stable, Beta or External/manual. Existing entity IDs and options are retained. The beta app uses its own data, so import lists separately.
@@ -250,3 +262,38 @@ Questions or problems? Use [GitHub Issues](https://github.com/Quevinsta/home-ass
 - [Test plan](documentatie/testplan.en.md)
 - [Initial release notes](documentatie/release-v1.0.0.en.md)
 - [App documentation](top2000/DOCS.en.md)
+
+
+### Favorites (beta 7)
+Open **Favorites** in the Control Center or add the standalone card (`custom:top2000-favorites-card`). Administrators can create up to ten lists with up to one hundred favorites each. Leave the title blank to follow every song by an artist. Lists are stored locally per integration entry, separately from official voting lists. Users with read access to the integration can view them. Import the [Favorites alert blueprint](blueprints/automation/quevinsta/top2000_favorite_notification.yaml) for notifications at 0, 1, 3 or 5 songs remaining during the real broadcast.
+
+## Beta 8 – personal layout and schedule
+Edit the Control Center to hide or reorder segments. Layout preferences are stored per user in the browser. Import voting lists into new or existing favorites lists. The schedule shows estimated times and refreshes every five minutes while open. Enable the disabled-by-default Top 2000 Favorites calendar entity in Settings → Devices & services → Entities. Calendar entries are estimates, not official broadcast times.
+
+
+### Additional dashboard cards (1.8.0-beta.15)
+
+```yaml
+type: custom:top2000-recent-tracks-card
+style: top2000
+```
+Shows up to three observed live tracks, stored locally in the browser.
+
+```yaml
+type: custom:top2000-vote-statistics-card
+style: top2000
+```
+Shows rankings and, when available, risers and fallers.
+
+```yaml
+type: custom:top2000-countdown-card
+hide_during_live: true
+```
+Hides the card during the live phase; the dashboard layout may retain an empty slot.
+
+
+### Insights
+
+```yaml
+type: custom:top2000-insights-card
+```

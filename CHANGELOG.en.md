@@ -1,8 +1,57 @@
+## v1.8.0
+
+- Historical archive 1999–2025, interactive track history and artist statistics.
+- Edition Insights and standalone Insights card.
+- Favorites, voting-list import, notifications and optional estimated broadcast calendar.
+- Personalized Control Center with reorderable sections, compact search results and mobile improvements.
+- Fifteen dashboard cards with automatic instance selection and optional manual settings.
+- Persistent recent playback history independent of open dashboards.
+- Test mode automatically switches off during live broadcasts.
+- The 2026 live broadcast still requires field testing.
+
+## 1.8.0-beta.9
+- Fix voting-list binding in favorites before the official ranking is published.
+- Refresh available voting lists when sensor data changes.
+
+## 1.8.0-beta.8
+- Control Center: hide, reorder and locally save segments.
+- Import voting lists into favorites.
+- Estimated broadcast schedule and optional calendar.
+
 [Nederlands](CHANGELOG.md) | **English**
 
 # Changelog
 
-## V1.7.0 – 9 December 2026
+## v1.8.0-beta.7
+
+- Favorite track and artist lists, dashboard card and notifications.
+
+## V1.8.0-beta.6
+
+- Artist statistics in Now Playing, collapsed by default; all loaded editions, unique tracks, best rank and trend.
+- API via the existing permission-checked Home Assistant WebSocket.
+
+## V1.8.0-beta.5
+
+- Fixed Insights for historical editions, overlapping chart labels and expanded history state. Permanent credit to Erwin Groenhof.
+
+## V1.8.0-beta.4
+
+- Track history: statistics tiles, readable historical rankings and red chart across all views.
+
+## V1.8.0-beta.3
+
+- Optional historical archive from 1999, expandable track details and compact now-playing card.
+
+## V1.8.0-beta.2
+
+- Expandable track history in ranking search, chart and ranking extremes; missing and ambiguous editions remain distinct.
+
+## V1.8.0-beta.1
+
+- Edition insights: artist counts, decades and ranking changes.
+
+## V1.7.0-beta.12
 
 - App and integration version numbers aligned; server management preserves the view after actions. Optional Home button and improved voting list visibility. AWTRIX and automation blueprints refined.
 
@@ -225,4 +274,5 @@
 
 - Mobile field testing, final privacy and security review, and documentation.
 - Live processing of the 2026 chart not yet tested during the broadcast.
+
 

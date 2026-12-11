@@ -8,8 +8,8 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-![Integratie](https://img.shields.io/badge/integratie-1.7.0-06434b)
-![App](https://img.shields.io/badge/app-1.7.0-e50914)
+![Integratie](https://img.shields.io/badge/integratie-1.8.0-06434b)
+![App](https://img.shields.io/badge/app-1.8.0-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 
@@ -19,22 +19,32 @@
 
 </div>
 
-> Onafhankelijk communityproject van Quevinsta. Stabiel: **v1.7.0**. De live-uitzending van 2026 is nog niet in de praktijk getest.
+> Onafhankelijk communityproject van Quevinsta. **v1.8.0**. De live-uitzending van 2026 is nog niet in de praktijk getest.
+
+**Historische database:** met dank aan **Erwin Groenhof**, maker en beheerder van de [Top 2000 Database](https://top2000database.wordpress.com/). Zijn onafhankelijke archief vormt de bron voor de historische edities vanaf 1999.
 
 ## Functies
 
 - Live NPO Radio 2-metadata, albumhoes, DJ en programma.
 - Countdown, testmodus, live ranglijst en volgende vijf noteringen.
-- Historische ranglijsten vanaf 2020, stijgers/dalers en beste bekende notering.
+- Historische ranglijsten vanaf 1999 (optioneel archief), stijgers/dalers en beste bekende notering.
 - Ranglijstzoeker, indicatieve afspeeltijden en persoonlijke stemlijsten met meldingen.
 - Optionele radiobediening via Home Assistant-mediaspelers.
-- Elf dashboardkaarten, optionele zijbalk, Home-knop en toegang voor gewone gebruikers.
+- Vijftien dashboardkaarten, optionele zijbalk, Home-knop en toegang voor gewone gebruikers.
 - Feestdagenthema’s, AWTRIX-schermen en zeven automatiseringsblueprints.
 - Automatisch ophalen van officiële ranglijsten en lokaal ranglijstbeheer.
+- Insights per editie en uitklapbare nummerhistorie.
 
-## Nieuw
+## Nieuw in v1.8.0
 
-- **v1.7.0:** Automatiseringsblueprints, AWTRIX, verbeterd serverbeheer, gelijke versienummers en optionele Home-knop.
+- Historische database 1999–2025, interactieve nummerhistorie en artiestenstatistieken.
+- Insights per editie en als losse dashboardkaart.
+- Favorieten, stemlijstimport, meldingen en optionele kalender met geschatte uitzendtijden.
+- Persoonlijk Control Center met verplaatsbare segmenten, compacte zoekresultaten en mobiele verbeteringen.
+- Vijftien dashboardkaarten met automatische instantieselectie en optionele handmatige instellingen.
+- Centrale opslag van recent afgespeelde nummers, onafhankelijk van open dashboards.
+- Testmodus wordt tijdens de live-uitzending automatisch uitgeschakeld.
+- De live-uitzending van 2026 moet nog in de praktijk worden getest.
 
 [Volledig wijzigingsoverzicht](CHANGELOG.md) · [Alle releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
 
@@ -59,7 +69,9 @@ Installeer Top 2000, start de app en open de webinterface. Controleer het editie
 Open de webinterface van de app. Vink de gewenste edities aan om ze direct bij NPO Radio 2 op te halen, of upload handmatig het officiële XLS/XLSX-bestand voor het juiste jaar. Controleer 2000 / 2000 nummers. De vorige editie blijft bruikbaar totdat de nieuwe verschijnt.
 
 ### Officiële ranglijsten ophalen
-Open de app, vink gewenste edities aan en kies **Importeer geselecteerde edities**, of kies **Importeer alle ontbrekende edities** om historische Excel-lijsten (2020–2025) rechtstreeks bij NPO Radio 2 op te halen. Bestaande edities worden overgeslagen. Onder **Geïmporteerde ranglijsten beheren** kun je historische edities na bevestiging verwijderen; de actieve editie is beschermd. Handmatig importeren blijft beschikbaar. Schakel **Nieuwe officiële editie automatisch ophalen** in de app in om maximaal elke zes uur de officiële publicatie te controleren. Na succesvolle import stopt de controle. Het Home Assistant-event `top2000_ranglijst_geimporteerd` bevat `year` en `entry_id` (één keer per editie en integratie).
+Open de app, vink gewenste edities aan en kies **Importeer geselecteerde edities**, of kies **Importeer alle ontbrekende officiële edities** om historische Excel-lijsten (2020–2025) rechtstreeks bij NPO Radio 2 op te halen. Bestaande edities worden overgeslagen. Onder **Geïmporteerde ranglijsten beheren** kun je historische edities na bevestiging verwijderen; de actieve editie is beschermd. Handmatig importeren blijft beschikbaar. Schakel **Nieuwe officiële editie automatisch ophalen** in de app in om maximaal elke zes uur de officiële publicatie te controleren. Na succesvolle import stopt de controle. Het Home Assistant-event `top2000_ranglijst_geimporteerd` bevat `year` en `entry_id` (één keer per editie en integratie).
+
+Kies **Importeer historische database 1999–2025** om ontbrekende jaren rechtstreeks te downloaden van [Top 2000 Database – Erwin Groenhof](https://top2000database.wordpress.com/). Dit is een onofficieel archief; officiële edities hebben voorrang en het archief wordt nooit de actieve ranglijst. Open nummerinformatie bij Nu op de radio, volgende noteringen, Insights of zoekresultaten.
 
 ### 3. Installeer de integratie
 
@@ -166,7 +178,7 @@ AWTRIX vereist MQTT in Home Assistant en AWTRIX 3 of AWTRIX NG. Kies in beide AW
 
 ## Vaste beta-app
 
-Voeg `https://github.com/Quevinsta/home-assistant-top2000#beta` toe in de appwinkel. Installeer **Top 2000 (Beta)** afzonderlijk. De beta gebruikt `/share/top2000_beta`; de stabiele app gebruikt `/share/top2000`. Beide kunnen tegelijk draaien met de standaard uitgeschakelde hostpoort. Als externe toegang nodig is, kies verschillende hostpoorten. Gebruik de interne hostnaam van de beta-app met poort 5060 in de integratie. De integratie zelf is één installatie per Home Assistant; wissel de serververbinding om te testen. Importeer ranglijsten en stemlijsten afzonderlijk in de beta; bestaande stabiele bestanden worden niet gewijzigd. Automatische updates voor de beta komen voortaan via deze vaste branch.
+Voeg `https://github.com/Quevinsta/home-assistant-top2000#beta` toe in de appwinkel. Installeer **Top 2000 (Beta)** afzonderlijk. De beta gebruikt `/share/top2000`; de stabiele app gebruikt `/share/top2000`. Beide kunnen tegelijk draaien met de standaard uitgeschakelde hostpoort. Als externe toegang nodig is, kies verschillende hostpoorten. Gebruik de interne hostnaam van de beta-app met poort 5060 in de integratie. De integratie zelf is één installatie per Home Assistant; wissel de serververbinding om te testen. Importeer ranglijsten en stemlijsten afzonderlijk in de beta; bestaande stabiele bestanden worden niet gewijzigd. Automatische updates voor de beta komen voortaan via deze vaste branch.
 
 ### Server wisselen zonder herinstallatie
 Ga naar Instellingen → Apparaten en diensten → Top 2000 → Opnieuw configureren. Kies Stabiel, Beta of Extern/handmatig. Bestaande entiteits-ID’s en opties blijven behouden. Importeer lijsten afzonderlijk in de beta-app.
@@ -252,3 +264,38 @@ Vragen of problemen? Gebruik [GitHub Issues](https://github.com/Quevinsta/home-a
 - [Testplan](documentatie/testplan.md)
 - [Eerste release](documentatie/release-v1.0.0.md)
 - [App-documentatie](top2000/DOCS.md)
+
+
+### Favorieten (beta 7)
+Open **Favorieten** in het Control Center of voeg de losse kaart toe (`custom:top2000-favorites-card`). Maak als beheerder maximaal tien lijsten met ieder maximaal honderd favorieten. Laat de titel leeg om alle nummers van een artiest te volgen. De lijsten worden lokaal per integratie opgeslagen en staan los van de officiële stemlijst. Gebruikers met leesrechten op de integratie kunnen de lijsten bekijken. Importeer de blueprint [Favorietenmelding](blueprints/automation/quevinsta/top2000_favorite_notification.yaml) voor een melding bij 0, 1, 3 of 5 nummers afstand tijdens de echte uitzending.
+
+## Beta 8 – persoonlijke indeling en planning
+Bewerk het Control Center om segmenten te verbergen of te verplaatsen. De indeling wordt per gebruiker in de browser opgeslagen. Importeer stemlijsten als nieuwe of bestaande favorietenlijst. De planning toont geschatte tijden en wordt elke vijf minuten vernieuwd zolang deze geopend is. Schakel de standaard uitgeschakelde kalenderentiteit Top 2000 Favorieten in via Instellingen → Apparaten en diensten → Entiteiten. Kalenderitems zijn schattingen, geen officiële uitzendtijden.
+
+
+### Extra dashboardkaarten (1.8.0-beta.15)
+
+```yaml
+type: custom:top2000-recent-tracks-card
+style: top2000
+```
+Toont maximaal drie waargenomen live nummers; de geschiedenis wordt lokaal in de browser opgeslagen.
+
+```yaml
+type: custom:top2000-vote-statistics-card
+style: top2000
+```
+Toont noteringen en, indien beschikbaar, stijgers en dalers.
+
+```yaml
+type: custom:top2000-countdown-card
+hide_during_live: true
+```
+Verbergt de kaart zelf tijdens de livefase; de dashboardindeling kan afhankelijk van de gebruikte layout een lege ruimte behouden.
+
+
+### Insights
+
+```yaml
+type: custom:top2000-insights-card
+```

@@ -1,5 +1,5 @@
 name: Top 2000
-version: '1.7.0'
+version: '1.8.0'
 slug: top2000
 description: Volg de NPO Radio 2 Top 2000 in Home Assistant
 arch:
@@ -24,5 +24,6 @@ ingress_port: 5060
 ingress_entry: beheer
 panel_title: Top 2000
 panel_icon: mdi:radio
+
 
 
