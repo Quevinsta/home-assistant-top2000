@@ -199,15 +199,7 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
           if (!available(state(test?"test":"nowplaying"))) { body = missing; break; }
           body = '<div class="media now-playing"><div class="copy"><h2>'+esc(a.artist || (live.connected?"Radioprogramma":"Geen verbinding"))+'</h2><p>'+esc(a.title || "")+'</p><small>'+esc(test?"Testmodus":live.ranking_active?"Live ranglijst":rank!=null?"Historische notering "+(a.list_year||""):"NPO Radio 2")+'</small>'+historyMarkup(a,esc)+(c.show_cover===false&&rank!=null&&c.show_rank!==false?'<b class="rank">#'+esc(rank)+'</b>':"")+'</div>'+(c.show_cover!==false?'<div class="art">'+(image(a.cover_url)||'<ha-icon icon="mdi:music-note"></ha-icon>')+(rank!=null&&c.show_rank!==false?'<b class="rank">#'+esc(rank)+'</b>':"")+'</div>':"")+'</div>'+(Array.isArray(a.history)&&a.history.length?'<details id="current-history" class="track-history"><summary>Nummerinformatie &amp; historie</summary>'+trackHistoryDetail(a,a.list_year,esc)+'</details>':""); break;
         case "recent-tracks": {
-          const key="top2000.recent."+idFor(hass,c,"nowplaying");
-          let history=this._recentKey===key?this._recentTracks||[]:[];
-          try{const saved=JSON.parse(localStorage.getItem(key)||"[]");if(Array.isArray(saved))history=saved.filter(t=>t&&typeof t.artist==="string"&&typeof t.title==="string").slice(0,3);}catch{}
-          if(live.ranking_active&&live.playing_music&&live.matched&&live.artist&&live.title&&Number.isInteger(Number(live.position))&&Number(live.position)>0){
-            const t={artist:live.artist,title:live.title,position:Number(live.position),year:live.list_year};
-            if(history[0]?.position!==t.position||history[0]?.year!==t.year)history=[t,...history.filter(x=>x.position!==t.position||x.year!==t.year)].slice(0,3);
-            try{localStorage.setItem(key,JSON.stringify(history));}catch{}
-          }
-          this._recentKey=key;this._recentTracks=history;
+          const history=Array.isArray(live.recent_tracks)?live.recent_tracks.slice(0,3):[];
           body=history.map(t=>'<div class="track"><b>#'+esc(t.position)+'</b><span>'+esc(t.artist)+'<small>'+esc(t.title)+'</small></span></div>').join("")||'<p class="muted">Beschikbaar tijdens de Top 2000</p>';break;
         }
         case "vote-statistics": {
