@@ -5,14 +5,15 @@ const fs = require("node:fs");
 const path = require("node:path");
 const classes = new Map();
 class Element {
+  dispatchEvent(event){this.lastEvent=event;}
   attachShadow() {
     this.nodes = {};
-    return this.shadowRoot = {innerHTML:"", getElementById: id => this.nodes[id] ||= {listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}}};
+    return this.shadowRoot = {appendChild: el=>{this.child=el;},innerHTML:"", getElementById: id => this.nodes[id] ||= {listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}}};
   }
 }
 const window = {};
 vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/cards.js"),"utf8"), {
-  HTMLElement:Element, URL, window, customElements:{get:k=>classes.get(k),define:(k,v)=>classes.set(k,v)}
+  HTMLElement:Element, URL, window, CustomEvent:class {constructor(type,opts){this.type=type;Object.assign(this,opts);}}, document:{createElement(tag){if(classes.has(tag))return new (classes.get(tag))();return {listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}};}}, customElements:{get:k=>classes.get(k),define:(k,v)=>classes.set(k,v)}
 });
 const states = {};
 for (const [role, attrs] of Object.entries({
@@ -371,4 +372,28 @@ test("instance dropdown uses names and hides for single instance",()=>{
  assert.match(field.selector.select.options[2].label,/Beta/);
  assert.ok(!C.getConfigForm({...hass,states:{[a]:states[a]}}).schema.some(x=>x.name==="instance"));
  assert.ok(C.getConfigForm({...hass,states:{[a]:states[a]}},{instance:b}).schema.some(x=>x.name==="instance"));
+});
+
+test("custom editor receives hass after setConfig and emits complete configuration",()=>{
+ const a="sensor.main_now",b="sensor.beta_now";
+ const states=Object.fromEntries([a,b].map(entity_id=>[entity_id,{entity_id,state:"ok",attributes:{top2000_role:"nowplaying",artist:entity_id}}]));
+ const hass={states,entities:{[a]:{device_id:"a"},[b]:{device_id:"b"}},devices:{a:{name:"Main"},b:{name:"Beta"}}};
+ for(const kind of ["now-playing","countdown","program","progress","next-tracks","status","test","votes","ranking","vote-progress","favorites","recent-tracks","vote-statistics"]){
+  const C=classes.get("top2000-"+kind+"-card"),editor=C.getConfigElement();
+  editor.setConfig({type:"custom:top2000-"+kind+"-card",title:"Keep"});
+  assert.equal(editor.form,undefined);
+  editor.hass=hass;
+  const field=editor.form.schema.find(x=>x.name==="instance");
+  assert.equal(field.selector.select.options.length,3);
+  editor.form.listeners["value-changed"]({stopPropagation(){},detail:{value:{instance:b}}});
+  assert.equal(editor.lastEvent.type,"config-changed");
+  assert.equal(editor.lastEvent.detail.config.instance,b);
+  assert.equal(editor.lastEvent.detail.config.title,"Keep");
+  assert.equal(editor.lastEvent.detail.config.type,"custom:top2000-"+kind+"-card");
+  editor.form.listeners["value-changed"]({stopPropagation(){},detail:{value:{instance:""}}});
+  assert.equal(editor.lastEvent.detail.config.instance,undefined);
+  editor.hass={...hass,states:{[a]:states[a]}};
+  assert.ok(!editor.form.schema.some(x=>x.name==="instance"));
+ }
+ const radio=classes.get("top2000-radio-card").getConfigElement();radio.hass=hass;radio.setConfig({});assert.ok(!radio.form.schema.some(x=>x.name==="instance"));
 });
