@@ -1,3 +1,9 @@
+## v1.9.0-beta.1 (in ontwikkeling)
+
+- Veilige versnelde live-simulatie in Serverbeheer met acht scenario’s; geen echte meldingen of wijziging van radiostatus.
+- Verouderd radiocontact (langer dan 60 seconden) wordt niet als actuele muziek aangeboden.
+- Tests voor uitzendgrenzen, wegvallende verbinding, herstel en onjuiste noteringen.
+
 ## v1.8.0
 
 - Historische database 1999–2025, interactieve nummerhistorie en artiestenstatistieken.
