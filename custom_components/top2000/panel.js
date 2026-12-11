@@ -194,14 +194,7 @@ class Top2000Panel extends HTMLElement {
     const canManageTest = this._hass.user?.is_admin === true;
     const locked = live.ranking_active || live.phase === "live" || d.phase === "live";
     const test = states[ids.testmodus]?.state === "on" && !locked;
-    const recentKey="top2000.recent."+ids.nowplaying;
-    if(this._recentKey!==recentKey){this._recentKey=recentKey;this._recentTracks=[];try{const saved=JSON.parse(localStorage.getItem(recentKey)||"[]");if(Array.isArray(saved))this._recentTracks=saved.filter(t=>t&&typeof t.artist==="string"&&typeof t.title==="string").slice(0,3);}catch{}}
-    if(!test && live.ranking_active && live.playing_music && live.matched && live.artist && live.title && Number.isInteger(Number(live.position))){
-      const track={artist:live.artist,title:live.title,position:Number(live.position),year:live.list_year};
-      const history=this._recentTracks||[];
-      if(history[0]?.position!==track.position||history[0]?.year!==track.year)this._recentTracks=[track,...history.filter(t=>t.position!==track.position||t.year!==track.year)].slice(0,3);
-      try{localStorage.setItem(recentKey,JSON.stringify(this._recentTracks));}catch{}
-    }
+    this._recentTracks=Array.isArray(live.recent_tracks)?live.recent_tracks.slice(0,3):[];
     const a = test ? (beschikbaar(ids.test) ? states[ids.test].attributes : {}) : live;
     const p = beschikbaar(ids.program) ? states[ids.program].attributes : {};
     const c = states[ids.countdown]?.state || "Onbekend";
