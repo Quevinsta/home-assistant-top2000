@@ -4,7 +4,7 @@ from pathlib import Path
 
 # Lees de instellingen van Home Assistant.
 instellingen = json.loads(Path('/data/options.json').read_text())
-map_data = Path('/share/top2000')
+map_data = Path('/share/top2000_beta')
 map_data.mkdir(parents=True, exist_ok=True)
 os.environ['TOP2000_YEAR'] = str(instellingen['jaar'])
 os.environ['TOP2000_DATA_DIR'] = str(map_data)
