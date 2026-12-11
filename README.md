@@ -31,20 +31,16 @@
 - Ranglijstzoeker, indicatieve afspeeltijden en persoonlijke stemlijsten met meldingen.
 - Optionele radiobediening via Home Assistant-mediaspelers.
 - Vijftien dashboardkaarten, optionele zijbalk, Home-knop en toegang voor gewone gebruikers.
-- Feestdagenthema’s, AWTRIX-schermen en zeven automatiseringsblueprints.
+- Feestdagenthema’s, AWTRIX-schermen en automatiseringsblueprints.
 - Automatisch ophalen van officiële ranglijsten en lokaal ranglijstbeheer.
 - Insights per editie en uitklapbare nummerhistorie.
 
 ## Nieuw in v1.8.0
 
-- Historische database 1999–2025, interactieve nummerhistorie en artiestenstatistieken.
-- Insights per editie en als losse dashboardkaart.
-- Favorieten, stemlijstimport, meldingen en optionele kalender met geschatte uitzendtijden.
-- Persoonlijk Control Center met verplaatsbare segmenten, compacte zoekresultaten en mobiele verbeteringen.
-- Vijftien dashboardkaarten met automatische instantieselectie en optionele handmatige instellingen.
-- Centrale opslag van recent afgespeelde nummers, onafhankelijk van open dashboards.
-- Testmodus wordt tijdens de live-uitzending automatisch uitgeschakeld.
-- De live-uitzending van 2026 moet nog in de praktijk worden getest.
+- Interactieve historie vanaf 1999, Insights per editie en artiestenstatistieken.
+- Favorieten, stemlijstimport, meldingen en geschatte uitzendplanning met kalender.
+- Personaliseerbaar Control Center, vijftien losse kaarten en blijvende historie van recente live nummers.
+- Testmodus schakelt automatisch uit tijdens de live-uitzending.
 
 [Volledig wijzigingsoverzicht](CHANGELOG.md) · [Alle releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
 
@@ -125,6 +121,10 @@ De twee optionele YAML-dashboards staan in `home-assistant/`. Het ingebouwde Con
 
 Maak eerst een back-up. Werk de server-app bij via Apps en de integratie via Marketplace. Kies overeenkomstige stabiele of betaversies en herstart Home Assistant na de integratie-update. Verwijder de bestaande integratie of entiteiten niet.
 
+### Bètaversies testen (optioneel)
+
+Voeg `https://github.com/Quevinsta/home-assistant-top2000#beta` toe in de appwinkel om **Top 2000 (Beta)** afzonderlijk te installeren wanneer een bèta beschikbaar is. De beta gebruikt `/share/top2000_beta`; de stabiele app gebruikt `/share/top2000`. Laat de hostpoorten uitgeschakeld. Configureer de bestaande integratie opnieuw met de hostnaam van de beta-app en poort 5060; verwijder de integratie of entiteiten niet. De integratie zelf kan niet dubbel worden geïnstalleerd. Importeer ranglijsten en stemlijsten afzonderlijk. Kies bijpassende bètaversies van app en integratie.
+
 ## Stemlijsten en meldingen
 
 Open de webinterface van de Top 2000-app, geef een lijst een naam en plak de persoonlijke NPO-link. Handmatige invoer is ook mogelijk (`Artiest | Titel` per regel). Maximaal 35 nummers per lijst, tien lijsten per installatie. De URL wordt niet opgeslagen. Stemlijsten zijn gedeeld met alle gebruikers met toegang tot de lokale API en de Home Assistant-entiteiten; gebruik geen persoonlijke namen als dat ongewenst is. Houd de API-poort intern.
@@ -161,6 +161,38 @@ Voeg `test: false` toe onder `event_data` als je uitsluitend echte meldingen wil
 
 Zie de [handleiding stemlijsten en meldingen](documentatie/stemlijsten.md) voor installatie, testen en automatiseringsvoorbeelden.
 
+### Favorieten
+Open **Favorieten** in het Control Center of voeg de losse kaart toe (`custom:top2000-favorites-card`). Maak als beheerder maximaal tien lijsten met ieder maximaal honderd favorieten. Laat de titel leeg om alle nummers van een artiest te volgen. De lijsten worden lokaal per integratie opgeslagen en staan los van de officiële stemlijst. Gebruikers met leesrechten op de integratie kunnen de lijsten bekijken. Importeer de blueprint [Favorietenmelding](blueprints/automation/quevinsta/top2000_favorite_notification.yaml) voor een melding bij 0, 1, 3 of 5 nummers afstand tijdens de echte uitzending.
+
+### Persoonlijke indeling en planning
+Bewerk het Control Center om segmenten te verbergen of te verplaatsen. De indeling wordt per gebruiker in de browser opgeslagen. Importeer stemlijsten als nieuwe of bestaande favorietenlijst. De planning toont geschatte tijden en wordt elke vijf minuten vernieuwd zolang deze geopend is. Schakel de standaard uitgeschakelde kalenderentiteit Top 2000 Favorieten in via Instellingen → Apparaten en diensten → Entiteiten. Kalenderitems zijn schattingen, geen officiële uitzendtijden.
+
+### Extra dashboardkaarten
+
+```yaml
+type: custom:top2000-recent-tracks-card
+style: top2000
+```
+Toont maximaal drie eerder afgespeelde, waargenomen live nummers. De geschiedenis wordt centraal per integratie opgeslagen en blijft behouden wanneer het dashboard gesloten is of Home Assistant opnieuw opstart.
+
+```yaml
+type: custom:top2000-vote-statistics-card
+style: top2000
+```
+Toont noteringen en, indien beschikbaar, stijgers en dalers.
+
+```yaml
+type: custom:top2000-countdown-card
+hide_during_live: true
+```
+Verbergt de kaart zelf tijdens de livefase; de dashboardindeling kan afhankelijk van de gebruikte layout een lege ruimte behouden.
+
+### Insights
+
+```yaml
+type: custom:top2000-insights-card
+```
+
 ## Automatiseringsblueprints
 
 Importeer de gewenste blueprint via Instellingen → Automatiseringen & scènes → Blauwdrukken → Blauwdruk importeren.
@@ -171,6 +203,7 @@ Importeer de gewenste blueprint via Instellingen → Automatiseringen & scènes 
 - [Ranglijstimport](https://github.com/Quevinsta/home-assistant-top2000/blob/main/blueprints/automation/quevinsta/top2000_ranking_notification.yaml)
 - [Mijlpaal](https://github.com/Quevinsta/home-assistant-top2000/blob/main/blueprints/automation/quevinsta/top2000_milestone.yaml)
 - [Start van de uitzending](https://github.com/Quevinsta/home-assistant-top2000/blob/main/blueprints/automation/quevinsta/top2000_start.yaml)
+- [Favorietenmelding](blueprints/automation/quevinsta/top2000_favorite_notification.yaml)
 - [Favoriet speelt](https://github.com/Quevinsta/home-assistant-top2000/blob/main/blueprints/automation/quevinsta/top2000_vote_actions.yaml)
 
 AWTRIX vereist MQTT in Home Assistant en AWTRIX 3 of AWTRIX NG. Kies in beide AWTRIX-blueprints de firmware (AWTRIX 3 blijft standaard; kies AWTRIX NG voor je TC002). Importeer de bijgewerkte blueprints opnieuw en herlaad automatiseringen. Gebruik de MQTT-prefix uit je klokinstellingen (zonder / aan het einde) en optioneel een reeds geïnstalleerd icoon, bijvoorbeeld `nporadio2`. Kies Now Playing, Countdown, Test en Testmodus van dezelfde Top 2000-integratie; ook entiteiten met een suffix zoals _2 werken. Het scherm ververst elke 30 seconden en verdwijnt bij afloop, ongeldige livegegevens of uiterlijk 90 seconden na de laatste update. Testmodus toont een herkenbare TEST-aanduiding tijdens de countdown. Op AWTRIX NG (TC002) toont de schermblueprint twee regels: TOP2000 met positie bovenaan in een kleine vaste regel (6 pixels) en artiest – titel onderaan in een grotere regel (10 pixels, scrollt indien nodig). Het grotere NG-lettertype is instelbaar; de countdown gebruikt een smal lettertype voor de leesbaarheid. Met icoon wordt de kop ingekort tot TOP#positie. De countdown toont dagen, uren en minuten (bijv. 17D 22U 07M), waarbij resterende seconden naar de volgende hele minuut worden afgerond. Beide regels worden in hoofdletters weergegeven. Het icoon is standaard uit, maar optioneel in te schakelen. AWTRIX 3 behoudt één regel. De klokhelderheid blijft bewust ongemoeid. Schakel oude eigen Top 2000-klokautomatiseringen uit om dubbele weergave te voorkomen. Stemlijstevents kunnen optioneel op lijstnaam worden gefilterd; hoofdletters, rechte of gebogen apostrofs en extra spaties maken geen verschil. Testmeldingen staan standaard uit. Schakel ze in bij de notificatie- of AWTRIX-stemlijstblueprint om de testknop in het Control Center te gebruiken; kies dezelfde lijst en afstand. De blueprint voor eigen acties reageert uitsluitend op echte uitzendingen. Mijlpaalacties kunnen opnieuw afgaan bij verlies en herstel van dezelfde livenotering. Startacties reageren uitsluitend op de overgang countdown → live.
@@ -178,7 +211,7 @@ AWTRIX vereist MQTT in Home Assistant en AWTRIX 3 of AWTRIX NG. Kies in beide AW
 
 ## Screenshots
 
-Het Control Center past zich automatisch aan de schermbreedte aan. De onderstaande screenshots tonen versie 0.5.9.
+Het Control Center past zich automatisch aan de schermbreedte aan. De onderstaande screenshots zijn illustratief en tonen een oudere interface.
 
 ### Desktop
 
@@ -256,35 +289,3 @@ Vragen of problemen? Gebruik [GitHub Issues](https://github.com/Quevinsta/home-a
 - [Testplan](documentatie/testplan.md)
 - [Eerste release](documentatie/release-v1.0.0.md)
 - [App-documentatie](top2000/DOCS.md)
-
-### Favorieten
-Open **Favorieten** in het Control Center of voeg de losse kaart toe (`custom:top2000-favorites-card`). Maak als beheerder maximaal tien lijsten met ieder maximaal honderd favorieten. Laat de titel leeg om alle nummers van een artiest te volgen. De lijsten worden lokaal per integratie opgeslagen en staan los van de officiële stemlijst. Gebruikers met leesrechten op de integratie kunnen de lijsten bekijken. Importeer de blueprint [Favorietenmelding](blueprints/automation/quevinsta/top2000_favorite_notification.yaml) voor een melding bij 0, 1, 3 of 5 nummers afstand tijdens de echte uitzending.
-
-### Persoonlijke indeling en planning
-Bewerk het Control Center om segmenten te verbergen of te verplaatsen. De indeling wordt per gebruiker in de browser opgeslagen. Importeer stemlijsten als nieuwe of bestaande favorietenlijst. De planning toont geschatte tijden en wordt elke vijf minuten vernieuwd zolang deze geopend is. Schakel de standaard uitgeschakelde kalenderentiteit Top 2000 Favorieten in via Instellingen → Apparaten en diensten → Entiteiten. Kalenderitems zijn schattingen, geen officiële uitzendtijden.
-
-### Extra dashboardkaarten
-
-```yaml
-type: custom:top2000-recent-tracks-card
-style: top2000
-```
-Toont maximaal drie eerder afgespeelde, waargenomen live nummers. De geschiedenis wordt centraal per integratie opgeslagen en blijft behouden wanneer het dashboard gesloten is of Home Assistant opnieuw opstart.
-
-```yaml
-type: custom:top2000-vote-statistics-card
-style: top2000
-```
-Toont noteringen en, indien beschikbaar, stijgers en dalers.
-
-```yaml
-type: custom:top2000-countdown-card
-hide_during_live: true
-```
-Verbergt de kaart zelf tijdens de livefase; de dashboardindeling kan afhankelijk van de gebruikte layout een lege ruimte behouden.
-
-### Insights
-
-```yaml
-type: custom:top2000-insights-card
-```
