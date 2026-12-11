@@ -75,6 +75,17 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
       return e.attributes?.top2000_role===role || (registry?.platform==="top2000" && (registry.unique_id?.endsWith("_"+role)||e.entity_id.split(".")[1].replace(/_\d+$/,"")===expected));
     });
   };
+  const automaticInstance=hass=>{
+    const candidates=roleCandidates(hass,"nowplaying");
+    if(candidates.length===1)return candidates[0].entity_id;
+    const main=candidates.filter(e=>{
+      const reg=hass.entities?.[e.entity_id],device=hass.devices?.[reg?.device_id];
+      const names=[hass.configEntries?.[reg?.config_entry_id]?.title,device?.name_by_user,device?.name].filter(Boolean);
+      return names.some(n=>/\b(main|stable|stabiel|productie)\b/i.test(n))&&!names.some(n=>/\bbeta\b/i.test(n));
+    });
+    if(main.length===1&&registryKey(hass,main[0].entity_id))return main[0].entity_id;
+    return undefined;
+  };
   const instanceFields=(hass,config={})=>{
     if(!hass?.states)return [{name:"instance",required:false,selector:{entity:{domain:"sensor",integration:"top2000"}}}];
     const candidates=roleCandidates(hass,"nowplaying");
@@ -87,11 +98,13 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
       return {value:e.entity_id,label:name+" ("+e.entity_id+")"};
     });
     if(config.instance&&!options.some(o=>o.value===config.instance))options.push({value:config.instance,label:config.instance});
-    return [{name:"instance",required:false,selector:{select:{mode:"dropdown",options:[{value:"",label:"Automatisch detecteren"},...options]}}}];
+    return [{name:"instance",required:false,selector:{select:{mode:"dropdown",options:[{value:"",label:"Automatisch detecteren"+(automaticInstance(hass)?" ("+automaticInstance(hass)+")":"")},...options]}}}];
   };
   const idFor = (hass, config, role) => {
     config={...config,...(config.entity_overrides||{})};
     if(typeof config[role]==="string"&&config[role].trim())return config[role];
+    const explicit=rolesAll.some(key=>typeof config[key]==="string"&&config[key].trim());
+    if(!config.instance&&!explicit){const auto=automaticInstance(hass);if(auto&&registryKey(hass,auto))config.instance=auto;}
     const anchors=[...new Set([config.instance,...rolesAll.map(key=>config[key])].map(id=>registryKey(hass,id)).filter(Boolean))];
     if(anchors.length>1)return undefined;
     if(config.instance && !registryKey(hass,config.instance))return roleCandidates(hass,role).some(e=>e.entity_id===config.instance)?config.instance:undefined;
@@ -100,7 +113,7 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
     const candidates=roleCandidates(hass,role).filter(e=>!anchors.length||registryKey(hass,e.entity_id)===anchors[0]);
     return candidates.length===1?candidates[0].entity_id:undefined;
   };
-  const instanceAmbiguous=(hass,c)=>!c.instance&&!c.nowplaying&&!c.entity_overrides?.nowplaying&&(roleCandidates(hass,"nowplaying").length>1||new Set(rolesAll.flatMap(role=>roleCandidates(hass,role).map(e=>registryKey(hass,e.entity_id))).filter(Boolean)).size>1);
+  const instanceAmbiguous=(hass,c)=>!automaticInstance(hass)&&!c.instance&&!c.nowplaying&&!c.entity_overrides?.nowplaying&&(roleCandidates(hass,"nowplaying").length>1||new Set(rolesAll.flatMap(role=>roleCandidates(hass,role).map(e=>registryKey(hass,e.entity_id))).filter(Boolean)).size>1);
   const configLabel=schema=>({instance:"Top 2000-integratie",style:"Stijl",show_cover:"Albumhoes tonen",show_rank:"Ranglijstpositie tonen",title:"Titel",hide_during_live:"Verbergen tijdens uitzending"}[schema.name]||schema.name);
   const streamUrl = "https://icecast.omroep.nl/radio2-bb-mp3";
   const isRadio = e => {
