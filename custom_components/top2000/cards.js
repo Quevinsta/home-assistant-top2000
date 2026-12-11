@@ -294,12 +294,43 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
       on("volume","onchange",e=>{if(player)this.action("media_player","volume_set",{entity_id:player.entity_id,volume_level:Number(e.target.value)/100});});
     }
   }
+  // HA calls getConfigElement without hass, then assigns hass and config to the editor.
+  function createCardEditor(cardClass) {
+    const tag="top2000-card-editor";
+    if(!customElements.get(tag)) customElements.define(tag,class extends HTMLElement {
+      constructor(){super();this.attachShadow({mode:"open"});}
+      set hass(hass){this._hass=hass;this.render();}
+      setConfig(config){this._config={...config};this.render();}
+      connectedCallback(){this.render();}
+      render(){
+        if(!this._hass||!this._config||!this.cardClass)return;
+        const {schema,computeLabel}=this.cardClass.getConfigForm(this._hass,this._config);
+        const signature=JSON.stringify(schema);
+        if(!this.form){
+          this.form=document.createElement("ha-form");
+          this.shadowRoot.appendChild(this.form);
+          this.form.addEventListener("value-changed",event=>{
+            event.stopPropagation();
+            const config={...this._config,...event.detail.value};
+            if(config.instance==="")delete config.instance;
+            this._config=config;
+            this.dispatchEvent(new CustomEvent("config-changed",{detail:{config},bubbles:true,composed:true}));
+          });
+        }
+        this.form.hass=this._hass;
+        if(this.signature!==signature){this.signature=signature;this.form.schema=schema;this.form.computeLabel=computeLabel;}
+        if(this.form.data!==this._config)this.form.data=this._config;
+      }
+    });
+    const editor=document.createElement(tag);editor.cardClass=cardClass;return editor;
+  }
   for (const [kind,[name,roles]] of Object.entries(specs)) {
     const tag = "top2000-"+kind+"-card";
     if (customElements.get(tag)) continue;
     class Card extends TopCard {
       get kind() {return kind;}
       static getStubConfig() { return {style:"top2000",...(["now-playing","program"].includes(kind)?{show_cover:true}:{}),...(kind==="now-playing"?{show_rank:true}:{})}; }
+      static getConfigElement(){return createCardEditor(this);}
       static getConfigForm(hass,config={}) {
         const schema = [{name:"title",selector:{text:{}}},{name:"style",selector:{select:{options:[{value:"top2000",label:"Top 2000 (rood/petrol)"},{value:"theme",label:"Home Assistant-thema"}]}}},...(roles.length?[...instanceFields(hass,config),{name:"entity_overrides",type:"expandable",title:"Entiteiten handmatig instellen (optioneel)",schema:roles.map(role=>({name:role,required:false,selector:{entity:{domain:role==="testmodus"?"switch":"sensor",integration:"top2000"}}}))}]:[])];
         if (["now-playing","program"].includes(kind)) schema.push({name:"show_cover",selector:{boolean:{}}});
@@ -317,7 +348,8 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
   class FavoritesCard extends HTMLElement {
     constructor(){super();this.attachShadow({mode:"open"});this.lists=[];this.selected="";this.error="";}
     static getStubConfig(){return {};}
-    static getConfigForm(hass,config={}){return {computeLabel:configLabel,schema:[{name:"title",selector:{text:{}}},...instanceFields(hass,config),{name:"entity_overrides",type:"expandable",title:"Entiteiten handmatig instellen (optioneel)",schema:[{name:"nowplaying",required:false,selector:{entity:{domain:"sensor",integration:"top2000"}}},{name:"votes",required:false,selector:{entity:{domain:"sensor",integration:"top2000"}}}]}]};}
+    static getConfigElement(){return createCardEditor(this);}
+      static getConfigForm(hass,config={}){return {computeLabel:configLabel,schema:[{name:"title",selector:{text:{}}},...instanceFields(hass,config),{name:"entity_overrides",type:"expandable",title:"Entiteiten handmatig instellen (optioneel)",schema:[{name:"nowplaying",required:false,selector:{entity:{domain:"sensor",integration:"top2000"}}},{name:"votes",required:false,selector:{entity:{domain:"sensor",integration:"top2000"}}}]}]};}
     setConfig(c){this.config=c;this.update();}
     set hass(h){this._hass=h;this.update();}
     getCardSize(){return 4;}
