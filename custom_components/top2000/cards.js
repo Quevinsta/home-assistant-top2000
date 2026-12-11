@@ -141,10 +141,30 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
       this.render();
       return success;
     }
+    async rankingFavorite(index,listId){
+      if(this.favoriteBusy||this._hass?.user?.is_admin!==true)return;
+      const entity=idFor(this._hass,this.config,"nowplaying"),track=this.rankingResult?.tracks?.[index];
+      if(!entity||!track)return;
+      this.favoriteBusy=true;this.favoriteStatus="";this.render();
+      try{
+        const result=await this._hass.callWS({type:"top2000/favorites",entity_id:entity});
+        if(entity!==idFor(this._hass,this.config,"nowplaying"))return;
+        if(!listId){this.favoriteChoice={index,entity,track,lists:result.lists};this.favoriteStatus=result.lists.length?"Kies een favorietenlijst.":"Maak eerst een favorietenlijst aan bij Favorieten.";return;}
+        const row=result.lists.find(l=>l.id===listId);
+        if(!row)throw Error("missing");
+        const key=v=>String(v||"").normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");
+        if(row.items.some(i=>key(i.artist)===key(track.artist)&&key(i.title)===key(track.title))){this.favoriteStatus="Dit nummer staat al in deze lijst.";this.favoriteChoice=null;return;}
+        if(row.items.length>=100){this.favoriteStatus="Deze lijst bevat al 100 favorieten.";return;}
+        const lists=result.lists.map(l=>l.id===listId?{...l,items:[...l.items,{artist:track.artist,title:track.title}]}:l);
+        await this._hass.callWS({type:"top2000/favorites",entity_id:entity,lists,revision:result.revision});
+        this.favoriteChoice=null;this.favoriteStatus="Toegevoegd aan favorieten.";
+      }catch(e){this.favoriteStatus=e?.code==="conflict"?"Lijst gewijzigd. Probeer opnieuw.":"Favoriet kon niet worden opgeslagen.";}
+      finally{this.favoriteBusy=false;this.render();}
+    }
     async searchRanking(offset=0) {
       if(this.rankingBusy)return;
       const id=idFor(this._hass,this.config,"nowplaying");if(!id)return;
-      this.rankingBusy=true;this.rankingError="";this.render();
+      this.rankingBusy=true;this.rankingError="";this.favoriteChoice=null;this.favoriteStatus="";this.render();
       try {
         const result=await this._hass.callWS({type:"top2000/ranking",entity_id:id,query:this.rankingQuery||"",offset:Math.floor(offset/50)*50});
         const start=offset%50;
@@ -222,7 +242,9 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
           if(this.rankingError)body+='<p role="status">'+esc(this.rankingError)+'</p>';
           if(result) {
             body+='<small>'+esc(result.year??"Geen lijst")+' · '+(result.official?"Huidige editie":"Historische lijst")+' · '+esc(result.total)+' resultaten</small>';
-            body+=(result.tracks||[]).map(t=>'<details class="track-history"><summary><b>#'+esc(t.position)+'</b><span>'+esc(t.artist)+'<small>'+esc(t.title)+(t.estimated_time?' · ca. '+esc(estimate(t.estimated_time)):"")+'</small></span></summary>'+trackHistoryDetail(t,result.year,esc)+'</details>').join("");
+            body+=(result.tracks||[]).map((t,index)=>'<details class="track-history"><summary><b>#'+esc(t.position)+'</b><span>'+esc(t.artist)+'<small>'+esc(t.title)+(t.estimated_time?' · ca. '+esc(estimate(t.estimated_time)):"")+'</small></span></summary>'+trackHistoryDetail(t,result.year,esc)+(hass.user?.is_admin===true?'<button id="ranking-fav-'+index+'" '+(this.favoriteBusy?'disabled':'')+'>☆ Toevoegen aan favorieten</button>':'')+'</details>').join("");
+            if(hass.user?.is_admin===true&&this.favoriteChoice?.lists.length){body+='<div><small>'+esc(this.favoriteChoice.track.artist)+' – '+esc(this.favoriteChoice.track.title)+'</small><select id="ranking-fav-list" aria-label="Favorietenlijst">'+this.favoriteChoice.lists.map(l=>'<option value="'+esc(l.id)+'">'+esc(l.label)+'</option>').join("")+'</select><button id="ranking-fav-save" '+(this.favoriteBusy?'disabled':'')+'>Toevoegen</button><button id="ranking-fav-cancel">Annuleren</button></div>';}
+            if(this.favoriteStatus)body+='<small role="status">'+esc(this.favoriteStatus)+'</small>';
             if(result.official)body+='<small>Afspeeltijden zijn grove schattingen, geen officiële uitzendtijden.</small>';
             const total=Number(result.total)||0, offset=Number(result.offset)||0;
             const count=(result.tracks||[]).length;
@@ -281,6 +303,9 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
           input.oninput=e=>{this.rankingDraft=e.target.value;};
         }
         on("ranking-form","onsubmit",e=>{e.preventDefault();this.rankingQuery=(this.rankingDraft||"").trim();this.searchRanking(0);});
+        (this.rankingResult?.tracks||[]).forEach((_,index)=>on("ranking-fav-"+index,"onclick",()=>this.rankingFavorite(index)));
+        on("ranking-fav-save","onclick",()=>{const choice=this.favoriteChoice,list=root.getElementById("ranking-fav-list");if(choice&&list&&choice.entity===idFor(this._hass,this.config,"nowplaying"))return this.rankingFavorite(choice.index,list.value);});
+        on("ranking-fav-cancel","onclick",()=>{this.favoriteChoice=null;this.favoriteStatus="";this.render();});
         on("ranking-prev","onclick",()=>this.searchRanking(Math.max(0,this.rankingResult.offset-5)));
         on("ranking-next","onclick",()=>this.searchRanking(this.rankingResult.offset+5));
       }
