@@ -74,3 +74,26 @@ class RankingTests(unittest.TestCase):
                          ("Abba Tribute", "Song"))
         self.assertEqual(server.display_artist("a-ha"), "a-ha")
         self.assertIsNone(server.display_artist(None))
+
+    def test_artist_reference_all_editions(self):
+        editions = {2025: [{"artist": "Fleetwood Mac"}, {"artist": "Abba"},
+                           {"artist": "Example Band"}, {"artist": "Example band"}],
+                    2024: [{"artist": "Fleetwood MAC"}, {"artist": "Édith Piaf"}]}
+        index = server.build_artist_spellings(editions)
+        with patch.object(server, "artist_spellings", index):
+            for raw, expected in [("fleetwood mac", "Fleetwood Mac"), ("ABBA", "ABBA"),
+                                  ("éDITH pIAF", "Édith Piaf"), ("Ac/dc", "AC/DC"),
+                                  ("Blof", "BLØF"), ("Motorhead", "Motörhead"),
+                                  ("unknown Band", "unknown Band"),
+                                  ("CUBY & THE BLIZZARDS", "Cuby & the Blizzards"),
+                                  ("EXAMPLE BAND", "EXAMPLE BAND")]:
+                self.assertEqual(server.radio_artist(raw), expected)
+        self.assertEqual(server.normalize_artist("Blof"), server.normalize_artist("BLØF"))
+
+    def test_artist_accents_only_for_unique_exact_song(self):
+        track = {"artist": "Beyoncé", "title": "Halo", "_artist": "beyonce", "_title": "halo"}
+        with patch.object(server, "tracks", [track]):
+            self.assertEqual(server.repair_metadata("Beyonce", "Halo"), ("Beyoncé", "Halo"))
+            self.assertEqual(server.repair_metadata("Beyonce", "Unknown"), ("Beyonce", "Unknown"))
+        with patch.object(server, "tracks", [track, track]):
+            self.assertEqual(server.repair_metadata("Beyonce", "Halo"), ("Beyonce", "Halo"))

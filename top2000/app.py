@@ -143,18 +143,54 @@ ARTIST_ALIASES = {
     "zuccherosugarfornaciari": "zucchero",
     "thebeatles": "beatles",
     "pnk": "pink",
+    "blf": "blof",
 }
 ARTIST_SEARCH_NAMES = {"zucchero": "Zucchero", "beatles": "The Beatles"}
 
 
-# Explicit display spellings, independent of matching aliases.
-ARTIST_DISPLAY_NAMES = {"abba": "ABBA"}
+# Explicit stage-name spellings, independent of matching aliases.
+ARTIST_DISPLAY_NAMES = {name.casefold(): name for name in (
+    "ABBA", "a-ha", "AC/DC", "BLØF", "DI-RECT", "HAEVN", "INXS",
+    "KISS", "OutKast", "R.E.M.", "RAYE", "MGMT", "LP", "U2",
+    "UB40", "ZZ Top", "P!nk", "10cc", "2Pac", "BAP", "HUNTR/X",
+    "REO Speedwagon", "S10", "Beyoncé", "Motörhead", "FLEMMING",
+    "Cuby & the Blizzards",
+)}
+# Only explicit aliases for spelling, never split collaborations.
+ARTIST_DISPLAY_NAMES.update({"blof": "BLØF", "motorhead": "Motörhead"})
+
+
+def artist_case_key(value):
+    return unicodedata.normalize("NFC", value.strip()).casefold()
 
 
 def display_artist(value):
     if not isinstance(value, str):
         return value
-    return ARTIST_DISPLAY_NAMES.get(value.strip().casefold(), value)
+    return ARTIST_DISPLAY_NAMES.get(artist_case_key(value), value)
+
+
+artist_spellings = {}
+
+
+def build_artist_spellings(editions):
+    """Prefer the newest edition; preserve ambiguous spellings rather than guess."""
+    result = {}
+    for year in sorted(editions, reverse=True):
+        candidates = {}
+        for track in editions[year]:
+            name = display_artist(track["artist"])
+            candidates.setdefault(artist_case_key(name), set()).add(name)
+        for key, names in candidates.items():
+            result.setdefault(key, next(iter(names)) if len(names) == 1 else None)
+    return result
+
+
+def radio_artist(value):
+    value = display_artist(value)
+    if not isinstance(value, str):
+        return value
+    return artist_spellings.get(artist_case_key(value)) or value
 
 
 def normalize_artist(value):
@@ -419,7 +455,7 @@ def history_for(track, edition=None):
 
 
 def load_database():
-    global tracks, positions, list_year, history_indexes, insight_tracks
+    global tracks, positions, list_year, history_indexes, insight_tracks, artist_spellings
     indexes = {}
     editions = {}
     active = None
@@ -458,6 +494,7 @@ def load_database():
     with database_lock:
         history_indexes = indexes
         insight_tracks = editions
+        artist_spellings = build_artist_spellings(editions)
         if active is not None:
             tracks, positions, list_year = active
     if active is None:
@@ -543,7 +580,7 @@ def get_radio():
 
     with lock:
         snapshot = radio_snapshot(radio, datetime.now(TZ))
-        snapshot["artist"] = display_artist(snapshot.get("artist"))
+        snapshot["artist"] = radio_artist(snapshot.get("artist"))
         return snapshot
 
 
@@ -567,7 +604,7 @@ def decode_metadata(data):
 
 @database_lezer
 def repair_metadata(artist, title):
-    artist = display_artist(artist)
+    artist = radio_artist(artist)
     # Only replace damaged characters when the complete pair uniquely matches.
     def compatible(raw, canonical, artist_field=False):
         raw = unicodedata.normalize("NFC", raw)
@@ -584,6 +621,13 @@ def repair_metadata(artist, title):
                 or re.fullmatch(pattern, canonical, re.IGNORECASE) is not None)
 
     if not any(c in artist + title for c in "?\ufffd"):
+        # Restore accents/punctuation only with an exact, uniquely matched song.
+        if artist_case_key(artist) not in artist_spellings:
+            a, t = normalize_artist(artist), normalize(title)
+            candidates = [row for row in tracks
+                          if row.get("_artist") == a and row.get("_title") == t]
+            if a and t and len(candidates) == 1:
+                return radio_artist(candidates[0]["artist"]), title
         return artist, title
     candidates = [t for t in tracks
                   if compatible(artist, t["artist"], True)
@@ -1397,9 +1441,10 @@ def store_ranking(tijdelijk, jaar, extensie):
     (DATA_DIR / f"archive_{jaar}.json").unlink(missing_ok=True)
     # Bij twee canonieke bestanden krijgt de laatst gewijzigde voorrang.
     with database_lock:
-        global tracks, positions, list_year
+        global tracks, positions, list_year, artist_spellings
         history_indexes[jaar] = ranking_index(geladen)
         insight_tracks[jaar] = geladen
+        artist_spellings = build_artist_spellings(insight_tracks)
         if jaar in (YEAR, YEAR - 1) and (list_year is None or jaar >= list_year):
             tracks, positions, list_year = geladen, rangen, jaar
 
@@ -1594,6 +1639,7 @@ def download_missing_rankings(jaren=None):
         import_lock.release()
 
 def delete_ranking(jaar):
+    global artist_spellings
     if not ARCHIVE_MIN_YEAR <= jaar <= YEAR:
         raise ValueError("Ongeldige editie.")
     with database_lock:
@@ -1609,6 +1655,7 @@ def delete_ranking(jaar):
                 pad.unlink()
         history_indexes.pop(jaar, None)
         insight_tracks.pop(jaar, None)
+        artist_spellings = build_artist_spellings(insight_tracks)
 
 @database_lezer
 def diagnostic_report():
