@@ -18,9 +18,9 @@
 
 </div>
 
-> Independent community project by Quevinsta. **v1.8.0**. The 2026 live broadcast has not yet been tested in practice.
+> Independent community project by Quevinsta. Stable release: **v1.8.0**. The 2026 live broadcast has not yet been tested in practice.
 
-> **Development version 1.9.0-beta.1 (not released).** Open server management → Live simulation after importing a complete ranking. Start a safe eight-scenario preview without actual alerts or changes to radio state. The preview is not a real broadcast field test.
+> **Beta version 1.9.0-beta.1.** Open server management → Live simulation after importing a complete ranking. Start a safe eight-scenario preview without actual alerts or changes to radio state. The preview is not a real broadcast field test.
 
 **Historical database:** special thanks to **Erwin Groenhof**, creator and maintainer of the [Top 2000 Database](https://top2000database.wordpress.com/). His independent archive provides historical editions from 1999 onward.
 
