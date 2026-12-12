@@ -13,3 +13,12 @@ The app's management page is intended for Home Assistant Ingress. The integratio
 Remove personal information from logs and screenshots before opening a GitHub issue. Do not disclose passwords, tokens or exploit details publicly when reporting potential security issues.
 
 The final review of historical commits and images is not yet complete.
+
+
+## Sharing diagnostics
+
+From v1.9.0-beta.6, open **Settings → Devices & services → Top 2000 → menu → Download diagnostics**. For the server app, open **Server management → Download diagnostics (JSON)**. The server download is available only through Home Assistant ingress.
+
+The reports use a fixed allowlist of technical fields: versions, edition, ranking, radio, programme and available API status. Top 2000 does not include server URLs, IP addresses, entity IDs, exact contact timestamps, raw errors, tracks/artists, voting lists, favorites or configuration data. Missing values are not invented.
+
+Home Assistant may add general system information to its integration diagnostic file. Always review the entire download before sharing and remove unexpected information. Nothing is sent automatically.

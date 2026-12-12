@@ -1553,11 +1553,39 @@ def delete_ranking(jaar):
         history_indexes.pop(jaar, None)
         insight_tracks.pop(jaar, None)
 
+@database_lezer
+def diagnostic_report():
+    """Only fixed public broadcast and technical status; never raw metadata."""
+    current = get_radio()
+    program = program_data()
+    return {
+        "schema_version": 1,
+        "app_version": APP_VERSION if isinstance(APP_VERSION, str) and re.fullmatch(r"[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}(?:-beta\.[0-9]{1,4})?", APP_VERSION) else None,
+        "broadcast": {
+            "phase": phase(),
+            "edition": YEAR if type(YEAR) is int and 1999 <= YEAR <= 2100 else None,
+            "loaded_edition": list_year if type(list_year) is int and 1999 <= list_year <= 2100 else None,
+            "ranking_complete": len(tracks) == 2000,
+            "ranking_count": min(len(tracks), 2000),
+            "historical_editions_count": min(len(history_indexes), 102),
+            "radio_connected": current.get("connected") is True,
+            "playing_music": current.get("playing_music") is True,
+            "program_available": program.get("program_available") is True,
+            "program_stale": program.get("program_stale") is True,
+        },
+    }
+
+
 # Beheer uitsluitend via de beveiligde Home Assistant-ingress.
 @app.route("/beheer", methods=["GET", "POST"])
 def beheer():
     if request.remote_addr != "172.30.32.2":
         return "Alleen toegankelijk via Home Assistant.", 403
+    if request.method == "GET" and request.args.get("diagnostics") == "1":
+        response = jsonify(diagnostic_report())
+        response.headers["Content-Disposition"] = 'attachment; filename="top2000-server-diagnostics.json"'
+        response.headers["Cache-Control"] = "no-store"
+        return response
     melding = ""
     gekozen_jaar = YEAR - 1 if datetime.now(TZ) < START else YEAR
     if request.method == "POST":
@@ -1718,6 +1746,8 @@ footer{text-align:right;color:#b4cbd0;font-size:12px;padding:16px 2px}
 <div class="status"><span>Radiostream</span><strong class="{{ 'ok' if verbonden else 'warn' }}">{{ 'Verbonden' if verbonden else 'Niet verbonden' }}</strong></div>
 <div class="status"><span>Laatste contact</span><strong>{{ laatste_contact or 'Onbekend' }}</strong></div>
 <div class="status"><span>Appversie</span><strong>{{ app_version }}</strong></div>
+<p class="muted">Deel alleen technische statusgegevens bij een foutmelding. Adressen, logboeken, nummers en persoonlijke lijsten worden niet opgenomen.</p>
+<p><a href="?diagnostics=1" download="top2000-server-diagnostics.json">Diagnostiek downloaden (JSON)</a></p>
 </section></div>
 <section style="margin-bottom:14px"><details id="live-simulation"><summary>Live-simulatie (veilig voorbeeld)</summary>
 <p class="muted">Versnelde oefening met de geladen editie. Geen echte uitzending, geen wijzigingen in de radiostatus en geen Home Assistant-meldingen.</p>

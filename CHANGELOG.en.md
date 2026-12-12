@@ -1,3 +1,8 @@
+## v1.9.0-beta.6
+
+- Privacy-conscious diagnostics via native Home Assistant integration diagnostics and a JSON download in server management.
+- Explicit allowlist of technical fields, excluding server addresses, personal lists, names, tracks and raw errors.
+
 ## v1.9.0-beta.5
 
 - Spoiler-free toggle moved into the header with a compact mobile icon.

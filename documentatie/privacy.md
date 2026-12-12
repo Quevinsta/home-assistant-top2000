@@ -13,3 +13,12 @@ De beheerpagina van de app is bedoeld voor Home Assistant-ingress. De integratie
 Verwijder persoonlijke gegevens uit logboeken en screenshots voordat je een GitHub-issue opent. Meld mogelijke beveiligingsproblemen niet met openbare wachtwoorden, tokens of exploitdetails.
 
 De definitieve controle van historische commits en afbeeldingen is nog niet afgerond.
+
+
+## Diagnostiek delen
+
+Vanaf v1.9.0-beta.6: open **Instellingen → Apparaten en diensten → Top 2000 → menu → Diagnostiek downloaden**. Voor de server-app open je **Serverbeheer → Diagnostiek downloaden (JSON)**. De serverdownload is alleen via Home Assistant-ingress beschikbaar.
+
+De Top 2000-rapporten zijn samengesteld met een vaste lijst toegestane waarden: versies, editiejaar, status van de ranglijst, radio, programmering en beschikbare API-antwoorden. De rapporten bevatten geen server-URL, IP-adressen, entiteits-ID's, exacte contacttijden, ruwe foutteksten, titels/artiesten, stemlijsten, favorieten of configuratiegegevens. Ontbrekende waarden worden niet verzonnen.
+
+De integratiediagnostiek kan door Home Assistant worden aangevuld met algemene systeeminformatie. Controleer vóór delen altijd het volledige bestand en verwijder eventuele onverwachte gegevens. Er wordt niets automatisch verstuurd.

@@ -1,3 +1,8 @@
+## v1.9.0-beta.6
+
+- Privacyvriendelijke diagnostiek via de native Home Assistant-integratiediagnostiek en een JSON-download in Serverbeheer.
+- Expliciet toegestane technische velden, zonder serveradressen, persoonlijke lijsten, namen, nummers of ruwe foutmeldingen.
+
 ## v1.9.0-beta.5
 
 - Spoilervrij-knop geïntegreerd in de bovenste balk, met compacte pictogramknop op mobiel.

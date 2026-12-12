@@ -39,6 +39,23 @@ class BeheerUITest(unittest.TestCase):
             self.assertIn("06-12-2026 om 00:44:34", html)
             self.assertNotIn("555943", html)
 
+    def test_diagnostics_download_private_and_ingress_only(self):
+        private = "PRIVATE_SECRET_123"
+        self.assertEqual(self.client.get("/beheer?diagnostics=1").status_code, 403)
+        with patch.object(server, "get_radio", return_value={"connected": True, "playing_music": True, "artist": private, "title": private, "error": private, "last_contact": private}), patch.object(server, "program_data", return_value={"program_available": True, "program_stale": False, "program_error": private}), patch.object(server, "tracks", [{"artist": private}]*2000), patch.object(server, "list_year", server.YEAR), patch.object(server, "read_votes", side_effect=AssertionError("Must not read votes")):
+            response = self.client.get("/beheer?diagnostics=1", environ_overrides=self.ingress)
+            self.assertEqual(response.status_code, 200)
+            self.assertIn('attachment; filename="top2000-server-diagnostics.json"', response.headers["Content-Disposition"])
+            self.assertEqual(response.headers["Cache-Control"], "no-store")
+            self.assertNotIn(private, response.get_data(as_text=True))
+            data = response.get_json()
+            self.assertTrue(data["broadcast"]["ranking_complete"])
+            self.assertEqual(data["broadcast"]["ranking_count"], 2000)
+            self.assertTrue(data["broadcast"]["radio_connected"])
+            self.assertEqual(set(data), {"schema_version", "app_version", "broadcast"})
+        page = self.client.get("/beheer", environ_overrides=self.ingress).get_data(as_text=True)
+        self.assertIn('href="?diagnostics=1"', page)
+
     def test_version_consistency(self):
         config = Path(server.__file__).with_name("config.yaml").read_text()
         expected = next(line.split(":", 1)[1].strip().strip("'\"")
