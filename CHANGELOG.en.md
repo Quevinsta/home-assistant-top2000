@@ -1,3 +1,9 @@
+## v1.9.0-beta.14
+
+- Recognize radio metadata with en/em dashes; distinguish unknown metadata from programme metadata.
+- Keep the last known track for up to 15 seconds during temporary programme metadata, explicitly marked as a transition. Process new songs immediately.
+- Closing TV mode also exits native fullscreen in Home Assistant (shadow DOM and WebKit).
+
 ## v1.9.0-beta.13
 
 - Independent mobile/tablet (up to 1000 px) and desktop Control Center layouts, retaining existing browser/user preferences.

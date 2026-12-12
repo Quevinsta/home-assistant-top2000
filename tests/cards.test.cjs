@@ -677,3 +677,27 @@ test("TV mode does not modify saved preferences and restores normal layout on ex
   await panel.toggleTV();assert.equal(panel._tvMode,false);
   assert.equal(calls,2);
 });
+
+test("TV mode exits native fullscreen when document retargets the panel to a shadow host",async()=>{
+  let Panel,exits=0;
+  const host={},tree={};
+  const doc={fullscreenElement:null,exitFullscreen:async()=>{exits++;doc.fullscreenElement=null;tree.fullscreenElement=null;}};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8"),{
+    HTMLElement:class{},document:doc,customElements:{get:()=>undefined,define:(n,c)=>{if(n==="top2000-panel")Panel=c;}}
+  });
+  const panel=new Panel();panel.render=()=>{};panel.getRootNode=()=>tree;
+  panel.requestFullscreen=async()=>{doc.fullscreenElement=host;tree.fullscreenElement=panel;};
+  await panel.toggleTV();assert.equal(panel.ownsFullscreen(),true);
+  assert.notEqual(doc.fullscreenElement,panel);
+  await panel.toggleTV();assert.equal(exits,1);assert.equal(doc.fullscreenElement,null);assert.equal(panel._tvMode,false);
+});
+
+test("TV close exits WebKit fullscreen and restores normal layout",async()=>{
+  let Panel,exits=0;
+  const doc={webkitFullscreenElement:null,webkitExitFullscreen:()=>{exits++;doc.webkitFullscreenElement=null;}};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8"),{
+    HTMLElement:class{},document:doc,customElements:{get:()=>undefined,define:(n,c)=>{if(n==="top2000-panel")Panel=c;}}
+  });
+  const panel=new Panel();panel.render=()=>{};panel.webkitRequestFullscreen=()=>{doc.webkitFullscreenElement=panel;};
+  await panel.toggleTV();await panel.closeTV();assert.equal(exits,1);assert.equal(panel._tvMode,false);
+});

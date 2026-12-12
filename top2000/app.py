@@ -19,11 +19,11 @@ from flask import Flask, jsonify, request, render_template_string, send_file, ab
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 if __package__:
-    from .live_checks import phase_at, radio_snapshot, simulation_steps
+    from .live_checks import phase_at, radio_snapshot, simulation_steps, classify_stream_title, metadata_transition, settle_metadata
 elif __name__ == "__main__":
-    from live_checks import phase_at, radio_snapshot, simulation_steps
+    from live_checks import phase_at, radio_snapshot, simulation_steps, classify_stream_title, metadata_transition, settle_metadata
 else:
-    from top2000.live_checks import phase_at, radio_snapshot, simulation_steps
+    from top2000.live_checks import phase_at, radio_snapshot, simulation_steps, classify_stream_title, metadata_transition, settle_metadata
 
 def lees_appversie():
     """Read the version from the same manifest Home Assistant uses."""
@@ -753,6 +753,8 @@ def radio_monitor():
                     title=None,
                     raw=None,
                     last_updated=None,
+                    metadata_status="unknown",
+                    metadata_pending_since=None,
                     last_contact=timestamp()
                 )
 
@@ -800,61 +802,29 @@ def radio_monitor():
 
                     last_metadata = full_title
 
-                    values = {
-                        "raw": full_title,
-                        "last_updated": timestamp(),
-                        "playing_music": False,
-                        "artist": None,
-                        "title": None
-                    }
-
-                    if full_title.lower().startswith(
-                        "npo radio 2"
-                    ):
-
+                    kind, artist, title = classify_stream_title(full_title)
+                    if kind == "music":
+                        artist, title = repair_metadata(artist, title)
+                    now = datetime.now(TZ)
+                    with lock:
+                        previous = settle_metadata(dict(radio), now)
+                    values = {"raw": full_title, "last_updated": now.isoformat(),
+                              **metadata_transition(previous, kind, now, artist, title)}
+                    if kind == "program":
                         values["program"] = full_title
-
-                        print(
-                            "[PROGRAMMA]",
-                            full_title,
-                            flush=True
-                        )
-
+                    if kind == "music":
+                        print("[MUZIEK]", artist, "-", title, flush=True)
                     else:
+                        print("[METADATA]", kind, full_title, flush=True)
 
-                        artist, separator, title = (
-                            full_title.partition(" - ")
-                        )
-
-                        if (
-                            separator
-                            and artist.strip()
-                            and title.strip()
-                        ):
-
-                            artist, title = repair_metadata(artist.strip(), title.strip())
-                            values.update({
-                                "artist": artist,
-                                "title": title,
-                                "playing_music": True
-                            })
-
-                            print(
-                                "[MUZIEK]",
-                                artist,
-                                "-",
-                                title,
-                                flush=True
-                            )
-
-                    if values["playing_music"]:
+                    if kind == "music":
                         found, _, method = find_track(values["artist"], values["title"])
                         if found is None:
                             print("[GEEN MATCH]", values["artist"], "-", values["title"],
                                   f"({method or 'niet gevonden'})", flush=True)
 
                     update_radio(**values)
-                    if values["playing_music"]:
+                    if kind == "music":
                         prefetch_covers(values["artist"], values["title"])
 
         except Exception as error:
@@ -864,6 +834,8 @@ def radio_monitor():
                 playing_music=False,
                 artist=None,
                 title=None,
+                metadata_status="unknown",
+                metadata_pending_since=None,
                 error=str(error)
             )
 

@@ -1,5 +1,6 @@
 """Live broadcast timing, metadata freshness and isolated simulation."""
 from datetime import datetime, timedelta
+import re
 
 MAX_CONTACT_AGE = timedelta(seconds=60)
 
@@ -8,6 +9,52 @@ def phase_at(now, start, end):
     if now < start:
         return "countdown"
     return "live" if now < end else "finished"
+
+
+METADATA_GRACE = timedelta(seconds=15)
+
+
+def classify_stream_title(value):
+    """Recognize music metadata independently of the ranking."""
+    value = value.strip()
+    if not value:
+        return "unknown", None, None
+    if re.match(r"^npo\s+radio\s*2(?:$|\s|[:|–—-])", value, re.I):
+        return "program", None, None
+    parts = re.split(r"\s+[-–—]\s+", value, maxsplit=1)
+    if len(parts) == 2 and all(part.strip() for part in parts):
+        return "music", parts[0].strip(), parts[1].strip()
+    return "unknown", None, None
+
+
+def metadata_transition(state, kind, now, artist=None, title=None):
+    """A transient non-music title must not immediately replace a song.
+
+    Never extend the grace window on successive generic titles.
+    """
+    if kind == "music":
+        return dict(playing_music=True, artist=artist, title=title,
+                    metadata_status="music", metadata_pending_since=None)
+    if state.get("playing_music"):
+        since = state.get("metadata_pending_since") or now.isoformat()
+        return dict(metadata_status=kind, metadata_pending_since=since)
+    return dict(playing_music=False, artist=None, title=None,
+                metadata_status=kind, metadata_pending_since=None)
+
+
+def settle_metadata(result, now):
+    stamp = result.get("metadata_pending_since")
+    if stamp:
+        try:
+            age = now - datetime.fromisoformat(stamp)
+            if timedelta(0) <= age < METADATA_GRACE:
+                result["metadata_status"] = "transition"
+                return result
+        except (ValueError, TypeError, OverflowError):
+            pass
+        result.update(playing_music=False, artist=None, title=None,
+                      metadata_pending_since=None)
+    return result
 
 
 def radio_snapshot(values, now):
@@ -21,7 +68,7 @@ def radio_snapshot(values, now):
             raise ValueError("naive timestamp")
         age = now - stamp
         if -timedelta(seconds=5) <= age <= MAX_CONTACT_AGE:
-            return result
+            return settle_metadata(result, now)
     except (ValueError, TypeError, OverflowError):
         pass
     result.update(connected=False, playing_music=False, artist=None, title=None,

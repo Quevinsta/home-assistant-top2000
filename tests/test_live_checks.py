@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "top2000"))
-from live_checks import phase_at, radio_snapshot, simulation_steps
+from live_checks import phase_at, radio_snapshot, simulation_steps, classify_stream_title, metadata_transition
 
 
 class LiveChecksTest(unittest.TestCase):
@@ -29,6 +29,27 @@ class LiveChecksTest(unittest.TestCase):
         self.assertTrue(radio_snapshot(state, self.start)["playing_music"])
         for invalid in (None, "invalid", "2026-12-25T00:00:00"):
             self.assertFalse(radio_snapshot({**state, "last_contact": invalid}, self.start)["connected"])
+
+    def test_metadata_separators_and_unknown(self):
+        for separator in (" - ", " – ", " — "):
+            self.assertEqual(classify_stream_title("ABBA"+separator+"Waterloo"), ("music", "ABBA", "Waterloo"))
+        self.assertEqual(classify_stream_title("NPO Radio 2 - Soul Night")[0], "program")
+        self.assertEqual(classify_stream_title("")[0], "unknown")
+        self.assertEqual(classify_stream_title("Unrecognized metadata")[0], "unknown")
+
+    def test_metadata_transition_bounded_and_new_song_immediate(self):
+        state = dict(connected=True, last_contact=self.start.isoformat(), playing_music=True, artist="A", title="One")
+        state.update(metadata_transition(state, "program", self.start))
+        self.assertEqual(radio_snapshot(state,self.start)["metadata_status"],"transition")
+        state.update(metadata_transition(state, "unknown", self.start+timedelta(seconds=10)))
+        self.assertEqual(radio_snapshot(state,self.start+timedelta(seconds=14))["artist"],"A")
+        settled=radio_snapshot(state,self.start+timedelta(seconds=15))
+        self.assertFalse(settled["playing_music"])
+        self.assertEqual(settled["metadata_status"],"unknown")
+        state.update(metadata_transition(state,"music",self.start+timedelta(seconds=11),"B","Two"))
+        self.assertEqual(radio_snapshot(state,self.start+timedelta(seconds=11))["artist"],"B")
+        self.assertIsNone(state["metadata_pending_since"])
+        self.assertFalse(radio_snapshot(state,self.start+timedelta(seconds=61))["playing_music"])
 
     def test_simulation_isolated_and_recovers(self):
         ranks = {rank: {"artist": "Test", "title": str(rank)} for rank in (2000, 1999, 1998, 1)}

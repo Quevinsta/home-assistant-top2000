@@ -1,3 +1,9 @@
+## v1.9.0-beta.14
+
+- Radiometadata met gedachtestreepjes herkennen; onbekende metadata niet als radioprogramma presenteren.
+- Bij tijdelijke programmametadata het laatst bekende nummer maximaal 15 seconden behouden, expliciet gemarkeerd als overgang. Nieuw nummer direct verwerken.
+- Tv-modus sluiten verlaat ook native fullscreen in Home Assistant (shadow DOM en WebKit).
+
 ## v1.9.0-beta.13
 
 - Aparte Control Center-indelingen voor mobiel/tablet (tot 1000 px) en desktop, met behoud van bestaande instellingen per browser en gebruiker.
