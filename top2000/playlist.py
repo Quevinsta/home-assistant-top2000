@@ -1,0 +1,49 @@
+"""NPO Radio 2 playlist adapter; never infer news from gaps."""
+from datetime import datetime, timedelta
+from urllib.parse import urlsplit
+
+URL = "https://www.nporadio2.nl/api/tracks"
+
+def trusted_image(url):
+    try:
+        p = urlsplit(url)
+        return (p.scheme == "https" and not p.username and not p.password
+                and p.port in (None, 443) and p.hostname in
+                {"npo-artistdb.b-cdn.net", "i.scdn.co"})
+    except (TypeError, ValueError, AttributeError):
+        return False
+
+def parse_playlist(payload, tz):
+    if not isinstance(payload, dict) or payload.get("success") is not True or not isinstance(payload.get("data"), list):
+        raise ValueError("Invalid NPO playlist")
+    result = []
+    for row in payload["data"][:200]:
+        try:
+            artist, title = row["artist"], row["title"]
+            if not isinstance(artist, str) or not isinstance(title, str) or not artist.strip() or not title.strip():
+                continue
+            start, end = [datetime.fromisoformat(row[k]) for k in ("startdatetime", "enddatetime")]
+            start, end = [d.replace(tzinfo=tz) if d.tzinfo is None else d.astimezone(tz) for d in (start, end)]
+            if not timedelta(0) < end-start <= timedelta(hours=1):
+                continue
+            image = next((row.get(k) for k in ("image_url_400x400", "image_url_200x200") if trusted_image(row.get(k))), None)
+            result.append(dict(artist=artist, title=title, start=start, end=end, image=image))
+        except (KeyError, TypeError, ValueError, OverflowError):
+            continue
+    return sorted(result, key=lambda x: x["start"], reverse=True)
+
+def matching_track(rows, artist, title, normalize_artist, normalize):
+    return next((r for r in rows if normalize_artist(r["artist"]) == normalize_artist(artist)
+                 and normalize(r["title"]) == normalize(title)), None)
+
+def active_track(rows, now):
+    active = [r for r in rows if r["start"] <= now < r["end"]]
+    return active[0] if len(active) == 1 else None
+
+def broadcast_type(current):
+    if not current.get("connected"):
+        return "unknown"
+    kind = current.get("metadata_status")
+    if kind in {"news", "advertisement", "program", "music"}:
+        return kind
+    return "unknown"

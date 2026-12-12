@@ -110,6 +110,7 @@ class Top2000Detail(CoordinatorEntity, SensorEntity):
         return (value.strip()[:255] or None) if isinstance(value, str) else value if isinstance(value, (int, float)) else None
 
 DETAILS = (
+    ("broadcast_type", "Broadcast type", "nowplaying", "broadcast_type", "mdi:radio-tower"),
     ("artiest", "Artiest", "nowplaying", "artist", "mdi:account-music"),
     ("titel", "Titel", "nowplaying", "title", "mdi:music-note"),
     ("dj", "DJ", "program", "dj_name", "mdi:microphone"),

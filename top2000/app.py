@@ -20,12 +20,15 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 if __package__:
     from .cover_matching import LOOKUP_VERSION, select_artwork, title_words
+    from .playlist import URL as PLAYLIST_URL, trusted_image, parse_playlist, matching_track, active_track, broadcast_type
     from .live_checks import phase_at, radio_snapshot, simulation_steps, classify_stream_title, metadata_transition, settle_metadata
 elif __name__ == "__main__":
     from cover_matching import LOOKUP_VERSION, select_artwork, title_words
+    from playlist import URL as PLAYLIST_URL, trusted_image, parse_playlist, matching_track, active_track, broadcast_type
     from live_checks import phase_at, radio_snapshot, simulation_steps, classify_stream_title, metadata_transition, settle_metadata
 else:
     from top2000.cover_matching import LOOKUP_VERSION, select_artwork, title_words
+    from top2000.playlist import URL as PLAYLIST_URL, trusted_image, parse_playlist, matching_track, active_track, broadcast_type
     from top2000.live_checks import phase_at, radio_snapshot, simulation_steps, classify_stream_title, metadata_transition, settle_metadata
 
 def lees_appversie():
@@ -235,7 +238,7 @@ def artwork_id(url):
     try:
         parts = urlsplit(url)
         if (parts.scheme != "https" or not parts.hostname or
-                not parts.hostname.endswith(".mzstatic.com") or parts.username or
+                not (parts.hostname.endswith(".mzstatic.com") or trusted_image(url)) or parts.username or
                 parts.password or parts.port not in (None, 443)):
             return None
     except ValueError:
@@ -290,13 +293,47 @@ def serve_artwork(ident):
     return send_file(path, mimetype="image/jpeg", conditional=True, max_age=86400)
 
 
+playlist_lock = threading.Lock()
+playlist_rows = []
+playlist_updated = 0
+playlist_error = None
+
+def playlist_worker():
+    global playlist_rows, playlist_updated, playlist_error
+    while True:
+        try:
+            response = requests.get(PLAYLIST_URL, timeout=(3, 5), allow_redirects=False)
+            response.raise_for_status()
+            rows = parse_playlist(response.json(), TZ)
+            with playlist_lock:
+                playlist_rows = rows
+                playlist_updated = time.time()
+                playlist_error = None
+        except Exception as error:
+            with playlist_lock:
+                playlist_error = type(error).__name__
+            print("[PLAYLIST]", type(error).__name__, flush=True)
+        time.sleep(15)
+
+def playlist_snapshot():
+    with playlist_lock:
+        return list(playlist_rows) if time.time() - playlist_updated <= 90 else [], playlist_error
+
+def npo_cover(artist, title):
+    rows, _ = playlist_snapshot()
+    row = matching_track(rows, artist, title, normalize_artist, normalize)
+    return row["image"] if row else None
+
 def cover_url(artist, title, *, priority=0):
     """Return cached artwork immediately; promote queued prefetches on air."""
     if not artist or not title:
         return None
     key = normalize_artist(artist) + "|" + normalize(title)
+    official = npo_cover(artist, title)
     with cover_ready:
         entry = cover_cache.get(key, {})
+        if official and entry.get("url") != official:
+            cover_cache[key] = entry = {"url": official, "expires": time.time() + 30 * 86400, "lookup_version": LOOKUP_VERSION, "image_retry": 0}
         if entry.get("expires", 0) > time.time() and (entry.get("url") or entry.get("lookup_version") == LOOKUP_VERSION):
             url = entry.get("url")
             if not artwork_id(url) or local_cover_id(url) or entry.get("image_retry", 0) > time.time():
@@ -332,7 +369,10 @@ def fetch_cover(key, artist, title):
     try:
         with cover_lock:
             existing = cover_cache.get(key, {})
-        if existing.get("expires", 0) > time.time() and existing.get("url"):
+        official = npo_cover(artist, title)
+        if official:
+            url, ttl = official, 30 * 86400
+        elif existing.get("expires", 0) > time.time() and existing.get("url"):
             url = existing["url"]
             ttl = max(1, existing["expires"] - time.time())
         else:
@@ -776,6 +816,7 @@ def radio_monitor():
                 )
 
                 last_metadata = None
+                last_diagnostic = 0
 
                 while True:
 
@@ -789,6 +830,9 @@ def radio_monitor():
                     )
 
                     if metadata_length == 0:
+                        if time.monotonic() - last_diagnostic >= 60:
+                            print("[METADATA] heartbeat: empty block; last title:", repr(last_metadata), flush=True)
+                            last_diagnostic = time.monotonic()
                         continue
 
                     metadata = read_exact(
@@ -804,12 +848,20 @@ def radio_monitor():
                     )
 
                     if not match:
+                        if time.monotonic() - last_diagnostic >= 60:
+                            print("[METADATA] unparsed:", repr(text[:500]), flush=True)
+                            last_diagnostic = time.monotonic()
                         continue
 
                     full_title = match.group(1).strip()
 
                     if full_title == last_metadata:
+                        if time.monotonic() - last_diagnostic >= 60:
+                            print("[METADATA] unchanged:", repr(text[:500]), flush=True)
+                            last_diagnostic = time.monotonic()
                         continue
+                    print("[METADATA] raw:", repr(text[:500]), flush=True)
+                    last_diagnostic = time.monotonic()
 
                     last_metadata = full_title
 
@@ -1059,6 +1111,19 @@ def radio2():
 def nowplaying():
 
     current = get_radio()
+    rows, playlist_failure = playlist_snapshot()
+    # Only a single explicitly time-bounded active record can supplement generic ICY.
+    # Do not override explicit news/advertisements or a known music title.
+    active = active_track(rows, datetime.now(TZ))
+    if (active and current.get("connected") and not current.get("playing_music")
+            and current.get("metadata_status") in {"unknown", "program"}):
+        artist, title = repair_metadata(active["artist"], active["title"])
+        current.update(artist=artist, title=title, playing_music=True, metadata_status="music",
+                       metadata_source="npo_playlist")
+    current.setdefault("metadata_source", "icy")
+    current["broadcast_type"] = broadcast_type(current)
+    current["playlist_available"] = bool(rows)
+    current["playlist_error"] = playlist_failure
     if current["connected"] and current["playing_music"]:
         prefetch_covers(current["artist"], current["title"])
 
@@ -2050,6 +2115,7 @@ if __name__ == "__main__":
     load_cover_cache()
     threading.Thread(target=auto_ranking_worker, daemon=True).start()
     threading.Thread(target=program_worker, daemon=True).start()
+    threading.Thread(target=playlist_worker, daemon=True).start()
     threading.Thread(target=cover_worker, daemon=True).start()
 
     monitor = threading.Thread(

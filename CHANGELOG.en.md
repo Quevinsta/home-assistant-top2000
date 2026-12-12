@@ -1,3 +1,8 @@
+## v1.9.0-beta.17
+
+- Official NPO playlist artwork and time-bounded supplementary recognition; Apple Music remains fallback.
+- New broadcast type sensor and periodic raw metadata logging. Never infer news/ads from gaps.
+
 ## v1.9.0-beta.16
 
 - Artwork lookup prefers exact matches, with a conservative fallback to unique abbreviated titles by the same artist (e.g. Tag Team – Whoomp).

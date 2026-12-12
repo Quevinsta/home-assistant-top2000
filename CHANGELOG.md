@@ -1,3 +1,8 @@
+## v1.9.0-beta.17
+
+- Officiële NPO-playlist met albumhoezen en tijdgebonden aanvullende herkenning; Apple Music blijft terugval.
+- Nieuwe uitzendsensor en periodieke ruwe metadatalogging. Geen NOS/reclame afleiden uit tijdgaten.
+
 ## v1.9.0-beta.16
 
 - Albumhoezen zoeken met exacte match en een veilige terugval op unieke afgekorte titels van dezelfde artiest (bijv. Tag Team – Whoomp).

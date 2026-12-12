@@ -21,7 +21,7 @@
 
 > Onafhankelijk communityproject van Quevinsta. Stabiele release: **v1.8.0**. De live-uitzending van 2026 is nog niet in de praktijk getest.
 
-> **Bètaversie 1.9.0-beta.16.** Open Serverbeheer → Live-simulatie, nadat een volledige ranglijst is geïmporteerd. Start een veilige oefening met acht scenario’s, zonder echte meldingen of wijzigingen in de radiostatus. De oefening is geen praktijktest van de live-uitzending.
+> **Bètaversie 1.9.0-beta.17.** Open Serverbeheer → Live-simulatie, nadat een volledige ranglijst is geïmporteerd. Start een veilige oefening met acht scenario’s, zonder echte meldingen of wijzigingen in de radiostatus. De oefening is geen praktijktest van de live-uitzending.
 
 > Nieuw in bèta 6: download privacyvriendelijke **Diagnostiek** via de Top 2000-integratie in Home Assistant of via Serverbeheer → Diagnostiek downloaden. Het Top 2000-rapport bevat alleen vaste technische statusvelden, geen serveradressen, logboeken, namen, nummers, stemlijsten of favorieten. Controleer het volledige downloadbestand vóór delen; Home Assistant kan algemene systeeminformatie toevoegen.
 
