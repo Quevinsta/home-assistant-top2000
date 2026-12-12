@@ -19,9 +19,9 @@
 
 </div>
 
-> Onafhankelijk communityproject van Quevinsta. **v1.8.0**. De live-uitzending van 2026 is nog niet in de praktijk getest.
+> Onafhankelijk communityproject van Quevinsta. Stabiele release: **v1.8.0**. De live-uitzending van 2026 is nog niet in de praktijk getest.
 
-> **Ontwikkelversie 1.9.0-beta.1 (nog niet uitgebracht).** Open Serverbeheer → Live-simulatie, nadat een volledige ranglijst is geïmporteerd. Start een veilige oefening met acht scenario’s, zonder echte meldingen of wijzigingen in de radiostatus. De oefening is geen praktijktest van de live-uitzending.
+> **Bètaversie 1.9.0-beta.1.** Open Serverbeheer → Live-simulatie, nadat een volledige ranglijst is geïmporteerd. Start een veilige oefening met acht scenario’s, zonder echte meldingen of wijzigingen in de radiostatus. De oefening is geen praktijktest van de live-uitzending.
 
 **Historische database:** met dank aan **Erwin Groenhof**, maker en beheerder van de [Top 2000 Database](https://top2000database.wordpress.com/). Zijn onafhankelijke archief vormt de bron voor de historische edities vanaf 1999.
 
