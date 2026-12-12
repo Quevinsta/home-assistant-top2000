@@ -1,3 +1,8 @@
+## v1.9.0-beta.4
+
+- Optionele spoilervrije modus in het Control Center, per gebruiker in de browser opgeslagen.
+- Verbergt toekomstige tracks, ranglijstzoeken, stemlijsten, favorieten en statistieken; livehistorie en radio blijven zichtbaar. Losse kaarten en automatiseringen blijven ongewijzigd.
+
 ## v1.9.0-beta.3
 
 - Losse Live tijdlijn-dashboardkaart met automatische instantieherkenning, paginering, verversen en instelbare titel en stijl.

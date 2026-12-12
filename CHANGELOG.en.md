@@ -1,3 +1,8 @@
+## v1.9.0-beta.4
+
+- Optional spoiler-free Control Center mode, saved per user in the browser.
+- Hides upcoming tracks, ranking search, voting lists, favorites and statistics; preserves live history and radio. Standalone cards and automations are unchanged.
+
 ## v1.9.0-beta.3
 
 - Standalone Live timeline dashboard card with automatic instance detection, paging, refresh, configurable title and theme.

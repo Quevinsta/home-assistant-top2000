@@ -8,8 +8,8 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-![Integratie](https://img.shields.io/badge/integratie-1.9.0--beta.3-06434b)
-![App](https://img.shields.io/badge/app-1.9.0--beta.3-e50914)
+![Integratie](https://img.shields.io/badge/integratie-1.9.0--beta.4-06434b)
+![App](https://img.shields.io/badge/app-1.9.0--beta.4-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 
@@ -21,7 +21,9 @@
 
 > Onafhankelijk communityproject van Quevinsta. Stabiele release: **v1.8.0**. De live-uitzending van 2026 is nog niet in de praktijk getest.
 
-> **Bètaversie 1.9.0-beta.3.** Open Serverbeheer → Live-simulatie, nadat een volledige ranglijst is geïmporteerd. Start een veilige oefening met acht scenario’s, zonder echte meldingen of wijzigingen in de radiostatus. De oefening is geen praktijktest van de live-uitzending.
+> **Bètaversie 1.9.0-beta.4.** Open Serverbeheer → Live-simulatie, nadat een volledige ranglijst is geïmporteerd. Start een veilige oefening met acht scenario’s, zonder echte meldingen of wijzigingen in de radiostatus. De oefening is geen praktijktest van de live-uitzending.
+
+> Nieuw in bèta 4: zet **Spoilervrij** aan in het Control Center om toekomstige nummers, ranglijstzoeken, stemlijsten, favorieten en statistieken te verbergen. Huidige live-nummers, recente nummers en de Live tijdlijn blijven zichtbaar. De keuze wordt per gebruiker in de browser onthouden. Losse kaarten, sensoren en meldingen wijzigen niet.
 
 > Nieuw in bèta 3: voeg **Top 2000 – Live tijdlijn** toe aan je eigen dashboard (de zestiende kaart).
 

@@ -91,6 +91,7 @@ test("vote test sends marked event only for admins",async()=>{
 
 test("Control Center vote section starts closed and preserves user choice across refresh",()=>{
   let Panel;
+  const saved=new Map();
   class PanelElement {
     attachShadow(){
       let markup="", nodes={};
@@ -103,6 +104,7 @@ test("Control Center vote section starts closed and preserves user choice across
             nodes["vote-card"]={setConfig(){},replaceWith(old){nodes["vote-card"]=old;}};
           }
           nodes["radio-toggle"]={};
+          nodes["spoiler-toggle"]={};
         },
         getElementById:id=>nodes[id]||null,
         querySelector:selector=>selector===".brand-logo"?{addEventListener(){}}:null,
@@ -111,7 +113,7 @@ test("Control Center vote section starts closed and preserves user choice across
     }
   }
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8"),{
-    HTMLElement:PanelElement, URL, customElements:{get:()=>undefined,define:(name,cls)=>{if(name==="top2000-panel")Panel=cls;}}
+    HTMLElement:PanelElement, URL, window:{}, localStorage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)}, customElements:{get:()=>undefined,define:(name,cls)=>{if(name==="top2000-panel")Panel=cls;}}
   });
   const p=new Panel(), voteId="sensor.votes", nowId="sensor.now";
   const data={
@@ -139,6 +141,30 @@ test("Control Center vote section starts closed and preserves user choice across
   p.panel={config:{entities:{nowplaying:nowId},home_dashboard_path:"//example.com"}};
   assert.doesNotMatch(p.shadowRoot.innerHTML, /<a class="home-link"/);
   assert.match(p.shadowRoot.innerHTML,/Stemlijstsensor niet beschikbaar/);
+  data[nowId].attributes={artist:"Current live",position:33,ranking_active:true,next_tracks:[{position:32,artist:"SECRET NEXT",title:"Secret title"}],history:[{year:2026,position:33}],history_years:[2025,2026]};
+  p.hass={states:data,user:{id:"alice"}};
+  assert.match(p.shadowRoot.innerHTML,/SECRET NEXT/);
+  p.shadowRoot.getElementById("spoiler-toggle").onclick();
+  assert.match(p.shadowRoot.innerHTML,/aria-pressed="true">Spoilervrij: aan/);
+  assert.match(p.shadowRoot.innerHTML,/Current live/);
+  assert.match(p.shadowRoot.innerHTML,/#33/);
+  assert.match(p.shadowRoot.innerHTML,/id="timeline-panel"/);
+  for(const id of ["votes-panel","favorites-panel","ranking-panel","insights-panel","artist-panel","current-history"])assert.doesNotMatch(p.shadowRoot.innerHTML,new RegExp('id="'+id+'"'));
+  assert.doesNotMatch(p.shadowRoot.innerHTML,/SECRET NEXT|Secret title/);
+  assert.equal(saved.get("top2000.spoiler.v1.alice"),"true");
+  p.hass={states:data,user:{id:"bob"}};
+  assert.match(p.shadowRoot.innerHTML,/SECRET NEXT/);
+  p.hass={states:data,user:{id:"alice"}};
+  assert.doesNotMatch(p.shadowRoot.innerHTML,/SECRET NEXT/);
+  p.shadowRoot.getElementById("spoiler-toggle").onclick();
+  assert.match(p.shadowRoot.innerHTML,/SECRET NEXT/);
+  assert.equal(saved.get("top2000.spoiler.v1.alice"),"false");
+  data[nowId].attributes={artist:"Regular radio",historical_position:77,next_tracks:[{position:76,artist:"SECRET NEXT"}]};
+  p.hass={states:data,user:{id:"alice"}};
+  assert.match(p.shadowRoot.innerHTML,/#77/);
+  p.shadowRoot.getElementById("spoiler-toggle").onclick();
+  assert.doesNotMatch(p.shadowRoot.innerHTML,/#77|SECRET NEXT/);
+  assert.match(p.shadowRoot.innerHTML,/Regular radio/);
 });
 
 test("ranking search and progress card render",()=>{

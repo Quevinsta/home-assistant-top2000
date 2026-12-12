@@ -8,8 +8,8 @@
 
 **The list of lists, directly in your Home Assistant.**
 
-![Integration](https://img.shields.io/badge/integratie-1.9.0--beta.3-06434b)
-![App](https://img.shields.io/badge/app-1.9.0--beta.3-e50914)
+![Integration](https://img.shields.io/badge/integratie-1.9.0--beta.4-06434b)
+![App](https://img.shields.io/badge/app-1.9.0--beta.4-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacy checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
@@ -20,7 +20,9 @@
 
 > Independent community project by Quevinsta. Stable release: **v1.8.0**. The 2026 live broadcast has not yet been tested in practice.
 
-> **Beta version 1.9.0-beta.3.** Open server management → Live simulation after importing a complete ranking. Start a safe eight-scenario preview without actual alerts or changes to radio state. The preview is not a real broadcast field test.
+> **Beta version 1.9.0-beta.4.** Open server management → Live simulation after importing a complete ranking. Start a safe eight-scenario preview without actual alerts or changes to radio state. The preview is not a real broadcast field test.
+
+> New in beta 4: turn on **Spoiler-free** in the Control Center to hide upcoming tracks, ranking search, voting lists, favorites and statistics. Current live tracks, recent tracks and the live timeline remain visible. The preference is saved per user in the browser. Standalone cards, sensors and notifications are unchanged.
 
 > New in beta 3: add **Top 2000 – Live timeline** to your own dashboard (the sixteenth card).
 
