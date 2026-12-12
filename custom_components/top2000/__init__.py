@@ -108,7 +108,8 @@ async def async_setup_entry(hass, entry):
     try:
         if not hass.data.get("top2000_cards_static"):
             await hass.http.async_register_static_paths([
-                StaticPathConfig("/top2000-cards.js", str(Path(__file__).with_name("cards.js")), False)
+                StaticPathConfig("/top2000-cards.js", str(Path(__file__).with_name("cards.js")), False),
+                StaticPathConfig("/top2000-artwork-fallback.png", str(Path(__file__).with_name("brand") / "icon.png"), True)
             ])
             hass.data["top2000_cards_static"] = True
         frontend.add_extra_js_url(hass, f"/top2000-cards.js?v={VERSION}")

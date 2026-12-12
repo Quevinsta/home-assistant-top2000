@@ -10,7 +10,6 @@ import time
 import threading
 import json
 import unicodedata
-from queue import Queue, Full
 
 from pathlib import Path
 from difflib import SequenceMatcher
@@ -158,7 +157,8 @@ COVER_FILE = DATA_DIR / "cover_cache.json"
 cover_lock = threading.Lock()
 cover_cache = {}
 cover_pending = set()
-cover_queue = Queue(maxsize=32)
+cover_jobs = {}
+cover_ready = threading.Condition(cover_lock)
 
 
 def load_cover_cache():
@@ -166,66 +166,106 @@ def load_cover_cache():
         data = json.loads(COVER_FILE.read_text(encoding="utf-8"))
         if isinstance(data, dict):
             cover_cache.update({k: v for k, v in data.items()
-                                if isinstance(v, dict) and v.get("url") and isinstance(v.get("expires"), (int, float))})
+                                if isinstance(v, dict)
+                                and isinstance(v.get("expires"), (int, float))
+                                and (v.get("url") is None or
+                                     isinstance(v["url"], str) and v["url"].startswith("https://"))})
     except (OSError, ValueError):
         pass
 
 
-def cover_url(artist, title):
+def cover_url(artist, title, *, priority=0):
+    """Return cached artwork immediately; promote queued prefetches on air."""
     if not artist or not title:
         return None
     key = normalize_artist(artist) + "|" + normalize(title)
-    with cover_lock:
+    with cover_ready:
         entry = cover_cache.get(key, {})
         if entry.get("expires", 0) > time.time():
             return entry.get("url")
-        if key not in cover_pending:
-            try:
-                cover_queue.put_nowait((key, artist, title))
-                cover_pending.add(key)
-            except Full:
-                pass
-    return None
+        if key in cover_jobs:
+            job = cover_jobs[key]
+            cover_jobs[key] = (min(priority, job[0]), artist, title)
+        elif key not in cover_pending:
+            if len(cover_jobs) >= 32 and priority == 0:
+                # A current track can displace an old speculative request.
+                victim = max(cover_jobs, key=lambda k: cover_jobs[k][0])
+                if cover_jobs[victim][0] > 0:
+                    del cover_jobs[victim]
+            if len(cover_jobs) < (32 if priority == 0 else 8):
+                cover_jobs[key] = (priority, artist, title)
+                cover_ready.notify()
+        return entry.get("url")
+
+
+def next_cover_job():
+    with cover_ready:
+        while not cover_jobs:
+            cover_ready.wait()
+        key = min(cover_jobs, key=lambda k: cover_jobs[k][0])
+        _, artist, title = cover_jobs.pop(key)
+        cover_pending.add(key)
+        return key, artist, title
+
+
+def fetch_cover(key, artist, title):
+    url = None
+    ttl = 86400
+    try:
+        response = requests.get(
+            "https://itunes.apple.com/search",
+            params={"term": f"{ARTIST_SEARCH_NAMES.get(normalize_artist(artist), artist)} {title}", "country": "NL",
+                    "media": "music", "entity": "song", "limit": 25},
+            timeout=(3, 5)
+        )
+        response.raise_for_status()
+        for item in response.json().get("results", []):
+            if (normalize_artist(item.get("artistName")) == normalize_artist(artist)
+                    and normalize(item.get("trackName")) == normalize(title)):
+                candidate = item.get("artworkUrl100", "")
+                if isinstance(candidate, str) and candidate.startswith("https://"):
+                    url = candidate.replace("100x100bb", "300x300bb")
+                    ttl = 30 * 86400
+                    break
+    except Exception as error:
+        ttl = 300
+        print("[COVER] Lookup error:", type(error).__name__, flush=True)
+    finally:
+        with cover_lock:
+            # Keep previously successful artwork during temporary lookup failures.
+            if not url and ttl == 300:
+                url = cover_cache.get(key, {}).get("url")
+            cover_cache[key] = {"url": url, "expires": time.time() + ttl}
+            cover_pending.discard(key)
+            snapshot = dict(cover_cache)
+        try:
+            DATA_DIR.mkdir(parents=True, exist_ok=True)
+            temp = COVER_FILE.with_suffix(".tmp")
+            temp.write_text(json.dumps(snapshot, ensure_ascii=False), encoding="utf-8")
+            temp.replace(COVER_FILE)
+        except OSError as error:
+            print("[COVER] Cache error:", type(error).__name__, flush=True)
 
 
 def cover_worker():
     while True:
-        key, artist, title = cover_queue.get()
-        url = None
-        ttl = 86400
-        try:
-            response = requests.get(
-                "https://itunes.apple.com/search",
-                params={"term": f"{ARTIST_SEARCH_NAMES.get(normalize_artist(artist), artist)} {title}", "country": "NL",
-                        "media": "music", "entity": "song", "limit": 25},
-                timeout=(5, 10)
-            )
-            response.raise_for_status()
-            for item in response.json().get("results", []):
-                if (normalize_artist(item.get("artistName")) == normalize_artist(artist)
-                        and normalize(item.get("trackName")) == normalize(title)):
-                    candidate = item.get("artworkUrl100", "")
-                    if candidate.startswith("https://"):
-                        url = candidate.replace("100x100bb", "300x300bb")
-                        ttl = 30 * 86400
-                        break
-        except Exception as error:
-            ttl = 300
-            print("[COVER] Lookup error:", error, flush=True)
-        finally:
-            with cover_lock:
-                cover_cache[key] = {"url": url, "expires": time.time() + ttl}
-                cover_pending.discard(key)
-                snapshot = dict(cover_cache)
-            try:
-                DATA_DIR.mkdir(parents=True, exist_ok=True)
-                temp = COVER_FILE.with_suffix(".tmp")
-                temp.write_text(json.dumps(snapshot, ensure_ascii=False), encoding="utf-8")
-                temp.replace(COVER_FILE)
-            except OSError as error:
-                print("[COVER] Cache error:", error, flush=True)
-            cover_queue.task_done()
-            time.sleep(3)
+        fetch_cover(*next_cover_job())
+        time.sleep(3)
+
+
+@database_lezer
+def prefetch_covers(artist, title):
+    """Warm the next three official tracks only during the live edition."""
+    cover_url(artist, title)
+    if list_year != YEAR or phase() != "live" or len(positions) != 2000:
+        return
+    track, _, method = find_track(artist, title)
+    if not track or method == "fuzzy":
+        return
+    for distance in range(1, 4):
+        upcoming = positions.get(track["position"] - distance)
+        if upcoming:
+            cover_url(upcoming["artist"], upcoming["title"], priority=distance)
 
 
 def edition_years(label):
@@ -679,6 +719,8 @@ def radio_monitor():
                                   f"({method or 'niet gevonden'})", flush=True)
 
                     update_radio(**values)
+                    if values["playing_music"]:
+                        prefetch_covers(values["artist"], values["title"])
 
         except Exception as error:
 
@@ -899,6 +941,8 @@ def radio2():
 def nowplaying():
 
     current = get_radio()
+    if current["connected"] and current["playing_music"]:
+        prefetch_covers(current["artist"], current["title"])
 
     return jsonify({
         **current,

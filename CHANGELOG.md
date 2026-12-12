@@ -1,3 +1,10 @@
+## v1.9.0-beta.8
+
+- Albumhoes direct aanvragen bij nieuwe radiometadata, met voorrang voor het actuele nummer.
+- Volgende drie officiële nummers vooraf opzoeken tijdens de live-uitzending.
+- Gedeelde persistente URL-cache, inclusief negatieve resultaten en behoud van eerder gevonden hoes bij tijdelijke storing.
+- Lokale Top 2000-placeholder in Control Center en Nu speelt-kaart.
+
 ## v1.9.0-beta.7
 
 - Dagplanning behoudt de gekozen dag en pagina bij een verbindingsfout.
