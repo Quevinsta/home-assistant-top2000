@@ -68,3 +68,41 @@ class RecentTest(unittest.IsolatedAsyncioTestCase):
         self.store.async_load.return_value = [{"year":2026,"position":100}]
         await self.history.load()
         self.assertEqual(await self.history.update(live(99)), [])
+
+    async def test_timeline_gaps_and_timestamp(self):
+        await self.history.update(live(2000, cover_url="https://example.invalid/cover.jpg"))
+        await self.history.update(live(1997))
+        await self.history.update(live(1998))
+        await self.history.update(live(1996, mode="test"))
+        await self.history.update(live(1))
+        page = self.history.page()
+        self.assertEqual(page["count"], 3)
+        self.assertEqual([t["position"] for t in page["tracks"]], [1,1997,2000])
+        self.assertTrue(page["tracks"][0]["observed_at"].endswith("+00:00"))
+        self.assertEqual(page["tracks"][-1]["cover_url"], "https://example.invalid/cover.jpg")
+
+    async def test_paging_restart_and_new_edition(self):
+        for rank in range(2000, 1970, -1):
+            await self.history.update(live(rank))
+        page = self.history.page(25)
+        self.assertEqual(len(page["tracks"]), 5)
+        self.assertEqual(page["offset"], 25)
+        self.assertEqual(self.history.page(2000), page)
+        self.store.async_load.return_value = self.history.state
+        restored = recent.RecentHistory(self.store)
+        await restored.load()
+        self.assertEqual(restored.page(25), page)
+        await restored.update(live(2000, 2027))
+        self.assertEqual(restored.page()["count"], 1)
+        self.assertEqual(restored.page()["year"], 2027)
+
+    async def test_migration(self):
+        self.store.async_load.return_value = {
+            "current": recent.track_from_live(live(99)),
+            "tracks": [recent.track_from_live(live(100))],
+        }
+        await self.history.load()
+        self.assertEqual([t["observed_at"] for t in self.history.page()["tracks"]], [None,None])
+        await self.history.update(live(98,cover_url="javascript:alert(1)"))
+        self.assertEqual(self.history.page()["count"], 3)
+        self.assertNotIn("cover_url", self.history.page()["tracks"][0])
