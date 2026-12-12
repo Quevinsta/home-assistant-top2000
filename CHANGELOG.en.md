@@ -1,3 +1,9 @@
+## v1.9.0-beta.2 (in preparation)
+
+- Live timeline with up to 2000 actually observed rankings from the latest observed edition, stored locally.
+- First observation time, cover art when available, paging and automatic first-page updates.
+- No test tracks, duplicate or rewound positions, or reconstruction of missed tracks.
+
 ## v1.9.0-beta.1
 
 - Safe accelerated live simulation in server management with eight scenarios; no real alerts or changes to radio state.
