@@ -529,20 +529,24 @@ test("day planning lazily loads, switches days, paginates and escapes tracks",as
   });
   const c=new Planning(),calls=[];
   const days=Array.from({length:7},(_,i)=>"2026-12-"+(25+i));
-  const hass={callWS:async r=>{calls.push(r);return {day:r.day??0,days,status:"ready",total:60,offset:r.offset,page_size:50,tracks:[{position:2000,artist:"<Artist>",title:"Song",estimated_time:"2026-12-25T00:00:00+01:00"}]};}};
-  c.configure(hass,"sensor.first",false);assert.equal(calls.length,0);
+  const hass={callWS:async r=>{calls.push(r);if(r.type==="top2000/favorites")return {lists:[{items:[{artist:"<Artist>",title:"Song"}]}]};return {day:r.day??0,days,status:"ready",total:60,offset:r.offset,page_size:50,tracks:[{position:2000,artist:"<Artist>",title:"Song",estimated_time:"2026-12-25T00:00:00+01:00"}]};}};
+  hass.states={"sensor.votes":{attributes:{lists:[{tracks:[{artist:"<Artist>",title:"Song"}]}]}}};
+  c.configure(hass,"sensor.first",false,"sensor.votes");assert.equal(calls.length,0);
   c.setOpen(true);await new Promise(r=>setImmediate(r));
   assert.equal(calls[0].day_planning,true);
   assert.match(c.shadowRoot.innerHTML,/&lt;Artist&gt;/);
   assert.match(c.shadowRoot.innerHTML,/ca. 00:00/);
-  await c.nodes.next.onclick();assert.equal(calls.at(-1).offset,50);
-  await c.nodes.day.onchange({target:{value:"1"}});assert.equal(calls.at(-1).day,1);assert.equal(calls.at(-1).offset,0);
+  assert.match(c.shadowRoot.innerHTML,/00:00 – 00:59/);
+  assert.match(c.shadowRoot.innerHTML,/★ Favoriet/);
+  assert.match(c.shadowRoot.innerHTML,/✓ Stemlijst/);
+  await c.nodes.next.onclick();assert.equal(calls.filter(r=>r.day_planning).at(-1).offset,50);
+  await c.nodes.day.onchange({target:{value:"1"}});assert.equal(calls.filter(r=>r.day_planning).at(-1).day,1);assert.equal(calls.filter(r=>r.day_planning).at(-1).offset,0);
   const original=hass.callWS; hass.callWS=async()=>{throw Error("offline");};
   await c.nodes.day.onchange({target:{value:"2"}});
   assert.match(c.shadowRoot.innerHTML,/value="2" selected/);
   assert.doesNotMatch(c.shadowRoot.innerHTML,/id="next"/);
-  hass.callWS=original; await c.nodes.refresh.onclick(); assert.equal(calls.at(-1).day,2);
-  c.configure(hass,"sensor.second",true);await new Promise(r=>setImmediate(r));assert.equal(calls.at(-1).entity_id,"sensor.second");assert.equal(calls.at(-1).day,undefined);
+  hass.callWS=original; await c.nodes.refresh.onclick(); assert.equal(calls.filter(r=>r.day_planning).at(-1).day,2);
+  c.configure(hass,"sensor.second",true);await new Promise(r=>setImmediate(r));assert.equal(calls.filter(r=>r.day_planning).at(-1).entity_id,"sensor.second");assert.equal(calls.filter(r=>r.day_planning).at(-1).day,undefined);
 });
 
 test("Control Center layout order applies to every card including recent tracks on mobile",()=>{
@@ -569,6 +573,14 @@ test("Control Center layout order applies to every card including recent tracks 
   assert.deepEqual(appended,order.map(id=>nodes[id]));
   assert.equal(nodes["recent-panel"].style.order,String(order.indexOf("recent-panel")));
   assert.equal(nodes["recent-panel"].hidden,true);
+  panel._tvMode=true;panel.applyLayout(root);
+  assert.equal(nodes["music-card"].hidden,false);
+  assert.equal(nodes["tracks-card"].hidden,false);
+  assert.equal(nodes["monitor-card"].hidden,true);
+  assert.equal(nodes["day-planning-panel"].hidden,true);
+  panel._tvMode=false;panel.applyLayout(root);
+  assert.equal(nodes["recent-panel"].hidden,true);
+  assert.equal(nodes["monitor-card"].hidden,false);
 });
 
 test("Control Center utility panels use compact responsive grid with full-width open panels",()=>{
@@ -636,4 +648,32 @@ test("late artwork load cannot overwrite a new track and same-track renders reta
   update("B","Two","https://example.com/b.jpg",2025);
   assert.equal(node,current);
   assert.equal(pendingArtwork.length,2);
+});
+
+test("mobile and desktop layouts migrate independently from legacy settings",()=>{
+  let Panel;const storage=new Map();
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8"),{
+    HTMLElement:class{},customElements:{get:()=>undefined,define:(n,c)=>{if(n==="top2000-panel")Panel=c;}},
+    localStorage:{getItem:k=>storage.get(k)}
+  });
+  const panel=new Panel();panel._hass={user:{id:"kevin"}};
+  storage.set(panel.layoutKey(),JSON.stringify({order:["countdown-card"],hidden:["monitor-card"],custom:true}));
+  assert.equal(panel.readLayout("mobile").hidden[0],"monitor-card");
+  assert.equal(panel.readLayout("desktop").hidden[0],"monitor-card");
+  storage.set(panel.layoutKey("mobile"),JSON.stringify({order:["music-card"],hidden:["recent-panel"],custom:true}));
+  assert.equal(panel.readLayout("mobile").hidden[0],"recent-panel");
+  assert.equal(panel.readLayout("desktop").hidden[0],"monitor-card");
+  panel._screenQuery={matches:true};assert.equal(panel.screenProfile(),"mobile");
+  panel._screenQuery={matches:false};assert.equal(panel.screenProfile(),"desktop");
+});
+
+test("TV mode does not modify saved preferences and restores normal layout on exit",async()=>{
+  let Panel;let calls=0;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8"),{
+    HTMLElement:class{},document:{},customElements:{get:()=>undefined,define:(n,c)=>{if(n==="top2000-panel")Panel=c;}}
+  });
+  const panel=new Panel();panel.render=()=>calls++;
+  await panel.toggleTV();assert.equal(panel._tvMode,true);
+  await panel.toggleTV();assert.equal(panel._tvMode,false);
+  assert.equal(calls,2);
 });

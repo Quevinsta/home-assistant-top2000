@@ -1,3 +1,9 @@
+## v1.9.0-beta.13
+
+- Aparte Control Center-indelingen voor mobiel/tablet (tot 1000 px) en desktop, met behoud van bestaande instellingen per browser en gebruiker.
+- Tv-modus met grote albumhoes, huidige nummer, countdown, programma, volgende nummers en voortgang; fullscreen waar ondersteund en behoud van spoilervrije modus.
+- Dagplanning per geschat uurblok, met markeringen voor favorieten en stemlijsten.
+
 ## v1.9.0-beta.12
 
 - Albumhoes bij nummerwisseling direct vervangen door het Top 2000-logo totdat de juiste afbeelding beschikbaar is.

@@ -1,3 +1,9 @@
+## v1.9.0-beta.13
+
+- Independent mobile/tablet (up to 1000 px) and desktop Control Center layouts, retaining existing browser/user preferences.
+- TV mode with larger artwork, track, countdown, programme, upcoming tracks and progress; native fullscreen when available and spoiler-free mode respected.
+- Daily schedule grouped by estimated hour with favorites and voting-list markers.
+
 ## v1.9.0-beta.12
 
 - Immediately replace old artwork with the Top 2000 logo until the correct artwork loads.
