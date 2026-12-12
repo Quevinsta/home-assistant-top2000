@@ -1,4 +1,4 @@
-## v1.9.0-beta.1 (in development)
+## v1.9.0-beta.1
 
 - Safe accelerated live simulation in server management with eight scenarios; no real alerts or changes to radio state.
 - Stale radio contact (older than 60 seconds) is no longer exposed as current music.
