@@ -1,3 +1,9 @@
+## v1.9.0-beta.2 (in voorbereiding)
+
+- Live tijdlijn met maximaal 2000 werkelijk waargenomen noteringen van de laatst waargenomen editie, lokaal opgeslagen.
+- Tijdstip van eerste waarneming, albumhoes indien beschikbaar, paginering en automatische verversing van de eerste pagina.
+- Geen opname van testnummers, dubbele of teruglopende posities; geen reconstructie van gemiste nummers.
+
 ## v1.9.0-beta.1
 
 - Veilige versnelde live-simulatie in Serverbeheer met acht scenario’s; geen echte meldingen of wijziging van radiostatus.
