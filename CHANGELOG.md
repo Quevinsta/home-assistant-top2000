@@ -1,3 +1,8 @@
+## v1.9.0-beta.18
+
+- Tijdens de live-editie het officiële gecombineerde Top 2000-logo bij radioprogramma; daarbuiten NPO Radio 2.
+- Fullscreen in plaats van TV-modus, naast Spoilervrij; verborgen op telefoons. Mobiele bediening in drie gelijke knoppen.
+
 ## v1.9.0-beta.17
 
 - Officiële NPO-playlist met albumhoezen en tijdgebonden aanvullende herkenning; Apple Music blijft terugval.

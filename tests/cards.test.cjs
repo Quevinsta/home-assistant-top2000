@@ -722,3 +722,36 @@ test("explicit advertising and news replace album artwork in Now Playing",()=>{
   assert.match(c.shadowRoot.innerHTML,/<h2>Artist<\/h2>/);
   assert.doesNotMatch(c.shadowRoot.innerHTML,/class="broadcast-tile"/);
 });
+
+test("station artwork switches only for the live edition and preserves music artwork",()=>{
+  const id="sensor.current";
+  const c=new (classes.get("top2000-now-playing-card"))();c.setConfig({nowplaying:id});
+  for(const phase of ["countdown","live","finished"]){
+    c.hass={states:{[id]:{entity_id:id,state:"ok",attributes:{connected:true,playing_music:false,metadata_status:"program",phase,top2000_role:"nowplaying"}}}};
+    assert.match(c.shadowRoot.innerHTML,phase==="live"?/class="station-logo"[^>]*NPO-Radio-2-Top-2000-Logo-RGB.png/:/class="station-logo"[^>]*npo_radio2_logo.svg/);
+  }
+  c.hass={states:{[id]:{entity_id:id,state:"ok",attributes:{connected:true,playing_music:true,phase:"live",artist:"Artist",title:"Song",cover_url:"https://example.com/image.jpg",top2000_role:"nowplaying"}}}};
+  assert.match(c.shadowRoot.innerHTML,/data-cover-source="https:\/\/example.com\/image.jpg"/);
+  assert.doesNotMatch(c.shadowRoot.innerHTML,/class="station-logo"/);
+});
+
+test("Fullscreen is positioned before Edit and unavailable on phones",async()=>{
+  let Panel;
+  const make=()=>({style:{},setAttribute(k,v){this[k]=v;},append(){},insertBefore(){},querySelector(){return null;}});
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8"),{
+    HTMLElement:class{},customElements:{get:()=>undefined,define:(n,c)=>{if(n==="top2000-panel")Panel=c;}},
+    localStorage:{getItem:()=>null},document:{createElement:make}
+  });
+  const panel=new Panel();panel._hass={user:{id:"test"}};panel.render=()=>{};
+  const home=make();const nodes=[home];
+  const actions={querySelector:()=>home,insertBefore:(node,before)=>nodes.splice(nodes.indexOf(before),0,node)};
+  const root={getElementById:()=>null,querySelector:s=>s===".grid"?{querySelectorAll:()=>[]}:s===".header-actions"?actions:null};
+  panel._phoneQuery={matches:false};panel.applyLayout(root);
+  assert.equal(nodes[0].className,"home-link tv-toggle");
+  assert.equal(nodes[0]["aria-label"],"Fullscreen");
+  assert.equal(nodes[1].className,"home-link dashboard-edit");
+  nodes.splice(0,2);panel._phoneQuery={matches:true};panel.applyLayout(root);
+  assert.equal(nodes.length,2);
+  assert.equal(nodes[0].className,"home-link dashboard-edit");
+  await panel.toggleTV();assert.notEqual(panel._tvMode,true);
+});

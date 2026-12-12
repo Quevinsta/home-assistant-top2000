@@ -1,3 +1,8 @@
+## v1.9.0-beta.18
+
+- Official combined Top 2000 logo during the live edition, NPO Radio 2 otherwise.
+- Rename TV mode to Fullscreen, next to spoiler-free; hide on phones. Three equal mobile controls.
+
 ## v1.9.0-beta.17
 
 - Official NPO playlist artwork and time-bounded supplementary recognition; Apple Music remains fallback.
