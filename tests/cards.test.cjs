@@ -432,3 +432,49 @@ test("standalone insights loads the selected instance",async()=>{
  assert.equal(requests[0].insights,true);
  assert.match(c.insights.shadowRoot.innerHTML,/Example/);
 });
+
+test("live timeline loads lazily, pages and refreshes only when needed", async()=>{
+  let Timeline;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8"),{
+    HTMLElement:Element,customElements:{get:()=>undefined,define:(name,cls)=>{if(name==="top2000-timeline")Timeline=cls;}}
+  });
+  const card=new Timeline(),calls=[];
+  const hass={callWS:async request=>{
+    calls.push(request);
+    return {year:2026,count:30,offset:request.offset,page_size:25,tracks:[{position:12,artist:"<Artist>",title:"Song",observed_at:null,cover_url:"javascript:alert(1)"}]};
+  }};
+  card.configure(hass,"sensor.now",2026,30,false);
+  assert.equal(calls.length,0);
+  card.setOpen(true);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].type,"top2000/timeline");
+  assert.match(card.shadowRoot.innerHTML,/&lt;Artist&gt;/);
+  assert.match(card.shadowRoot.innerHTML,/Tijd onbekend/);
+  assert.doesNotMatch(card.shadowRoot.innerHTML,/javascript:/);
+  await card.load(25);
+  card.configure(hass,"sensor.now",2026,31,true);
+  assert.equal(calls.length,2);
+  assert.equal(card._offset,25);
+  await card.load(0);
+  card.configure(hass,"sensor.now",2026,32,true);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(calls.length,4);
+  card.configure(hass,"sensor.other",2027,1,false);
+  assert.equal(card._data,null);
+});
+
+test("timeline ignores stale responses when changing instance",async()=>{
+  let Timeline;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8"),{
+    HTMLElement:Element,customElements:{get:()=>undefined,define:(name,cls)=>{if(name==="top2000-timeline")Timeline=cls;}}
+  });
+  const card=new Timeline();
+  let resolve;
+  card.configure({callWS:()=>new Promise(r=>{resolve=r;})},"sensor.old",2026,1,true);
+  card.configure({callWS:async()=>({year:2027,count:0,offset:0,page_size:25,tracks:[]})},"sensor.new",2027,0,true);
+  await new Promise(resolve=>setImmediate(resolve));
+  resolve({year:2026,count:1,offset:0,page_size:25,tracks:[{artist:"Old"}]});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(card._data.year,2027);
+});
