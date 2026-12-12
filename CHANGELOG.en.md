@@ -1,3 +1,8 @@
+## v1.9.0-beta.15
+
+- Recognize explicit advertisement and NOS news broadcast metadata in Control Center, TV mode, dashboard card and Now Playing sensor.
+- No schedule-based guessing; ambiguous metadata retains neutral presentation. Recognition depends on the stream metadata.
+
 ## v1.9.0-beta.14
 
 - Recognize radio metadata with en/em dashes; distinguish unknown metadata from programme metadata.

@@ -19,6 +19,13 @@ def classify_stream_title(value):
     value = value.strip()
     if not value:
         return "unknown", None, None
+    # Match only explicit broadcast markers, never substrings in song titles.
+    marker = re.sub(r"^npo\s+radio\s*2\s*[:|–—-]\s*", "", value, flags=re.I)
+    marker = re.sub(r"\s+", " ", marker).casefold()
+    if marker in {"reclame", "ster reclame", "ster-reclame", "ster - reclame", "sterblok", "reclameblok", "ster reclameblok"}:
+        return "advertisement", None, None
+    if marker in {"nos journaal", "nos radiojournaal", "nos nieuws", "nos - journaal", "nos - nieuws", "nos nieuwsbulletin", "nos radio nieuws"}:
+        return "news", None, None
     if re.match(r"^npo\s+radio\s*2(?:$|\s|[:|–—-])", value, re.I):
         return "program", None, None
     parts = re.split(r"\s+[-–—]\s+", value, maxsplit=1)
@@ -35,6 +42,9 @@ def metadata_transition(state, kind, now, artist=None, title=None):
     if kind == "music":
         return dict(playing_music=True, artist=artist, title=title,
                     metadata_status="music", metadata_pending_since=None)
+    if kind in {"advertisement", "news"}:
+        return dict(playing_music=False, artist=None, title=None,
+                    metadata_status=kind, metadata_pending_since=None)
     if state.get("playing_music"):
         since = state.get("metadata_pending_since") or now.isoformat()
         return dict(metadata_status=kind, metadata_pending_since=since)

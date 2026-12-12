@@ -168,6 +168,13 @@ test("Control Center vote section starts closed and preserves user choice across
   p.shadowRoot.getElementById("spoiler-toggle").onclick();
   assert.doesNotMatch(p.shadowRoot.innerHTML,/#77|SECRET NEXT/);
   assert.match(p.shadowRoot.innerHTML,/Regular radio/);
+  for(const [status,label] of [["advertisement","Reclame"],["news","NOS Journaal"]]){
+    data[nowId].attributes={connected:true,playing_music:false,metadata_status:status};
+    p.hass={states:data,user:{id:"alice"}};
+    assert.match(p.shadowRoot.innerHTML,new RegExp("<h2>"+label+"</h2>"));
+    assert.match(p.shadowRoot.innerHTML,/class="broadcast-tile" role="img"/);
+    assert.doesNotMatch(p.shadowRoot.innerHTML,/Regular radio/);
+  }
 });
 
 test("ranking search and progress card render",()=>{
@@ -700,4 +707,18 @@ test("TV close exits WebKit fullscreen and restores normal layout",async()=>{
   });
   const panel=new Panel();panel.render=()=>{};panel.webkitRequestFullscreen=()=>{doc.webkitFullscreenElement=panel;};
   await panel.toggleTV();await panel.closeTV();assert.equal(exits,1);assert.equal(panel._tvMode,false);
+});
+
+test("explicit advertising and news replace album artwork in Now Playing",()=>{
+  const id="sensor.current";
+  const c=new (classes.get("top2000-now-playing-card"))();c.setConfig({nowplaying:id});
+  for(const [status,label,brand] of [["advertisement","Reclame","STER"],["news","NOS Journaal","NOS"]]){
+    c.hass={states:{[id]:{entity_id:id,state:"ok",attributes:{connected:true,playing_music:false,metadata_status:status,top2000_role:"nowplaying"}}}};
+    assert.match(c.shadowRoot.innerHTML,new RegExp("<h2>"+label+"</h2>"));
+    assert.match(c.shadowRoot.innerHTML,new RegExp('class="broadcast-tile"[^>]*><strong>'+brand+'</strong>'));
+    assert.doesNotMatch(c.shadowRoot.innerHTML,/data-cover-source=/);
+  }
+  c.hass={states:{[id]:{entity_id:id,state:"ok",attributes:{connected:true,playing_music:true,artist:"Artist",title:"Reclame",metadata_status:"music",top2000_role:"nowplaying"}}}};
+  assert.match(c.shadowRoot.innerHTML,/<h2>Artist<\/h2>/);
+  assert.doesNotMatch(c.shadowRoot.innerHTML,/class="broadcast-tile"/);
 });

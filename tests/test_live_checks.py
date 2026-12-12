@@ -37,6 +37,26 @@ class LiveChecksTest(unittest.TestCase):
         self.assertEqual(classify_stream_title("")[0], "unknown")
         self.assertEqual(classify_stream_title("Unrecognized metadata")[0], "unknown")
 
+    def test_explicit_advertising_and_news_markers(self):
+        for value in ("Reclame", "STER Reclame", "NPO Radio 2 - STER reclame", "STER - Reclame"):
+            self.assertEqual(classify_stream_title(value), ("advertisement", None, None))
+        for value in ("NOS Journaal", "NOS Nieuws", "NPO Radio 2: NOS Radiojournaal"):
+            self.assertEqual(classify_stream_title(value), ("news", None, None))
+        for value in ("ABBA - NOS Journaal", "Ster - Song", "Artist - Reclame"):
+            self.assertEqual(classify_stream_title(value)[0], "music")
+        self.assertEqual(classify_stream_title("NPO Radio 2")[0], "program")
+        state = dict(connected=True, last_contact=self.start.isoformat(), playing_music=True, artist="A", title="Song")
+        for kind in ("advertisement", "news"):
+            new = {**state, **metadata_transition(state, kind, self.start)}
+            snap = radio_snapshot(new, self.start)
+            self.assertFalse(snap["playing_music"])
+            self.assertIsNone(snap["artist"])
+            self.assertEqual(snap["metadata_status"], kind)
+            self.assertIsNone(snap["metadata_pending_since"])
+            again = {**new, **metadata_transition(new, "music", self.start, "B", "Next")}
+            self.assertTrue(again["playing_music"])
+            self.assertEqual(again["artist"], "B")
+
     def test_metadata_transition_bounded_and_new_song_immediate(self):
         state = dict(connected=True, last_contact=self.start.isoformat(), playing_music=True, artist="A", title="One")
         state.update(metadata_transition(state, "program", self.start))

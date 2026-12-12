@@ -1,3 +1,8 @@
+## v1.9.0-beta.15
+
+- Expliciete radiometadata voor reclame en NOS Journaal herkennen en direct tonen in Control Center, tv-modus, dashboardkaart en Now Playing-sensor.
+- Geen tijdschema of aannames gebruiken; bij generieke metadata blijft de neutrale weergave. Herkenning hangt af van wat de radiostream doorgeeft.
+
 ## v1.9.0-beta.14
 
 - Radiometadata met gedachtestreepjes herkennen; onbekende metadata niet als radioprogramma presenteren.

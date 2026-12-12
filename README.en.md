@@ -20,7 +20,7 @@
 
 > Independent community project by Quevinsta. Stable release: **v1.8.0**. The 2026 live broadcast has not yet been tested in practice.
 
-> **Beta version 1.9.0-beta.14.** Open server management → Live simulation after importing a complete ranking. Start a safe eight-scenario preview without actual alerts or changes to radio state. The preview is not a real broadcast field test.
+> **Beta version 1.9.0-beta.15.** Open server management → Live simulation after importing a complete ranking. Start a safe eight-scenario preview without actual alerts or changes to radio state. The preview is not a real broadcast field test.
 
 > New in beta 6: download privacy-conscious **diagnostics** via the Top 2000 integration in Home Assistant or server management → Download diagnostics. The Top 2000 report contains only fixed technical status fields, not server addresses, logs, names, tracks, voting lists or favorites. Review the full downloaded file before sharing; Home Assistant may add general system information.
 
