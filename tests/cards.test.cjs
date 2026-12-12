@@ -568,3 +568,11 @@ test("Control Center layout order applies to every card including recent tracks 
   assert.equal(nodes["recent-panel"].style.order,String(order.indexOf("recent-panel")));
   assert.equal(nodes["recent-panel"].hidden,true);
 });
+
+test("Control Center utility panels use compact responsive grid with full-width open panels",()=>{
+  const source=fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8");
+  assert.match(source,/<div class="utility-grid">[^]*id="votes-panel"[^]*id="timeline-panel"[^]*id="day-planning-panel"[^]*id="favorites-panel"[^]*id="ranking-panel"[^]*id="insights-panel"[^]*<\/details>\x60\}<\/div><footer>/);
+  assert.match(source,/\.utility-grid\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+  assert.match(source,/\.votes-panel\[open\]\{grid-column:1\/-1/);
+  assert.match(source,/@media\(max-width:850px\)\{\.utility-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+});

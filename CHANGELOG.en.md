@@ -1,5 +1,6 @@
 ## v1.9.0-beta.10
 
+- Compact expandable tools in a three-column desktop grid and two-column mobile grid; expanded tools use the full width.
 - Automatically correct artist capitalization using all imported editions, with explicit exceptions and preservation of unknown or ambiguous names.
 - Correct ABBA capitalization in radio metadata, rankings and artwork lookups, without automatically modifying unrelated artist names.
 

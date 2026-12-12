@@ -1,5 +1,6 @@
 ## v1.9.0-beta.10
 
+- Compacte uitklapbare functies in een raster van drie kolommen op desktop en twee op mobiel; geopende onderdelen gebruiken de volledige breedte.
 - Automatische schrijfwijzecontrole aan de hand van alle geïmporteerde edities, met bekende uitzonderingen en behoud van onbekende of dubbelzinnige namen.
 - Correcte schrijfwijze ABBA in radiometadata, ranglijsten en albumhoeszoekopdrachten, zonder andere artiestennamen automatisch te wijzigen.
 
