@@ -20,13 +20,23 @@ def track_from_live(live):
 
 def migrate(state):
     """Keep the three previously recorded tracks without inventing timestamps."""
-    if not isinstance(state, dict):
-        return {"current": None, "tracks": [], "timeline": []}
-    if "timeline" in state:
-        return state
+    def valid(t):
+        return (isinstance(t, dict) and type(t.get("year")) is int
+                and type(t.get("position")) is int and 1 <= t["position"] <= 2000
+                and all(isinstance(t.get(k), str) and t[k].strip()
+                        for k in ("artist", "title")))
+
+    def valid_rows(rows, limit):
+        return [t for t in rows if valid(t)][:limit] if isinstance(rows, list) else []
+
+    state = state if isinstance(state, dict) else {}
     current = state.get("current")
-    old = [current] + state.get("tracks", []) if current else []
-    return {**state, "timeline": [{**t, "observed_at": None} for t in old]}
+    if not valid(current):
+        return {"current": None, "tracks": [], "timeline": []}
+    tracks = valid_rows(state.get("tracks"), 3)
+    timeline = (valid_rows(state["timeline"], 2000) if "timeline" in state
+                else [{**t, "observed_at": None} for t in [current] + tracks])
+    return {"current": current, "tracks": tracks, "timeline": timeline}
 
 
 def advance(state, live, observed_at=None):

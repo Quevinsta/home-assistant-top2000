@@ -225,7 +225,7 @@ class Top2000Panel extends HTMLElement {
     const root = this.shadowRoot || this.attachShadow({mode:"open"});
     // Replacing the panel detaches the focused search field, triggering HA shortcuts.
     const focusedRanking=root.getElementById("ranking-card");
-    if(!spoiler && (root.getElementById("day-planning-card")?.shadowRoot?.activeElement || root.getElementById("favorites-card")?.shadowRoot?.activeElement || focusedRanking?.shadowRoot?.activeElement?.id==="ranking-query" || root.getElementById("insights-card")?.shadowRoot?.activeElement?.id==="year")) return;
+    if(!spoiler && (root.getElementById("day-planning-card")?.shadowRoot?.activeElement?.id==="day" || root.getElementById("favorites-card")?.shadowRoot?.activeElement || focusedRanking?.shadowRoot?.activeElement?.id==="ranking-query" || root.getElementById("insights-card")?.shadowRoot?.activeElement?.id==="year")) return;
     const pct = v => Math.max(0, Math.min(100, Number(v) || 0));
     const bar = v => '<div class="bar"><i style="width:'+pct(v)+'%"></i></div>';
     const mode = locked ? "LIVE" : test ? "TEST" : d.phase === "countdown" ? "COUNTDOWN" : "RADIO";
@@ -542,7 +542,7 @@ class Top2000DayPlanning extends HTMLElement {
   async load(day=this._day,offset=0){
     if(!this._entity)return;
     const seq=++this._seq;
-    this._loading=true;this._error=false;this.render();
+    this._day=day;this._offset=offset;this._loading=true;this._error=false;this.render();
     try{
       const data=await this._hass.callWS({type:"top2000/ranking",entity_id:this._entity,day_planning:true,offset,...(day===undefined?{}:{day})});
       if(seq!==this._seq)return;
@@ -560,9 +560,9 @@ class Top2000DayPlanning extends HTMLElement {
     const rows=(data?.tracks||[]).map(t=>'<div class="row"><b>#'+esc(t.position)+'</b><span><strong>'+esc(t.artist)+'</strong><small>'+esc(t.title)+'</small></span><time>ca. '+esc(time(t.estimated_time))+'</time></div>').join("");
     this.shadowRoot.innerHTML='<style>:host{display:block;color:#fff;font:inherit}.toolbar,.pagination{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}button,select{background:#14343e;color:#fff;border:1px solid #ffffff30;border-radius:8px;padding:8px 10px;font:inherit}button{cursor:pointer}button:disabled,select:disabled{opacity:.5;cursor:default}small,p{color:#b4cbd0}small{display:block}.row{display:grid;grid-template-columns:55px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #ffffff18;overflow-wrap:anywhere}.row b{color:#ef626c}.row time{font-variant-numeric:tabular-nums;white-space:nowrap}@media(max-width:380px){.row{grid-template-columns:45px minmax(0,1fr)}.row time{grid-column:2}}</style>'+
       '<p>'+this.text("Geschatte uitzendtijden (Nederlandse tijd). Alleen nog te spelen nummers; tijden kunnen verschuiven.","Estimated broadcast times (Dutch time). Upcoming tracks only; times may change.")+'</p>'+
-      '<div class="toolbar">'+(data?'<label>'+this.text("Dag","Day")+' <select id="day" '+(this._loading?'disabled':'')+'>'+data.days.map((d,i)=>'<option value="'+i+'" '+(i===data.day?'selected':'')+'>'+esc(dayLabel(d))+'</option>').join("")+'</select></label>':'')+'<button id="refresh" '+(this._loading?'disabled':'')+'>'+this.text("Vernieuwen","Refresh")+'</button></div>'+
+      '<div class="toolbar">'+(data?'<label>'+this.text("Dag","Day")+' <select id="day" '+(this._loading?'disabled':'')+'>'+data.days.map((d,i)=>'<option value="'+i+'" '+(i===(this._day??data.day)?'selected':'')+'>'+esc(dayLabel(d))+'</option>').join("")+'</select></label>':'')+'<button id="refresh" '+(this._loading?'disabled':'')+'>'+this.text("Vernieuwen","Refresh")+'</button></div>'+
       (this._loading?'<p role="status">'+this.text("Dagplanning ophalen…","Loading schedule…")+'</p>':this._error?'<p role="alert">'+this.text("Dagplanning niet beschikbaar. Controleer of de server-app is bijgewerkt en probeer opnieuw.","Schedule unavailable. Check that the server app is updated and try again.")+'</p>':!data?'':data.status!=="ready"?'<p>'+esc(messages[data.status]||"")+'</p>':!data.total?'<p>'+this.text("Geen komende nummers op deze dag.","No upcoming tracks on this day.")+'</p>':'<p>'+esc(data.offset+1)+'–'+esc(Math.min(data.offset+data.page_size,data.total))+' / '+esc(data.total)+'</p>'+rows)+
-      (data?.status==="ready"&&data.total>data.page_size?'<div class="pagination"><button id="prev" '+(!data.offset||this._loading?'disabled':'')+'>'+this.text("Vorige","Previous")+'</button><button id="next" '+(data.offset+data.page_size>=data.total||this._loading?'disabled':'')+'>'+this.text("Volgende","Next")+'</button></div>':"");
+      (!this._error&&data?.status==="ready"&&data.total>data.page_size?'<div class="pagination"><button id="prev" '+(!data.offset||this._loading?'disabled':'')+'>'+this.text("Vorige","Previous")+'</button><button id="next" '+(data.offset+data.page_size>=data.total||this._loading?'disabled':'')+'>'+this.text("Volgende","Next")+'</button></div>':"");
     const get=id=>this.shadowRoot.getElementById(id);
     get("refresh").onclick=()=>this.load(this._day,this._offset);
     if(get("day"))get("day").onchange=e=>this.load(Number(e.target.value),0);

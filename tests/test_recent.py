@@ -106,3 +106,14 @@ class RecentTest(unittest.IsolatedAsyncioTestCase):
         await self.history.update(live(98,cover_url="javascript:alert(1)"))
         self.assertEqual(self.history.page()["count"], 3)
         self.assertNotIn("cover_url", self.history.page()["tracks"][0])
+
+    async def test_malformed_storage(self):
+        self.store.async_load.return_value = {
+            "current": recent.track_from_live(live(99)),
+            "tracks": [None, {"position": 100}],
+            "timeline": "invalid",
+        }
+        await self.history.load()
+        self.assertEqual(self.history.page()["count"], 0)
+        self.assertEqual([t["position"] for t in await self.history.update(live(98))], [99])
+        self.assertEqual(self.history.page()["count"], 1)

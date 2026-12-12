@@ -47,6 +47,7 @@ class RankingTests(unittest.TestCase):
             self.assertEqual(first["days"][0], f"{server.YEAR}-12-25")
             self.assertEqual(first["tracks"][0]["estimated_time"], server.START.isoformat())
             next_page = client.get("/day-planning?day=0&offset=50").get_json()
+            self.assertEqual(client.get("/day-planning?day=0&offset=51").get_json(), next_page)
             self.assertEqual(next_page["tracks"][0]["position"], 1950)
             last = client.get("/day-planning?day=6&offset=2000").get_json()
             self.assertEqual(last["tracks"][-1]["position"], 1)

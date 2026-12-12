@@ -535,5 +535,10 @@ test("day planning lazily loads, switches days, paginates and escapes tracks",as
   assert.match(c.shadowRoot.innerHTML,/ca. 00:00/);
   await c.nodes.next.onclick();assert.equal(calls.at(-1).offset,50);
   await c.nodes.day.onchange({target:{value:"1"}});assert.equal(calls.at(-1).day,1);assert.equal(calls.at(-1).offset,0);
+  const original=hass.callWS; hass.callWS=async()=>{throw Error("offline");};
+  await c.nodes.day.onchange({target:{value:"2"}});
+  assert.match(c.shadowRoot.innerHTML,/value="2" selected/);
+  assert.doesNotMatch(c.shadowRoot.innerHTML,/id="next"/);
+  hass.callWS=original; await c.nodes.refresh.onclick(); assert.equal(calls.at(-1).day,2);
   c.configure(hass,"sensor.second",true);await new Promise(r=>setImmediate(r));assert.equal(calls.at(-1).entity_id,"sensor.second");assert.equal(calls.at(-1).day,undefined);
 });

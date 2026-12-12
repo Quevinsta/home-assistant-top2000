@@ -1,3 +1,9 @@
+## v1.9.0-beta.7
+
+- Day planning retains the selected day and page after connection errors.
+- Consistent pagination and automatic updates when using buttons.
+- Robust recovery from malformed stored live history.
+
 ## v1.9.0-beta.6
 
 - Privacy-conscious diagnostics via native Home Assistant integration diagnostics and a JSON download in server management.

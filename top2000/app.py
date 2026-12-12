@@ -1070,7 +1070,7 @@ def day_planning():
             estimate = estimated_playtime(position, (now, rank))
             if estimate and datetime.fromisoformat(estimate).date().isoformat() == days[day]:
                 rows.append(dict(position=position, artist=track["artist"], title=track["title"], estimated_time=estimate))
-    offset = min(offset, max(0, ((len(rows)-1)//50)*50))
+    offset = min((offset//50)*50, max(0, ((len(rows)-1)//50)*50))
     return jsonify(year=YEAR, days=days, day=day, status=status, total=len(rows), offset=offset, page_size=50, tracks=rows[offset:offset+50])
 
 

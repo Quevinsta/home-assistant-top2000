@@ -1,3 +1,9 @@
+## v1.9.0-beta.7
+
+- Dagplanning behoudt de gekozen dag en pagina bij een verbindingsfout.
+- Consistente paginering en automatische updates bij gebruik van knoppen.
+- Robuust herstel bij ongeldige opgeslagen livehistorie.
+
 ## v1.9.0-beta.6
 
 - Privacyvriendelijke diagnostiek via de native Home Assistant-integratiediagnostiek en een JSON-download in Serverbeheer.
