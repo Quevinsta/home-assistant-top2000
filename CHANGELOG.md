@@ -1,4 +1,4 @@
-## v1.9.0-beta.2 (in voorbereiding)
+## v1.9.0-beta.2
 
 - Live tijdlijn met maximaal 2000 werkelijk waargenomen noteringen van de laatst waargenomen editie, lokaal opgeslagen.
 - Tijdstip van eerste waarneming, albumhoes indien beschikbaar, paginering en automatische verversing van de eerste pagina.

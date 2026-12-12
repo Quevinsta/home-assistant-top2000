@@ -22,7 +22,7 @@
 
 > **Beta version 1.9.0-beta.2.** Open server management → Live simulation after importing a complete ranking. Start a safe eight-scenario preview without actual alerts or changes to radio state. The preview is not a real broadcast field test.
 
-> New in beta 2 (in preparation): **Live timeline** in the Control Center. Records only recognized live rankings, even when the dashboard is closed. Browse 25 tracks per page; times are first observations. Retains the latest observed edition and starts fresh for a new edition. Test mode and simulation do not populate the timeline.
+> New in beta 2: **Live timeline** in the Control Center. Records only recognized live rankings, even when the dashboard is closed. Browse 25 tracks per page; times are first observations. Retains the latest observed edition and starts fresh for a new edition. Test mode and simulation do not populate the timeline.
 
 **Historical database:** special thanks to **Erwin Groenhof**, creator and maintainer of the [Top 2000 Database](https://top2000database.wordpress.com/). His independent archive provides historical editions from 1999 onward.
 

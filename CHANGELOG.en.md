@@ -1,4 +1,4 @@
-## v1.9.0-beta.2 (in preparation)
+## v1.9.0-beta.2
 
 - Live timeline with up to 2000 actually observed rankings from the latest observed edition, stored locally.
 - First observation time, cover art when available, paging and automatic first-page updates.
