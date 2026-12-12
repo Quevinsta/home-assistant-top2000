@@ -1,3 +1,8 @@
+## v1.9.0-beta.5
+
+- Spoilervrij-knop geïntegreerd in de bovenste balk, met compacte pictogramknop op mobiel.
+- Dagplanning per uitzenddag met indicatieve uitzendtijden, 50 nummers per pagina en automatische herberekening. Alleen komende nummers, verborgen in spoilervrije modus.
+
 ## v1.9.0-beta.4
 
 - Optionele spoilervrije modus in het Control Center, per gebruiker in de browser opgeslagen.

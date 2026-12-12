@@ -1,7 +1,9 @@
 """Validatie en begrenzing van Top 2000 API-antwoorden."""
 import json
+from datetime import date, datetime
 
 VELDEN = {
+    "day-planning": {"year": int, "days": list, "day": int, "status": str, "total": int, "offset": int, "page_size": int, "tracks": list},
     "artist-insights": {"artist": str, "years": list, "total": int, "unique_tracks": int, "tracks": list},
     "insights": {"years": list},
     "ranking": {"official": bool, "total": int, "offset": int, "tracks": list},
@@ -19,6 +21,20 @@ def valideer(pad, gegevens):
     for veld, soort in VELDEN[pad].items():
         if not isinstance(gegevens.get(veld), soort):
             raise ValueError("Ongeldig API-veld: " + veld)
+    if pad == "day-planning":
+        days, tracks = gegevens["days"], gegevens["tracks"]
+        day, total, offset = gegevens["day"], gegevens["total"], gegevens["offset"]
+        if len(days) != 7 or not 0 <= day < len(days) or not 0 <= total <= 2000 or not 0 <= offset <= total or gegevens["page_size"] != 50 or len(tracks) != min(50, total-offset) or gegevens["status"] not in ("waiting", "finished", "unavailable", "ready"):
+            raise ValueError("Ongeldige dagplanning")
+        for value in days:
+            if not isinstance(value, str) or date.fromisoformat(value).isoformat() != value:
+                raise ValueError("Ongeldige datum")
+        for track in tracks:
+            if not isinstance(track, dict) or type(track.get("position")) is not int or not 1 <= track["position"] <= 2000 or not all(isinstance(track.get(k), str) for k in ("artist", "title", "estimated_time")):
+                raise ValueError("Ongeldig planningsnummer")
+            timestamp = datetime.fromisoformat(track["estimated_time"])
+            if timestamp.tzinfo is None or timestamp.date().isoformat() != days[day]:
+                raise ValueError("Ongeldige tijdschatting")
     if pad == "insights":
         years, stats = gegevens["years"], gegevens.get("stats")
         if len(years) > 102 or any(type(y) is not int or not 1999 <= y <= 2100 for y in years):

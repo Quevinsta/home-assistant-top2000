@@ -1,3 +1,8 @@
+## v1.9.0-beta.5
+
+- Spoiler-free toggle moved into the header with a compact mobile icon.
+- Daily schedule with estimated broadcast times, 50 tracks per page and automatic recalculation. Upcoming tracks only, hidden in spoiler-free mode.
+
 ## v1.9.0-beta.4
 
 - Optional spoiler-free Control Center mode, saved per user in the browser.

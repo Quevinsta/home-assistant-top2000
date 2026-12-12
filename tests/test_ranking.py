@@ -34,3 +34,32 @@ class RankingTests(unittest.TestCase):
                 historical = client.get("/ranking").get_json()
                 self.assertFalse(historical["official"])
                 self.assertIsNone(historical["tracks"][0]["estimated_time"])
+
+    def test_day_planning(self):
+        positions = {i: dict(position=i, artist="Example", title="Song") for i in range(1, 2001)}
+        client = server.app.test_client()
+        with patch.object(server, "positions", positions), patch.object(server, "list_year", server.YEAR), patch.object(server, "estimate_anchor", return_value=(server.START, 2000)):
+            first = client.get("/day-planning?day=0").get_json()
+            self.assertEqual(first["status"], "ready")
+            self.assertEqual(first["tracks"][0]["position"], 2000)
+            self.assertEqual(len(first["tracks"]), 50)
+            self.assertEqual(len(first["days"]), 7)
+            self.assertEqual(first["days"][0], f"{server.YEAR}-12-25")
+            self.assertEqual(first["tracks"][0]["estimated_time"], server.START.isoformat())
+            next_page = client.get("/day-planning?day=0&offset=50").get_json()
+            self.assertEqual(next_page["tracks"][0]["position"], 1950)
+            last = client.get("/day-planning?day=6&offset=2000").get_json()
+            self.assertEqual(last["tracks"][-1]["position"], 1)
+            self.assertEqual(client.get("/day-planning?day=7").status_code, 400)
+            self.assertEqual(client.get("/day-planning?offset=-1").status_code, 400)
+            with patch.object(server, "list_year", server.YEAR - 1):
+                self.assertEqual(client.get("/day-planning").get_json()["status"], "waiting")
+            with patch.object(server, "estimate_anchor", return_value=(server.START + timedelta(days=2), 1200)):
+                result = client.get("/day-planning").get_json()
+                self.assertEqual(result["day"], 2)
+                self.assertEqual(result["tracks"][0]["position"], 1199)
+                self.assertEqual(client.get("/day-planning?day=0").get_json()["total"], 0)
+            with patch.object(server, "estimate_anchor", return_value=(server.START + timedelta(days=2), None)):
+                self.assertEqual(client.get("/day-planning").get_json()["status"], "unavailable")
+            with patch.object(server, "estimate_anchor", return_value=(server.END, None)):
+                self.assertEqual(client.get("/day-planning").get_json()["status"], "finished")

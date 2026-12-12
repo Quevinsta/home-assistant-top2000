@@ -21,3 +21,12 @@ class InsightValidationTest(unittest.TestCase):
         self.assertEqual(api.valideer("artist-insights", data), data)
         with self.assertRaises(ValueError):
             api.valideer("artist-insights", {**data, "unique_tracks": 2})
+
+    def test_day_planning_validation(self):
+        data = {"year": 2026, "days": [f"2026-12-{25+i}" for i in range(7)], "day": 0, "status": "ready", "total": 1, "offset": 0, "page_size": 50,
+                "tracks": [{"artist": "Example", "title": "Song", "position": 2000, "estimated_time": "2026-12-25T00:00:00+01:00"}]}
+        self.assertEqual(api.valideer("day-planning", data), data)
+        with self.assertRaises(ValueError):
+            api.valideer("day-planning", {**data, "day": 7})
+        with self.assertRaises(ValueError):
+            api.valideer("day-planning", {**data, "tracks": [{**data["tracks"][0], "estimated_time": "2026-12-26T00:00:00+01:00"}]})

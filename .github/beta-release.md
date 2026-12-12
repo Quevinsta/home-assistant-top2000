@@ -1,13 +1,15 @@
-# v1.9.0-beta.4
+# v1.9.0-beta.5
 
 ## 🇳🇱 Nieuw
-- Spoilervrije modus in het Control Center: verbergt toekomstige nummers, ranglijstzoeken, stemlijsten, favorieten en statistieken.
-- Huidige liveplaat, recente nummers, Live tijdlijn en radio blijven beschikbaar.
-- Persoonlijke browserinstelling; losse kaarten, sensoren en automatiseringen wijzigen niet.
+- Spoilervrij-knop in de bovenste balk naast Bewerken en Home; compact pictogram op mobiel.
+- Dagplanning voor 25–31 december: verwachte komende nummers, geschatte tijden in Nederlandse tijd, 50 per pagina.
+- Automatisch verversen tijdens geopende planning; verborgen wanneer Spoilervrij actief is.
+- Alleen met volledige officiële lijst; tijdens live is een actuele herkende notering nodig. Geen officiële uitzendtijden.
 
 ## 🇬🇧 New
-- Spoiler-free Control Center mode hides upcoming tracks, ranking search, voting lists, favorites and statistics.
-- Current live track, recent tracks, Live timeline and radio remain available.
-- Per-user browser preference; standalone cards, sensors and automations are unchanged.
+- Spoiler-free toggle in the header next to Edit and Home; compact mobile icon.
+- Daily schedule for December 25–31: upcoming tracks, estimated Dutch local times, 50 per page.
+- Automatic refresh while open; hidden in spoiler-free mode.
+- Requires a complete official ranking and a recognized current rank during the live broadcast. Not official air times.
 
 Real broadcast and Home Assistant device verification pending.

@@ -144,12 +144,13 @@ test("Control Center vote section starts closed and preserves user choice across
   data[nowId].attributes={artist:"Current live",position:33,ranking_active:true,next_tracks:[{position:32,artist:"SECRET NEXT",title:"Secret title"}],history:[{year:2026,position:33}],history_years:[2025,2026]};
   p.hass={states:data,user:{id:"alice"}};
   assert.match(p.shadowRoot.innerHTML,/SECRET NEXT/);
+  assert.match(p.shadowRoot.innerHTML,/id="day-planning-panel"/);
   p.shadowRoot.getElementById("spoiler-toggle").onclick();
-  assert.match(p.shadowRoot.innerHTML,/aria-pressed="true">Spoilervrij: aan/);
+  assert.match(p.shadowRoot.innerHTML,/<div class="header-actions">[^]*id="spoiler-toggle"[^>]*aria-pressed="true"/);
   assert.match(p.shadowRoot.innerHTML,/Current live/);
   assert.match(p.shadowRoot.innerHTML,/#33/);
   assert.match(p.shadowRoot.innerHTML,/id="timeline-panel"/);
-  for(const id of ["votes-panel","favorites-panel","ranking-panel","insights-panel","artist-panel","current-history"])assert.doesNotMatch(p.shadowRoot.innerHTML,new RegExp('id="'+id+'"'));
+  for(const id of ["votes-panel","favorites-panel","ranking-panel","insights-panel","artist-panel","current-history","day-planning-panel"])assert.doesNotMatch(p.shadowRoot.innerHTML,new RegExp('id="'+id+'"'));
   assert.doesNotMatch(p.shadowRoot.innerHTML,/SECRET NEXT|Secret title/);
   assert.equal(saved.get("top2000.spoiler.v1.alice"),"true");
   p.hass={states:data,user:{id:"bob"}};
@@ -517,4 +518,22 @@ test("standalone timeline selects instance, keeps pagination, and refreshes late
   hass.states[id].attributes.timeline_count=32;c.hass=hass;
   assert.equal(requests.length,4);
   assert.equal(requests[3].offset,0);
+});
+
+test("day planning lazily loads, switches days, paginates and escapes tracks",async()=>{
+  let Planning;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8"),{
+    HTMLElement:Element,customElements:{get:()=>undefined,define:(n,c)=>{if(n==="top2000-day-planning")Planning=c;}}
+  });
+  const c=new Planning(),calls=[];
+  const days=Array.from({length:7},(_,i)=>"2026-12-"+(25+i));
+  const hass={callWS:async r=>{calls.push(r);return {day:r.day??0,days,status:"ready",total:60,offset:r.offset,page_size:50,tracks:[{position:2000,artist:"<Artist>",title:"Song",estimated_time:"2026-12-25T00:00:00+01:00"}]};}};
+  c.configure(hass,"sensor.first",false);assert.equal(calls.length,0);
+  c.setOpen(true);await new Promise(r=>setImmediate(r));
+  assert.equal(calls[0].day_planning,true);
+  assert.match(c.shadowRoot.innerHTML,/&lt;Artist&gt;/);
+  assert.match(c.shadowRoot.innerHTML,/ca. 00:00/);
+  await c.nodes.next.onclick();assert.equal(calls.at(-1).offset,50);
+  await c.nodes.day.onchange({target:{value:"1"}});assert.equal(calls.at(-1).day,1);assert.equal(calls.at(-1).offset,0);
+  c.configure(hass,"sensor.second",true);await new Promise(r=>setImmediate(r));assert.equal(calls.at(-1).entity_id,"sensor.second");assert.equal(calls.at(-1).day,undefined);
 });

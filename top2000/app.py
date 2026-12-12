@@ -1049,6 +1049,31 @@ def artist_lookup():
     return jsonify(artist_insights(artist, insight_tracks))
 
 
+@app.route("/day-planning")
+@database_lezer
+def day_planning():
+    """Upcoming estimated tracks for one broadcast day, in broadcast order."""
+    days = [(START + timedelta(days=i)).date().isoformat() for i in range((END - START).days)]
+    now, rank = estimate_anchor()
+    try:
+        day = int(request.args.get("day", max(0, min(len(days)-1, (now.date()-START.date()).days))))
+        offset = int(request.args.get("offset", 0))
+        if not 0 <= day < len(days) or not 0 <= offset <= 2000:
+            raise ValueError()
+    except ValueError:
+        return jsonify(error="Ongeldige dag of offset"), 400
+    official = list_year == YEAR and len(positions) == 2000
+    status = "waiting" if not official else "finished" if now >= END else "unavailable" if type(rank) is not int or not 1 <= rank <= 2000 else "ready"
+    rows = []
+    if status == "ready":
+        for position, track in sorted(positions.items(), reverse=True):
+            estimate = estimated_playtime(position, (now, rank))
+            if estimate and datetime.fromisoformat(estimate).date().isoformat() == days[day]:
+                rows.append(dict(position=position, artist=track["artist"], title=track["title"], estimated_time=estimate))
+    offset = min(offset, max(0, ((len(rows)-1)//50)*50))
+    return jsonify(year=YEAR, days=days, day=day, status=status, total=len(rows), offset=offset, page_size=50, tracks=rows[offset:offset+50])
+
+
 @app.route("/ranking")
 @database_lezer
 def ranking_search():

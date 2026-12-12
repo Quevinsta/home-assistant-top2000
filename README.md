@@ -8,8 +8,8 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-![Integratie](https://img.shields.io/badge/integratie-1.9.0--beta.4-06434b)
-![App](https://img.shields.io/badge/app-1.9.0--beta.4-e50914)
+![Integratie](https://img.shields.io/badge/integratie-1.9.0--beta.5-06434b)
+![App](https://img.shields.io/badge/app-1.9.0--beta.5-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 
@@ -21,7 +21,9 @@
 
 > Onafhankelijk communityproject van Quevinsta. Stabiele release: **v1.8.0**. De live-uitzending van 2026 is nog niet in de praktijk getest.
 
-> **Bètaversie 1.9.0-beta.4.** Open Serverbeheer → Live-simulatie, nadat een volledige ranglijst is geïmporteerd. Start een veilige oefening met acht scenario’s, zonder echte meldingen of wijzigingen in de radiostatus. De oefening is geen praktijktest van de live-uitzending.
+> **Bètaversie 1.9.0-beta.5.** Open Serverbeheer → Live-simulatie, nadat een volledige ranglijst is geïmporteerd. Start een veilige oefening met acht scenario’s, zonder echte meldingen of wijzigingen in de radiostatus. De oefening is geen praktijktest van de live-uitzending.
+
+> Nieuw in bèta 5: **Dagplanning** in het Control Center. Kies 25 t/m 31 december en blader door de verwachte komende nummers (50 per pagina). De tijden zijn indicatief in Nederlandse tijd, worden bij een herkende live-notering opnieuw geschat en elke vijf minuten ververst zolang de planning open is. Een volledige officiële lijst is vereist; zonder live-match tijdens de uitzending worden geen tijden geschat. De planning verdwijnt in Spoilervrij, waarvan de knop nu in de header staat.
 
 > Nieuw in bèta 4: zet **Spoilervrij** aan in het Control Center om toekomstige nummers, ranglijstzoeken, stemlijsten, favorieten en statistieken te verbergen. Huidige live-nummers, recente nummers en de Live tijdlijn blijven zichtbaar. De keuze wordt per gebruiker in de browser onthouden. Losse kaarten, sensoren en meldingen wijzigen niet.
 

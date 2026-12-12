@@ -200,6 +200,8 @@ async def async_unload_entry(hass, entry):
     vol.Required("entity_id"): str,
     vol.Optional("query", default=""): vol.All(str, vol.Length(max=120)),
     vol.Optional("insights", default=False): bool,
+    vol.Optional("day_planning", default=False): bool,
+    vol.Optional("day"): vol.All(int, vol.Range(min=0, max=6)),
     vol.Optional("artist"): vol.All(str, vol.Length(min=1, max=160)),
     vol.Optional("year"): vol.All(int, vol.Range(min=1999, max=2100)),
     vol.Optional("offset", default=0): vol.All(int, vol.Range(min=0, max=2000)),
@@ -217,7 +219,12 @@ async def websocket_ranking(hass, connection, msg):
         connection.send_error(msg["id"], "not_found", "Top 2000 niet geladen")
         return
     try:
-        if "artist" in msg:
+        if msg.get("day_planning"):
+            params = {"offset": msg["offset"]}
+            if "day" in msg:
+                params["day"] = msg["day"]
+            result = await lees_api(async_get_clientsession(hass), entry.data["url"].rstrip("/"), "day-planning", params=params)
+        elif "artist" in msg:
             result = await lees_api(async_get_clientsession(hass), entry.data["url"].rstrip("/"), "artist-insights", params={"artist": msg["artist"]})
         elif msg.get("insights"):
             result = await lees_api(async_get_clientsession(hass), entry.data["url"].rstrip("/"), "insights", params={"year": msg["year"]} if "year" in msg else {})
