@@ -1,9 +1,13 @@
-# v1.8.0-beta.25
+# v1.9.0-beta.3
 
-## 🇳🇱 Bugfix
-- Mobiele Control Center-header: compacte bewerk- en homeknoppen van 40 × 40 pixels, zonder overlap met de titel.
+## 🇳🇱 Nieuw
+- Losse Live tijdlijn-dashboardkaart: 25 waargenomen live-nummers per pagina, albumhoes, notering en eerste waarneming.
+- Automatische instantieherkenning, vernieuwen, titel en stijl instelbaar.
+- Dezelfde historie als het Control Center; testmodus en simulatie blijven uitgesloten.
 
-## 🇬🇧 Bugfix
-- Mobile Control Center header: compact 40 × 40 pixel edit and home buttons, preventing title overlap.
+## 🇬🇧 New
+- Standalone Live timeline dashboard card: 25 observed live tracks per page, cover art, rank and first observation.
+- Automatic instance detection, refresh, configurable title and style.
+- Shares Control Center history; test mode and simulation remain excluded.
 
-Desktop layout unchanged. Mobile device verification pending.
+Real broadcast and Home Assistant device verification pending.

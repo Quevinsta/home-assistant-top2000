@@ -540,4 +540,84 @@ if (!customElements.get("top2000-insights")) customElements.define("top2000-insi
     window.customCards.push({type:"top2000-insights-card",name:"Top 2000 – Insights",description:"Statistieken per editie.",preview:false});
   }
 
+class Top2000Timeline extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({mode:"open"});
+    this._seq=0;
+    this._offset=0;
+  }
+  configure(hass, entity, year, count, open) {
+    this._hass=hass;
+    const changed=entity!==this._entity || year!==this._year;
+    const updated=count!==this._count;
+    this._entity=entity;this._year=year;this._count=count;
+    if(changed){this._seq++;this._data=null;this._error=false;this._loading=false;this._offset=0;}
+    // Keep an older page intact. The refresh button can return to the latest tracks.
+    if(updated && this._offset===0){this._seq++;this._loading=false;this._data=null;this._error=false;}
+    this.setOpen(open);
+  }
+  setOpen(open) {
+    this._open=open;
+    if(open && !this._data && !this._loading && !this._error) this.load();
+  }
+  async load(offset=this._offset){
+    if(!this._entity){this._error=true;this.render();return;}
+    const seq=++this._seq;
+    this._loading=true;this._error=false;this.render();
+    try {
+      const result=await this._hass.callWS({type:"top2000/timeline",entity_id:this._entity,offset});
+      if(seq!==this._seq)return;
+      this._data=result;this._offset=result.offset;
+    } catch {
+      if(seq!==this._seq)return;
+      this._error=true;
+    }
+    if(seq===this._seq){this._loading=false;this.render();}
+  }
+  render(){
+    const esc=v=>String(v??"").replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]));
+    const time=v=>v&&Number.isFinite(new Date(v).getTime())?new Date(v).toLocaleString("nl-NL",{timeZone:"Europe/Amsterdam",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"Tijd onbekend";
+    const data=this._data;
+    const rows=(data?.tracks||[]).map(t=>'<div class="track"><b>#'+esc(t.position)+'</b>'+(typeof t.cover_url==="string"&&t.cover_url.startsWith("https://")?'<img alt="" loading="lazy" referrerpolicy="no-referrer" src="'+esc(t.cover_url)+'">':'<span class="placeholder" aria-hidden="true">♪</span>')+'<span class="copy"><strong>'+esc(t.artist)+'</strong><small>'+esc(t.title)+'</small></span><small class="time">'+esc(time(t.observed_at))+'</small></div>').join("");
+    this.shadowRoot.innerHTML='<style>:host{display:block;color:var(--top2000-timeline-text,var(--primary-text-color,#fff));font:inherit;margin-top:12px}small,p{color:var(--top2000-timeline-muted,var(--secondary-text-color,#b4cbd0))}p{margin:8px 0}.track{display:grid;grid-template-columns:60px 40px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #ffffff18}.track b{color:#ef626c}.copy{min-width:0;overflow-wrap:anywhere}.copy small{display:block}.track img,.placeholder{width:40px;height:40px;border-radius:6px;object-fit:cover}.placeholder{display:grid;place-items:center;background:#ffffff0a}.buttons{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}button{background:var(--top2000-timeline-button,var(--card-background-color,#14343e));color:inherit;border:1px solid #ffffff30;border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer}button:disabled{opacity:.4;cursor:default}@media(max-width:430px){.track{grid-template-columns:52px 32px minmax(0,1fr);gap:6px}.track img,.placeholder{width:32px;height:32px}.time{grid-column:3}}</style>'+
+      '<p>Alleen daadwerkelijk herkende live-nummers. Tijden zijn eerste waarnemingen, geen officiële uitzendtijden.</p>'+
+      (this._loading?'<p role="status">Tijdlijn ophalen…</p>':this._error?'<p role="alert">Tijdlijn niet beschikbaar. Probeer opnieuw.</p>':!data?.count?'<p>Nog geen live-nummers geregistreerd. De testmodus vult deze tijdlijn niet.</p>':'<p><strong>'+esc(data.year)+' · '+esc(data.count)+' geregistreerd</strong> · '+esc(data.offset+1)+'–'+esc(Math.min(data.offset+data.page_size,data.count))+'</p>'+rows)+
+      '<div class="buttons"><button id="refresh" '+(this._loading?'disabled':'')+'>Nieuwste / vernieuwen</button><button id="prev" '+(!data?.offset||this._loading?'disabled':'')+'>Vorige</button><button id="next" '+(!data||data.offset+data.page_size>=data.count||this._loading?'disabled':'')+'>Volgende</button></div>';
+    this.shadowRoot.getElementById("refresh").onclick=()=>this.load(0);
+    this.shadowRoot.getElementById("prev").onclick=()=>{if(data?.offset)this.load(Math.max(0,data.offset-data.page_size));};
+    this.shadowRoot.getElementById("next").onclick=()=>{if(data&&data.offset+data.page_size<data.count)this.load(data.offset+data.page_size);};
+  }
+}
+if(!customElements.get("top2000-timeline"))customElements.define("top2000-timeline",Top2000Timeline);
+
+  class TimelineCard extends HTMLElement {
+    constructor(){super();this.attachShadow({mode:"open"});}
+    static getStubConfig(){return {style:"top2000"};}
+    static getConfigElement(){return createCardEditor(this);}
+    static buildConfigForm(hass,config={}){
+      return {computeLabel:configLabel,schema:[{name:"title",selector:{text:{}}},{name:"style",selector:{select:{options:[{value:"top2000",label:"Top 2000"},{value:"theme",label:"Home Assistant"}]}}},...instanceFields(hass,config)]};
+    }
+    getCardSize(){return 8;}
+    setConfig(c){this.config=c;this.update();}
+    set hass(h){this._hass=h;this.update();}
+    update(){
+      if(!this.config||!this._hass)return;
+      const entity=idFor(this._hass,this.config,"nowplaying");
+      const style=this.config.style==="theme"?"theme":"top2000";
+      if(!this.timeline||this.entity!==entity||this.heading!==this.config.title||this.styleMode!==style){
+        this.entity=entity;this.heading=this.config.title;this.styleMode=style;
+        this.shadowRoot.innerHTML='<style>ha-card{padding:16px;box-sizing:border-box;min-width:0}ha-card.brand{background:linear-gradient(145deg,#102c35,#071923 75%);color:#fff;--top2000-timeline-text:#fff;--top2000-timeline-muted:#b4cbd0;--top2000-timeline-button:#14343e}h3{margin:0;font-size:16px}</style><ha-card class="'+(style==="theme"?"":"brand")+'"><h3>'+esc(this.config.title||"Live tijdlijn")+'</h3><div id="content">'+(!entity?"Kies een Top 2000-instantie.":"")+'</div></ha-card>';
+        this.timeline=entity?document.createElement("top2000-timeline"):null;
+        if(this.timeline)this.shadowRoot.getElementById("content").appendChild(this.timeline);
+      }
+      const attrs=this._hass.states[entity]?.attributes||{};
+      if(this.timeline)this.timeline.configure(this._hass,entity,attrs.timeline_year,attrs.timeline_count,true);
+    }
+  }
+  if(!customElements.get("top2000-timeline-card")){
+    customElements.define("top2000-timeline-card",TimelineCard);
+    window.customCards.push({type:"top2000-timeline-card",name:"Top 2000 – Live tijdlijn",description:"Werkelijk herkende live-nummers met eerste waarneming.",preview:false});
+  }
+
 })();

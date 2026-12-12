@@ -1,3 +1,8 @@
+## v1.9.0-beta.3
+
+- Standalone Live timeline dashboard card with automatic instance detection, paging, refresh, configurable title and theme.
+- Shares the Control Center live history; test mode and simulation remain excluded.
+
 ## v1.9.0-beta.2
 
 - Live timeline with up to 2000 actually observed rankings from the latest observed edition, stored locally.

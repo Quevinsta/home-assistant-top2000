@@ -1,8 +1,8 @@
 [Nederlands](dashboardkaarten.md) | **English**
 
-# Top 2000 dashboard cards (v1.5.1)
+# Top 2000 dashboard cards (v1.9.0-beta.3)
 
-The integration provides eleven standalone cards. Open Edit dashboard → Add card and search for Top 2000. After installation and restart, refresh the browser. Cards are registered automatically. If they do not appear, manually add `/top2000-cards.js?v=0.10.1` as a dashboard resource of type JavaScript module. Do not add the resource twice.
+The integration provides sixteen standalone cards. Open Edit dashboard → Add card and search for Top 2000. After installation and restart, refresh the browser. Cards are registered automatically. If they do not appear, manually add `/top2000-cards.js?v=1.9.0-beta.3` as a dashboard resource of type JavaScript module. Do not add the resource twice.
 
 | Card | YAML type |
 | --- | --- |
@@ -17,6 +17,11 @@ The integration provides eleven standalone cards. Open Edit dashboard → Add ca
 | My voting list | custom:top2000-votes-card |
 | My Top 2000 | custom:top2000-vote-progress-card |
 | Search ranking | custom:top2000-ranking-card |
+| Recently played | custom:top2000-recent-tracks-card |
+| Voting list statistics | custom:top2000-vote-statistics-card |
+| Favorites | custom:top2000-favorites-card |
+| Insights | custom:top2000-insights-card |
+| Live timeline | custom:top2000-timeline-card |
 
 With one installation, entities are detected by role, even with nonstandard entity IDs. For multiple installations, select the entities explicitly for each card. Detected entities are prefilled when adding a card. The default design matches the Control Center; select `style: theme` to use your Home Assistant theme. Now playing displays larger album artwork with the ranking badge over its lower-right corner.
 
@@ -49,3 +54,11 @@ See the [voting lists and notifications guide](stemlijsten.en.md) for the new ca
 The progress card shows ranked and passed tracks per voting list. The search card uses the loaded ranking through Home Assistant; playing times are approximate. Both cards require the new beta app for estimates and search results.
 
 Ranking search displays the result range and page number. Previous and Next are only displayed when there are multiple pages.
+
+
+The Live timeline displays observed live tracks only, 25 per page. Simulation and test mode do not populate it.
+
+```yaml
+type: custom:top2000-timeline-card
+style: top2000
+```

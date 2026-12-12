@@ -30,9 +30,9 @@ function card(kind,config={}) {
   const c=new (classes.get("top2000-"+kind+"-card"))();
   c.setConfig(config);c.hass={states};return c.shadowRoot.innerHTML;
 }
-test("all fifteen cards register and render",()=>{
-  assert.equal(classes.size,16);assert.equal(window.customCards.length,15);
-  for(const kind of ["now-playing","countdown","program","progress","next-tracks","status","test","radio","votes","ranking","vote-progress","favorites","recent-tracks","vote-statistics"])assert.match(card(kind),/<ha-card(?: | >|>)/);
+test("all sixteen cards register and render",()=>{
+  assert.equal(classes.size,18);assert.equal(window.customCards.length,16);
+  for(const kind of ["now-playing","countdown","program","progress","next-tracks","status","test","radio","votes","ranking","vote-progress","favorites","recent-tracks","vote-statistics","timeline","insights"])assert.match(card(kind),/<ha-card(?: | >|>)/);
 });
 test("automatic role detection and escaping",()=>assert.match(card("now-playing"),/Example &amp; &lt;artist&gt;/));
 test("explicit entity selection",()=>assert.match(card("now-playing",{nowplaying:"sensor.nonexistent"}),/Geen gegevens beschikbaar/));
@@ -434,10 +434,7 @@ test("standalone insights loads the selected instance",async()=>{
 });
 
 test("live timeline loads lazily, pages and refreshes only when needed", async()=>{
-  let Timeline;
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8"),{
-    HTMLElement:Element,customElements:{get:()=>undefined,define:(name,cls)=>{if(name==="top2000-timeline")Timeline=cls;}}
-  });
+  const Timeline=classes.get("top2000-timeline");
   const card=new Timeline(),calls=[];
   const hass={callWS:async request=>{
     calls.push(request);
@@ -465,10 +462,7 @@ test("live timeline loads lazily, pages and refreshes only when needed", async()
 });
 
 test("timeline ignores stale responses when changing instance",async()=>{
-  let Timeline;
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8"),{
-    HTMLElement:Element,customElements:{get:()=>undefined,define:(name,cls)=>{if(name==="top2000-timeline")Timeline=cls;}}
-  });
+  const Timeline=classes.get("top2000-timeline");
   const card=new Timeline();
   let resolve;
   card.configure({callWS:()=>new Promise(r=>{resolve=r;})},"sensor.old",2026,1,true);
@@ -477,4 +471,24 @@ test("timeline ignores stale responses when changing instance",async()=>{
   resolve({year:2026,count:1,offset:0,page_size:25,tracks:[{artist:"Old"}]});
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(card._data.year,2027);
+});
+
+test("standalone timeline selects instance, keeps pagination, and refreshes latest page",async()=>{
+  const C=classes.get("top2000-timeline-card"), c=new C(), requests=[];
+  const id="sensor.example_nowplaying_2";
+  const hass={states:{[id]:{...states[id],attributes:{...states[id].attributes,timeline_year:2026,timeline_count:30}}},callWS:async r=>{
+    requests.push(r);return {year:2026,count:30,offset:r.offset,page_size:25,tracks:[]};
+  }};
+  c.setConfig({title:"My <timeline>"});c.hass=hass;
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.match(c.shadowRoot.innerHTML,/My &lt;timeline&gt;/);
+  assert.equal(requests[0].entity_id,id);
+  await c.timeline.load(25);
+  hass.states[id].attributes.timeline_count=31;c.hass=hass;
+  assert.equal(requests.length,2);
+  assert.equal(c.timeline._offset,25);
+  await c.timeline.load(0);
+  hass.states[id].attributes.timeline_count=32;c.hass=hass;
+  assert.equal(requests.length,4);
+  assert.equal(requests[3].offset,0);
 });

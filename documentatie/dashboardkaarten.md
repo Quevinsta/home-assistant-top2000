@@ -1,8 +1,8 @@
 **Nederlands** | [English](dashboardkaarten.en.md)
 
-# Top 2000-dashboardkaarten (v1.5.1)
+# Top 2000-dashboardkaarten (v1.9.0-beta.3)
 
-De integratie levert elf losse kaarten. Open Dashboard bewerken → Kaart toevoegen en zoek op Top 2000. Na installatie en herstart vernieuw je de browser. De kaarten worden automatisch geregistreerd; als ze niet verschijnen, voeg als dashboardresource handmatig `/top2000-cards.js?v=0.10.1` toe met type JavaScript-module. Voeg deze resource niet dubbel toe.
+De integratie levert zestien losse kaarten. Open Dashboard bewerken → Kaart toevoegen en zoek op Top 2000. Na installatie en herstart vernieuw je de browser. De kaarten worden automatisch geregistreerd; als ze niet verschijnen, voeg als dashboardresource handmatig `/top2000-cards.js?v=1.9.0-beta.3` toe met type JavaScript-module. Voeg deze resource niet dubbel toe.
 
 | Kaart | YAML-type |
 | --- | --- |
@@ -17,6 +17,11 @@ De integratie levert elf losse kaarten. Open Dashboard bewerken → Kaart toevoe
 | Mijn stemlijst | custom:top2000-votes-card |
 | Mijn Top 2000 | custom:top2000-vote-progress-card |
 | Ranglijst zoeken | custom:top2000-ranking-card |
+| Recent afgespeeld | custom:top2000-recent-tracks-card |
+| Stemlijststatistieken | custom:top2000-vote-statistics-card |
+| Favorieten | custom:top2000-favorites-card |
+| Insights | custom:top2000-insights-card |
+| Live tijdlijn | custom:top2000-timeline-card |
 
 Bij één installatie worden de benodigde entiteiten via hun rol gedetecteerd, ook met een afwijkende entity-ID. Bij meerdere installaties selecteer je de entiteiten expliciet per kaart. Bij het toevoegen van een kaart worden de gevonden entiteiten automatisch ingevuld. De standaardvormgeving sluit aan bij het Control Center; kies `style: theme` om het Home Assistant-thema te gebruiken. De kaart Nu op de radio toont een grotere albumhoes met de notering als badge rechtsonder over de hoes.
 
@@ -49,3 +54,11 @@ Zie de [handleiding stemlijsten en meldingen](stemlijsten.md) voor de nieuwe kaa
 De voortgangskaart toont per stemlijst genoteerde en gepasseerde nummers. De zoekkaart gebruikt de geladen lijst via Home Assistant; afspeeltijden zijn indicatief. Beide kaarten vereisen de nieuwe beta-app voor tijdschattingen en zoekresultaten.
 
 Ranglijst zoeken toont het resultaatbereik en paginanummer. Vorige en Volgende verschijnen alleen bij meerdere pagina's.
+
+
+De Live tijdlijn toont alleen waargenomen live-nummers, met 25 per pagina. Simulatie en testmodus vullen de tijdlijn niet.
+
+```yaml
+type: custom:top2000-timeline-card
+style: top2000
+```

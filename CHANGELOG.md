@@ -1,3 +1,8 @@
+## v1.9.0-beta.3
+
+- Losse Live tijdlijn-dashboardkaart met automatische instantieherkenning, paginering, verversen en instelbare titel en stijl.
+- Dezelfde livehistorie als het Control Center; testmodus en simulatie blijven uitgesloten.
+
 ## v1.9.0-beta.2
 
 - Live tijdlijn met maximaal 2000 werkelijk waargenomen noteringen van de laatst waargenomen editie, lokaal opgeslagen.

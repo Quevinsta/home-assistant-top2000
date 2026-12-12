@@ -8,8 +8,8 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-![Integratie](https://img.shields.io/badge/integratie-1.9.0--beta.2-06434b)
-![App](https://img.shields.io/badge/app-1.9.0--beta.2-e50914)
+![Integratie](https://img.shields.io/badge/integratie-1.9.0--beta.3-06434b)
+![App](https://img.shields.io/badge/app-1.9.0--beta.3-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 
@@ -21,7 +21,9 @@
 
 > Onafhankelijk communityproject van Quevinsta. Stabiele release: **v1.8.0**. De live-uitzending van 2026 is nog niet in de praktijk getest.
 
-> **Bètaversie 1.9.0-beta.2.** Open Serverbeheer → Live-simulatie, nadat een volledige ranglijst is geïmporteerd. Start een veilige oefening met acht scenario’s, zonder echte meldingen of wijzigingen in de radiostatus. De oefening is geen praktijktest van de live-uitzending.
+> **Bètaversie 1.9.0-beta.3.** Open Serverbeheer → Live-simulatie, nadat een volledige ranglijst is geïmporteerd. Start een veilige oefening met acht scenario’s, zonder echte meldingen of wijzigingen in de radiostatus. De oefening is geen praktijktest van de live-uitzending.
+
+> Nieuw in bèta 3: voeg **Top 2000 – Live tijdlijn** toe aan je eigen dashboard (de zestiende kaart).
 
 > Nieuw in bèta 2: **Live tijdlijn** in het Control Center. Registreert uitsluitend werkelijk herkende live-noteringen, ook zonder geopend dashboard. Blader 25 nummers per pagina; tijden zijn eerste waarnemingen. De tijdlijn bewaart de laatst waargenomen editie en wordt bij een nieuwe editie opnieuw opgebouwd. Testmodus en simulatie vullen de tijdlijn niet.
 
@@ -34,7 +36,7 @@
 - Historische ranglijsten vanaf 1999 (optioneel archief), stijgers/dalers en beste bekende notering.
 - Ranglijstzoeker, indicatieve afspeeltijden en persoonlijke stemlijsten met meldingen.
 - Optionele radiobediening via Home Assistant-mediaspelers.
-- Vijftien dashboardkaarten, optionele zijbalk, Home-knop en toegang voor gewone gebruikers.
+- Zestien dashboardkaarten, optionele zijbalk, Home-knop en toegang voor gewone gebruikers.
 - Feestdagenthema’s, AWTRIX-schermen en automatiseringsblueprints.
 - Automatisch ophalen van officiële ranglijsten en lokaal ranglijstbeheer.
 - Insights per editie en uitklapbare nummerhistorie.
@@ -106,7 +108,7 @@ Stel via de integratieopties een optionele Home-knop in met een lokaal dashboard
 
 ### 5. Maak je eigen dashboard (optioneel)
 
-Open Dashboard bewerken → Kaart toevoegen en zoek op **Top 2000**. Kies een van de vijftien kaarten. De entiteiten worden automatisch ingevuld waar mogelijk. Zie de [handleiding dashboardkaarten](documentatie/dashboardkaarten.md).
+Open Dashboard bewerken → Kaart toevoegen en zoek op **Top 2000**. Kies een van de zestien kaarten. De entiteiten worden automatisch ingevuld waar mogelijk. Zie de [handleiding dashboardkaarten](documentatie/dashboardkaarten.md).
 
 ### Live radio gebruiken
 

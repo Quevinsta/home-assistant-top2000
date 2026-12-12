@@ -8,8 +8,8 @@
 
 **The list of lists, directly in your Home Assistant.**
 
-![Integration](https://img.shields.io/badge/integratie-1.9.0--beta.2-06434b)
-![App](https://img.shields.io/badge/app-1.9.0--beta.2-e50914)
+![Integration](https://img.shields.io/badge/integratie-1.9.0--beta.3-06434b)
+![App](https://img.shields.io/badge/app-1.9.0--beta.3-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacy checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
@@ -20,7 +20,9 @@
 
 > Independent community project by Quevinsta. Stable release: **v1.8.0**. The 2026 live broadcast has not yet been tested in practice.
 
-> **Beta version 1.9.0-beta.2.** Open server management → Live simulation after importing a complete ranking. Start a safe eight-scenario preview without actual alerts or changes to radio state. The preview is not a real broadcast field test.
+> **Beta version 1.9.0-beta.3.** Open server management → Live simulation after importing a complete ranking. Start a safe eight-scenario preview without actual alerts or changes to radio state. The preview is not a real broadcast field test.
+
+> New in beta 3: add **Top 2000 – Live timeline** to your own dashboard (the sixteenth card).
 
 > New in beta 2: **Live timeline** in the Control Center. Records only recognized live rankings, even when the dashboard is closed. Browse 25 tracks per page; times are first observations. Retains the latest observed edition and starts fresh for a new edition. Test mode and simulation do not populate the timeline.
 
@@ -33,7 +35,7 @@
 - Historical rankings (from 1999 with optional archive), year-on-year movement and best-known ranking.
 - Ranking search, estimated airtimes and personal voting lists with notifications.
 - Optional radio playback on Home Assistant media players.
-- Fifteen dashboard cards, optional sidebar, home button and non-admin access.
+- Sixteen dashboard cards, optional sidebar, home button and non-admin access.
 - Holiday themes, AWTRIX displays and automation blueprints.
 - Automatic official ranking downloads and local ranking management.
 - Insights by edition and expandable track history.
@@ -105,7 +107,7 @@ In the integration options, configure an optional Home button using a local dash
 
 ### 5. Create your own dashboard (optional)
 
-Open Edit dashboard → Add card and search for **Top 2000**. Choose one of the fifteen cards. Entities are prefilled where possible. See the [dashboard card guide](documentatie/dashboardkaarten.en.md).
+Open Edit dashboard → Add card and search for **Top 2000**. Choose one of the sixteen cards. Entities are prefilled where possible. See the [dashboard card guide](documentatie/dashboardkaarten.en.md).
 
 ### Using live radio
 
