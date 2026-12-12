@@ -27,6 +27,9 @@ async def async_setup_entry(hass, entry):
     if not hass.data.get("top2000_favorites_ws"):
         websocket_api.async_register_command(hass, websocket_favorites)
         hass.data["top2000_favorites_ws"] = True
+    if not hass.data.get("top2000_timeline_ws"):
+        websocket_api.async_register_command(hass, websocket_timeline)
+        hass.data["top2000_timeline_ws"] = True
     sessie = async_get_clientsession(hass)
     url = entry.data["url"].rstrip("/")
 
@@ -60,6 +63,8 @@ async def async_setup_entry(hass, entry):
             except OSError:
                 _LOGGER.warning("Recente nummers konden niet worden opgeslagen")
             live["recent_tracks"] = recent.state.get("tracks", [])
+            live["timeline_count"] = len(recent.state["timeline"])
+            live["timeline_year"] = (recent.state.get("current") or {}).get("year")
         await vote_events.update(gegevens)
         async with favorite_lock:
             data = favorites["data"]
@@ -98,6 +103,7 @@ async def async_setup_entry(hass, entry):
     await coordinator.async_config_entry_first_refresh()
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
     hass.data.setdefault("top2000_favorites", {})[entry.entry_id] = favorites
+    hass.data.setdefault("top2000_timeline", {})[entry.entry_id] = recent
     await hass.config_entries.async_forward_entry_setups(entry, ["sensor", "switch", "binary_sensor", "image", "calendar"])
     try:
         if not hass.data.get("top2000_cards_static"):
@@ -184,6 +190,7 @@ async def async_unload_entry(hass, entry):
     if gelukt:
         hass.data[DOMAIN].pop(entry.entry_id, None)
         hass.data.get("top2000_favorites", {}).pop(entry.entry_id, None)
+        hass.data.get("top2000_timeline", {}).pop(entry.entry_id, None)
         await async_sync_panel(hass)
     return gelukt
 
@@ -275,3 +282,24 @@ async def websocket_favorites(hass, connection, msg):
                 connection.send_error(msg["id"], "invalid", "Favorieten niet opgeslagen")
                 return
         connection.send_result(msg["id"], {"lists": state["data"]["lists"], "revision": state["data"].get("revision", 0)})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "top2000/timeline",
+    vol.Required("entity_id"): str,
+    vol.Optional("offset", default=0): vol.All(int, vol.Range(min=0, max=2000)),
+})
+@websocket_api.async_response
+async def websocket_timeline(hass, connection, msg):
+    entity_id = msg["entity_id"]
+    entity = entity_registry.async_get(hass).async_get(entity_id)
+    if (entity is None or entity.platform != DOMAIN
+            or not entity.unique_id.endswith("_nowplaying")
+            or not connection.user.permissions.check_entity(entity_id, POLICY_READ)):
+        connection.send_error(msg["id"], "unauthorized", "Geen toegang")
+        return
+    history = hass.data.get("top2000_timeline", {}).get(entity.config_entry_id)
+    if history is None:
+        connection.send_error(msg["id"], "not_found", "Integratie niet geladen")
+        return
+    connection.send_result(msg["id"], history.page(msg["offset"]))
