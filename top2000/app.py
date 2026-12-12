@@ -1,6 +1,8 @@
 import os
 import secrets
 import hmac
+import hashlib
+from urllib.parse import urlsplit
 import zipfile
 from functools import wraps
 from io import BytesIO
@@ -13,7 +15,7 @@ import unicodedata
 
 from pathlib import Path
 from difflib import SequenceMatcher
-from flask import Flask, jsonify, request, render_template_string
+from flask import Flask, jsonify, request, render_template_string, send_file, abort
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 if __package__:
@@ -220,6 +222,71 @@ def load_cover_cache():
         pass
 
 
+MAX_COVER_BYTES = 512 * 1024
+MAX_COVER_FILES = 2400
+
+
+def artwork_id(url):
+    if not isinstance(url, str):
+        return None
+    try:
+        parts = urlsplit(url)
+        if (parts.scheme != "https" or not parts.hostname or
+                not parts.hostname.endswith(".mzstatic.com") or parts.username or
+                parts.password or parts.port not in (None, 443)):
+            return None
+    except ValueError:
+        return None
+    return hashlib.sha256(url.encode()).hexdigest()
+
+
+def artwork_path(ident):
+    return DATA_DIR / "album_artwork" / (ident + ".jpg")
+
+
+def local_cover_id(url):
+    ident = artwork_id(url)
+    return ident if ident and artwork_path(ident).is_file() else None
+
+
+def cache_artwork(url):
+    ident = artwork_id(url)
+    if not ident or local_cover_id(url):
+        return
+    path = artwork_path(ident)
+    try:
+        with requests.get(url, stream=True, timeout=(3, 5), allow_redirects=False) as response:
+            if response.status_code != 200 or response.headers.get("Content-Type", "").split(";")[0].lower() != "image/jpeg":
+                return
+            data = bytearray()
+            for chunk in response.iter_content(16384):
+                data.extend(chunk)
+                if len(data) > MAX_COVER_BYTES:
+                    return
+            if not data.startswith(b"\xff\xd8\xff") or not data.endswith(b"\xff\xd9"):
+                return
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temp = path.with_suffix(".tmp")
+        temp.write_bytes(data)
+        temp.replace(path)
+        # Bound disk usage; no unbounded image accumulation.
+        files = sorted(path.parent.glob("*.jpg"), key=lambda f: f.stat().st_mtime, reverse=True)
+        for old in files[MAX_COVER_FILES:]:
+            old.unlink(missing_ok=True)
+    except (OSError, requests.RequestException):
+        pass
+
+
+@app.route("/artwork/<ident>")
+def serve_artwork(ident):
+    if not re.fullmatch(r"[a-f0-9]{64}", ident):
+        abort(404)
+    path = artwork_path(ident)
+    if not path.is_file():
+        abort(404)
+    return send_file(path, mimetype="image/jpeg", conditional=True, max_age=86400)
+
+
 def cover_url(artist, title, *, priority=0):
     """Return cached artwork immediately; promote queued prefetches on air."""
     if not artist or not title:
@@ -228,7 +295,9 @@ def cover_url(artist, title, *, priority=0):
     with cover_ready:
         entry = cover_cache.get(key, {})
         if entry.get("expires", 0) > time.time():
-            return entry.get("url")
+            url = entry.get("url")
+            if not artwork_id(url) or local_cover_id(url) or entry.get("image_retry", 0) > time.time():
+                return url
         if key in cover_jobs:
             job = cover_jobs[key]
             cover_jobs[key] = (min(priority, job[0]), artist, title)
@@ -258,21 +327,29 @@ def fetch_cover(key, artist, title):
     url = None
     ttl = 86400
     try:
-        response = requests.get(
-            "https://itunes.apple.com/search",
-            params={"term": f"{ARTIST_SEARCH_NAMES.get(normalize_artist(artist), display_artist(artist))} {title}", "country": "NL",
-                    "media": "music", "entity": "song", "limit": 25},
-            timeout=(3, 5)
-        )
-        response.raise_for_status()
-        for item in response.json().get("results", []):
-            if (normalize_artist(item.get("artistName")) == normalize_artist(artist)
-                    and normalize(item.get("trackName")) == normalize(title)):
-                candidate = item.get("artworkUrl100", "")
-                if isinstance(candidate, str) and candidate.startswith("https://"):
-                    url = candidate.replace("100x100bb", "300x300bb")
-                    ttl = 30 * 86400
-                    break
+        with cover_lock:
+            existing = cover_cache.get(key, {})
+        if existing.get("expires", 0) > time.time() and existing.get("url"):
+            url = existing["url"]
+            ttl = max(1, existing["expires"] - time.time())
+        else:
+            response = requests.get(
+                "https://itunes.apple.com/search",
+                params={"term": f"{ARTIST_SEARCH_NAMES.get(normalize_artist(artist), display_artist(artist))} {title}", "country": "NL",
+                        "media": "music", "entity": "song", "limit": 25},
+                timeout=(3, 5)
+            )
+            response.raise_for_status()
+            for item in response.json().get("results", []):
+                if (normalize_artist(item.get("artistName")) == normalize_artist(artist)
+                        and normalize(item.get("trackName")) == normalize(title)):
+                    candidate = item.get("artworkUrl100", "")
+                    if isinstance(candidate, str) and candidate.startswith("https://"):
+                        url = candidate.replace("100x100bb", "300x300bb")
+                        ttl = 30 * 86400
+                        break
+        if url:
+            cache_artwork(url)
     except Exception as error:
         ttl = 300
         print("[COVER] Lookup error:", type(error).__name__, flush=True)
@@ -281,7 +358,8 @@ def fetch_cover(key, artist, title):
             # Keep previously successful artwork during temporary lookup failures.
             if not url and ttl == 300:
                 url = cover_cache.get(key, {}).get("url")
-            cover_cache[key] = {"url": url, "expires": time.time() + ttl}
+            cover_cache[key] = {"url": url, "expires": time.time() + ttl,
+                                "image_retry": time.time() + 300}
             cover_pending.discard(key)
             snapshot = dict(cover_cache)
         try:
@@ -1001,10 +1079,12 @@ def nowplaying():
     if current["connected"] and current["playing_music"]:
         prefetch_covers(current["artist"], current["title"])
 
+    artwork = cover_url(current["artist"], current["title"]) if current["playing_music"] else None
     return jsonify({
         **current,
         **program_data(),
-        "cover_url": cover_url(current["artist"], current["title"]) if current["playing_music"] else None,
+        "cover_url": artwork,
+        "cover_id": local_cover_id(artwork),
         **ranking_data(
             current["artist"],
             current["title"]

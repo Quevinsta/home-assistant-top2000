@@ -1,3 +1,4 @@
+import re
 from homeassistant.components.image import ImageEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
@@ -14,6 +15,7 @@ class Top2000Image(CoordinatorEntity, ImageEntity):
     def __init__(self, hass, coordinator, entry, key, name, source, field):
         CoordinatorEntity.__init__(self, coordinator)
         ImageEntity.__init__(self, hass)
+        self.server_url = entry.data["url"].rstrip("/")
         self.source = source
         self.field = field
         self._attr_name = "Top 2000 " + name
@@ -23,11 +25,20 @@ class Top2000Image(CoordinatorEntity, ImageEntity):
         self._refresh_url()
 
     def _refresh_url(self):
-        url = (self.coordinator.data or {}).get(self.source, {}).get(self.field)
+        data = (self.coordinator.data or {}).get(self.source, {})
+        url = data.get(self.field)
+        ident = data.get("cover_id") if self.source == "nowplaying" else None
+        self._cover_id = ident if isinstance(ident, str) and re.fullmatch(r"[a-f0-9]{64}", ident) else None
         url = url if isinstance(url, str) and url.startswith("https://") else None
+        if self._cover_id:
+            url = self.server_url + "/artwork/" + self._cover_id
         if url != self._attr_image_url:
             self._attr_image_url = url
             self._attr_image_last_updated = dt_util.utcnow()
+
+    @property
+    def extra_state_attributes(self):
+        return {"top2000_cover_id": self._cover_id} if self._cover_id else {}
 
     @property
     def available(self):

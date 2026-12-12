@@ -56,3 +56,41 @@ class CoverTests(unittest.TestCase):
                 with patch.object(server.requests, "get", side_effect=OSError):
                     server.fetch_cover(*server.next_cover_job())
                 self.assertTrue(server.cover_url("A", "One"))
+
+    def test_artwork_bytes_cached_and_served_locally(self):
+        image = b"\xff\xd8\xfftest\xff\xd9"
+        url = "https://is1-ssl.mzstatic.com/image/example.jpg"
+        response = Mock(status_code=200, headers={"Content-Type": "image/jpeg"})
+        response.iter_content.return_value = [image]
+        manager = Mock()
+        manager.__enter__ = Mock(return_value=response)
+        manager.__exit__ = Mock(return_value=False)
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.object(server, "DATA_DIR", pathlib.Path(directory)), patch.object(server.requests, "get", return_value=manager) as get:
+                server.cache_artwork(url)
+                ident = server.local_cover_id(url)
+                self.assertIsNotNone(ident)
+                server.cache_artwork(url)
+                get.assert_called_once()
+                client = server.app.test_client()
+                result = client.get("/artwork/" + ident)
+                self.assertEqual(result.status_code, 200)
+                self.assertEqual(result.data, image)
+                result.close()
+                self.assertEqual(client.get("/artwork/not-an-id").status_code, 404)
+                self.assertEqual(client.get("/artwork/" + "a"*64).status_code, 404)
+
+    def test_artwork_rejects_untrusted_hosts_and_oversized_downloads(self):
+        for url in ("http://is1.mzstatic.com/a", "https://evil.example/a",
+                    "https://is1.mzstatic.com.evil.example/a", "https://user@is1.mzstatic.com/a"):
+            self.assertIsNone(server.artwork_id(url))
+        url = "https://is1.mzstatic.com/example.jpg"
+        response = Mock(status_code=200, headers={"Content-Type":"image/jpeg"})
+        response.iter_content.return_value = [b"x" * (server.MAX_COVER_BYTES + 1)]
+        manager = Mock()
+        manager.__enter__ = Mock(return_value=response)
+        manager.__exit__ = Mock(return_value=False)
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.object(server, "DATA_DIR", pathlib.Path(directory)), patch.object(server.requests, "get", return_value=manager):
+                server.cache_artwork(url)
+                self.assertIsNone(server.local_cover_id(url))

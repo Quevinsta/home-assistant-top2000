@@ -142,6 +142,7 @@ async def async_sync_panel(hass):
                 }
                 if all(entities.values()):
                     entities["votes"] = register.async_get_entity_id("sensor", DOMAIN, entry_id + "_votes")
+                    entities["albumhoes"] = register.async_get_entity_id("image", DOMAIN, entry_id + "_image_albumhoes")
                     festive = {
                         "home_dashboard_path": entry.options.get("home_dashboard_path", ""),
                         "festive_theme": entry.options.get(CONF_FESTIVE_THEME, True),

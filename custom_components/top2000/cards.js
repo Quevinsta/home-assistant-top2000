@@ -186,6 +186,10 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
       const locked = live.ranking_active || live.phase === "live" || d.phase === "live";
       const test = !locked && state("testmodus")?.state === "on";
       const a = test ? attrs("test") : live;
+      const instance=registryKey(hass,idFor(hass,c,"nowplaying"));
+      const artState=!test&&a.cover_id&&instance?Object.values(hass.states).find(e=>e.entity_id.startsWith("image.")&&registryKey(hass,e.entity_id)===instance&&e.attributes?.top2000_cover_id===a.cover_id)?.attributes:null;
+      const localPicture=/^\/api\/image_proxy\/image\.[a-z0-9_]+\?/.test(artState?.entity_picture||"")?artState.entity_picture:null;
+      const coverMarkup=localPicture?'<img alt="" src="'+esc(localPicture)+'">':image(a.cover_url);
       const rank = a.position ?? a.historical_position;
       const total = Number(a.total) || 2000;
       const activeRank = (test || live.ranking_active) && a.position != null ? Number(a.position) : null;
@@ -197,7 +201,7 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
       switch (kind) {
         case "now-playing":
           if (!available(state(test?"test":"nowplaying"))) { body = missing; break; }
-          body = '<div class="media now-playing"><div class="copy"><h2>'+esc(a.artist || (live.connected?"Radioprogramma":"Geen verbinding"))+'</h2><p>'+esc(a.title || "")+'</p><small>'+esc(test?"Testmodus":live.ranking_active?"Live ranglijst":rank!=null?"Historische notering "+(a.list_year||""):"NPO Radio 2")+'</small>'+historyMarkup(a,esc)+(c.show_cover===false&&rank!=null&&c.show_rank!==false?'<b class="rank">#'+esc(rank)+'</b>':"")+'</div>'+(c.show_cover!==false?'<div class="art">'+(image(a.cover_url)||'<img alt="Top 2000" src="/top2000-artwork-fallback.png">')+(rank!=null&&c.show_rank!==false?'<b class="rank">#'+esc(rank)+'</b>':"")+'</div>':"")+'</div>'+(Array.isArray(a.history)&&a.history.length?'<details id="current-history" class="track-history"><summary>Nummerinformatie &amp; historie</summary>'+trackHistoryDetail(a,a.list_year,esc)+'</details>':""); break;
+          body = '<div class="media now-playing"><div class="copy"><h2>'+esc(a.artist || (live.connected?"Radioprogramma":"Geen verbinding"))+'</h2><p>'+esc(a.title || "")+'</p><small>'+esc(test?"Testmodus":live.ranking_active?"Live ranglijst":rank!=null?"Historische notering "+(a.list_year||""):"NPO Radio 2")+'</small>'+historyMarkup(a,esc)+(c.show_cover===false&&rank!=null&&c.show_rank!==false?'<b class="rank">#'+esc(rank)+'</b>':"")+'</div>'+(c.show_cover!==false?'<div class="art">'+(coverMarkup||'<img alt="Top 2000" src="/top2000-artwork-fallback.png">')+(rank!=null&&c.show_rank!==false?'<b class="rank">#'+esc(rank)+'</b>':"")+'</div>':"")+'</div>'+(Array.isArray(a.history)&&a.history.length?'<details id="current-history" class="track-history"><summary>Nummerinformatie &amp; historie</summary>'+trackHistoryDetail(a,a.list_year,esc)+'</details>':""); break;
         case "recent-tracks": {
           const history=Array.isArray(live.recent_tracks)?live.recent_tracks.slice(0,3):[];
           body=history.map(t=>'<div class="track"><b>#'+esc(t.position)+'</b><span>'+esc(t.artist)+'<small>'+esc(t.title)+'</small></span></div>').join("")||'<p class="muted">Beschikbaar tijdens de Top 2000</p>';break;
@@ -286,7 +290,13 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
       if (html === this.html) return;
       if(kind==="ranking" && this.shadowRoot?.activeElement?.id==="ranking-query" && !this.rankingBusy) return;
       this.html = html;
-      const root = this.shadowRoot || this.attachShadow({mode:"open"}); const opened = [...(root.querySelectorAll?.("details.track-history, details.history-all, details.vote-list") || [])].map((e,i)=>e.open?i:-1); root.innerHTML=html;const artwork=root.querySelector?.(".art img:not(.station-logo)");if(artwork)artwork.onerror=()=>{artwork.onerror=null;artwork.src="/top2000-artwork-fallback.png";}; [...(root.querySelectorAll?.("details.track-history, details.history-all, details.vote-list") || [])].forEach((e,i)=>{if(opened.includes(i))e.open=true;});
+      const root = this.shadowRoot || this.attachShadow({mode:"open"}); const opened = [...(root.querySelectorAll?.("details.track-history, details.history-all, details.vote-list") || [])].map((e,i)=>e.open?i:-1); root.innerHTML=html;const artwork=root.querySelector?.(".art img:not(.station-logo)");if(artwork)artwork.onerror=()=>{if(localPicture&&artwork.getAttribute("src")===localPicture&&typeof a.cover_url==="string"&&a.cover_url.startsWith("https://")){artwork.src=a.cover_url;return;}artwork.onerror=null;artwork.src="/top2000-artwork-fallback.png";}; [...(root.querySelectorAll?.("details.track-history, details.history-all, details.vote-list") || [])].forEach((e,i)=>{if(opened.includes(i))e.open=true;});
+      if(kind==="now-playing"){
+        const trackKey=JSON.stringify([a.artist,a.title]);
+        if(this._trackKey&&this._trackKey!==trackKey&&!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
+          root.querySelector?.(".now-playing")?.animate?.([{opacity:.55},{opacity:1}],{duration:240,easing:"ease-out"});
+        this._trackKey=trackKey;
+      }
       const on=(id,event,fn)=>{const el=root.getElementById(id);if(el)el[event]=fn;};
       if(kind==="ranking"){
         const input=root.getElementById("ranking-query");

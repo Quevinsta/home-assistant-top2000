@@ -1,3 +1,9 @@
+## v1.9.0-beta.11
+
+- Albumhoezen worden daadwerkelijk lokaal opgeslagen, met begrensde schijfruimte en terugval op de externe afbeelding.
+- De Nu op de radio-kaart en het Control Center gebruiken de lokale Home Assistant-afbeeldingsproxy wanneer beschikbaar.
+- Subtiele fade bij een nummerwisseling, met respect voor verminderde beweging.
+
 ## v1.9.0-beta.10
 
 - Compacte uitklapbare functies in een raster van drie kolommen op desktop en twee op mobiel; geopende onderdelen gebruiken de volledige breedte.

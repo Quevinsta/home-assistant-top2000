@@ -1,13 +1,13 @@
-# v1.9.0-beta.10
+# v1.9.0-beta.11
 
 ## Nederlands
-- Compactere uitklapbare onderdelen in een responsief raster.
-- Automatische schrijfwijzecontrole op basis van alle geïmporteerde edities; bekende uitzonderingen worden expliciet gecorrigeerd.
-- Correcte schrijfwijze ABBA in radiometadata, ranglijsten en albumhoeszoekopdrachten, zonder andere artiestennamen automatisch te wijzigen.
+- Albumhoezen worden daadwerkelijk lokaal opgeslagen, met begrensde schijfruimte en terugval op de externe afbeelding.
+- De Nu op de radio-kaart en het Control Center gebruiken de lokale Home Assistant-afbeeldingsproxy wanneer beschikbaar.
+- Subtiele fade bij een nummerwisseling, met respect voor verminderde beweging.
 
 ## English
-- Compact expandable tools in a responsive grid.
-- Automatic artist capitalization using all imported editions, with explicit exceptions.
-- Correct ABBA capitalization in radio metadata, rankings and artwork lookups, without automatically modifying unrelated artist names.
+- Store actual artwork locally, with bounded disk usage and external fallback.
+- Now Playing and Control Center use the local Home Assistant image proxy when available.
+- Subtle fade on track changes, respecting reduced-motion preferences.
 
-123 local tests passed. Home Assistant verification pending.
+Physical Home Assistant verification pending.

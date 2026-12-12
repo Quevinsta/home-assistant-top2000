@@ -1,3 +1,9 @@
+## v1.9.0-beta.11
+
+- Store actual artwork locally, with bounded disk usage and external fallback.
+- Now Playing and Control Center use the local Home Assistant image proxy when available.
+- Subtle fade on track changes, respecting reduced-motion preferences.
+
 ## v1.9.0-beta.10
 
 - Compact expandable tools in a three-column desktop grid and two-column mobile grid; expanded tools use the full width.

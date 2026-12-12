@@ -576,3 +576,21 @@ test("Control Center utility panels use compact responsive grid with full-width 
   assert.match(source,/\.votes-panel\[open\]\{grid-column:1\/-1/);
   assert.match(source,/@media\(max-width:850px\)\{\.utility-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 });
+
+test("now playing prefers matching local image proxy and rejects other instances or stale artwork",()=>{
+  const id="sensor.current", imageId="image.current", other="image.other";
+  const cover_id="a".repeat(64), external="https://is1-ssl.mzstatic.com/example.jpg";
+  const all={
+    [id]:{entity_id:id,state:"ok",attributes:{artist:"Artist",title:"Song",top2000_role:"nowplaying",cover_id,cover_url:external}},
+    [imageId]:{entity_id:imageId,state:"ok",attributes:{top2000_cover_id:cover_id,entity_picture:"/api/image_proxy/image.current?token=example"}},
+    [other]:{entity_id:other,state:"ok",attributes:{top2000_cover_id:cover_id,entity_picture:"/api/image_proxy/image.other?token=other"}}
+  };
+  const entities={[id]:{config_entry_id:"current"},[imageId]:{config_entry_id:"current"},[other]:{config_entry_id:"other"}};
+  const c=new (classes.get("top2000-now-playing-card"))();c.setConfig({nowplaying:id});
+  c.hass={states:all,entities};
+  assert.match(c.shadowRoot.innerHTML,/src="\/api\/image_proxy\/image.current\?token=example"/);
+  assert.doesNotMatch(c.shadowRoot.innerHTML,/image.other\?token/);
+  all[imageId].attributes.top2000_cover_id="b".repeat(64);
+  c.hass={states:all,entities};
+  assert.match(c.shadowRoot.innerHTML,/src="https:\/\/is1-ssl.mzstatic.com\/example.jpg"/);
+});
