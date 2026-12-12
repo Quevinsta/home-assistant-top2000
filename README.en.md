@@ -20,7 +20,9 @@
 
 > Independent community project by Quevinsta. Stable release: **v1.8.0**. The 2026 live broadcast has not yet been tested in practice.
 
-> **Beta version 1.9.0-beta.18.** Open server management → Live simulation after importing a complete ranking. Start a safe eight-scenario preview without actual alerts or changes to radio state. The preview is not a real broadcast field test.
+> **Beta version 1.9.0-beta.19.** Open server management → Live simulation after importing a complete ranking. Start a safe eight-scenario preview without actual alerts or changes to radio state. The preview is not a real broadcast field test.
+
+The announcement is scheduled for 14 December 2026, 12:30–13:00 Amsterdam time. Auto-import checks official NPO pages every five minutes from 12:30 and accepts only a complete Excel ranking with 2,000 unique positions. Existing disabled settings are preserved. The announcement countdown disappears on import; the existing `top2000_ranglijst_geimporteerd` event reports automatic import without rankings.
 
 > New in beta 6: download privacy-conscious **diagnostics** via the Top 2000 integration in Home Assistant or server management → Download diagnostics. The Top 2000 report contains only fixed technical status fields, not server addresses, logs, names, tracks, voting lists or favorites. Review the full downloaded file before sharing; Home Assistant may add general system information.
 

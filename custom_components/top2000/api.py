@@ -46,6 +46,11 @@ def valideer(pad, gegevens):
                 rows = stats.get(key)
                 if not isinstance(rows, list) or len(rows) > limit or any(not isinstance(row, dict) for row in rows):
                     raise ValueError("Ongeldige statistieken")
+            for key in ("incoming", "removed"):
+                if key in stats:
+                    rows = stats[key]
+                    if not isinstance(rows, list) or len(rows) > 2000 or any(not isinstance(row, dict) or type(row.get("position")) is not int or not 1 <= row["position"] <= 2000 or not all(isinstance(row.get(k), str) for k in ("artist", "title")) for row in rows):
+                        raise ValueError("Ongeldige lijstvergelijking")
     if pad == "artist-insights":
         years, tracks = gegevens["years"], gegevens["tracks"]
         if len(years) > 102 or len(tracks) > 204000 or gegevens["unique_tracks"] != len(tracks):

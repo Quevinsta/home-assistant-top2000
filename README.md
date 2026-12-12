@@ -21,7 +21,9 @@
 
 > Onafhankelijk communityproject van Quevinsta. Stabiele release: **v1.8.0**. De live-uitzending van 2026 is nog niet in de praktijk getest.
 
-> **Bètaversie 1.9.0-beta.18.** Open Serverbeheer → Live-simulatie, nadat een volledige ranglijst is geïmporteerd. Start een veilige oefening met acht scenario’s, zonder echte meldingen of wijzigingen in de radiostatus. De oefening is geen praktijktest van de live-uitzending.
+> **Bètaversie 1.9.0-beta.19.** Open Serverbeheer → Live-simulatie, nadat een volledige ranglijst is geïmporteerd. Start een veilige oefening met acht scenario’s, zonder echte meldingen of wijzigingen in de radiostatus. De oefening is geen praktijktest van de live-uitzending.
+
+De bekendmaking is gepland op 14 december 2026 tussen 12:30 en 13:00 (Nederlandse tijd). Automatische import controleert vanaf 12:30 elke vijf minuten via officiële NPO-pagina’s en accepteert alleen een complete Excel-lijst met 2000 unieke posities. Een eerder uitgeschakelde import blijft uitgeschakeld. Bij een handmatige import blijft 2025 als historie behouden. Na import wordt de bekendmakingscountdown verborgen. Het bestaande event `top2000_ranglijst_geimporteerd` meldt de automatische import (zonder noteringen).
 
 > Nieuw in bèta 6: download privacyvriendelijke **Diagnostiek** via de Top 2000-integratie in Home Assistant of via Serverbeheer → Diagnostiek downloaden. Het Top 2000-rapport bevat alleen vaste technische statusvelden, geen serveradressen, logboeken, namen, nummers, stemlijsten of favorieten. Controleer het volledige downloadbestand vóór delen; Home Assistant kan algemene systeeminformatie toevoegen.
 

@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from unittest.mock import patch, MagicMock
 from pathlib import Path
+from datetime import datetime
 from openpyxl import Workbook
 import xlwt
 
@@ -186,13 +187,13 @@ class ExcelTests(unittest.TestCase):
             module.DATA_DIR = Path(tmp)
             module.save_auto_settings({"enabled": True})
             with patch.object(module, "discover_current_ranking", return_value=None) as discovery:
-                module.auto_ranking_check()
-                module.auto_ranking_check()
+                module.auto_ranking_check(datetime(module.YEAR, 12, 14, 12, 30, tzinfo=module.TZ))
+                module.auto_ranking_check(datetime(module.YEAR, 12, 14, 12, 30, tzinfo=module.TZ))
                 discovery.assert_called_once()
             module.save_auto_settings({"enabled": True})
             url = "https://cms-assets.nporadio.nl/npoRadio2/test.xlsx"
             with patch.object(module, "discover_current_ranking", return_value=url), patch.object(module, "download_ranking") as download:
-                module.auto_ranking_check()
+                module.auto_ranking_check(datetime(module.YEAR, 12, 14, 12, 30, tzinfo=module.TZ))
                 download.assert_called_once_with(module.YEAR, url)
             self.assertEqual(module.auto_settings()["imported_year"], module.YEAR)
             self.assertFalse(module.import_lock.locked())

@@ -1,3 +1,9 @@
+## v1.9.0-beta.19
+
+- Bekendmakingscountdown voor 14 december 2026, 12:30–13:00.
+- Automatische officiële Excel-import vanaf 12:30 iedere vijf minuten (respecteert uitgeschakelde instelling); stopt na import.
+- Insights toont nieuwe en verdwenen nummers tegenover vorige editie.
+
 ## v1.9.0-beta.18
 
 - Tijdens de live-editie het officiële gecombineerde Top 2000-logo bij radioprogramma; daarbuiten NPO Radio 2.

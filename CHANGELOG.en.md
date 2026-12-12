@@ -1,3 +1,9 @@
+## v1.9.0-beta.19
+
+- Announcement countdown for 14 December 2026, 12:30–13:00.
+- Official Excel auto-import every five minutes from 12:30 (respects disabled setting); stops after import.
+- Insights shows new and departed tracks compared to the prior edition.
+
 ## v1.9.0-beta.18
 
 - Official combined Top 2000 logo during the live edition, NPO Radio 2 otherwise.
