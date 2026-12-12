@@ -1,15 +1,11 @@
-# v1.9.0-beta.8
+# v1.9.0-beta.9
 
 ## Nederlands
-- Albumhoes direct aanvragen bij nieuwe radiometadata, met voorrang voor het actuele nummer.
-- Volgende drie officiële nummers vooraf opzoeken tijdens de live-uitzending.
-- Gedeelde persistente URL-cache, inclusief negatieve resultaten en behoud van eerder gevonden hoes bij tijdelijke storing.
-- Lokale Top 2000-placeholder in Control Center en Nu speelt-kaart.
+- Mobiele Control Center-volgorde volgt de dashboardeditor; Recent afgespeeld staat niet meer onbedoeld bovenaan.
+- Aangepaste kaartvolgorde en zichtbaarheid blijven behouden.
 
 ## English
-- Request artwork on new radio metadata, prioritizing the current track.
-- Prefetch the next three official tracks during the live broadcast.
-- Shared persistent URL cache, including negative results and previously successful artwork during temporary failures.
-- Local Top 2000 placeholder in Control Center and Now Playing card.
+- Mobile Control Center follows the dashboard editor order; Recently played no longer jumps to the top.
+- Custom card ordering and visibility are preserved.
 
-Home Assistant device and live broadcast verification pending.
+Physical iPhone verification pending.

@@ -542,3 +542,29 @@ test("day planning lazily loads, switches days, paginates and escapes tracks",as
   hass.callWS=original; await c.nodes.refresh.onclick(); assert.equal(calls.at(-1).day,2);
   c.configure(hass,"sensor.second",true);await new Promise(r=>setImmediate(r));assert.equal(calls.at(-1).entity_id,"sensor.second");assert.equal(calls.at(-1).day,undefined);
 });
+
+test("Control Center layout order applies to every card including recent tracks on mobile",()=>{
+  let Panel;
+  let saved=null;
+  const element=()=>({style:{},setAttribute(){},append(){},insertBefore(){},querySelector(){return null;}});
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8"),{
+    HTMLElement:class{},customElements:{get:()=>undefined,define:(n,c)=>{if(n==="top2000-panel")Panel=c;}},
+    localStorage:{getItem:()=>saved},document:{createElement:element}
+  });
+  const panel=new Panel();panel._hass={user:{id:"mobile"}};
+  const ids=panel.layoutSegments().map(([id])=>id);
+  const nodes=Object.fromEntries(ids.map(id=>[id,element()]));
+  const appended=[];
+  const grid={append:n=>appended.push(n),querySelectorAll:()=>[]};
+  const root={getElementById:id=>nodes[id],querySelector:s=>s===".grid"?grid:null};
+  panel.applyLayout(root);
+  assert.deepEqual(ids.map(id=>nodes[id].style.order),ids.map((_,i)=>String(i)));
+  assert.equal(nodes["recent-panel"].style.order,"4");
+  assert.equal(nodes["music-card"].style.order,"0");
+  const order=[...ids].reverse();
+  saved=JSON.stringify({order,hidden:["recent-panel"],custom:true});
+  panel.applyLayout(root);
+  assert.deepEqual(appended,order.map(id=>nodes[id]));
+  assert.equal(nodes["recent-panel"].style.order,String(order.indexOf("recent-panel")));
+  assert.equal(nodes["recent-panel"].hidden,true);
+});

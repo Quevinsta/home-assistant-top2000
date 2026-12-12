@@ -155,7 +155,11 @@ class Top2000Panel extends HTMLElement {
       for(const id of layout.order){const node=nodes.get(id);if(node)grid.append(node);}
       grid.querySelectorAll(".column").forEach(node=>{if(!node.children.length)node.remove();});
     }
-    for(const [id,node] of nodes)if(node)node.hidden=layout.hidden.includes(id);
+    // Use the same order as the editor, including when mobile flattens columns.
+    for(const [id,node] of nodes)if(node){
+      node.style.order=String(layout.order.indexOf(id));
+      node.hidden=layout.hidden.includes(id);
+    }
     const button=document.createElement("button");
     button.type="button";button.className="home-link dashboard-edit";button.setAttribute("aria-label",this.layoutText("Dashboard bewerken","Edit dashboard"));button.title=this.layoutText("Dashboard bewerken","Edit dashboard");button.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L9 17l-4 1 1-4Z"/></svg><span>'+this.layoutText("Bewerken","Edit")+'</span>';
     const actions=root.querySelector(".header-actions");if(actions)actions.insertBefore(button,actions.querySelector("a.home-link"));
@@ -266,7 +270,6 @@ header{padding:8px 10px;gap:6px;border-radius:16px;margin-bottom:12px}
 .brand{gap:0;flex:1}.brand-logo{width:clamp(80px,25vw,120px);height:44px}.brand-title{font-size:clamp(12px,3.4vw,16px);white-space:nowrap}.mode{font-size:9px;letter-spacing:0;padding:6px;flex-shrink:0}
 .grid{grid-template-columns:minmax(0,1fr);gap:12px}.column{display:contents}
 section{padding:14px;border-radius:16px}.eyebrow{margin-bottom:10px}.music{min-height:110px;gap:10px}.art{width:clamp(90px,29vw,140px);height:clamp(90px,29vw,140px)}.rank{font-size:22px}.program img{width:72px;height:72px;flex-shrink:0}h2{font-size:20px}.next-program{margin-top:12px;padding:12px}.status{padding:8px 0}.counts{margin-top:12px}.clock strong{font-size:26px}.clock div{padding:9px 2px}.clock small{font-size:9px}
-.countdown-card{order:0}.music-card{order:1}.program-card{order:2}.tracks-card{order:3}.progress-card{order:4}.monitor-card{order:5}
 }
 @media(max-width:340px){.brand-logo{width:72px}.brand-title{font-size:11px}.mode{font-size:8px;padding:5px}}
 .radio-card{margin-top:14px;padding-top:12px;border-top:1px solid #ffffff16}.radio-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.radio-heading .eyebrow{margin:0}.radio-toggle{width:42px;height:26px;padding:3px;margin:0;background:#ffffff25;border-radius:20px;flex-shrink:0}.radio-toggle span{display:block;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}.radio-toggle[aria-checked=true]{background:#c90920}.radio-toggle[aria-checked=true] span{transform:translateX(16px)}.radio-controls{display:grid;gap:6px;margin-top:10px}.radio-controls label{font-size:12px;color:#b4cbd0}.radio-controls select{width:100%;padding:8px;border-radius:8px;background:#102c35;color:white;border:1px solid #ffffff33;font:inherit}.radio-buttons{display:flex;gap:8px}.radio-buttons button{margin:0;padding:9px}.radio-controls p{margin:0;font-size:12px}.radio-controls p:empty{display:none}.radio-controls input{width:100%;margin:2px 0;accent-color:#e50914;background:transparent;appearance:none;height:20px}.radio-controls input::-webkit-slider-runnable-track{background:#ffffff26;height:5px;border-radius:5px}.radio-controls input::-webkit-slider-thumb{appearance:none;background:#e50914;width:16px;height:16px;border-radius:50%;margin-top:-5.5px}.radio-controls input::-moz-range-track{background:#ffffff26;height:5px;border-radius:5px}.radio-controls input::-moz-range-thumb{background:#e50914;width:16px;height:16px;border:0;border-radius:50%}

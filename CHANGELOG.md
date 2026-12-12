@@ -1,3 +1,8 @@
+## v1.9.0-beta.9
+
+- Mobiele Control Center-volgorde volgt de dashboardeditor; Recent afgespeeld staat niet meer onbedoeld bovenaan.
+- Aangepaste kaartvolgorde en zichtbaarheid blijven behouden.
+
 ## v1.9.0-beta.8
 
 - Albumhoes direct aanvragen bij nieuwe radiometadata, met voorrang voor het actuele nummer.

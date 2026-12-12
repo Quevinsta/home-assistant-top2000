@@ -1,3 +1,8 @@
+## v1.9.0-beta.9
+
+- Mobile Control Center follows the dashboard editor order; Recently played no longer jumps to the top.
+- Custom card ordering and visibility are preserved.
+
 ## v1.9.0-beta.8
 
 - Request artwork on new radio metadata, prioritizing the current track.
