@@ -8,8 +8,8 @@
 
 **The list of lists, directly in your Home Assistant.**
 
-![Integration](https://img.shields.io/badge/integratie-1.9.0--beta.11-06434b)
-![App](https://img.shields.io/badge/app-1.9.0--beta.11-e50914)
+![Integration](https://img.shields.io/badge/integratie-1.9.0-06434b)
+![App](https://img.shields.io/badge/app-1.9.0-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacy checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
@@ -18,21 +18,21 @@
 
 </div>
 
-> Independent community project by Quevinsta. Stable release: **v1.8.0**. The 2026 live broadcast has not yet been tested in practice.
+> Independent community project by Quevinsta. Stable release: **v1.9.0**. The 2026 live broadcast has not yet been tested in practice.
 
-> **Beta version 1.9.0-beta.19.** Open server management → Live simulation after importing a complete ranking. Start a safe eight-scenario preview without actual alerts or changes to radio state. The preview is not a real broadcast field test.
+> **Version 1.9.0.** Open server management → Live simulation after importing a complete ranking. Start a safe eight-scenario preview without actual alerts or changes to radio state. The preview is not a real broadcast field test.
 
 The announcement is scheduled for 14 December 2026, 12:30–13:00 Amsterdam time. Auto-import checks official NPO pages every five minutes from 12:30 and accepts only a complete Excel ranking with 2,000 unique positions. Existing disabled settings are preserved. The announcement countdown disappears on import; the existing `top2000_ranglijst_geimporteerd` event reports automatic import without rankings.
 
-> New in beta 6: download privacy-conscious **diagnostics** via the Top 2000 integration in Home Assistant or server management → Download diagnostics. The Top 2000 report contains only fixed technical status fields, not server addresses, logs, names, tracks, voting lists or favorites. Review the full downloaded file before sharing; Home Assistant may add general system information.
+> New in v1.9.0: download privacy-conscious **diagnostics** via the Top 2000 integration in Home Assistant or server management → Download diagnostics. The Top 2000 report contains only fixed technical status fields, not server addresses, logs, names, tracks, voting lists or favorites. Review the full downloaded file before sharing; Home Assistant may add general system information.
 
-> New in beta 5: **Daily schedule** in the Control Center. Select December 25–31 and browse upcoming estimated tracks (50 per page). Dutch local times are estimates, recalculated from the recognized live rank and refreshed every five minutes while open. A complete official ranking is required; no times are estimated without a live match during the broadcast. The schedule is hidden in Spoiler-free mode, now toggled in the header.
+> New in v1.9.0: **Daily schedule** in the Control Center. Select December 25–31 and browse upcoming estimated tracks (50 per page). Dutch local times are estimates, recalculated from the recognized live rank and refreshed every five minutes while open. A complete official ranking is required; no times are estimated without a live match during the broadcast. The schedule is hidden in Spoiler-free mode, now toggled in the header.
 
-> New in beta 4: turn on **Spoiler-free** in the Control Center to hide upcoming tracks, ranking search, voting lists, favorites and statistics. Current live tracks, recent tracks and the live timeline remain visible. The preference is saved per user in the browser. Standalone cards, sensors and notifications are unchanged.
+> New in v1.9.0: turn on **Spoiler-free** in the Control Center to hide upcoming tracks, ranking search, voting lists, favorites and statistics. Current live tracks, recent tracks and the live timeline remain visible. The preference is saved per user in the browser. Standalone cards, sensors and notifications are unchanged.
 
-> New in beta 3: add **Top 2000 – Live timeline** to your own dashboard (the sixteenth card).
+> New in v1.9.0: add **Top 2000 – Live timeline** to your own dashboard (the sixteenth card).
 
-> New in beta 2: **Live timeline** in the Control Center. Records only recognized live rankings, even when the dashboard is closed. Browse 25 tracks per page; times are first observations. Retains the latest observed edition and starts fresh for a new edition. Test mode and simulation do not populate the timeline.
+> New in v1.9.0: **Live timeline** in the Control Center. Records only recognized live rankings, even when the dashboard is closed. Browse 25 tracks per page; times are first observations. Retains the latest observed edition and starts fresh for a new edition. Test mode and simulation do not populate the timeline.
 
 **Historical database:** special thanks to **Erwin Groenhof**, creator and maintainer of the [Top 2000 Database](https://top2000database.wordpress.com/). His independent archive provides historical editions from 1999 onward.
 

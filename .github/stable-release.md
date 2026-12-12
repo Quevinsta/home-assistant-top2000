@@ -1,31 +1,25 @@
-# v1.8.0
+# v1.9.0
 
 ## Nederlands
 
-- Historische database 1999–2025, interactieve nummerhistorie en artiestenstatistieken.
-- Insights per editie en als losse dashboardkaart.
-- Favorieten, stemlijstimport, meldingen en optionele kalender met geschatte uitzendtijden.
-- Persoonlijk Control Center met verplaatsbare segmenten, compacte zoekresultaten en mobiele verbeteringen.
-- Vijftien dashboardkaarten met automatische instantieselectie en optionele handmatige instellingen.
-- Centrale opslag van recent afgespeelde nummers, onafhankelijk van open dashboards.
-- Testmodus wordt tijdens de live-uitzending automatisch uitgeschakeld.
-- De live-uitzending van 2026 moet nog in de praktijk worden getest.
-
-
-Met dank aan **Erwin Groenhof** — https://top2000database.wordpress.com/
+- Live tijdlijn, dagplanning en spoilervrije modus.
+- Aparte mobiele en desktopindeling, compact dashboard en fullscreenweergave.
+- Snellere albumhoezen met lokale cache, NPO-playlist en veilige terugval.
+- Verbeterde artiestennamen en radiometadata; NOS Journaal en reclame alleen bij expliciete herkenning.
+- Bekendmakingscountdown en automatische officiële lijstimport vanaf 14 december 12:30 (Nederlandse tijd).
+- Insights met nieuwe en verdwenen nummers, live-simulatie en privacyvriendelijke diagnostiek.
+- Zestien dashboardkaarten. De live-uitzending van 2026 is nog niet in de praktijk getest.
 
 ## English
 
-- Historical archive 1999–2025, interactive track history and artist statistics.
-- Edition Insights and standalone Insights card.
-- Favorites, voting-list import, notifications and optional estimated broadcast calendar.
-- Personalized Control Center with reorderable sections, compact search results and mobile improvements.
-- Fifteen dashboard cards with automatic instance selection and optional manual settings.
-- Persistent recent playback history independent of open dashboards.
-- Test mode automatically switches off during live broadcasts.
-- The 2026 live broadcast still requires field testing.
+- Live timeline, daily schedule and spoiler-free mode.
+- Separate mobile and desktop layouts, compact dashboard and fullscreen view.
+- Faster artwork with local cache, NPO playlist and safe fallback.
+- Improved artist names and radio metadata; news and commercials require explicit recognition.
+- Announcement countdown and official ranking auto-import from December 14 at 12:30 Amsterdam time.
+- Edition comparison, live simulation and privacy-conscious diagnostics.
+- Sixteen dashboard cards. The 2026 live broadcast has not yet been field-tested.
 
+App and integration: 1.9.0. Back up before updating.
 
-Special thanks to **Erwin Groenhof** — https://top2000database.wordpress.com/
-
-App and integration: 1.8.0. Back up before updating.
+Special thanks to Erwin Groenhof — https://top2000database.wordpress.com/

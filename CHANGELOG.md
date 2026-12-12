@@ -1,3 +1,13 @@
+## v1.9.0
+
+- Live tijdlijn, dagplanning en spoilervrije modus.
+- Aparte mobiele en desktopindeling, compact dashboard en fullscreenweergave.
+- Snellere albumhoezen met lokale cache, NPO-playlist en veilige terugval.
+- Verbeterde artiestennamen en radiometadata; NOS Journaal en reclame alleen bij expliciete herkenning.
+- Bekendmakingscountdown en automatische officiële lijstimport vanaf 14 december 12:30 (Nederlandse tijd).
+- Insights met nieuwe en verdwenen nummers, live-simulatie en privacyvriendelijke diagnostiek.
+- Zestien dashboardkaarten. De live-uitzending van 2026 is nog niet in de praktijk getest.
+
 ## v1.9.0-beta.19
 
 - Bekendmakingscountdown voor 14 december 2026, 12:30–13:00.

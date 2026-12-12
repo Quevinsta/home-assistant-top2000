@@ -8,8 +8,8 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-![Integratie](https://img.shields.io/badge/integratie-1.9.0--beta.11-06434b)
-![App](https://img.shields.io/badge/app-1.9.0--beta.11-e50914)
+![Integratie](https://img.shields.io/badge/integratie-1.9.0-06434b)
+![App](https://img.shields.io/badge/app-1.9.0-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 
@@ -19,21 +19,21 @@
 
 </div>
 
-> Onafhankelijk communityproject van Quevinsta. Stabiele release: **v1.8.0**. De live-uitzending van 2026 is nog niet in de praktijk getest.
+> Onafhankelijk communityproject van Quevinsta. Stabiele release: **v1.9.0**. De live-uitzending van 2026 is nog niet in de praktijk getest.
 
-> **Bètaversie 1.9.0-beta.19.** Open Serverbeheer → Live-simulatie, nadat een volledige ranglijst is geïmporteerd. Start een veilige oefening met acht scenario’s, zonder echte meldingen of wijzigingen in de radiostatus. De oefening is geen praktijktest van de live-uitzending.
+> **Versie 1.9.0.** Open Serverbeheer → Live-simulatie, nadat een volledige ranglijst is geïmporteerd. Start een veilige oefening met acht scenario’s, zonder echte meldingen of wijzigingen in de radiostatus. De oefening is geen praktijktest van de live-uitzending.
 
 De bekendmaking is gepland op 14 december 2026 tussen 12:30 en 13:00 (Nederlandse tijd). Automatische import controleert vanaf 12:30 elke vijf minuten via officiële NPO-pagina’s en accepteert alleen een complete Excel-lijst met 2000 unieke posities. Een eerder uitgeschakelde import blijft uitgeschakeld. Bij een handmatige import blijft 2025 als historie behouden. Na import wordt de bekendmakingscountdown verborgen. Het bestaande event `top2000_ranglijst_geimporteerd` meldt de automatische import (zonder noteringen).
 
-> Nieuw in bèta 6: download privacyvriendelijke **Diagnostiek** via de Top 2000-integratie in Home Assistant of via Serverbeheer → Diagnostiek downloaden. Het Top 2000-rapport bevat alleen vaste technische statusvelden, geen serveradressen, logboeken, namen, nummers, stemlijsten of favorieten. Controleer het volledige downloadbestand vóór delen; Home Assistant kan algemene systeeminformatie toevoegen.
+> Nieuw in v1.9.0: download privacyvriendelijke **Diagnostiek** via de Top 2000-integratie in Home Assistant of via Serverbeheer → Diagnostiek downloaden. Het Top 2000-rapport bevat alleen vaste technische statusvelden, geen serveradressen, logboeken, namen, nummers, stemlijsten of favorieten. Controleer het volledige downloadbestand vóór delen; Home Assistant kan algemene systeeminformatie toevoegen.
 
-> Nieuw in bèta 5: **Dagplanning** in het Control Center. Kies 25 t/m 31 december en blader door de verwachte komende nummers (50 per pagina). De tijden zijn indicatief in Nederlandse tijd, worden bij een herkende live-notering opnieuw geschat en elke vijf minuten ververst zolang de planning open is. Een volledige officiële lijst is vereist; zonder live-match tijdens de uitzending worden geen tijden geschat. De planning verdwijnt in Spoilervrij, waarvan de knop nu in de header staat.
+> Nieuw in v1.9.0: **Dagplanning** in het Control Center. Kies 25 t/m 31 december en blader door de verwachte komende nummers (50 per pagina). De tijden zijn indicatief in Nederlandse tijd, worden bij een herkende live-notering opnieuw geschat en elke vijf minuten ververst zolang de planning open is. Een volledige officiële lijst is vereist; zonder live-match tijdens de uitzending worden geen tijden geschat. De planning verdwijnt in Spoilervrij, waarvan de knop nu in de header staat.
 
-> Nieuw in bèta 4: zet **Spoilervrij** aan in het Control Center om toekomstige nummers, ranglijstzoeken, stemlijsten, favorieten en statistieken te verbergen. Huidige live-nummers, recente nummers en de Live tijdlijn blijven zichtbaar. De keuze wordt per gebruiker in de browser onthouden. Losse kaarten, sensoren en meldingen wijzigen niet.
+> Nieuw in v1.9.0: zet **Spoilervrij** aan in het Control Center om toekomstige nummers, ranglijstzoeken, stemlijsten, favorieten en statistieken te verbergen. Huidige live-nummers, recente nummers en de Live tijdlijn blijven zichtbaar. De keuze wordt per gebruiker in de browser onthouden. Losse kaarten, sensoren en meldingen wijzigen niet.
 
-> Nieuw in bèta 3: voeg **Top 2000 – Live tijdlijn** toe aan je eigen dashboard (de zestiende kaart).
+> Nieuw in v1.9.0: voeg **Top 2000 – Live tijdlijn** toe aan je eigen dashboard (de zestiende kaart).
 
-> Nieuw in bèta 2: **Live tijdlijn** in het Control Center. Registreert uitsluitend werkelijk herkende live-noteringen, ook zonder geopend dashboard. Blader 25 nummers per pagina; tijden zijn eerste waarnemingen. De tijdlijn bewaart de laatst waargenomen editie en wordt bij een nieuwe editie opnieuw opgebouwd. Testmodus en simulatie vullen de tijdlijn niet.
+> Nieuw in v1.9.0: **Live tijdlijn** in het Control Center. Registreert uitsluitend werkelijk herkende live-noteringen, ook zonder geopend dashboard. Blader 25 nummers per pagina; tijden zijn eerste waarnemingen. De tijdlijn bewaart de laatst waargenomen editie en wordt bij een nieuwe editie opnieuw opgebouwd. Testmodus en simulatie vullen de tijdlijn niet.
 
 **Historische database:** met dank aan **Erwin Groenhof**, maker en beheerder van de [Top 2000 Database](https://top2000database.wordpress.com/). Zijn onafhankelijke archief vormt de bron voor de historische edities vanaf 1999.
 

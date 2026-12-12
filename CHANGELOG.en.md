@@ -1,3 +1,13 @@
+## v1.9.0
+
+- Live timeline, daily schedule and spoiler-free mode.
+- Separate mobile and desktop layouts, compact dashboard and fullscreen view.
+- Faster artwork with local cache, NPO playlist and safe fallback.
+- Improved artist names and radio metadata; news and commercials require explicit recognition.
+- Announcement countdown and official ranking auto-import from December 14 at 12:30 Amsterdam time.
+- Edition comparison, live simulation and privacy-conscious diagnostics.
+- Sixteen dashboard cards. The 2026 live broadcast has not yet been field-tested.
+
 ## v1.9.0-beta.19
 
 - Announcement countdown for 14 December 2026, 12:30–13:00.
