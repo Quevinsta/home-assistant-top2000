@@ -1,4 +1,4 @@
-## v1.9.0-beta.1 (in ontwikkeling)
+## v1.9.0-beta.1
 
 - Veilige versnelde live-simulatie in Serverbeheer met acht scenario’s; geen echte meldingen of wijziging van radiostatus.
 - Verouderd radiocontact (langer dan 60 seconden) wordt niet als actuele muziek aangeboden.
