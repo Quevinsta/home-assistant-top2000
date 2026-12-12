@@ -189,7 +189,9 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
       const instance=registryKey(hass,idFor(hass,c,"nowplaying"));
       const artState=!test&&a.cover_id&&instance?Object.values(hass.states).find(e=>e.entity_id.startsWith("image.")&&registryKey(hass,e.entity_id)===instance&&e.attributes?.top2000_cover_id===a.cover_id)?.attributes:null;
       const localPicture=/^\/api\/image_proxy\/image\.[a-z0-9_]+\?/.test(artState?.entity_picture||"")?artState.entity_picture:null;
-      const coverMarkup=localPicture?'<img alt="" src="'+esc(localPicture)+'">':image(a.cover_url);
+      const coverSource=localPicture?localPicture+"&cover="+encodeURIComponent(a.cover_id):a.cover_url;
+    const coverMarkup='<img alt="Top 2000" src="/top2000-artwork-fallback.png"'+(typeof coverSource==="string"&&(localPicture||coverSource.startsWith("https://"))?' data-cover-source="'+esc(coverSource)+'"':"")+'>';
+
       const rank = a.position ?? a.historical_position;
       const total = Number(a.total) || 2000;
       const activeRank = (test || live.ranking_active) && a.position != null ? Number(a.position) : null;
@@ -290,13 +292,28 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
       if (html === this.html) return;
       if(kind==="ranking" && this.shadowRoot?.activeElement?.id==="ranking-query" && !this.rankingBusy) return;
       this.html = html;
-      const root = this.shadowRoot || this.attachShadow({mode:"open"}); const opened = [...(root.querySelectorAll?.("details.track-history, details.history-all, details.vote-list") || [])].map((e,i)=>e.open?i:-1); root.innerHTML=html;const artwork=root.querySelector?.(".art img:not(.station-logo)");if(artwork)artwork.onerror=()=>{if(localPicture&&artwork.getAttribute("src")===localPicture&&typeof a.cover_url==="string"&&a.cover_url.startsWith("https://")){artwork.src=a.cover_url;return;}artwork.onerror=null;artwork.src="/top2000-artwork-fallback.png";}; [...(root.querySelectorAll?.("details.track-history, details.history-all, details.vote-list") || [])].forEach((e,i)=>{if(opened.includes(i))e.open=true;});
-      if(kind==="now-playing"){
-        const trackKey=JSON.stringify([a.artist,a.title]);
-        if(this._trackKey&&this._trackKey!==trackKey&&!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
-          root.querySelector?.(".now-playing")?.animate?.([{opacity:.55},{opacity:1}],{duration:240,easing:"ease-out"});
-        this._trackKey=trackKey;
-      }
+      const root = this.shadowRoot || this.attachShadow({mode:"open"}); const opened = [...(root.querySelectorAll?.("details.track-history, details.history-all, details.vote-list") || [])].map((e,i)=>e.open?i:-1); const previousCover=root.querySelector?.(".art img:not(.station-logo)");
+    const artworkKey=JSON.stringify([a.artist,a.title,coverSource]);
+    const keepCover=this._artworkKey===artworkKey&&previousCover;
+    this._artworkKey=artworkKey;
+    root.innerHTML=html;
+    if(keepCover){const replacement=root.querySelector?.(".art img:not(.station-logo)");if(replacement)replacement.replaceWith(previousCover);}
+    const artwork=root.querySelector?.(".art img:not(.station-logo)");if(!keepCover&&artwork?.dataset?.coverSource){
+      const source=artwork.dataset.coverSource;
+      const loadCover=(url, fallback)=>{
+        const loader=new Image();
+        loader.referrerPolicy="no-referrer";
+        loader.onload=()=>{
+          if(!artwork.isConnected||root.querySelector(".art img:not(.station-logo)")!==artwork)return;
+          artwork.src=url;
+          if(!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
+            artwork.animate?.([{opacity:0.55},{opacity:1}],{duration:240,easing:"ease-out"});
+        };
+        loader.onerror=()=>{if(artwork.isConnected&&fallback)loadCover(fallback,null);};
+        loader.src=url;
+      };
+      loadCover(source,localPicture&&typeof a.cover_url==="string"&&a.cover_url.startsWith("https://")?a.cover_url:null);
+    } [...(root.querySelectorAll?.("details.track-history, details.history-all, details.vote-list") || [])].forEach((e,i)=>{if(opened.includes(i))e.open=true;});
       const on=(id,event,fn)=>{const el=root.getElementById(id);if(el)el[event]=fn;};
       if(kind==="ranking"){
         const input=root.getElementById("ranking-query");

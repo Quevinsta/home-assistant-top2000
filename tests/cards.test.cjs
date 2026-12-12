@@ -12,8 +12,10 @@ class Element {
   }
 }
 const window = {};
+const pendingArtwork=[];
+class ArtworkLoader {set src(value){this.url=value;pendingArtwork.push(this);}}
 vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/cards.js"),"utf8"), {
-  HTMLElement:Element, URL, window, CustomEvent:class {constructor(type,opts){this.type=type;Object.assign(this,opts);}}, document:{createElement(tag){if(classes.has(tag))return new (classes.get(tag))();return {listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}};}}, customElements:{get:k=>classes.get(k),define:(k,v)=>classes.set(k,v)}
+  HTMLElement:Element, Image:ArtworkLoader, URL, window, CustomEvent:class {constructor(type,opts){this.type=type;Object.assign(this,opts);}}, document:{createElement(tag){if(classes.has(tag))return new (classes.get(tag))();return {listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}};}}, customElements:{get:k=>classes.get(k),define:(k,v)=>classes.set(k,v)}
 });
 const states = {};
 for (const [role, attrs] of Object.entries({
@@ -588,9 +590,50 @@ test("now playing prefers matching local image proxy and rejects other instances
   const entities={[id]:{config_entry_id:"current"},[imageId]:{config_entry_id:"current"},[other]:{config_entry_id:"other"}};
   const c=new (classes.get("top2000-now-playing-card"))();c.setConfig({nowplaying:id});
   c.hass={states:all,entities};
-  assert.match(c.shadowRoot.innerHTML,/src="\/api\/image_proxy\/image.current\?token=example"/);
+  assert.match(c.shadowRoot.innerHTML,/data-cover-source="\/api\/image_proxy\/image.current\?token=example&amp;cover=a{64}"/);
   assert.doesNotMatch(c.shadowRoot.innerHTML,/image.other\?token/);
   all[imageId].attributes.top2000_cover_id="b".repeat(64);
   c.hass={states:all,entities};
-  assert.match(c.shadowRoot.innerHTML,/src="https:\/\/is1-ssl.mzstatic.com\/example.jpg"/);
+  assert.match(c.shadowRoot.innerHTML,/data-cover-source="https:\/\/is1-ssl.mzstatic.com\/example.jpg"/);
+});
+
+test("track changes immediately render a placeholder instead of previous artwork",()=>{
+  const id="sensor.current";
+  const c=new (classes.get("top2000-now-playing-card"))();c.setConfig({nowplaying:id});
+  const state=(artist,title,cover_url)=>({[id]:{entity_id:id,state:"ok",attributes:{artist,title,cover_url,top2000_role:"nowplaying"}}});
+  c.hass={states:state("Artist A","Song A","https://example.com/a.jpg")};
+  assert.match(c.shadowRoot.innerHTML,/src="\/top2000-artwork-fallback.png" data-cover-source="https:\/\/example.com\/a.jpg"/);
+  c.hass={states:state("Artist B","Song B",null)};
+  assert.doesNotMatch(c.shadowRoot.innerHTML,/example.com\/a.jpg/);
+  assert.match(c.shadowRoot.innerHTML,/src="\/top2000-artwork-fallback.png"/);
+  c.hass={states:state("Artist B","Song B","https://example.com/b.jpg")};
+  assert.match(c.shadowRoot.innerHTML,/data-cover-source="https:\/\/example.com\/b.jpg"/);
+});
+
+test("late artwork load cannot overwrite a new track and same-track renders retain the image",()=>{
+  pendingArtwork.length=0;
+  const id="sensor.current";
+  const c=new (classes.get("top2000-now-playing-card"))();c.setConfig({nowplaying:id});
+  const root=c.attachShadow();
+  let html="", node;
+  Object.defineProperty(root,"innerHTML",{get:()=>html,set:value=>{
+    html=value;if(node)node.isConnected=false;
+    const source=value.match(/data-cover-source="([^"]+)"/)?.[1];
+    node={isConnected:true,src:"/top2000-artwork-fallback.png",dataset:{coverSource:source},
+      replaceWith(old){this.isConnected=false;old.isConnected=true;node=old;}};
+  }});
+  root.querySelector=selector=>selector===".art img:not(.station-logo)"?node:null;
+  const update=(artist,title,url,year)=>{c.hass={states:{[id]:{entity_id:id,state:"ok",attributes:{artist,title,cover_url:url,top2000_role:"nowplaying",historical_position:1,list_year:year}}}};};
+  update("A","One","https://example.com/a.jpg",2024);
+  const old=node;
+  update("B","Two","https://example.com/b.jpg",2024);
+  const current=node;
+  pendingArtwork[0].onload();
+  assert.equal(old.isConnected,false);
+  assert.equal(current.src,"/top2000-artwork-fallback.png");
+  pendingArtwork[1].onload();
+  assert.equal(current.src,"https://example.com/b.jpg");
+  update("B","Two","https://example.com/b.jpg",2025);
+  assert.equal(node,current);
+  assert.equal(pendingArtwork.length,2);
 });

@@ -223,7 +223,9 @@ class Top2000Panel extends HTMLElement {
     const image = v => typeof v === "string" && v.startsWith("https://") ? '<img alt="" referrerpolicy="no-referrer" src="'+esc(v)+'">' : "";
     const artState=states[ids.albumhoes]?.attributes;
     const localPicture= a.cover_id && artState?.top2000_cover_id===a.cover_id && /^\/api\/image_proxy\/image\.[a-z0-9_]+\?/.test(artState.entity_picture||"") ? artState.entity_picture : null;
-    const coverMarkup=localPicture?'<img alt="" src="'+esc(localPicture)+'">':image(a.cover_url);
+    const coverSource=localPicture?localPicture+"&cover="+encodeURIComponent(a.cover_id):a.cover_url;
+    const coverMarkup='<img alt="Top 2000" src="/top2000-artwork-fallback.png"'+(typeof coverSource==="string"&&(localPicture||coverSource.startsWith("https://"))?' data-cover-source="'+esc(coverSource)+'"':"")+'>';
+
     const homePath = this._panel.config.home_dashboard_path;
     const homeLink = typeof homePath === "string" && /^\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*\/?$/.test(homePath)
       ? '<a class="home-link" href="'+esc(homePath)+'" aria-label="Naar eigen dashboard"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 10 12 3l9 7v11h-7v-7h-4v7H3z"/></svg><span>Home</span></a>' : "";
@@ -304,7 +306,13 @@ section{padding:14px;border-radius:16px}.eyebrow{margin-bottom:10px}.music{min-h
     const previousCard = root.getElementById("vote-card");
     const animationTimes = previousFestiveTheme === festive.theme && festive.animations ? festiveAnimationTimes(root) : [];
     const opened = [...(root.querySelectorAll?.("#current-history, details.track-history, details.history-all")||[])].map((e,i)=>e.open?i:-1);
+    const previousCover=root.querySelector?.(".art img:not(.station-logo)");
+    const artworkKey=JSON.stringify([a.artist,a.title,coverSource]);
+    const keepCover=this._artworkKey===artworkKey&&previousCover;
+    this._artworkKey=artworkKey;
     root.innerHTML = html;
+    if(keepCover){const replacement=root.querySelector?.(".art img:not(.station-logo)");if(replacement)replacement.replaceWith(previousCover);}
+
     const grid=root.querySelector?.(".grid");
     if(grid){
       const extra=document.createElement("section");extra.className="recent-panel";
@@ -368,11 +376,22 @@ section{padding:14px;border-radius:16px}.eyebrow{margin-bottom:10px}.music{min-h
     if (previousCard && root.getElementById("vote-card")) root.getElementById("vote-card").replaceWith(previousCard);
     const voteCard=root.getElementById("vote-card"); if(voteCard?.setConfig){voteCard.setConfig({votes:ids.votes,compact:true});voteCard.hass=this._hass;} else if(voteCard) customElements.whenDefined("top2000-votes-card").then(()=>{if(voteCard.isConnected){voteCard.setConfig({votes:ids.votes,compact:true});voteCard.hass=this._hass;}});
 const artwork=root.querySelector?.(".art img:not(.station-logo)");
-    if(artwork)artwork.onerror=()=>{if(localPicture&&artwork.getAttribute("src")===localPicture&&typeof a.cover_url==="string"&&a.cover_url.startsWith("https://")){artwork.src=a.cover_url;return;}artwork.onerror=null;artwork.src="/top2000-artwork-fallback.png";};
-    const trackKey=JSON.stringify([a.artist,a.title]);
-    if(this._trackKey&&this._trackKey!==trackKey&&!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
-      root.querySelector?.(".music")?.animate?.([{opacity:.55},{opacity:1}],{duration:240,easing:"ease-out"});
-    this._trackKey=trackKey;
+    if(!keepCover&&artwork?.dataset?.coverSource){
+      const source=artwork.dataset.coverSource;
+      const loadCover=(url, fallback)=>{
+        const loader=new Image();
+        loader.referrerPolicy="no-referrer";
+        loader.onload=()=>{
+          if(!artwork.isConnected||root.querySelector(".art img:not(.station-logo)")!==artwork)return;
+          artwork.src=url;
+          if(!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
+            artwork.animate?.([{opacity:0.55},{opacity:1}],{duration:240,easing:"ease-out"});
+        };
+        loader.onerror=()=>{if(artwork.isConnected&&fallback)loadCover(fallback,null);};
+        loader.src=url;
+      };
+      loadCover(source,localPicture&&typeof a.cover_url==="string"&&a.cover_url.startsWith("https://")?a.cover_url:null);
+    }
     const logo = root.querySelector(".brand-logo");
     const fallback = () => { logo.hidden = true; root.querySelector(".brand-fallback").hidden = false; };
     logo.addEventListener("error", fallback, {once:true});

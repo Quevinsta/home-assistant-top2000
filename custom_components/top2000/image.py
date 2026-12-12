@@ -1,6 +1,8 @@
 import re
 from homeassistant.components.image import ImageEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+import aiohttp
 from homeassistant.util import dt as dt_util
 from .const import DOMAIN
 
@@ -35,6 +37,34 @@ class Top2000Image(CoordinatorEntity, ImageEntity):
         if url != self._attr_image_url:
             self._attr_image_url = url
             self._attr_image_last_updated = dt_util.utcnow()
+
+    async def async_image(self):
+        # The default ImageEntity URL cache may still hold bytes from an earlier
+        # request. Read the immutable server artwork directly and discard a
+        # response if the coordinator changed tracks while it was in flight.
+        if self.source != "nowplaying":
+            return await super().async_image()
+        url = self._attr_image_url
+        if not url:
+            return None
+        try:
+            async with async_get_clientsession(self.hass).get(
+                url, timeout=aiohttp.ClientTimeout(total=8), allow_redirects=False
+            ) as response:
+                if response.status != 200:
+                    return None
+                chunks = []
+                size = 0
+                async for chunk in response.content.iter_chunked(65536):
+                    size += len(chunk)
+                    if size > 512 * 1024:
+                        return None
+                    chunks.append(chunk)
+                if size > 512 * 1024 or url != self._attr_image_url:
+                    return None
+                return b"".join(chunks)
+        except (aiohttp.ClientError, TimeoutError):
+            return None
 
     @property
     def extra_state_attributes(self):

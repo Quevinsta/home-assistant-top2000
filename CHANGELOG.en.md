@@ -1,3 +1,9 @@
+## v1.9.0-beta.12
+
+- Immediately replace old artwork with the Top 2000 logo until the correct artwork loads.
+- Ignore late responses from previous artwork requests and distinguish proxy cache keys by artwork ID.
+- Keep artwork across unrelated dashboard updates.
+
 ## v1.9.0-beta.11
 
 - Store actual artwork locally, with bounded disk usage and external fallback.

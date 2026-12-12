@@ -1,3 +1,9 @@
+## v1.9.0-beta.12
+
+- Albumhoes bij nummerwisseling direct vervangen door het Top 2000-logo totdat de juiste afbeelding beschikbaar is.
+- Vertraagde antwoorden van een eerdere hoes negeren; lokale proxycache per hoes onderscheiden.
+- Afbeelding behouden bij updates van andere dashboardgegevens.
+
 ## v1.9.0-beta.11
 
 - Albumhoezen worden daadwerkelijk lokaal opgeslagen, met begrensde schijfruimte en terugval op de externe afbeelding.
