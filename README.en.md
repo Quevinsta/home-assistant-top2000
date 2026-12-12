@@ -8,8 +8,8 @@
 
 **The list of lists, directly in your Home Assistant.**
 
-![Integration](https://img.shields.io/badge/integratie-1.9.0--beta.1-06434b)
-![App](https://img.shields.io/badge/app-1.9.0--beta.1-e50914)
+![Integration](https://img.shields.io/badge/integratie-1.9.0--beta.2-06434b)
+![App](https://img.shields.io/badge/app-1.9.0--beta.2-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacy checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
@@ -20,7 +20,9 @@
 
 > Independent community project by Quevinsta. Stable release: **v1.8.0**. The 2026 live broadcast has not yet been tested in practice.
 
-> **Beta version 1.9.0-beta.1.** Open server management → Live simulation after importing a complete ranking. Start a safe eight-scenario preview without actual alerts or changes to radio state. The preview is not a real broadcast field test.
+> **Beta version 1.9.0-beta.2.** Open server management → Live simulation after importing a complete ranking. Start a safe eight-scenario preview without actual alerts or changes to radio state. The preview is not a real broadcast field test.
+
+> New in beta 2 (in preparation): **Live timeline** in the Control Center. Records only recognized live rankings, even when the dashboard is closed. Browse 25 tracks per page; times are first observations. Retains the latest observed edition and starts fresh for a new edition. Test mode and simulation do not populate the timeline.
 
 **Historical database:** special thanks to **Erwin Groenhof**, creator and maintainer of the [Top 2000 Database](https://top2000database.wordpress.com/). His independent archive provides historical editions from 1999 onward.
 
