@@ -64,3 +64,13 @@ class RankingTests(unittest.TestCase):
                 self.assertEqual(client.get("/day-planning").get_json()["status"], "unavailable")
             with patch.object(server, "estimate_anchor", return_value=(server.END, None)):
                 self.assertEqual(client.get("/day-planning").get_json()["status"], "finished")
+
+    def test_artist_display_spelling(self):
+        for artist in ("Abba", "abba", "ABBA"):
+            self.assertEqual(server.repair_metadata(artist, "Gimme Gimme Gimme"),
+                             ("ABBA", "Gimme Gimme Gimme"))
+            self.assertEqual(server.normalize_artist(artist), "abba")
+        self.assertEqual(server.repair_metadata("Abba Tribute", "Song"),
+                         ("Abba Tribute", "Song"))
+        self.assertEqual(server.display_artist("a-ha"), "a-ha")
+        self.assertIsNone(server.display_artist(None))

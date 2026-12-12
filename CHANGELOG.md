@@ -1,3 +1,7 @@
+## v1.9.0-beta.10
+
+- Correcte schrijfwijze ABBA in radiometadata, ranglijsten en albumhoeszoekopdrachten, zonder andere artiestennamen automatisch te wijzigen.
+
 ## v1.9.0-beta.9
 
 - Mobiele Control Center-volgorde volgt de dashboardeditor; Recent afgespeeld staat niet meer onbedoeld bovenaan.

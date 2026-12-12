@@ -1,3 +1,7 @@
+## v1.9.0-beta.10
+
+- Correct ABBA capitalization in radio metadata, rankings and artwork lookups, without automatically modifying unrelated artist names.
+
 ## v1.9.0-beta.9
 
 - Mobile Control Center follows the dashboard editor order; Recently played no longer jumps to the top.

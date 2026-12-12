@@ -1,11 +1,9 @@
-# v1.9.0-beta.9
+# v1.9.0-beta.10
 
 ## Nederlands
-- Mobiele Control Center-volgorde volgt de dashboardeditor; Recent afgespeeld staat niet meer onbedoeld bovenaan.
-- Aangepaste kaartvolgorde en zichtbaarheid blijven behouden.
+- Correcte schrijfwijze ABBA in radiometadata, ranglijsten en albumhoeszoekopdrachten, zonder andere artiestennamen automatisch te wijzigen.
 
 ## English
-- Mobile Control Center follows the dashboard editor order; Recently played no longer jumps to the top.
-- Custom card ordering and visibility are preserved.
+- Correct ABBA capitalization in radio metadata, rankings and artwork lookups, without automatically modifying unrelated artist names.
 
-Physical iPhone verification pending.
+120 local tests passed. Home Assistant verification pending.

@@ -147,6 +147,16 @@ ARTIST_ALIASES = {
 ARTIST_SEARCH_NAMES = {"zucchero": "Zucchero", "beatles": "The Beatles"}
 
 
+# Explicit display spellings, independent of matching aliases.
+ARTIST_DISPLAY_NAMES = {"abba": "ABBA"}
+
+
+def display_artist(value):
+    if not isinstance(value, str):
+        return value
+    return ARTIST_DISPLAY_NAMES.get(value.strip().casefold(), value)
+
+
 def normalize_artist(value):
     key = normalize(value)
     return ARTIST_ALIASES.get(key, key)
@@ -214,7 +224,7 @@ def fetch_cover(key, artist, title):
     try:
         response = requests.get(
             "https://itunes.apple.com/search",
-            params={"term": f"{ARTIST_SEARCH_NAMES.get(normalize_artist(artist), artist)} {title}", "country": "NL",
+            params={"term": f"{ARTIST_SEARCH_NAMES.get(normalize_artist(artist), display_artist(artist))} {title}", "country": "NL",
                     "media": "music", "entity": "song", "limit": 25},
             timeout=(3, 5)
         )
@@ -358,7 +368,7 @@ def lees_excel(bestand, jaar):
                 titel, artiest = tekst(titel), tekst(artiest)
                 if not titel or not artiest:
                     raise ValueError(f"Titel of artiest ontbreekt bij notering {int(rang)}")
-                nummer = {"position": int(rang), "artist": artiest.strip(), "title": titel.strip()}
+                nummer = {"position": int(rang), "artist": display_artist(artiest.strip()), "title": titel.strip()}
                 if "jaartal" in kolommen:
                     nummer["release_year"] = rij[kolommen["jaartal"]]
                 nummers.append(nummer)
@@ -431,7 +441,7 @@ def load_database():
                         data = json.load(file)
                 if int(data["year"]) != year:
                     raise ValueError("Onjuist jaartal")
-                loaded = [{**track, "position": int(track["position"]),
+                loaded = [{**track, "artist": display_artist(track["artist"]), "position": int(track["position"]),
                            "_artist": normalize_artist(track["artist"]),
                            "_title": normalize(track["title"])} for track in data["tracks"]]
                 ranks = {t["position"]: t for t in loaded}
@@ -532,7 +542,9 @@ def update_radio(**values):
 def get_radio():
 
     with lock:
-        return radio_snapshot(radio, datetime.now(TZ))
+        snapshot = radio_snapshot(radio, datetime.now(TZ))
+        snapshot["artist"] = display_artist(snapshot.get("artist"))
+        return snapshot
 
 
 def read_exact(stream, length):
@@ -555,6 +567,7 @@ def decode_metadata(data):
 
 @database_lezer
 def repair_metadata(artist, title):
+    artist = display_artist(artist)
     # Only replace damaged characters when the complete pair uniquely matches.
     def compatible(raw, canonical, artist_field=False):
         raw = unicodedata.normalize("NFC", raw)
@@ -577,7 +590,7 @@ def repair_metadata(artist, title):
                   and compatible(title, t["title"])]
     if len(candidates) == 1:
         track = candidates[0]
-        return (track["artist"] if any(c in artist for c in "?\ufffd") else artist,
+        return (display_artist(track["artist"]) if any(c in artist for c in "?\ufffd") else artist,
                 track["title"] if any(c in title for c in "?\ufffd") else title)
     # Explicit, narrowly scoped artist spelling; works outside the ranking too.
     if artist.casefold() in ("andr? hazes", "andr\ufffd hazes"):
@@ -1370,7 +1383,7 @@ def store_ranking(tijdelijk, jaar, extensie):
     if len(nummers) != 2000 or {n["position"] for n in nummers} != set(range(1, 2001)):
         raise ValueError("De lijst moet alle 2000 unieke posities bevatten.")
     # Bereid alle gegevens voor voordat de bestaande lijst wordt vervangen.
-    geladen = [{**n, "_artist": normalize_artist(n["artist"]), "_title": normalize(n["title"])} for n in nummers]
+    geladen = [{**n, "artist": display_artist(n["artist"]), "_artist": normalize_artist(n["artist"]), "_title": normalize(n["title"])} for n in nummers]
     rangen = {n["position"]: n for n in geladen}
     doel = DATA_DIR / f"top2000_{jaar}{extensie}"
     andere_extensie = ".xlsx" if extensie == ".xls" else ".xls"
