@@ -1,3 +1,9 @@
+## v1.9.0-beta.16
+
+- Artwork lookup prefers exact matches, with a conservative fallback to unique abbreviated titles by the same artist (e.g. Tag Team – Whoomp).
+- Second search when no exact match is found; retry older negative cache entries.
+- Correct Tag Team artist capitalization.
+
 ## v1.9.0-beta.15
 
 - Recognize explicit advertisement and NOS news broadcast metadata in Control Center, TV mode, dashboard card and Now Playing sensor.

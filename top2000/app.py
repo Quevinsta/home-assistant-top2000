@@ -19,10 +19,13 @@ from flask import Flask, jsonify, request, render_template_string, send_file, ab
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 if __package__:
+    from .cover_matching import LOOKUP_VERSION, select_artwork, title_words
     from .live_checks import phase_at, radio_snapshot, simulation_steps, classify_stream_title, metadata_transition, settle_metadata
 elif __name__ == "__main__":
+    from cover_matching import LOOKUP_VERSION, select_artwork, title_words
     from live_checks import phase_at, radio_snapshot, simulation_steps, classify_stream_title, metadata_transition, settle_metadata
 else:
+    from top2000.cover_matching import LOOKUP_VERSION, select_artwork, title_words
     from top2000.live_checks import phase_at, radio_snapshot, simulation_steps, classify_stream_title, metadata_transition, settle_metadata
 
 def lees_appversie():
@@ -156,7 +159,7 @@ ARTIST_DISPLAY_NAMES = {name.casefold(): name for name in (
     "KISS", "OutKast", "R.E.M.", "RAYE", "MGMT", "LP", "U2",
     "UB40", "ZZ Top", "P!nk", "10cc", "2Pac", "BAP", "HUNTR/X",
     "REO Speedwagon", "S10", "Beyoncé", "Motörhead", "FLEMMING",
-    "Cuby & the Blizzards",
+    "Cuby & the Blizzards", "Tag Team",
 )}
 # Only explicit aliases for spelling, never split collaborations.
 ARTIST_DISPLAY_NAMES.update({"blof": "BLØF", "motorhead": "Motörhead"})
@@ -294,7 +297,7 @@ def cover_url(artist, title, *, priority=0):
     key = normalize_artist(artist) + "|" + normalize(title)
     with cover_ready:
         entry = cover_cache.get(key, {})
-        if entry.get("expires", 0) > time.time():
+        if entry.get("expires", 0) > time.time() and (entry.get("url") or entry.get("lookup_version") == LOOKUP_VERSION):
             url = entry.get("url")
             if not artwork_id(url) or local_cover_id(url) or entry.get("image_retry", 0) > time.time():
                 return url
@@ -333,21 +336,29 @@ def fetch_cover(key, artist, title):
             url = existing["url"]
             ttl = max(1, existing["expires"] - time.time())
         else:
-            response = requests.get(
-                "https://itunes.apple.com/search",
-                params={"term": f"{ARTIST_SEARCH_NAMES.get(normalize_artist(artist), display_artist(artist))} {title}", "country": "NL",
-                        "media": "music", "entity": "song", "limit": 25},
-                timeout=(3, 5)
-            )
-            response.raise_for_status()
-            for item in response.json().get("results", []):
-                if (normalize_artist(item.get("artistName")) == normalize_artist(artist)
-                        and normalize(item.get("trackName")) == normalize(title)):
-                    candidate = item.get("artworkUrl100", "")
-                    if isinstance(candidate, str) and candidate.startswith("https://"):
-                        url = candidate.replace("100x100bb", "300x300bb")
-                        ttl = 30 * 86400
-                        break
+            search_artist = ARTIST_SEARCH_NAMES.get(normalize_artist(artist), display_artist(artist))
+            def search(term):
+                response = requests.get(
+                    "https://itunes.apple.com/search",
+                    params={"term": term, "country": "NL", "media": "music",
+                            "entity": "song", "limit": 50},
+                    timeout=(3, 5)
+                )
+                response.raise_for_status()
+                result = response.json().get("results", [])
+                return result if isinstance(result, list) else []
+
+            rows = search(f"{search_artist} {title}")
+            url = select_artwork(artist, title, rows, normalize_artist, normalize, exact_only=True)
+            if not url:
+                # A second query without punctuation or with the artist alone
+                # broadens results, then both result sets must agree.
+                cleaned = " ".join(title_words(title))
+                alternate = f"{search_artist} {cleaned}" if cleaned.casefold() != title.casefold() else search_artist
+                rows.extend(search(alternate))
+                url = select_artwork(artist, title, rows, normalize_artist, normalize)
+            if url:
+                ttl = 30 * 86400
         if url:
             cache_artwork(url)
     except Exception as error:
@@ -359,7 +370,7 @@ def fetch_cover(key, artist, title):
             if not url and ttl == 300:
                 url = cover_cache.get(key, {}).get("url")
             cover_cache[key] = {"url": url, "expires": time.time() + ttl,
-                                "image_retry": time.time() + 300}
+                                "image_retry": time.time() + 300, "lookup_version": LOOKUP_VERSION}
             cover_pending.discard(key)
             snapshot = dict(cover_cache)
         try:

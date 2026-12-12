@@ -94,3 +94,18 @@ class CoverTests(unittest.TestCase):
             with patch.object(server, "DATA_DIR", pathlib.Path(directory)), patch.object(server.requests, "get", return_value=manager):
                 server.cache_artwork(url)
                 self.assertIsNone(server.local_cover_id(url))
+
+    def test_retry_legacy_negative_cache_and_second_query(self):
+        import time
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory)
+            empty, found = Mock(), Mock()
+            empty.json.return_value = {"results": []}
+            found.json.return_value = {"results": [{"artistName": "Tag Team", "trackName": "Whoomp! (There It Is)", "artworkUrl100": "https://is1-ssl.mzstatic.com/example/100x100bb.jpg"}]}
+            key = "tagteam|whoomp"
+            server.cover_cache[key] = {"url": None, "expires": time.time() + 86400}
+            with patch.object(server, "DATA_DIR", path), patch.object(server, "COVER_FILE", path/"cover_cache.json"), patch.object(server.requests, "get", side_effect=[empty, found]) as get, patch.object(server, "cache_artwork"):
+                self.assertIsNone(server.cover_url("Tag team", "Whoomp"))
+                server.fetch_cover(*server.next_cover_job())
+                self.assertEqual(get.call_count, 2)
+                self.assertEqual(server.cover_url("Tag team", "Whoomp"), "https://is1-ssl.mzstatic.com/example/300x300bb.jpg")

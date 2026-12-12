@@ -1,3 +1,9 @@
+## v1.9.0-beta.16
+
+- Albumhoezen zoeken met exacte match en een veilige terugval op unieke afgekorte titels van dezelfde artiest (bijv. Tag Team – Whoomp).
+- Tweede zoekpoging bij ontbrekende exacte match; eerder opgeslagen negatieve resultaten worden opnieuw geprobeerd.
+- Artiestennaam Tag Team gecorrigeerd.
+
 ## v1.9.0-beta.15
 
 - Expliciete radiometadata voor reclame en NOS Journaal herkennen en direct tonen in Control Center, tv-modus, dashboardkaart en Now Playing-sensor.
