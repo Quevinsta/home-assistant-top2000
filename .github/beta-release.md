@@ -5,3 +5,5 @@
 
 - Fullscreen past de indeling aan op de beschikbare schermhoogte en -breedte; lange lijsten blijven binnen hun kaart scrollbaar.
 - Fullscreen adapts to viewport height and width; long lists scroll inside their cards.
+
+**Fullscreen en dashboardbediening / Fullscreen and dashboard controls**
