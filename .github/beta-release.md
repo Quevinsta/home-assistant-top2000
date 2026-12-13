@@ -1,4 +1,6 @@
-# v1.9.2-beta.1 – Klaar voor de lijst der lijsten
+# v1.9.2-beta.1
+
+**Klaar voor de lijst der lijsten**
 
 ## Nederlands
 - Automatische import: foutstatus en herhaalde controles; bestaande ranglijst blijft behouden.
