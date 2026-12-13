@@ -1,5 +1,10 @@
 ## v1.9.1
 
+## 1.9.2-beta.1
+
+- Improved ranking import, metadata recovery, artwork prefetch, programme scheduling, listening summaries and compact layout with import/export.
+
+
 - Issue #15: standalone Next tracks and Recently played cards configurable from 1–50 (defaults 5 and 3).
 - Control Center: configure both counts separately via Edit, per mobile or desktop layout.
 - Existing sensor attributes and notifications remain compatible. Recently played only includes observed live tracks.
