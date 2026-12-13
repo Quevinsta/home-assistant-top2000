@@ -1,13 +1,21 @@
-# v1.9.1-beta.1
+# v1.9.2-beta.1 – Klaar voor de lijst der lijsten
 
 ## Nederlands
-- Suggestie #15: losse kaarten Volgende nummers en Recent afgespeeld instelbaar van 1–50 (standaard 5 en 3).
-- Control Center: stel beide aantallen afzonderlijk in via Bewerken, per mobiele of desktopindeling.
-- Bestaande sensorattributen en notificaties behouden hun oorspronkelijke werking. Alleen werkelijk geregistreerde live-nummers tellen als recent afgespeeld.
-- Uitgebreide lijst bevat compacte gegevens voor noteringen buiten de eerste vijf; nummerhistorie blijft beschikbaar via Ranglijst zoeken.
+- Automatische import: foutstatus en herhaalde controles; bestaande ranglijst blijft behouden.
+- Radiometadata: herstel bij langdurige afwijking van de actuele NPO-playlist.
+- Albumhoezen: vijf volgende nummers vooraf laden en de eerste vijf vóór de start.
+- Persoonlijk luisteroverzicht op basis van daadwerkelijk geregistreerde, afgeronde nummers.
+- Programmering: bestaande toekomstige programma's behouden rond de dagovergang.
+- Optionele compacte indeling per schermprofiel en JSON-export/import via Bewerken.
+- Correcte instelling van het aantal recent afgespeelde nummers.
+- Geen nummerprogressie of experimentele muziekherkenning.
 
 ## English
-- Issue #15: standalone Next tracks and Recently played cards configurable from 1–50 (defaults 5 and 3).
-- Control Center: configure both counts separately via Edit, per mobile or desktop layout.
-- Existing sensor attributes and notifications remain compatible. Recently played only includes observed live tracks.
-- Extended upcoming rows beyond the first five use compact metadata; track history remains available via ranking search.
+- Automatic ranking import: error status and retries; retain existing ranking.
+- Reconnect when ICY metadata persistently disagrees with the active NPO playlist.
+- Prefetch artwork for five upcoming tracks and the opening five before the event.
+- Personal listening counts based only on observed completed tracks.
+- Preserve upcoming programmes across midnight.
+- Optional compact layout and JSON layout export/import per screen profile.
+- Respect the configured recently played count.
+- No track progress or experimental audio recognition.
