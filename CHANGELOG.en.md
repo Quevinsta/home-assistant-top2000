@@ -1,6 +1,8 @@
 ## v1.9.1
 
-## 1.9.2-beta.1
+## 1.9.2
+
+- Fullscreen adapts to viewport dimensions; Save comes first and Export/Import last.
 
 - Improved ranking import, metadata recovery, artwork prefetch, programme scheduling, listening summaries and compact layout with import/export.
 
