@@ -1,5 +1,11 @@
 ## v1.9.1
 
+## 1.9.3
+
+- Herkent unieke titelvarianten met een jaartal tussen haakjes, bijvoorbeeld André Hazes – Zij Gelooft In Mij (2000).
+- Behoudt exacte matches en weigert dubbelzinnige jaartalvarianten.
+- Herstelt artiestenspelling bij een unieke match.
+
 ## 1.9.2
 
 - Fullscreen past zich aan het schermformaat aan; Opslaan vooraan en Exporteren/Importeren achteraan.

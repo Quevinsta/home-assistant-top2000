@@ -1,5 +1,11 @@
 ## v1.9.1
 
+## 1.9.3
+
+- Matches unique bracketed-year title variants, e.g. André Hazes – Zij Gelooft In Mij (2000).
+- Preserves exact matches and rejects ambiguous year variants.
+- Restores artist spelling for unique matches.
+
 ## 1.9.2
 
 - Fullscreen adapts to viewport dimensions; Save comes first and Export/Import last.

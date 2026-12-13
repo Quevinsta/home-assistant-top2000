@@ -8,8 +8,8 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-![Integratie](https://img.shields.io/badge/integratie-1.9.2-06434b)
-![App](https://img.shields.io/badge/app-1.9.2-e50914)
+![Integratie](https://img.shields.io/badge/integratie-1.9.3-06434b)
+![App](https://img.shields.io/badge/app-1.9.3-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 
@@ -19,7 +19,7 @@
 
 </div>
 
-> Onafhankelijk communityproject van Quevinsta. Stabiele release: **v1.9.2**. De live-uitzending van 2026 is nog niet in de praktijk getest.
+> Onafhankelijk communityproject van Quevinsta. Stabiele release: **v1.9.3**. De live-uitzending van 2026 is nog niet in de praktijk getest.
 
 ## Functies
 
@@ -41,11 +41,11 @@
 **Beheer en betrouwbaarheid**
 - Servermonitoring, live-simulatie zonder echte meldingen en privacyvriendelijke diagnostiek.
 
-## Actuele release – v1.9.2
+## Actuele release – v1.9.3
 
-**Klaar voor de lijst der lijsten.** Verbeterde fullscreenweergave die zich aanpast aan het schermformaat, compacte weergave en export/import van dashboardinstellingen.
+**Betrouwbaardere nummerherkenning.** Herkent unieke titelvarianten met een jaartal tussen haakjes, zonder verschillende uitvoeringen samen te voegen.
 
-[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.2) · [Volledig wijzigingsoverzicht](CHANGELOG.md) · [Alle releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
+[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.3) · [Volledig wijzigingsoverzicht](CHANGELOG.md) · [Alle releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
 
 **Historische database:** met dank aan **Erwin Groenhof**, maker en beheerder van de [Top 2000 Database](https://top2000database.wordpress.com/). Zijn onafhankelijke archief vormt de bron voor de historische edities vanaf 1999.
 

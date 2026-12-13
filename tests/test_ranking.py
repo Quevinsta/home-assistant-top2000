@@ -106,3 +106,19 @@ class RankingTests(unittest.TestCase):
             self.assertEqual([t["position"] for t in result["next_tracks_extended"]], list(range(99, 49, -1)))
         with patch.object(server, "positions", positions), patch.object(server, "find_track", return_value=(positions[2], 100, "exact")), patch.object(server, "history_for", return_value={}):
             self.assertEqual(len(server.ranking_data("Example", "2", test=True)["next_tracks_extended"]), 1)
+
+    def test_recording_year_variant(self):
+        def row(title, rank=439):
+            return dict(artist="André Hazes", title=title, position=rank,
+                        _artist=server.normalize_artist("André Hazes"), _title=server.normalize(title))
+        track = row("Zij Gelooft In Mij (2000)")
+        with patch.object(server, "tracks", [track]), patch.object(server, "artist_spellings", {}):
+            self.assertEqual(server.find_track("Andre Hazes", "Zij gelooft in mij"), (track, 100, "year_variant"))
+            self.assertEqual(server.repair_metadata("Andre Hazes", "Zij gelooft in mij"), ("André Hazes", "Zij gelooft in mij"))
+            self.assertIsNone(server.find_track("Andre Hazes", "Zij gelooft in mij (1981)")[0])
+            self.assertIsNone(server.find_track("Andre Hazes Jr.", "Zij gelooft in mij")[0])
+        with patch.object(server, "tracks", [track, row("Zij Gelooft In Mij (1981)", 500)]):
+            self.assertEqual(server.find_track("Andre Hazes", "Zij gelooft in mij"), (None, None, "ambiguous"))
+            self.assertEqual(server.find_track("Andre Hazes", "Zij gelooft in mij (2000)")[0], track)
+        self.assertEqual(server.title_year_variant("1999"), ("1999", None))
+        self.assertEqual(server.title_year_variant("Song (Live)"), ("songlive", None))

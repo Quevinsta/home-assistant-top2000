@@ -8,8 +8,8 @@
 
 **The list of lists, directly in your Home Assistant.**
 
-![Integration](https://img.shields.io/badge/integratie-1.9.2-06434b)
-![App](https://img.shields.io/badge/app-1.9.2-e50914)
+![Integration](https://img.shields.io/badge/integratie-1.9.3-06434b)
+![App](https://img.shields.io/badge/app-1.9.3-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacy checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
@@ -18,7 +18,7 @@
 
 </div>
 
-> Independent community project by Quevinsta. Stable release: **v1.9.2**. The 2026 live broadcast has not yet been tested in practice.
+> Independent community project by Quevinsta. Stable release: **v1.9.3**. The 2026 live broadcast has not yet been tested in practice.
 
 ## Features
 
@@ -40,11 +40,11 @@
 **Management and reliability**
 - Server monitoring, live simulation without real notifications and privacy-conscious diagnostics.
 
-## Current release – v1.9.2
+## Current release – v1.9.3
 
-**Ready for the list of lists.** Improved fullscreen layout that adjusts to screen size, compact view and dashboard settings export/import.
+**More reliable track matching.** Recognizes unique title variants with a bracketed year without merging different recordings.
 
-[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.2) · [Full changelog](CHANGELOG.en.md) · [All releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
+[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.3) · [Full changelog](CHANGELOG.en.md) · [All releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
 
 **Historical database:** special thanks to **Erwin Groenhof**, creator and maintainer of the [Top 2000 Database](https://top2000database.wordpress.com/). His independent archive provides historical editions from 1999 onward.
 

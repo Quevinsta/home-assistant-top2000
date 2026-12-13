@@ -633,6 +633,29 @@ def load_database():
         print("[TOP2000] Geen geldige actieve database gevonden", flush=True)
 
 
+def title_year_variant(value):
+    """Only recognize a trailing, bracketed recording year; keep all other digits."""
+    value = str(value or "").strip()
+    match = re.search(r"\s*(?:\(((?:19|20)[0-9]{2})\)|\[((?:19|20)[0-9]{2})\])$", value)
+    return (normalize(value[:match.start()]), (match.group(1) or match.group(2))) if match else (normalize(value), None)
+
+
+def year_variant_matches(artist, title):
+    a = normalize_artist(artist)
+    base, year = title_year_variant(title)
+    if not a or not base:
+        return []
+    matches = []
+    for track in tracks:
+        if track["_artist"] != a:
+            continue
+        other_base, other_year = title_year_variant(track["title"])
+        if base == other_base and (year or other_year):
+            matches.append((track, other_year))
+    # Do not silently choose between different recordings or conflicting years.
+    return matches
+
+
 @database_lezer
 def find_track(artist, title):
 
@@ -655,6 +678,13 @@ def find_track(artist, title):
         return exact[0], 100.0, "exact"
 
     if len(exact) > 1:
+        return None, None, "ambiguous"
+
+    variants = year_variant_matches(artist, title)
+    if variants:
+        _, year = title_year_variant(title)
+        if len(variants) == 1 and (not year or not variants[0][1] or year == variants[0][1]):
+            return variants[0][0], 100.0, "year_variant"
         return None, None, "ambiguous"
 
     candidates = []
@@ -760,6 +790,11 @@ def repair_metadata(artist, title):
                           if row.get("_artist") == a and row.get("_title") == t]
             if a and t and len(candidates) == 1:
                 return radio_artist(candidates[0]["artist"]), title
+            if a and t and not candidates:
+                variants = year_variant_matches(artist, title)
+                _, year = title_year_variant(title)
+                if len(variants) == 1 and (not year or not variants[0][1] or year == variants[0][1]):
+                    return radio_artist(variants[0][0]["artist"]), title
         return artist, title
     candidates = [t for t in tracks
                   if compatible(artist, t["artist"], True)
