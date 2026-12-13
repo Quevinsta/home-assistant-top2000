@@ -128,3 +128,14 @@ class RecentTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(self.history.completed()), 50)
         await self.history.update(live(2000, 2027))
         self.assertEqual(self.history.completed(), [])
+
+
+class ListeningSummaryTests(unittest.TestCase):
+    def test_only_completed_observed_tracks(self):
+        state = recent.advance(None, live(100))
+        state = recent.advance(state, live(98))
+        votes = [{"id":"v","tracks":[{"position":100},{"position":99},{"position":98}]}]
+        self.assertEqual(recent.listening_summary(state,votes,2026), {"v":1})
+        self.assertEqual(recent.listening_summary(state,votes,2025), {"v":0})
+        favorites = [{"id":"f","items":[{"artist":"Artist","title":""},{"artist":"Artist","title":"100"}]}]
+        self.assertEqual(recent.listening_summary(state,favorites,2026,favorites=True), {"f":1})
