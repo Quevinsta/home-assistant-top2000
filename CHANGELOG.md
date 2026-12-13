@@ -1,5 +1,10 @@
 ## v1.9.1
 
+## 1.9.2-beta.1
+
+- Verbeterde lijstimport, herstel radiometadata, albumhoesprefetch, programmering, luisteroverzicht en compacte indeling met import/export.
+
+
 - Suggestie #15: losse kaarten Volgende nummers en Recent afgespeeld instelbaar van 1–50 (standaard 5 en 3).
 - Control Center: stel beide aantallen afzonderlijk in via Bewerken, per mobiele of desktopindeling.
 - Bestaande sensorattributen en notificaties behouden hun oorspronkelijke werking. Alleen werkelijk geregistreerde live-nummers tellen als recent afgespeeld.
