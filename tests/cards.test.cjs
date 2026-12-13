@@ -672,6 +672,9 @@ test("mobile and desktop layouts migrate independently from legacy settings",()=
   assert.equal(panel.readLayout("desktop").hidden[0],"monitor-card");
   assert.equal(panel.readLayout("mobile").nextCount,5);
   assert.equal(panel.readLayout("desktop").recentCount,3);
+  assert.equal(panel.validateLayout({compact:true,nextCount:99}).compact,true);
+  assert.equal(panel.validateLayout({compact:true,nextCount:99}).nextCount,50);
+  assert.throws(()=>panel.validateLayout(null));
   storage.set(panel.layoutKey("mobile"),JSON.stringify({nextCount:15,recentCount:10}));
   storage.set(panel.layoutKey("desktop"),JSON.stringify({nextCount:80,recentCount:-1}));
   assert.equal(panel.readLayout("mobile").nextCount,15);
