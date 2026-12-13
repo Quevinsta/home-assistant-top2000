@@ -1,25 +1,15 @@
-# v1.9.0
+# v1.9.1
 
 ## Nederlands
-
-- Live tijdlijn, dagplanning en spoilervrije modus.
-- Aparte mobiele en desktopindeling, compact dashboard en fullscreenweergave.
-- Snellere albumhoezen met lokale cache, NPO-playlist en veilige terugval.
-- Verbeterde artiestennamen en radiometadata; NOS Journaal en reclame alleen bij expliciete herkenning.
-- Bekendmakingscountdown en automatische officiële lijstimport vanaf 14 december 12:30 (Nederlandse tijd).
-- Insights met nieuwe en verdwenen nummers, live-simulatie en privacyvriendelijke diagnostiek.
-- Zestien dashboardkaarten. De live-uitzending van 2026 is nog niet in de praktijk getest.
+- Suggestie #15: losse kaarten Volgende nummers en Recent afgespeeld instelbaar van 1–50 (standaard 5 en 3).
+- Control Center: stel beide aantallen afzonderlijk in via Bewerken, per mobiele of desktopindeling.
+- Bestaande sensorattributen en notificaties behouden hun oorspronkelijke werking. Alleen werkelijk geregistreerde live-nummers tellen als recent afgespeeld.
+- Uitgebreide lijst bevat compacte gegevens voor noteringen buiten de eerste vijf; nummerhistorie blijft beschikbaar via Ranglijst zoeken.
 
 ## English
+- Issue #15: standalone Next tracks and Recently played cards configurable from 1–50 (defaults 5 and 3).
+- Control Center: configure both counts separately via Edit, per mobile or desktop layout.
+- Existing sensor attributes and notifications remain compatible. Recently played only includes observed live tracks.
+- Extended upcoming rows beyond the first five use compact metadata; track history remains available via ranking search.
 
-- Live timeline, daily schedule and spoiler-free mode.
-- Separate mobile and desktop layouts, compact dashboard and fullscreen view.
-- Faster artwork with local cache, NPO playlist and safe fallback.
-- Improved artist names and radio metadata; news and commercials require explicit recognition.
-- Announcement countdown and official ranking auto-import from December 14 at 12:30 Amsterdam time.
-- Edition comparison, live simulation and privacy-conscious diagnostics.
-- Sixteen dashboard cards. The 2026 live broadcast has not yet been field-tested.
-
-App and integration: 1.9.0. Back up before updating.
-
-Special thanks to Erwin Groenhof — https://top2000database.wordpress.com/
+App and integration: 1.9.1. Back up before updating. Physical Home Assistant and live broadcast verification pending.

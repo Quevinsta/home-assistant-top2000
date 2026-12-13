@@ -8,8 +8,8 @@
 
 **The list of lists, directly in your Home Assistant.**
 
-![Integration](https://img.shields.io/badge/integratie-1.9.1--beta.1-06434b)
-![App](https://img.shields.io/badge/app-1.9.1--beta.1-e50914)
+![Integration](https://img.shields.io/badge/integratie-1.9.1-06434b)
+![App](https://img.shields.io/badge/app-1.9.1-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacy checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
@@ -18,9 +18,9 @@
 
 </div>
 
-> Independent community project by Quevinsta. Stable release: **v1.9.0**. The 2026 live broadcast has not yet been tested in practice.
+> Independent community project by Quevinsta. Stable release: **v1.9.1**. The 2026 live broadcast has not yet been tested in practice.
 
-> **Beta 1.9.1-beta.1:** configure upcoming and recently played track counts in the Control Center editor or standalone cards (1–50, defaults 5 and 3).
+> **New in 1.9.1:** configure upcoming and recently played track counts in the Control Center editor or standalone cards (1–50, defaults 5 and 3).
 
 > **Version 1.9.0.** Open server management → Live simulation after importing a complete ranking. Start a safe eight-scenario preview without actual alerts or changes to radio state. The preview is not a real broadcast field test.
 

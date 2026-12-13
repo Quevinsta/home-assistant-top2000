@@ -1,4 +1,4 @@
-## v1.9.1-beta.1
+## v1.9.1
 
 - Suggestie #15: losse kaarten Volgende nummers en Recent afgespeeld instelbaar van 1–50 (standaard 5 en 3).
 - Control Center: stel beide aantallen afzonderlijk in via Bewerken, per mobiele of desktopindeling.

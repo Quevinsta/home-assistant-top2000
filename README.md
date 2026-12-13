@@ -8,8 +8,8 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-![Integratie](https://img.shields.io/badge/integratie-1.9.1--beta.1-06434b)
-![App](https://img.shields.io/badge/app-1.9.1--beta.1-e50914)
+![Integratie](https://img.shields.io/badge/integratie-1.9.1-06434b)
+![App](https://img.shields.io/badge/app-1.9.1-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 
@@ -19,9 +19,9 @@
 
 </div>
 
-> Onafhankelijk communityproject van Quevinsta. Stabiele release: **v1.9.0**. De live-uitzending van 2026 is nog niet in de praktijk getest.
+> Onafhankelijk communityproject van Quevinsta. Stabiele release: **v1.9.1**. De live-uitzending van 2026 is nog niet in de praktijk getest.
 
-> **Bèta 1.9.1-beta.1:** stel het aantal volgende en recent afgespeelde nummers in via Dashboard bewerken of de eigen dashboardkaart (1–50, standaard 5 en 3).
+> **Nieuw in 1.9.1:** stel het aantal volgende en recent afgespeelde nummers in via Dashboard bewerken of de eigen dashboardkaart (1–50, standaard 5 en 3).
 
 > **Versie 1.9.0.** Open Serverbeheer → Live-simulatie, nadat een volledige ranglijst is geïmporteerd. Start een veilige oefening met acht scenario’s, zonder echte meldingen of wijzigingen in de radiostatus. De oefening is geen praktijktest van de live-uitzending.
 

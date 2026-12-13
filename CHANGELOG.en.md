@@ -1,4 +1,4 @@
-## v1.9.1-beta.1
+## v1.9.1
 
 - Issue #15: standalone Next tracks and Recently played cards configurable from 1–50 (defaults 5 and 3).
 - Control Center: configure both counts separately via Edit, per mobile or desktop layout.
