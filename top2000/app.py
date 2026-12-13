@@ -433,14 +433,14 @@ def cover_worker():
 
 @database_lezer
 def prefetch_covers(artist, title):
-    """Warm the next three official tracks only during the live edition."""
+    """Warm the next five official tracks only during the live edition."""
     cover_url(artist, title)
     if list_year != YEAR or phase() != "live" or len(positions) != 2000:
         return
     track, _, method = find_track(artist, title)
     if not track or method == "fuzzy":
         return
-    for distance in range(1, 4):
+    for distance in range(1, 6):
         upcoming = positions.get(track["position"] - distance)
         if upcoming:
             cover_url(upcoming["artist"], upcoming["title"], priority=distance)
@@ -820,6 +820,8 @@ def radio_monitor():
 
                 last_metadata = None
                 last_diagnostic = 0
+                mismatch_since = None
+                mismatch_pair = None
 
                 while True:
 
@@ -831,6 +833,22 @@ def radio_monitor():
                     update_radio(
                         last_contact=timestamp()
                     )
+
+                    # Empty ICY blocks are normal. Reconnect only on sustained,
+                    # independent playlist disagreement while ICY reports music.
+                    snapshot = get_radio()
+                    active = active_track(playlist_snapshot()[0], datetime.now(TZ))
+                    mismatch = (active and snapshot.get("playing_music") and
+                                (normalize_artist(active["artist"]), normalize(active["title"])) !=
+                                (normalize_artist(snapshot.get("artist")), normalize(snapshot.get("title"))))
+                    if mismatch:
+                        pair = (snapshot["artist"], snapshot["title"], active["artist"], active["title"])
+                        if pair != mismatch_pair:
+                            mismatch_since, mismatch_pair = time.monotonic(), pair
+                        if time.monotonic() - mismatch_since >= 90:
+                            raise ConnectionError("Radiometadata blijft achter bij playlist")
+                    else:
+                        mismatch_since, mismatch_pair = None, None
 
                     if metadata_length == 0:
                         if time.monotonic() - last_diagnostic >= 60:
@@ -1027,6 +1045,14 @@ def parse_schedule(payload):
     return sorted(result, key=lambda x: x['start'])
 
 
+def merge_schedule(previous, incoming, now):
+    # Fresh schedule wins over any overlapping older item. Keep known
+    # future broadcasts on either side of the API's publication window.
+    retained = [p for p in previous if p["end"] > now and
+                not any(p["start"] < n["end"] and n["start"] < p["end"] for n in incoming)]
+    return sorted(retained + incoming, key=lambda p: p["start"])
+
+
 def program_worker():
     global program_schedule, program_updated, program_error
     while True:
@@ -1035,7 +1061,8 @@ def program_worker():
             response.raise_for_status()
             schedule = parse_schedule(response.json())
             with program_lock:
-                program_schedule = schedule
+                now = datetime.now(TZ)
+                program_schedule = merge_schedule(program_schedule, schedule, now)
                 program_updated = timestamp()
                 program_error = None
         except Exception as error:
@@ -1050,7 +1077,7 @@ def program_data(now=None):
     with program_lock:
         schedule = list(program_schedule)
         updated, error = program_updated, program_error
-    current = next((p for p in schedule if p['start'] <= now < p['end']), None)
+    current = next((p for p in reversed(schedule) if p['start'] <= now < p['end']), None)
     upcoming = next((p for p in schedule if p['start'] > now), None)
     return dict(program_name=current['name'] if current else None,
                 dj_name=current['dj'] if current else None,
@@ -1130,6 +1157,12 @@ def nowplaying():
     current["broadcast_type"] = broadcast_type(current)
     current["playlist_available"] = bool(rows)
     current["playlist_error"] = playlist_failure
+    if list_year == YEAR and phase() == "countdown" and len(positions) == 2000:
+        if datetime.now(TZ) >= START - timedelta(minutes=30):
+            for rank in range(2000, 1995, -1):
+                track = positions.get(rank)
+                if track:
+                    cover_url(track["artist"], track["title"], priority=rank * -1 + 2001)
     if current["connected"] and current["playing_music"]:
         prefetch_covers(current["artist"], current["title"])
 
@@ -1641,15 +1674,21 @@ def discover_current_ranking():
     roots = ["https://www.nporadio2.nl/top2000", "https://www.nporadio2.nl/"]
     articles = set()
     for root in roots:
-        direct = excel_links(official_links(root, "cms-assets.nporadio.nl"), YEAR, edition_years)
-        if direct:
-            return direct[0]
-        pages = official_links(root, "www.nporadio2.nl")
+        try:
+            direct = excel_links(official_links(root, "cms-assets.nporadio.nl"), YEAR, edition_years)
+            if direct:
+                return direct[0]
+            pages = official_links(root, "www.nporadio2.nl")
+        except requests.RequestException:
+            continue
         articles.update(p for p in pages if ("/nieuws/top2000/" in urlsplit(p).path or
                         "/top2000/nieuws/" in urlsplit(p).path) and str(YEAR) in urlsplit(p).path
                         and "lijst" in urlsplit(p).path)
     for article in sorted(articles)[:8]:
-        links = excel_links(official_links(article, "cms-assets.nporadio.nl"), YEAR, edition_years)
+        try:
+            links = excel_links(official_links(article, "cms-assets.nporadio.nl"), YEAR, edition_years)
+        except requests.RequestException:
+            continue
         if links:
             return links[0]
     return None
@@ -1675,6 +1714,7 @@ def save_auto_settings(data):
 def auto_ranking_check(moment=None):
     if not import_lock.acquire(blocking=False):
         return
+    settings = {}
     try:
         settings = auto_settings()
         moment = moment or datetime.now(TZ)
@@ -1686,9 +1726,14 @@ def auto_ranking_check(moment=None):
         url = discover_current_ranking()
         if url:
             download_ranking(YEAR, url)
-            settings.update(imported_year=YEAR, status="Geïmporteerd")
+            settings.update(imported_year=YEAR, status="Geïmporteerd", last_error=None)
             save_auto_settings(settings)
     except Exception as error:
+        settings.update(status="Opnieuw proberen", last_error=type(error).__name__)
+        try:
+            save_auto_settings(settings)
+        except OSError:
+            pass
         print(f"[TOP2000] Automatische import: {type(error).__name__}", flush=True)
     finally:
         import_lock.release()
