@@ -1,6 +1,6 @@
 **Nederlands** | [English](dashboardkaarten.en.md)
 
-# Top 2000-dashboardkaarten (v1.9.0)
+# Top 2000-dashboardkaarten (v1.9.1-beta.1)
 
 De integratie levert zestien losse kaarten. Open Dashboard bewerken → Kaart toevoegen en zoek op Top 2000. Na installatie en herstart vernieuw je de browser. De kaarten worden automatisch geregistreerd; als ze niet verschijnen, voeg als dashboardresource handmatig `/top2000-cards.js?v=1.9.0` toe met type JavaScript-module. Voeg deze resource niet dubbel toe.
 
@@ -62,3 +62,6 @@ De Live tijdlijn toont alleen waargenomen live-nummers, met 25 per pagina. Simul
 type: custom:top2000-timeline-card
 style: top2000
 ```
+
+
+Voor de kaarten **Volgende nummers** en **Recent afgespeeld** is `count` instelbaar van 1 tot 50 in de visuele editor of YAML. Standaard zijn dit respectievelijk 5 en 3.

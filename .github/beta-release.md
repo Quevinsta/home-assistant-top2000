@@ -1,13 +1,13 @@
-# v1.9.0-beta.11
+# v1.9.1-beta.1
 
 ## Nederlands
-- Albumhoezen worden daadwerkelijk lokaal opgeslagen, met begrensde schijfruimte en terugval op de externe afbeelding.
-- De Nu op de radio-kaart en het Control Center gebruiken de lokale Home Assistant-afbeeldingsproxy wanneer beschikbaar.
-- Subtiele fade bij een nummerwisseling, met respect voor verminderde beweging.
+- Suggestie #15: losse kaarten Volgende nummers en Recent afgespeeld instelbaar van 1–50 (standaard 5 en 3).
+- Control Center: stel beide aantallen afzonderlijk in via Bewerken, per mobiele of desktopindeling.
+- Bestaande sensorattributen en notificaties behouden hun oorspronkelijke werking. Alleen werkelijk geregistreerde live-nummers tellen als recent afgespeeld.
+- Uitgebreide lijst bevat compacte gegevens voor noteringen buiten de eerste vijf; nummerhistorie blijft beschikbaar via Ranglijst zoeken.
 
 ## English
-- Store actual artwork locally, with bounded disk usage and external fallback.
-- Now Playing and Control Center use the local Home Assistant image proxy when available.
-- Subtle fade on track changes, respecting reduced-motion preferences.
-
-Physical Home Assistant verification pending.
+- Issue #15: standalone Next tracks and Recently played cards configurable from 1–50 (defaults 5 and 3).
+- Control Center: configure both counts separately via Edit, per mobile or desktop layout.
+- Existing sensor attributes and notifications remain compatible. Recently played only includes observed live tracks.
+- Extended upcoming rows beyond the first five use compact metadata; track history remains available via ranking search.

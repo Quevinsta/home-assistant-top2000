@@ -670,6 +670,14 @@ test("mobile and desktop layouts migrate independently from legacy settings",()=
   storage.set(panel.layoutKey("mobile"),JSON.stringify({order:["music-card"],hidden:["recent-panel"],custom:true}));
   assert.equal(panel.readLayout("mobile").hidden[0],"recent-panel");
   assert.equal(panel.readLayout("desktop").hidden[0],"monitor-card");
+  assert.equal(panel.readLayout("mobile").nextCount,5);
+  assert.equal(panel.readLayout("desktop").recentCount,3);
+  storage.set(panel.layoutKey("mobile"),JSON.stringify({nextCount:15,recentCount:10}));
+  storage.set(panel.layoutKey("desktop"),JSON.stringify({nextCount:80,recentCount:-1}));
+  assert.equal(panel.readLayout("mobile").nextCount,15);
+  assert.equal(panel.readLayout("mobile").recentCount,10);
+  assert.equal(panel.readLayout("desktop").nextCount,50);
+  assert.equal(panel.readLayout("desktop").recentCount,3);
   panel._screenQuery={matches:true};assert.equal(panel.screenProfile(),"mobile");
   panel._screenQuery={matches:false};assert.equal(panel.screenProfile(),"desktop");
 });
@@ -754,4 +762,22 @@ test("Fullscreen is positioned before Edit and unavailable on phones",async()=>{
   assert.equal(nodes.length,2);
   assert.equal(nodes[0].className,"home-link dashboard-edit");
   await panel.toggleTV();assert.notEqual(panel._tvMode,true);
+});
+
+
+test("track count defaults, extended lists and upper bound",()=>{
+  const a=states["sensor.example_nowplaying_2"].attributes;
+  const extended=Array.from({length:60},(_,i)=>({position:200-i,artist:"Track "+i,title:"Song"}));
+  a.next_tracks_extended=extended;a.recent_tracks_extended=extended;
+  try {
+    assert.equal((card("next-tracks").match(/<details class="track-history">/g)||[]).length,5);
+    assert.equal((card("next-tracks",{count:20}).match(/<details class="track-history">/g)||[]).length,20);
+    assert.equal((card("next-tracks",{count:999}).match(/<details class="track-history">/g)||[]).length,50);
+    assert.equal((card("recent-tracks").match(/<div class="track">/g)||[]).length,3);
+    assert.equal((card("recent-tracks",{count:12}).match(/<div class="track">/g)||[]).length,12);
+    for(const kind of ["next-tracks","recent-tracks"]){
+      const C=classes.get("top2000-"+kind+"-card");
+      assert.equal(C.buildConfigForm({states}).schema.find(f=>f.name==="count").selector.number.max,50);
+    }
+  } finally {delete a.next_tracks_extended;delete a.recent_tracks_extended;}
 });

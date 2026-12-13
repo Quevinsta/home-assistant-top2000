@@ -117,3 +117,14 @@ class RecentTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.history.page()["count"], 0)
         self.assertEqual([t["position"] for t in await self.history.update(live(98))], [99])
         self.assertEqual(self.history.page()["count"], 1)
+
+    async def test_extended_completed_preserves_legacy_and_excludes_current(self):
+        for rank in range(2000, 1940, -1):
+            await self.history.update(live(rank))
+        self.assertEqual(len(self.history.state["tracks"]), 3)
+        self.assertEqual([x["position"] for x in self.history.completed()], list(range(1942, 1992)))
+        self.store.async_load.return_value = self.history.state
+        await self.history.load()
+        self.assertEqual(len(self.history.completed()), 50)
+        await self.history.update(live(2000, 2027))
+        self.assertEqual(self.history.completed(), [])

@@ -97,3 +97,12 @@ class RankingTests(unittest.TestCase):
             self.assertEqual(server.repair_metadata("Beyonce", "Unknown"), ("Beyonce", "Unknown"))
         with patch.object(server, "tracks", [track, track]):
             self.assertEqual(server.repair_metadata("Beyonce", "Halo"), ("Beyonce", "Halo"))
+
+    def test_extended_next_tracks_preserves_legacy_five(self):
+        positions = {i: dict(position=i, artist="Example", title=str(i)) for i in range(1, 101)}
+        with patch.object(server, "positions", positions), patch.object(server, "find_track", return_value=(positions[100], 100, "exact")), patch.object(server, "history_for", return_value={}):
+            result = server.ranking_data("Example", "100", test=True)
+            self.assertEqual([t["position"] for t in result["next_tracks"]], list(range(99, 94, -1)))
+            self.assertEqual([t["position"] for t in result["next_tracks_extended"]], list(range(99, 49, -1)))
+        with patch.object(server, "positions", positions), patch.object(server, "find_track", return_value=(positions[2], 100, "exact")), patch.object(server, "history_for", return_value={}):
+            self.assertEqual(len(server.ranking_data("Example", "2", test=True)["next_tracks_extended"]), 1)

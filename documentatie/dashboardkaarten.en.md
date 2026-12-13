@@ -1,6 +1,6 @@
 [Nederlands](dashboardkaarten.md) | **English**
 
-# Top 2000 dashboard cards (v1.9.0)
+# Top 2000 dashboard cards (v1.9.1-beta.1)
 
 The integration provides sixteen standalone cards. Open Edit dashboard → Add card and search for Top 2000. After installation and restart, refresh the browser. Cards are registered automatically. If they do not appear, manually add `/top2000-cards.js?v=1.9.0` as a dashboard resource of type JavaScript module. Do not add the resource twice.
 
@@ -62,3 +62,6 @@ The Live timeline displays observed live tracks only, 25 per page. Simulation an
 type: custom:top2000-timeline-card
 style: top2000
 ```
+
+
+For **Next tracks** and **Recently played**, set `count` from 1 to 50 in the visual editor or YAML. Defaults are 5 and 3, respectively.

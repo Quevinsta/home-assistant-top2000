@@ -942,6 +942,7 @@ def ranking_data(artist, title, test=False):
         "next_title": None,
         "next_position": None,
         "next_tracks": [],
+        "next_tracks_extended": [],
         "ranking_active": active
     }
 
@@ -952,11 +953,13 @@ def ranking_data(artist, title, test=False):
     result.update(history_for(track))
 
     next_track = positions.get(position - 1)
-    result["next_tracks"] = [
-        dict({k: positions[rank][k] for k in ("position", "artist", "title")}, **history_for(positions[rank]))
-        for rank in range(position - 1, max(0, position - 6), -1)
+    result["next_tracks_extended"] = [
+        dict({k: positions[rank][k] for k in ("position", "artist", "title")}, **(history_for(positions[rank]) if position - rank <= 5 else {}))
+        for rank in range(position - 1, max(0, position - 51), -1)
         if rank in positions
     ]
+
+    result["next_tracks"] = result["next_tracks_extended"][:5]
 
     if not active and not test:
         result["historical_position"] = position

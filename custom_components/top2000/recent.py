@@ -79,6 +79,17 @@ class RecentHistory:
             self.state = updated
         return self.state.get("tracks", [])
 
+    def completed(self, limit=50):
+        current = self.state.get("current")
+        if not current:
+            return []
+        rows = {}
+        for track in self.state["timeline"] + self.state["tracks"]:
+            if track["year"] == current["year"] and track["position"] > current["position"]:
+                rows.setdefault(track["position"], track)
+        return [{k: rows[rank][k] for k in ("year", "position", "artist", "title")}
+                for rank in sorted(rows)[:max(0, min(50, limit))]]
+
     def page(self, offset=0):
         timeline = self.state["timeline"]
         current = self.state.get("current") or {}

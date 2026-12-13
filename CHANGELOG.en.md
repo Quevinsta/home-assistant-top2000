@@ -1,3 +1,10 @@
+## v1.9.1-beta.1
+
+- Issue #15: standalone Next tracks and Recently played cards configurable from 1–50 (defaults 5 and 3).
+- Control Center: configure both counts separately via Edit, per mobile or desktop layout.
+- Existing sensor attributes and notifications remain compatible. Recently played only includes observed live tracks.
+- Extended upcoming rows beyond the first five use compact metadata; track history remains available via ranking search.
+
 ## v1.9.0
 
 - Live timeline, daily schedule and spoiler-free mode.

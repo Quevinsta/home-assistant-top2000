@@ -114,7 +114,8 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
     return candidates.length===1?candidates[0].entity_id:undefined;
   };
   const instanceAmbiguous=(hass,c)=>!automaticInstance(hass)&&!c.instance&&!c.nowplaying&&!c.entity_overrides?.nowplaying&&(roleCandidates(hass,"nowplaying").length>1||new Set(rolesAll.flatMap(role=>roleCandidates(hass,role).map(e=>registryKey(hass,e.entity_id))).filter(Boolean)).size>1);
-  const configLabel=schema=>({instance:"Top 2000-integratie",style:"Stijl",show_cover:"Albumhoes tonen",show_rank:"Ranglijstpositie tonen",title:"Titel",hide_during_live:"Verbergen tijdens uitzending"}[schema.name]||schema.name);
+  const countLimit=(value,fallback)=>Number.isInteger(Number(value))&&Number(value)>=1?Math.min(50,Number(value)):fallback;
+  const configLabel=schema=>({count:"Aantal nummers",instance:"Top 2000-integratie",style:"Stijl",show_cover:"Albumhoes tonen",show_rank:"Ranglijstpositie tonen",title:"Titel",hide_during_live:"Verbergen tijdens uitzending"}[schema.name]||schema.name);
   const streamUrl = "https://icecast.omroep.nl/radio2-bb-mp3";
   const isRadio = e => {
     const a = e?.attributes || {};
@@ -210,7 +211,8 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
           if (!available(state(test?"test":"nowplaying"))) { body = missing; break; }
           body = '<div class="media now-playing"><div class="copy"><h2>'+esc(broadcastLabel || a.artist || (live.connected?(live.metadata_status==="unknown"?"Nummerinformatie onbekend":"Radioprogramma"):"Geen verbinding"))+'</h2><p>'+esc(a.title || "")+'</p><small>'+esc(test?"Testmodus":live.metadata_status==="transition"?"Laatst bekende nummer · metadata wisselt":live.ranking_active?"Live ranglijst":rank!=null?"Historische notering "+(a.list_year||""):"NPO Radio 2")+'</small>'+historyMarkup(a,esc)+(c.show_cover===false&&rank!=null&&c.show_rank!==false?'<b class="rank">#'+esc(rank)+'</b>':"")+'</div>'+(c.show_cover!==false?'<div class="art">'+(broadcastTile||stationMarkup||coverMarkup||'<img alt="Top 2000" src="/top2000-artwork-fallback.png">')+(rank!=null&&c.show_rank!==false?'<b class="rank">#'+esc(rank)+'</b>':"")+'</div>':"")+'</div>'+(Array.isArray(a.history)&&a.history.length?'<details id="current-history" class="track-history"><summary>Nummerinformatie &amp; historie</summary>'+trackHistoryDetail(a,a.list_year,esc)+'</details>':""); break;
         case "recent-tracks": {
-          const history=Array.isArray(live.recent_tracks)?live.recent_tracks.slice(0,3):[];
+          const recent=live.recent_tracks_extended??live.recent_tracks;
+          const history=Array.isArray(recent)?recent.slice(0,countLimit(c.count,3)):[];
           body=history.map(t=>'<div class="track"><b>#'+esc(t.position)+'</b><span>'+esc(t.artist)+'<small>'+esc(t.title)+'</small></span></div>').join("")||'<p class="muted">Beschikbaar tijdens de Top 2000</p>';break;
         }
         case "vote-statistics": {
@@ -230,8 +232,9 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
           if (!available(state(test?"test":"nowplaying"))) { body = missing; break; }
           body = '<h2>'+esc(a.progress!=null&&(test||live.ranking_active)?a.progress+"%":played===0?"0 / "+total:"Nog niet actief")+'</h2>'+bar(test||live.ranking_active?a.progress:0)+'<div class="counts"><span>Afgespeeld <b>'+esc(played??"–")+'</b></span><span>Resterend <b>'+esc(played===null?"–":total-played)+'</b></span></div>'; break;
         case "next-tracks": {
-          const n = Math.max(1,Math.min(5,Number(c.count)||5));
-          body = (Array.isArray(a.next_tracks)?a.next_tracks.filter(t=>t&&typeof t==="object").slice(0,n):[]).map(t=>'<details class="track-history"><summary><b>#'+esc(t.position)+'</b><span>'+esc(t.artist)+'<small>'+esc(t.title)+'</small></span></summary>'+trackHistoryDetail(t,a.list_year,esc)+'</details>').join("")||missing;
+          const n = countLimit(c.count,5);
+          const next=a.next_tracks_extended??a.next_tracks;
+          body = (Array.isArray(next)?next.filter(t=>t&&typeof t==="object").slice(0,n):[]).map(t=>'<details class="track-history"><summary><b>#'+esc(t.position)+'</b><span>'+esc(t.artist)+'<small>'+esc(t.title)+'</small></span></summary>'+trackHistoryDetail(t,a.list_year,esc)+'</details>').join("")||missing;
           body += '<small>'+esc(test?"Testlijst":live.ranking_active?"Volgende noteringen":"Historische lijst, geen radiovoorspelling")+'</small>'; break;
         }
         case "status":
@@ -396,14 +399,14 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
     if (customElements.get(tag)) continue;
     class Card extends TopCard {
       get kind() {return kind;}
-      static getStubConfig() { return {style:"top2000",...(["now-playing","program"].includes(kind)?{show_cover:true}:{}),...(kind==="now-playing"?{show_rank:true}:{})}; }
+      static getStubConfig() { return {style:"top2000",...(kind==="next-tracks"?{count:5}:kind==="recent-tracks"?{count:3}:{}),...(["now-playing","program"].includes(kind)?{show_cover:true}:{}),...(kind==="now-playing"?{show_rank:true}:{})}; }
       static getConfigElement(){return createCardEditor(this);}
       static buildConfigForm(hass,config={}) {
         const schema = [{name:"title",selector:{text:{}}},{name:"style",selector:{select:{options:[{value:"top2000",label:"Top 2000 (rood/petrol)"},{value:"theme",label:"Home Assistant-thema"}]}}},...(roles.length?[...instanceFields(hass,config),{name:"entity_overrides",type:"expandable",title:"Entiteiten handmatig instellen (optioneel)",schema:roles.map(role=>({name:role,required:false,selector:{entity:{domain:role==="testmodus"?"switch":"sensor",integration:"top2000"}}}))}]:[])];
         if (["now-playing","program"].includes(kind)) schema.push({name:"show_cover",selector:{boolean:{}}});
         if (kind==="now-playing") schema.push({name:"show_rank",selector:{boolean:{}}});
         if (kind==="countdown") schema.push({name:"hide_during_live",selector:{boolean:{}}});
-        if (kind==="next-tracks") schema.push({name:"count",selector:{number:{min:1,max:5,mode:"box"}}});
+        if (["next-tracks","recent-tracks"].includes(kind)) schema.push({name:"count",selector:{number:{min:1,max:50,step:1,mode:"box"}}});
         if (kind==="radio") schema.push({name:"speaker",selector:{entity:{domain:"media_player"}}},{name:"speakers",selector:{entity:{domain:"media_player",multiple:true}}});
         return {schema,computeLabel:configLabel};
       }
