@@ -64,6 +64,33 @@ def advance(state, live, observed_at=None):
     }
 
 
+def listening_summary(state, lists, year, *, favorites=False):
+    """Count only actually observed, completed tracks, never inferred ranks."""
+    import unicodedata
+    def key(value):
+        return "".join(c for c in unicodedata.normalize("NFKD", value.casefold()) if c.isalnum())
+    state = migrate(state)
+    current = state.get("current") or {}
+    completed = {t["position"]: t for t in state["timeline"]
+                 if t["year"] == year and current.get("year") == year
+                 and t["position"] > current["position"]}
+    result = {}
+    for row in lists:
+        if favorites:
+            items = row.get("items", [])
+            pairs = {(key(i["artist"]), key(i["title"])) for i in items}
+            artists = {a for a, title in pairs if not title}
+            played = sum(key(t["artist"]) in artists or
+                         (key(t["artist"]), key(t["title"])) in pairs
+                         for t in completed.values())
+        else:
+            ranks = {t.get("position") for t in row.get("tracks", [])
+                     if type(t.get("position")) is int}
+            played = len(ranks.intersection(completed))
+        result[row["id"]] = played
+    return result
+
+
 class RecentHistory:
     def __init__(self, store):
         self.store = store
