@@ -15,7 +15,7 @@ from homeassistant.helpers.storage import Store
 from .const import DOMAIN, CONF_SHOW_CONTROL_CENTER, CONF_ALLOW_NON_ADMIN, CONF_FESTIVE_THEME, CONF_FESTIVE_ANIMATIONS, CONF_FESTIVE_PREVIEW
 from .api import lees_api
 from .favorites import clean_lists, events as favorite_events
-from .recent import RecentHistory
+from .recent import RecentHistory, listening_summary
 
 _LOGGER = logging.getLogger(__name__)
 VERSION = json.loads(Path(__file__).with_name("manifest.json").read_text(encoding="utf-8"))["version"]
@@ -66,6 +66,10 @@ async def async_setup_entry(hass, entry):
             live["recent_tracks_extended"] = recent.completed()
             live["timeline_count"] = len(recent.state["timeline"])
             live["timeline_year"] = (recent.state.get("current") or {}).get("year")
+        votes = gegevens.get("votes")
+        if votes is not None and votes.get("ready"):
+            votes["observed_completed"] = listening_summary(
+                recent.state, votes.get("lists", []), votes.get("year"))
         await vote_events.update(gegevens)
         async with favorite_lock:
             data = favorites["data"]
@@ -291,7 +295,13 @@ async def websocket_favorites(hass, connection, msg):
             except (ValueError, TypeError, AttributeError, OSError):
                 connection.send_error(msg["id"], "invalid", "Favorieten niet opgeslagen")
                 return
-        connection.send_result(msg["id"], {"lists": state["data"]["lists"], "revision": state["data"].get("revision", 0)})
+        history = hass.data.get("top2000_timeline", {}).get(entity.config_entry_id)
+        coordinator = hass.data.get(DOMAIN, {}).get(entity.config_entry_id)
+        live = (coordinator.data or {}).get("nowplaying", {}) if coordinator else {}
+        observed = listening_summary(history.state, state["data"]["lists"],
+                                     live.get("year"), favorites=True) if history else {}
+        connection.send_result(msg["id"], {"lists": state["data"]["lists"],
+            "revision": state["data"].get("revision", 0), "observed_completed": observed})
 
 
 @websocket_api.websocket_command({
