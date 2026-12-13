@@ -29,7 +29,7 @@ class CoverTests(unittest.TestCase):
         positions = {i: dict(position=i, artist="A", title=str(i)) for i in range(1, 2001)}
         with patch.object(server, "positions", positions), patch.object(server, "list_year", server.YEAR), patch.object(server, "find_track", return_value=(positions[100], 100, "exact")), patch.object(server, "phase", return_value="live"):
             server.prefetch_covers("A", "100")
-            self.assertEqual(list(server.cover_jobs), ["a|100", "a|99", "a|98", "a|97"])
+            self.assertEqual(list(server.cover_jobs), ["a|100", "a|99", "a|98", "a|97", "a|96", "a|95"])
             server.cover_jobs.clear()
             with patch.object(server, "phase", return_value="countdown"):
                 server.prefetch_covers("A", "100")
@@ -109,3 +109,14 @@ class CoverTests(unittest.TestCase):
                 server.fetch_cover(*server.next_cover_job())
                 self.assertEqual(get.call_count, 2)
                 self.assertEqual(server.cover_url("Tag team", "Whoomp"), "https://is1-ssl.mzstatic.com/example/300x300bb.jpg")
+
+class ScheduleMergeTests(unittest.TestCase):
+    def test_midnight_and_authoritative_overlap(self):
+        from datetime import datetime, timedelta
+        midnight = datetime(2026,12,14,tzinfo=server.TZ)
+        def row(start,end,name):
+            return dict(start=midnight+timedelta(hours=start),end=midnight+timedelta(hours=end),name=name)
+        old = [row(-2,0,"Evening"),row(0,3,"Old"),row(3,6,"Next")]
+        incoming = [row(0,3,"New")]
+        self.assertEqual([x["name"] for x in server.merge_schedule(old,incoming,midnight)],
+                         ["New","Next"])
