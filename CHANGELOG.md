@@ -1,6 +1,8 @@
 ## v1.9.1
 
-## 1.9.2-beta.1
+## 1.9.2
+
+- Fullscreen past zich aan het schermformaat aan; Opslaan vooraan en Exporteren/Importeren achteraan.
 
 - Verbeterde lijstimport, herstel radiometadata, albumhoesprefetch, programmering, luisteroverzicht en compacte indeling met import/export.
 
