@@ -289,6 +289,9 @@ class Top2000Panel extends HTMLElement {
       compactCheck.onchange=()=>{draft.compact=compactCheck.checked;};
       compactLabel.append(compactCheck,document.createTextNode(" "+this.layoutText("Compacte weergave","Compact layout")));editor.append(compactLabel);
       const footer=document.createElement("div");footer.className="layout-footer";editor.append(footer);
+      addButton(footer,this.layoutText("Opslaan","Save"),()=>{try{for(const [screen,value] of drafts)localStorage.setItem(this.layoutKey(screen),JSON.stringify(value));}catch{const p=document.createElement("p");p.textContent=this.layoutText("Opslaan mislukt: browseropslag niet beschikbaar.","Unable to save: browser storage unavailable.");editor.append(p);return;}close();});
+      addButton(footer,this.layoutText("Annuleren","Cancel"),close);
+      addButton(footer,this.layoutText("Standaard herstellen","Restore defaults"),()=>{draft.order=this.layoutSegments().map(([id])=>id);draft.hidden=[];draft.custom=false;draft.compact=false;draft.nextCount=5;draft.recentCount=3;draw();});
       addButton(footer,this.layoutText("Exporteren","Export"),()=>{
         const profiles=Object.fromEntries(["mobile","desktop"].map(p=>[p,drafts.get(p)||this.readLayout(p)]));
         const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,profiles},null,2)],{type:"application/json"}));
@@ -304,9 +307,6 @@ class Top2000Panel extends HTMLElement {
         for(const [p,v] of values)drafts.set(p,v);draft=drafts.get(profile);draw();
       }catch{const p=document.createElement("p");p.textContent=this.layoutText("Ongeldig indelingsbestand. Instellingen niet gewijzigd.","Invalid layout file. Settings unchanged.");editor.append(p);}};
 
-      addButton(footer,this.layoutText("Opslaan","Save"),()=>{try{for(const [screen,value] of drafts)localStorage.setItem(this.layoutKey(screen),JSON.stringify(value));}catch{const p=document.createElement("p");p.textContent=this.layoutText("Opslaan mislukt: browseropslag niet beschikbaar.","Unable to save: browser storage unavailable.");editor.append(p);return;}close();});
-      addButton(footer,this.layoutText("Annuleren","Cancel"),close);
-      addButton(footer,this.layoutText("Standaard herstellen","Restore defaults"),()=>{draft.order=this.layoutSegments().map(([id])=>id);draft.hidden=[];draft.custom=false;draft.compact=false;draft.nextCount=5;draft.recentCount=3;draw();});
     };
     draw();
   }
