@@ -8,9 +8,7 @@
 
 **The list of lists, directly in your Home Assistant.**
 
-![Integration](https://img.shields.io/badge/integratie-1.9.5-06434b)
-![App](https://img.shields.io/badge/app-1.9.5-e50914)
-[![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
+[![Stable release – app and integration](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=app%20%2B%20integration&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacy checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
 
@@ -18,7 +16,7 @@
 
 </div>
 
-> Independent community project by Quevinsta. Stable release: **v1.9.5**. The 2026 live broadcast has not yet been tested in practice.
+> Independent community project by Quevinsta. The app and integration are released together. The official 2026 ranking and hourly schedule are available. The 2026 live broadcast has not yet been tested in practice.
 
 ## Features
 
@@ -35,16 +33,22 @@
 **Rankings and statistics**
 - Automatic official ranking imports, local ranking management and historical rankings from 1999.
 - Ranking search, interactive track history, artist statistics, Insights and year-on-year movement.
-- Personal voting lists, favorites, notifications and indicative calendar.
+- Personal voting lists, favorites, notifications and calendar with official hourly windows where available.
 
 **Management and reliability**
 - Server monitoring, live simulation without real notifications and privacy-conscious diagnostics.
 
-## Current release – v1.9.5
+## New in v1.9.6
 
-**Improved insights and reliable track matching.** The 2025/2026 comparison is corrected, voting lists retain their scroll position, and artwork remains stable during playback.
+**Official broadcast schedule.** The server app includes the schedule for all 2,000 entries in the 2026 Top 2000, divided into 168 official NPO hourly windows from December 25 to 31.
 
-[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.5) · [Full changelog](CHANGELOG.en.md) · [All releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
+- Official hourly windows in ranking search, voting lists, favorites, daily schedule and the favorites calendar.
+- Automatic checks of the official NPO PDF every six hours; the last valid schedule remains available if a check fails.
+- No false precision: a window shows the planned broadcast hour, not a track's exact start time. Notifications still depend on the actual live ranking position.
+
+Update both the app and integration. You do not need to reimport a complete 2026 ranking that is already loaded.
+
+[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.6) · [Full changelog](CHANGELOG.en.md) · [All releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
 
 **Historical database:** special thanks to **Erwin Groenhof**, creator and maintainer of the [Top 2000 Database](https://top2000database.wordpress.com/). His independent archive provides historical editions from 1999 onward.
 
@@ -71,7 +75,7 @@ Open the app web interface. Select the desired editions and download them direct
 ### Download official rankings
 Open the app, select the desired years and click **Importeer geselecteerde edities** (Import selected editions), or select **Importeer alle ontbrekende officiële edities** to download missing historical Excel rankings (2020–2026) directly from NPO Radio 2. Existing editions are skipped. Under **Geïmporteerde ranglijsten beheren** (Manage imported rankings), historical editions can be removed after confirmation; the active edition is protected. Manual import remains available. Enable **Nieuwe officiële editie automatisch ophalen** (Automatically retrieve the new official edition) in the app to check the official publication automatically. Checks stop after a successful import. The Home Assistant event `top2000_ranglijst_geimporteerd` contains `year` and `entry_id` (once per edition and integration).
 
-The announcement is scheduled for 14 December 2026, 12:30–13:00 Amsterdam time. Auto-import checks official NPO pages every five minutes from 12:30 and accepts only a complete Excel ranking with 2,000 unique positions. Existing disabled settings are preserved. The announcement countdown disappears on import; the existing `top2000_ranglijst_geimporteerd` event reports automatic import without rankings.
+The official 2026 edition is available. Select edition year 2026 in the app and import the ranking if it is not already loaded. Auto-import accepts only a complete Excel ranking with 2,000 unique positions. Existing disabled settings are preserved. The announcement countdown disappears after a successful import; 2025 remains available as historical data.
 
 Choose **Importeer historische database 1999–2025** to download missing years from [Top 2000 Database – Erwin Groenhof](https://top2000database.wordpress.com/). This unofficial archive never becomes the active ranking; official editions take priority. Expand tracks in now playing, upcoming tracks, Insights or search results.
 
@@ -178,7 +182,7 @@ Edit the Control Center to hide or reorder segments. Layout preferences are stor
 - **Layout:** separate desktop and mobile settings, compact view and settings export/import.
 - **Spoiler-free:** hides upcoming tracks, ranking search, voting lists, favorites and statistics in the Control Center. Current and recent tracks and the live timeline remain visible. The browser remembers the preference; standalone cards, sensors and notifications are unaffected.
 - **Live timeline:** records recognized live rankings only, even when the dashboard is closed (25 per page). Test mode and simulation do not populate it.
-- **Daily schedule:** December 25–31, 50 tracks per page. Official Dutch local hourly windows for 2026 load automatically with the server app. The official NPO PDF is checked periodically; the last valid schedule remains available if a check fails. If no official schedule exists for an edition, estimates are recalculated on a live match and refreshed every five minutes while open. Exact minutes are not known. A complete official ranking is required; alerts remain based on live rank.
+- **Daily schedule:** December 25–31, 50 tracks per page. Official Dutch local hourly windows for 2026 load automatically with the server app. The official NPO PDF is checked every six hours; the last valid schedule remains available if a check fails. If no official schedule exists for an edition, estimates are recalculated on a live match and refreshed every five minutes while open. Exact minutes are not known. A complete official ranking is required; alerts remain based on live rank.
 - **Fullscreen:** adapts the layout to the screen size; longer lists can scroll within their card.
 
 ### Additional dashboard cards
@@ -274,7 +278,9 @@ Screenshots were taken before the live 2026 Top 2000, using the historical 2025 
 
 **Why is the next DJ unknown?** The available programme information does not always include the next broadcast.
 
-**Can I use the 2025 list?** Yes, until the 2026 edition is available. Select the correct edition year during import.
+**Can I use the 2025 list?** Yes, as a historical edition. Use the complete 2026 edition for the current ranking and official schedule.
+
+**Why is an hourly window shown rather than an exact minute?** NPO Radio 2 publishes its planned broadcast times by hour. Actual airtimes may vary; when the official schedule is unavailable, estimates are clearly identified.
 
 **The server is unreachable. What now?** Check that the app is running and review the app and integration logs.
 

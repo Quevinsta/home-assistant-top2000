@@ -8,9 +8,7 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-![Integratie](https://img.shields.io/badge/integratie-1.9.5-06434b)
-![App](https://img.shields.io/badge/app-1.9.5-e50914)
-[![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
+[![Stabiele release – app en integratie](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=app%20%2B%20integratie&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 
 [![Privacycontrole](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
@@ -19,14 +17,14 @@
 
 </div>
 
-> Onafhankelijk communityproject van Quevinsta. Stabiele release: **v1.9.5**. De live-uitzending van 2026 is nog niet in de praktijk getest.
+> Onafhankelijk communityproject van Quevinsta. App en integratie worden samen uitgebracht. De officiële ranglijst en uurplanning van 2026 zijn beschikbaar. De live-uitzending van 2026 is nog niet in de praktijk getest.
 
 ## Functies
 
 **Live volgen**
 - NPO Radio 2-metadata, albumhoes, dj, radioprogramma, countdown en ranglijstvoortgang.
 - Volgende en recent afgespeelde nummers (instelbaar van 1–50, standaard 5 en 3), live tijdlijn en spoilervrije weergave.
-- Dagplanning met indicatieve uitzendtijden en testmodus.
+- Dagplanning met officiële NPO-uurblokken (2026), herkenbare schattingen voor edities zonder planning en testmodus.
 
 **Persoonlijk dashboard**
 - Aanpasbaar Control Center met afzonderlijke desktop- en mobiele indeling, compacte weergave en fullscreen.
@@ -36,16 +34,22 @@
 **Ranglijsten en statistieken**
 - Automatische import van officiële ranglijsten, lokaal ranglijstbeheer en historische noteringen vanaf 1999.
 - Ranglijstzoeker, interactieve nummerhistorie, artiestenstatistieken, Insights, stijgers en dalers.
-- Persoonlijke stemlijsten, favorieten, meldingen en indicatieve kalender.
+- Persoonlijke stemlijsten, favorieten, meldingen en kalender met officiële uurblokken indien beschikbaar.
 
 **Beheer en betrouwbaarheid**
 - Servermonitoring, live-simulatie zonder echte meldingen en privacyvriendelijke diagnostiek.
 
-## Actuele release – v1.9.5
+## Nieuw in v1.9.6
 
-**Betere inzichten en betrouwbare nummerherkenning.** De vergelijking tussen 2025 en 2026 is gecorrigeerd, stemlijsten behouden hun scrollpositie en albumhoezen blijven stabiel tijdens een nummer.
+**Officiële uitzendplanning.** De server-app bevat de planning voor alle 2.000 noteringen van de Top 2000 van 2026, verdeeld over 168 officiële NPO-uurblokken van 25 tot en met 31 december.
 
-[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.5) · [Volledig wijzigingsoverzicht](CHANGELOG.md) · [Alle releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
+- Officiële uurblokken in Ranglijst zoeken, Mijn stemlijst, Favorieten, Dagplanning en de favorietenkalender.
+- Automatische controle van de officiële NPO-PDF om de zes uur; bij een storing blijft de laatst geldige planning beschikbaar.
+- Geen schijnprecisie: een uurblok geeft de geplande uitzendperiode aan, niet het exacte startmoment. Meldingen blijven gebaseerd op de werkelijke livepositie.
+
+Werk zowel de app als de integratie bij. Een reeds geïmporteerde volledige ranglijst van 2026 hoeft niet opnieuw geïmporteerd te worden.
+
+[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.6) · [Volledig wijzigingsoverzicht](CHANGELOG.md) · [Alle releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
 
 **Historische database:** met dank aan **Erwin Groenhof**, maker en beheerder van de [Top 2000 Database](https://top2000database.wordpress.com/). Zijn onafhankelijke archief vormt de bron voor de historische edities vanaf 1999.
 
@@ -72,7 +76,7 @@ Open de webinterface van de app. Vink de gewenste edities aan om ze direct bij N
 ### Officiële ranglijsten ophalen
 Open de app, vink de gewenste edities aan en kies **Importeer geselecteerde edities**, of kies **Importeer alle ontbrekende officiële edities** om historische Excel-lijsten (2020–2026) rechtstreeks bij NPO Radio 2 op te halen. Bestaande edities worden overgeslagen. Onder **Geïmporteerde ranglijsten beheren** kun je historische edities na bevestiging verwijderen; de actieve editie is beschermd. Handmatig importeren blijft beschikbaar. Schakel **Nieuwe officiële editie automatisch ophalen** in de app in om de officiële publicatie automatisch te controleren. Na succesvolle import stopt de controle. Het Home Assistant-event `top2000_ranglijst_geimporteerd` bevat `year` en `entry_id` (één keer per editie en integratie).
 
-De bekendmaking is gepland op 14 december 2026 tussen 12:30 en 13:00 (Nederlandse tijd). Automatische import controleert vanaf 12:30 elke vijf minuten via officiële NPO-pagina’s en accepteert alleen een complete Excel-lijst met 2000 unieke posities. Een eerder uitgeschakelde import blijft uitgeschakeld. Bij een handmatige import blijft 2025 als historie behouden. Na import wordt de bekendmakingscountdown verborgen. Het bestaande event `top2000_ranglijst_geimporteerd` meldt de automatische import (zonder noteringen).
+De officiële editie van 2026 is beschikbaar. Selecteer editiejaar 2026 in de app en importeer de lijst als deze nog niet geladen is. Automatische import accepteert alleen een complete Excel-lijst met 2.000 unieke posities. Een eerder uitgeschakelde import blijft uitgeschakeld. Na succesvolle import verdwijnt de bekendmakingscountdown; editie 2025 blijft als historie bewaard.
 
 Kies **Importeer historische database 1999–2025** om ontbrekende jaren rechtstreeks te downloaden van [Top 2000 Database – Erwin Groenhof](https://top2000database.wordpress.com/). Dit is een onofficieel archief; officiële edities hebben voorrang en het archief wordt nooit de actieve ranglijst. Open nummerinformatie bij Nu op de radio, volgende noteringen, Insights of zoekresultaten.
 
@@ -179,7 +183,7 @@ Bewerk het Control Center om segmenten te verbergen of te verplaatsen. De indeli
 - **Indeling:** afzonderlijk voor desktop en mobiel, met compacte weergave en export/import van instellingen.
 - **Spoilervrij:** verbergt toekomstige nummers, ranglijstzoeken, stemlijsten, favorieten en statistieken in het Control Center. Live-nummers, recente nummers en de tijdlijn blijven zichtbaar. De browser onthoudt de keuze; losse kaarten, sensoren en meldingen veranderen niet.
 - **Live tijdlijn:** registreert uitsluitend herkende live-noteringen, ook zonder geopend dashboard (25 per pagina). Testmodus en simulatie vullen de tijdlijn niet.
-- **Dagplanning:** 25–31 december, 50 nummers per pagina. Officiële Nederlandse uurblokken voor 2026 worden automatisch geladen met de server-app. De officiële NPO-PDF wordt periodiek gecontroleerd; bij een storing blijft de laatst geldige planning beschikbaar. Als er geen officiële planning voor de editie beschikbaar is, worden tijden bij een live-match geschat en elke vijf minuten ververst zolang de planning open is. Exacte minuten zijn niet bekend. Een volledige officiële ranglijst is vereist; meldingen blijven gebaseerd op de livepositie.
+- **Dagplanning:** 25–31 december, 50 nummers per pagina. Officiële Nederlandse uurblokken voor 2026 worden automatisch geladen met de server-app. De officiële NPO-PDF wordt om de zes uur gecontroleerd; bij een storing blijft de laatst geldige planning beschikbaar. Als er geen officiële planning voor de editie beschikbaar is, worden tijden bij een live-match geschat en elke vijf minuten ververst zolang de planning open is. Exacte minuten zijn niet bekend. Een volledige officiële ranglijst is vereist; meldingen blijven gebaseerd op de livepositie.
 - **Fullscreen:** past de indeling aan het schermformaat aan; langere lijsten kunnen binnen hun kaart scrollen.
 
 ### Extra dashboardkaarten
@@ -275,7 +279,9 @@ De screenshots zijn gemaakt vóór de live Top 2000 van 2026, met de historische
 
 **Waarom is de volgende dj onbekend?** De beschikbare programmering bevat niet altijd een volgende uitzending.
 
-**Kan ik de lijst van 2025 gebruiken?** Ja, totdat de editie van 2026 beschikbaar is. Selecteer het juiste editiejaar bij het importeren.
+**Kan ik de lijst van 2025 gebruiken?** Ja, als historische editie. Gebruik de volledige editie 2026 voor de actuele ranglijst en officiële planning.
+
+**Waarom zie ik een uurblok en geen exacte minuut?** NPO Radio 2 publiceert de geplande uitzendtijden per uur. De werkelijke uitzendtijd kan afwijken; een ontbrekende officiële planning wordt herkenbaar als schatting weergegeven.
 
 **De server is niet bereikbaar. Wat nu?** Controleer of de app draait. Bekijk de app- en integratielogboeken.
 
