@@ -8,9 +8,7 @@
 
 **The list of lists, directly in your Home Assistant.**
 
-![Integration](https://img.shields.io/badge/integratie-1.9.1-06434b)
-![App](https://img.shields.io/badge/app-1.9.1-e50914)
-[![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
+[![Stable release – app and integration](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=app%20%2B%20integration&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacy checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
 
@@ -18,46 +16,41 @@
 
 </div>
 
-> Independent community project by Quevinsta. Stable release: **v1.9.1**. The 2026 live broadcast has not yet been tested in practice.
-
-> **New in 1.9.1:** configure upcoming and recently played track counts in the Control Center editor or standalone cards (1–50, defaults 5 and 3).
-
-> **Version 1.9.0.** Open server management → Live simulation after importing a complete ranking. Start a safe eight-scenario preview without actual alerts or changes to radio state. The preview is not a real broadcast field test.
-
-The announcement is scheduled for 14 December 2026, 12:30–13:00 Amsterdam time. Auto-import checks official NPO pages every five minutes from 12:30 and accepts only a complete Excel ranking with 2,000 unique positions. Existing disabled settings are preserved. The announcement countdown disappears on import; the existing `top2000_ranglijst_geimporteerd` event reports automatic import without rankings.
-
-> New in v1.9.0: download privacy-conscious **diagnostics** via the Top 2000 integration in Home Assistant or server management → Download diagnostics. The Top 2000 report contains only fixed technical status fields, not server addresses, logs, names, tracks, voting lists or favorites. Review the full downloaded file before sharing; Home Assistant may add general system information.
-
-> New in v1.9.0: **Daily schedule** in the Control Center. Select December 25–31 and browse upcoming estimated tracks (50 per page). Dutch local times are estimates, recalculated from the recognized live rank and refreshed every five minutes while open. A complete official ranking is required; no times are estimated without a live match during the broadcast. The schedule is hidden in Spoiler-free mode, now toggled in the header.
-
-> New in v1.9.0: turn on **Spoiler-free** in the Control Center to hide upcoming tracks, ranking search, voting lists, favorites and statistics. Current live tracks, recent tracks and the live timeline remain visible. The preference is saved per user in the browser. Standalone cards, sensors and notifications are unchanged.
-
-> New in v1.9.0: add **Top 2000 – Live timeline** to your own dashboard (the sixteenth card).
-
-> New in v1.9.0: **Live timeline** in the Control Center. Records only recognized live rankings, even when the dashboard is closed. Browse 25 tracks per page; times are first observations. Retains the latest observed edition and starts fresh for a new edition. Test mode and simulation do not populate the timeline.
-
-**Historical database:** special thanks to **Erwin Groenhof**, creator and maintainer of the [Top 2000 Database](https://top2000database.wordpress.com/). His independent archive provides historical editions from 1999 onward.
+> Independent community project by Quevinsta. The app and integration are released together. The official 2026 ranking and hourly schedule are available. The 2026 live broadcast has not yet been tested in practice.
 
 ## Features
 
-- Live NPO Radio 2 metadata, album art, DJ and programme.
-- Countdown, test mode, live ranking and next five entries.
-- Historical rankings (from 1999 with optional archive), year-on-year movement and best-known ranking.
-- Ranking search, estimated airtimes and personal voting lists with notifications.
-- Optional radio playback on Home Assistant media players.
-- Sixteen dashboard cards, optional sidebar, home button and non-admin access.
-- Holiday themes, AWTRIX displays and automation blueprints.
-- Automatic official ranking downloads and local ranking management.
-- Insights by edition and expandable track history.
+**Follow live**
+- NPO Radio 2 metadata, album art, DJ, programme, countdown and ranking progress.
+- Upcoming and recently played tracks (configurable from 1–50, defaults 5 and 3), live timeline and spoiler-free view.
+- Daily schedule with official hourly windows (2026) or estimated airtimes, and test mode.
 
-## What's new in v1.8.0
+**Personal dashboard**
+- Customizable Control Center with separate desktop and mobile layouts, compact view and fullscreen.
+- Sixteen standalone dashboard cards, optional sidebar and Home button, non-admin access.
+- Live radio on Home Assistant media players, holiday themes, AWTRIX and automation blueprints.
 
-- Interactive history from 1999, edition Insights and artist statistics.
-- Favorites, voting-list import, notifications and estimated broadcast calendar.
-- Customizable Control Center, fifteen standalone cards and persistent recent live tracks.
-- Automatic test-mode shutdown during the live broadcast.
+**Rankings and statistics**
+- Automatic official ranking imports, local ranking management and historical rankings from 1999.
+- Ranking search, interactive track history, artist statistics, Insights and year-on-year movement.
+- Personal voting lists, favorites, notifications and calendar with official hourly windows where available.
 
-[Full changelog](CHANGELOG.en.md) · [All releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
+**Management and reliability**
+- Server monitoring, live simulation without real notifications and privacy-conscious diagnostics.
+
+## New in v1.9.6
+
+**Official broadcast schedule.** The server app includes the schedule for all 2,000 entries in the 2026 Top 2000, divided into 168 official NPO hourly windows from December 25 to 31.
+
+- Official hourly windows in ranking search, voting lists, favorites, daily schedule and the favorites calendar.
+- Automatic checks of the official NPO PDF every six hours; the last valid schedule remains available if a check fails.
+- No false precision: a window shows the planned broadcast hour, not a track's exact start time. Notifications still depend on the actual live ranking position.
+
+Update both the app and integration. You do not need to reimport a complete 2026 ranking that is already loaded.
+
+[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.6) · [Full changelog](CHANGELOG.en.md) · [All releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
+
+**Historical database:** special thanks to **Erwin Groenhof**, creator and maintainer of the [Top 2000 Database](https://top2000database.wordpress.com/). His independent archive provides historical editions from 1999 onward.
 
 ## Installation
 
@@ -80,7 +73,9 @@ Install Top 2000, start the app and open its web interface. Check the edition ye
 Open the app web interface. Select the desired editions and download them directly from NPO Radio 2, or manually upload the official XLS/XLSX file for the selected year. Verify 2,000 / 2,000 tracks. The previous edition remains usable until the new edition appears.
 
 ### Download official rankings
-Open the app, select the desired years and click **Importeer geselecteerde edities** (Import selected editions), or select **Importeer alle ontbrekende officiële edities** to download missing historical Excel rankings (2020–2025) directly from NPO Radio 2. Existing editions are skipped. Under **Geïmporteerde ranglijsten beheren** (Manage imported rankings), historical editions can be removed after confirmation; the active edition is protected. Manual import remains available. Enable **Nieuwe officiële editie automatisch ophalen** (Automatically retrieve the new official edition) in the app to check the official publication at most every six hours. Checks stop after a successful import. The Home Assistant event `top2000_ranglijst_geimporteerd` contains `year` and `entry_id` (once per edition and integration).
+Open the app, select the desired years and click **Importeer geselecteerde edities** (Import selected editions), or select **Importeer alle ontbrekende officiële edities** to download missing historical Excel rankings (2020–2026) directly from NPO Radio 2. Existing editions are skipped. Under **Geïmporteerde ranglijsten beheren** (Manage imported rankings), historical editions can be removed after confirmation; the active edition is protected. Manual import remains available. Enable **Nieuwe officiële editie automatisch ophalen** (Automatically retrieve the new official edition) in the app to check the official publication automatically. Checks stop after a successful import. The Home Assistant event `top2000_ranglijst_geimporteerd` contains `year` and `entry_id` (once per edition and integration).
+
+The official 2026 edition is available. Select edition year 2026 in the app and import the ranking if it is not already loaded. Auto-import accepts only a complete Excel ranking with 2,000 unique positions. Existing disabled settings are preserved. The announcement countdown disappears after a successful import; 2025 remains available as historical data.
 
 Choose **Importeer historische database 1999–2025** to download missing years from [Top 2000 Database – Erwin Groenhof](https://top2000database.wordpress.com/). This unofficial archive never becomes the active ranking; official editions take priority. Expand tracks in now playing, upcoming tracks, Insights or search results.
 
@@ -105,11 +100,13 @@ Leave the host port disabled for the internal app. The API has no authentication
 
 ### 4. Open the Control Center
 
-Open **Top 2000 Control Center** in the sidebar (available to administrators). Since v1.3.2, administrators can allow regular users through integration options. By default, the panel remains administrators-only. It uses automatically created entities even when their IDs differ. Existing dashboards are not overwritten. Try test mode to preview the ranking display.
+Open **Top 2000 Control Center** in the sidebar (available to administrators). Administrators can allow regular users through integration options. By default, the panel remains administrators-only. It uses automatically created entities even when their IDs differ. Existing dashboards are not overwritten. Try test mode to preview the ranking display.
 
-### Hide the Control Center from the sidebar
+### Control Center in the sidebar
 
-Open **Settings → Devices & services → Top 2000 → Configure** and disable **Show Control Center in sidebar**. Standalone cards, sensors and automations remain available. The option is enabled by default and can be restored at any time. Since v1.3.2, you can also enable **Show Control Center to regular users**. Control Center test mode controls remain administrators-only; radio controls follow normal Home Assistant permissions.
+From v1.9.7: the server app retains its radio icon; the Control Center gets a dedicated TOP 2000 icon. Turn off **Use custom Top 2000 sidebar icon** for the standard dashboard icon and reload Home Assistant. The custom icon follows your Home Assistant theme.
+
+Open **Settings → Devices & services → Top 2000 → Configure** and disable **Show Control Center in sidebar**. Standalone cards, sensors and automations remain available. The option is enabled by default and can be restored at any time. You can also enable **Show Control Center to regular users**. Control Center test mode controls remain administrators-only; radio controls follow normal Home Assistant permissions.
 
 ### Personalize the Control Center
 
@@ -135,6 +132,8 @@ Two optional YAML dashboards are in `home-assistant/`. The built-in Control Cent
 ## Updating
 
 Back up first. Update the server app via Apps and the integration via Marketplace. Select matching stable or beta versions and restart Home Assistant after the integration update. Do not remove the existing integration or entities.
+
+Open server management → Live simulation after importing a complete ranking. Start a safe eight-scenario preview without actual alerts or changes to radio state. The preview is not a real broadcast field test.
 
 ### Testing beta versions (optional)
 
@@ -180,7 +179,13 @@ See the [voting lists and notifications guide](documentatie/stemlijsten.en.md) f
 Open **Favorites** in the Control Center or add the standalone card (`custom:top2000-favorites-card`). Administrators can create up to ten lists with up to one hundred favorites each. Leave the title blank to follow every song by an artist. Lists are stored locally per integration entry, separately from official voting lists. Users with read access to the integration can view them. Import the [Favorites alert blueprint](blueprints/automation/quevinsta/top2000_favorite_notification.yaml) for notifications at 0, 1, 3 or 5 songs remaining during the real broadcast.
 
 ### Personal layout and schedule
-Edit the Control Center to hide or reorder segments. Layout preferences are stored per user in the browser. Import voting lists into new or existing favorites lists. The schedule shows estimated times and refreshes every five minutes while open. Enable the disabled-by-default Top 2000 Favorites calendar entity in Settings → Devices & services → Entities. Calendar entries are estimates, not official broadcast times.
+Edit the Control Center to hide or reorder segments. Layout preferences are stored per user in the browser. Import voting lists into new or existing favorites lists. The schedule shows official NPO hourly windows (2026) where available, or estimated airtimes and refreshes every five minutes while open. Enable the disabled-by-default Top 2000 Favorites calendar entity in Settings → Devices & services → Entities. Calendar entries cover the official hourly window where available, otherwise they are marked as estimates.
+
+- **Layout:** separate desktop and mobile settings, compact view and settings export/import.
+- **Spoiler-free:** hides upcoming tracks, ranking search, voting lists, favorites and statistics in the Control Center. Current and recent tracks and the live timeline remain visible. The browser remembers the preference; standalone cards, sensors and notifications are unaffected.
+- **Live timeline:** records recognized live rankings only, even when the dashboard is closed (25 per page). Test mode and simulation do not populate it.
+- **Daily schedule:** December 25–31, 50 tracks per page. Official Dutch local hourly windows for 2026 load automatically with the server app. The official NPO PDF is checked every six hours; the last valid schedule remains available if a check fails. If no official schedule exists for an edition, estimates are recalculated on a live match and refreshed every five minutes while open. Exact minutes are not known. A complete official ranking is required; alerts remain based on live rank.
+- **Fullscreen:** adapts the layout to the screen size; longer lists can scroll within their card.
 
 ### Additional dashboard cards
 
@@ -188,7 +193,7 @@ Edit the Control Center to hide or reorder segments. Layout preferences are stor
 type: custom:top2000-recent-tracks-card
 style: top2000
 ```
-Shows up to three previously played, observed live tracks. History is stored centrally per integration entry and persists when the dashboard is closed or Home Assistant restarts.
+Shows three previously played, observed live tracks by default (configurable from 1–50). History is stored centrally per integration entry and persists when the dashboard is closed or Home Assistant restarts.
 
 ```yaml
 type: custom:top2000-vote-statistics-card
@@ -267,19 +272,23 @@ Screenshots were taken before the live 2026 Top 2000, using the historical 2025 
 
 **Why is no ranking displayed?** Outside the live Top 2000, a historical position appears only when the track is in the loaded ranking.
 
-**Are the next five tracks a radio prediction?** No. Outside the live broadcast, these are subsequent positions in the historical ranking.
+**Are the upcoming tracks a radio prediction?** No. Outside the live broadcast, these are subsequent positions in the historical ranking.
 
 **Why do I see Radio programme instead of an artist?** The stream does not continuously provide music metadata.
 
-**Why do I see the programme name instead of the current DJ?** NPO programming does not always contain a presenter name. Since v1.0.1, the built-in Control Center shows the programme name instead; the DJ attribute remains empty.
+**Why do I see the programme name instead of the current DJ?** NPO programming does not always contain a presenter name. The built-in Control Center shows the programme name instead; the DJ attribute remains empty.
 
 **Why is the next DJ unknown?** The available programme information does not always include the next broadcast.
 
-**Can I use the 2025 list?** Yes, until the 2026 edition is available. Select the correct edition year during import.
+**Can I use the 2025 list?** Yes, as a historical edition. Use the complete 2026 edition for the current ranking and official schedule.
+
+**Why is an hourly window shown rather than an exact minute?** NPO Radio 2 publishes its planned broadcast times by hour. Actual airtimes may vary; when the official schedule is unavailable, estimates are clearly identified.
 
 **The server is unreachable. What now?** Check that the app is running and review the app and integration logs.
 
 ## Privacy and security
+
+Download privacy-conscious **diagnostics** via the Top 2000 integration in Home Assistant or server management → Download diagnostics. The Top 2000 report contains only fixed technical status fields, not server addresses, logs, names, tracks, voting lists or favorites. Review the full downloaded file before sharing; Home Assistant may add general system information.
 
 The API on port 5060 has no authentication. The host port is disabled by default for new app installations. Do not expose it directly to the internet. The app retrieves public radio and programme information; album artwork is searched via iTunes. Images, including the official logo, may be loaded directly from external servers in the browser. The ranking is stored locally. Optional radio controls use Home Assistant media player actions and store speaker choices locally in the browser. Do not share personal configuration or sensitive logs in GitHub issues. Automated secret and historical filename checks passed. Manual review of images and other personal information is not yet complete.
 
@@ -302,5 +311,4 @@ Questions or problems? Use [GitHub Issues](https://github.com/Quevinsta/home-ass
 - [Troubleshooting](documentatie/probleemoplossing.en.md)
 - [Development plan](documentatie/ontwikkelplan.en.md)
 - [Test plan](documentatie/testplan.en.md)
-- [Initial release notes](documentatie/release-v1.0.0.en.md)
 - [App documentation](top2000/DOCS.en.md)

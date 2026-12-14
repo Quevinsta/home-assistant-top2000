@@ -1,6 +1,34 @@
+## 1.9.6
+
+- Official NPO 2026 schedule: all 2000 ranks in 168 hourly windows, automatically loaded from the bundled schedule and checked at NPO every six hours.
+- Ranking search, voting lists, favorites, daily schedule and calendar show scheduled hourly windows, with clearly labeled estimate fallback.
+- Live alerts remain based on confirmed ranks; no exact-minute predictions.
+
 ## v1.9.1
 
-## 1.9.2-beta.1
+## 1.9.5
+
+- Corrects Bente & Blof to Bente & BLØF in radio metadata and rankings, preserving distinct artist matches.
+- Applies known spellings and unambiguous artist names from imported editions to collaborations, preserving the full artist credit and order.
+- Matches unambiguous short and extended live titles in existing voting lists, without merging studio recordings or different live performances.
+- Preserves each voting list's scroll position and expanded sections during live updates.
+- Keeps the first available cover throughout a track; a later-discovered artwork variant is used on a subsequent play.
+- Uses a shared comparison for new/removed tracks, rises/falls and track history; recognizes artist variants and specific title credits that change across editions. Ambiguous comparisons are reported.
+
+## 1.9.4
+
+- Added the official 2026 Excel download for automatic and manual import.
+- Recognizes the edition year in the compact NPO filename.
+
+## 1.9.3
+
+- Matches unique bracketed-year title variants, e.g. André Hazes – Zij Gelooft In Mij (2000).
+- Preserves exact matches and rejects ambiguous year variants.
+- Restores artist spelling for unique matches.
+
+## 1.9.2
+
+- Fullscreen adapts to viewport dimensions; Save comes first and Export/Import last.
 
 - Improved ranking import, metadata recovery, artwork prefetch, programme scheduling, listening summaries and compact layout with import/export.
 

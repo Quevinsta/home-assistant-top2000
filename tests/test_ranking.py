@@ -16,7 +16,7 @@ class RankingTests(unittest.TestCase):
                               title="Bohemian Rhapsody" if i == 1 else "Song")
                      for i in range(1, 2001)}
         client = server.app.test_client()
-        with patch.object(server, "positions", positions), patch.object(server, "list_year", server.YEAR), patch.object(server, "estimate_anchor", return_value=(server.START, 2000)):
+        with patch.object(server, "positions", positions), patch.object(server, "list_year", server.YEAR), patch.object(server, "broadcast_schedule", {}), patch.object(server, "estimate_anchor", return_value=(server.START, 2000)):
             first = client.get("/ranking").get_json()
             self.assertEqual(len(first["tracks"]), 50)
             self.assertEqual(first["total"], 2000)
@@ -38,7 +38,7 @@ class RankingTests(unittest.TestCase):
     def test_day_planning(self):
         positions = {i: dict(position=i, artist="Example", title="Song") for i in range(1, 2001)}
         client = server.app.test_client()
-        with patch.object(server, "positions", positions), patch.object(server, "list_year", server.YEAR), patch.object(server, "estimate_anchor", return_value=(server.START, 2000)):
+        with patch.object(server, "positions", positions), patch.object(server, "list_year", server.YEAR), patch.object(server, "broadcast_schedule", {}), patch.object(server, "estimate_anchor", return_value=(server.START, 2000)):
             first = client.get("/day-planning?day=0").get_json()
             self.assertEqual(first["status"], "ready")
             self.assertEqual(first["tracks"][0]["position"], 2000)
@@ -106,3 +106,53 @@ class RankingTests(unittest.TestCase):
             self.assertEqual([t["position"] for t in result["next_tracks_extended"]], list(range(99, 49, -1)))
         with patch.object(server, "positions", positions), patch.object(server, "find_track", return_value=(positions[2], 100, "exact")), patch.object(server, "history_for", return_value={}):
             self.assertEqual(len(server.ranking_data("Example", "2", test=True)["next_tracks_extended"]), 1)
+
+    def test_recording_year_variant(self):
+        def row(title, rank=439):
+            return dict(artist="André Hazes", title=title, position=rank,
+                        _artist=server.normalize_artist("André Hazes"), _title=server.normalize(title))
+        track = row("Zij Gelooft In Mij (2000)")
+        with patch.object(server, "tracks", [track]), patch.object(server, "artist_spellings", {}):
+            self.assertEqual(server.find_track("Andre Hazes", "Zij gelooft in mij"), (track, 100, "year_variant"))
+            self.assertEqual(server.repair_metadata("Andre Hazes", "Zij gelooft in mij"), ("André Hazes", "Zij gelooft in mij"))
+            self.assertIsNone(server.find_track("Andre Hazes", "Zij gelooft in mij (1981)")[0])
+            self.assertIsNone(server.find_track("Andre Hazes Jr.", "Zij gelooft in mij")[0])
+        with patch.object(server, "tracks", [track, row("Zij Gelooft In Mij (1981)", 500)]):
+            self.assertEqual(server.find_track("Andre Hazes", "Zij gelooft in mij"), (None, None, "ambiguous"))
+            self.assertEqual(server.find_track("Andre Hazes", "Zij gelooft in mij (2000)")[0], track)
+        self.assertEqual(server.title_year_variant("1999"), ("1999", None))
+        self.assertEqual(server.title_year_variant("Song (Live)"), ("songlive", None))
+
+    def test_bente_blof_collaboration_spelling(self):
+        for raw, expected in (("Bente & Blof", "Bente & BLØF"),
+                              ("BENTE & BLØF", "Bente & BLØF"),
+                              ("Blof & Bente", "BLØF & Bente")):
+            self.assertEqual(server.repair_metadata(raw, "Example"), (expected, "Example"))
+            self.assertEqual(server.normalize_artist(raw), server.normalize_artist(expected))
+        self.assertNotEqual(server.normalize_artist("BLØF"), server.normalize_artist("Bente & BLØF"))
+        self.assertEqual(server.display_artist("Blof Tribute"), "Blof Tribute")
+
+    def test_collaboration_spelling_is_general(self):
+        editions = {2026: [
+            {"artist": "Fleetwood Mac"}, {"artist": "Édith Piaf"},
+            {"artist": "Example Band"}, {"artist": "Example band"},
+            {"artist": "Simon & Garfunkel"},
+        ]}
+        with patch.object(server, "artist_spellings", server.build_artist_spellings(editions)):
+            examples = (
+                ("Blof & Ac/dc", "BLØF & AC/DC"),
+                ("Abba feat. motorhead", "ABBA feat. Motörhead"),
+                ("fleetwood mac ft. blof", "Fleetwood Mac ft. BLØF"),
+                ("éDITH pIAF & abba", "Édith Piaf & ABBA"),
+                ("SIMON & GARFUNKEL", "Simon & Garfunkel"),
+                ("EXAMPLE BAND & blof", "EXAMPLE BAND & BLØF"),
+                ("Abba Tribute & blof", "Abba Tribute & BLØF"),
+                ("AC/DC", "AC/DC"),
+            )
+            for raw, expected in examples:
+                with self.subTest(raw=raw):
+                    self.assertEqual(server.radio_artist(raw), expected)
+                    self.assertEqual(server.normalize_artist(raw), server.normalize_artist(expected))
+            self.assertNotEqual(server.normalize_artist("ABBA & BLØF"), server.normalize_artist("BLØF"))
+            self.assertNotEqual(server.normalize_artist("ABBA & BLØF"), server.normalize_artist("BLØF & ABBA"))
+            self.assertNotEqual(server.normalize_artist("ABBA Tribute"), server.normalize_artist("ABBA"))

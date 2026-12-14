@@ -6,7 +6,7 @@ from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig, SelectSelectorMode
-from .const import DOMAIN, DEFAULT_URL, STABLE_URLS, BETA_URLS, CONF_SHOW_CONTROL_CENTER, CONF_ALLOW_NON_ADMIN, CONF_FESTIVE_THEME, CONF_FESTIVE_ANIMATIONS, CONF_FESTIVE_PREVIEW
+from .const import DOMAIN, DEFAULT_URL, STABLE_URLS, BETA_URLS, CONF_SHOW_CONTROL_CENTER, CONF_ALLOW_NON_ADMIN, CONF_FESTIVE_THEME, CONF_FESTIVE_ANIMATIONS, CONF_FESTIVE_PREVIEW, CONF_CUSTOM_SIDEBAR_ICON
 from .api import lees_api
 
 class Top2000ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -82,6 +82,8 @@ class Top2000OptionsFlow(config_entries.OptionsFlow):
             vol.Optional("home_dashboard_path", default=self.config_entry.options.get("home_dashboard_path", "")): str,
             vol.Required(CONF_SHOW_CONTROL_CENTER,
                          default=self.config_entry.options.get(CONF_SHOW_CONTROL_CENTER, True)): bool,
+            vol.Required(CONF_CUSTOM_SIDEBAR_ICON,
+                         default=self.config_entry.options.get(CONF_CUSTOM_SIDEBAR_ICON, True)): bool,
             vol.Required(CONF_ALLOW_NON_ADMIN,
                          default=self.config_entry.options.get(CONF_ALLOW_NON_ADMIN, False)): bool,
             vol.Required(CONF_FESTIVE_THEME, default=self.config_entry.options.get(CONF_FESTIVE_THEME, True)): bool,

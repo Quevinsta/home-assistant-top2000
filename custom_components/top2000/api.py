@@ -1,6 +1,7 @@
 """Validatie en begrenzing van Top 2000 API-antwoorden."""
 import json
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 VELDEN = {
     "day-planning": {"year": int, "days": list, "day": int, "status": str, "total": int, "offset": int, "page_size": int, "tracks": list},
@@ -14,6 +15,32 @@ VELDEN = {
     "program": {"program_available": bool},
     "test": {"artist": str, "title": str},
 }
+
+def airtime(track):
+    """Return a validated official range or a legacy estimate."""
+    source = track.get("airtime_source")
+    if source == "official":
+        if not all(isinstance(track.get(k), str) for k in ("broadcast_start", "broadcast_end")):
+            raise ValueError("Ongeldig officieel uurblok")
+        start = datetime.fromisoformat(track["broadcast_start"])
+        end = datetime.fromisoformat(track["broadcast_end"])
+        local = start.astimezone(ZoneInfo("Europe/Amsterdam")) if start.tzinfo else start
+        if (start.tzinfo is None or end.tzinfo is None or end-start != timedelta(hours=1)
+                or local.minute or local.second or local.microsecond or track.get("estimated_time") is not None):
+            raise ValueError("Ongeldig officieel uurblok")
+        return local
+    if source not in (None, "estimated") or track.get("broadcast_start") is not None or track.get("broadcast_end") is not None:
+        raise ValueError("Ongeldige bron uitzendtijd")
+    value = track.get("estimated_time")
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError("Ongeldige tijdschatting")
+    timestamp = datetime.fromisoformat(value)
+    if timestamp.tzinfo is None:
+        raise ValueError("Ongeldige tijdschatting")
+    return timestamp.astimezone(ZoneInfo("Europe/Amsterdam"))
+
 
 def valideer(pad, gegevens):
     if not isinstance(gegevens, dict):
@@ -30,10 +57,10 @@ def valideer(pad, gegevens):
             if not isinstance(value, str) or date.fromisoformat(value).isoformat() != value:
                 raise ValueError("Ongeldige datum")
         for track in tracks:
-            if not isinstance(track, dict) or type(track.get("position")) is not int or not 1 <= track["position"] <= 2000 or not all(isinstance(track.get(k), str) for k in ("artist", "title", "estimated_time")):
+            if not isinstance(track, dict) or type(track.get("position")) is not int or not 1 <= track["position"] <= 2000 or not all(isinstance(track.get(k), str) for k in ("artist", "title")):
                 raise ValueError("Ongeldig planningsnummer")
-            timestamp = datetime.fromisoformat(track["estimated_time"])
-            if timestamp.tzinfo is None or timestamp.date().isoformat() != days[day]:
+            timestamp = airtime(track)
+            if timestamp is None or timestamp.date().isoformat() != days[day]:
                 raise ValueError("Ongeldige tijdschatting")
     if pad == "insights":
         years, stats = gegevens["years"], gegevens.get("stats")
@@ -70,6 +97,7 @@ def valideer(pad, gegevens):
         for track in gegevens["tracks"]:
             if not isinstance(track, dict) or type(track.get("position")) is not int or not 1 <= track["position"] <= 2000 or not all(isinstance(track.get(k), str) for k in ("artist", "title")):
                 raise ValueError("Ongeldig ranglijstnummer")
+            airtime(track)
     if pad == "votes":
         if len(gegevens["lists"]) > 10:
             raise ValueError("Te veel stemlijsten")
@@ -79,6 +107,7 @@ def valideer(pad, gegevens):
             for track in vote["tracks"]:
                 if not isinstance(track, dict) or not all(isinstance(track.get(k), str) for k in ("artist", "title")) or (track.get("position") is not None and type(track["position"]) is not int):
                     raise ValueError("Ongeldig stemlijstnummer")
+                airtime(track)
     return gegevens
 
 async def lees_api(sessie, url, pad, timeout=10, limiet=262144, params=None):

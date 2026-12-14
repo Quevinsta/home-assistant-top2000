@@ -454,12 +454,16 @@ section{padding:14px;border-radius:16px}.eyebrow{margin-bottom:10px}.music{min-h
     const previousVotes = root.getElementById("votes-panel");
     if (previousVotes) this._votesOpen = previousVotes.open;
     const previousCard = root.getElementById("vote-card");
+    const voteView = previousCard?.captureVoteView?.();
     const animationTimes = previousFestiveTheme === festive.theme && festive.animations ? festiveAnimationTimes(root) : [];
     const opened = [...(root.querySelectorAll?.("#current-history, details.track-history, details.history-all")||[])].map((e,i)=>e.open?i:-1);
     const previousCover=root.querySelector?.(".art img:not(.station-logo)");
     const artworkKey=JSON.stringify([a.artist,a.title,coverSource]);
-    const keepCover=this._artworkKey===artworkKey&&previousCover;
+    const artworkIdentity=JSON.stringify([a.artist,a.title,a.cover_url]);
+    const keepCover=previousCover&&(this._artworkKey===artworkKey||
+      (this._artworkIdentity===artworkIdentity&&previousCover.dataset?.coverLoaded==="true"));
     this._artworkKey=artworkKey;
+    this._artworkIdentity=artworkIdentity;
     root.innerHTML = html;
     if(keepCover){const replacement=root.querySelector?.(".art img:not(.station-logo)");if(replacement)replacement.replaceWith(previousCover);}
 
@@ -524,7 +528,7 @@ section{padding:14px;border-radius:16px}.eyebrow{margin-bottom:10px}.music{min-h
     const votesPanel = root.getElementById("votes-panel");
     if (votesPanel) votesPanel.open = this._votesOpen === true;
     if (previousCard && root.getElementById("vote-card")) root.getElementById("vote-card").replaceWith(previousCard);
-    const voteCard=root.getElementById("vote-card"); if(voteCard?.setConfig){voteCard.setConfig({votes:ids.votes,compact:true});voteCard.hass=this._hass;} else if(voteCard) customElements.whenDefined("top2000-votes-card").then(()=>{if(voteCard.isConnected){voteCard.setConfig({votes:ids.votes,compact:true});voteCard.hass=this._hass;}});
+    const voteCard=root.getElementById("vote-card"); if(voteCard?.setConfig){voteCard.setConfig({votes:ids.votes,compact:true});voteCard.hass=this._hass;voteCard.restoreVoteView?.(voteView);} else if(voteCard) customElements.whenDefined("top2000-votes-card").then(()=>{if(voteCard.isConnected){voteCard.setConfig({votes:ids.votes,compact:true});voteCard.hass=this._hass;voteCard.restoreVoteView?.(voteView);}});
 const artwork=root.querySelector?.(".art img:not(.station-logo)");
     if(!keepCover&&artwork?.dataset?.coverSource){
       const source=artwork.dataset.coverSource;
@@ -534,6 +538,7 @@ const artwork=root.querySelector?.(".art img:not(.station-logo)");
         loader.onload=()=>{
           if(!artwork.isConnected||root.querySelector(".art img:not(.station-logo)")!==artwork)return;
           artwork.src=url;
+          artwork.dataset.coverLoaded="true";
           if(!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
             artwork.animate?.([{opacity:0.55},{opacity:1}],{duration:240,easing:"ease-out"});
         };
@@ -751,15 +756,17 @@ class Top2000DayPlanning extends HTMLElement {
     const same=(a,b)=>key(a.artist)===key(b.artist)&&key(a.title)===key(b.title);
     let hour="";
     const rows=(data?.tracks||[]).map(t=>{
-      const label=time(t.estimated_time).slice(0,2)+":00";
-      const head=label!==hour?'<h3 class="hour">'+esc(label)+' – '+esc(label.slice(0,2)+":59")+'</h3>':"";
+      const official=t.airtime_source==="official"&&t.broadcast_start&&t.broadcast_end;
+      const label=official?time(t.broadcast_start):time(t.estimated_time).slice(0,2)+":00";
+      const end=official?time(t.broadcast_end):label.slice(0,2)+":59";
+      const head=label!==hour?'<h3 class="hour">'+esc(label)+' – '+esc(end)+'</h3>':"";
       hour=label;
       const favorite=(this._favorites||[]).some(l=>(l.items||[]).some(f=>key(f.artist)===key(t.artist)&&(!f.title||key(f.title)===key(t.title))));
       const voted=votes.some(l=>(l.tracks||[]).some(v=>same(v,t)));
-      return head+'<div class="row"><b>#'+esc(t.position)+'</b><span><strong>'+esc(t.artist)+'</strong><small>'+esc(t.title)+'</small>'+(favorite?'<span class="marker favorite">★ '+this.text("Favoriet","Favorite")+'</span>':"")+(voted?'<span class="marker vote">✓ '+this.text("Stemlijst","Voting list")+'</span>':"")+'</span><time>ca. '+esc(time(t.estimated_time))+'</time></div>';
+      return head+'<div class="row"><b>#'+esc(t.position)+'</b><span><strong>'+esc(t.artist)+'</strong><small>'+esc(t.title)+'</small>'+(favorite?'<span class="marker favorite">★ '+this.text("Favoriet","Favorite")+'</span>':"")+(voted?'<span class="marker vote">✓ '+this.text("Stemlijst","Voting list")+'</span>':"")+'</span><time>'+esc(official?label+'–'+end:'ca. '+time(t.estimated_time))+'</time></div>';
     }).join("");
     this.shadowRoot.innerHTML='<style>:host{display:block;color:#fff;font:inherit}.toolbar,.pagination{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}button,select{background:#14343e;color:#fff;border:1px solid #ffffff30;border-radius:8px;padding:8px 10px;font:inherit}button{cursor:pointer}button:disabled,select:disabled{opacity:.5;cursor:default}small,p{color:#b4cbd0}small{display:block}.row{display:grid;grid-template-columns:55px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #ffffff18;overflow-wrap:anywhere}.hour{font-size:12px;letter-spacing:.6px;color:#b4cbd0;background:#ffffff0b;border-radius:7px;padding:7px 9px;margin:12px 0 2px}.marker{display:inline-block;font-size:10px;font-weight:700;border-radius:5px;padding:2px 6px;margin:4px 4px 0 0}.favorite{color:#ffd27b;background:#ffbc2220}.vote{color:#86e6b2;background:#36b97920}.row b{color:#ef626c}.row time{font-variant-numeric:tabular-nums;white-space:nowrap}@media(max-width:380px){.row{grid-template-columns:45px minmax(0,1fr)}.row time{grid-column:2}}</style>'+
-      '<p>'+this.text("Geschatte uitzendtijden (Nederlandse tijd). Alleen nog te spelen nummers; tijden kunnen verschuiven.","Estimated broadcast times (Dutch time). Upcoming tracks only; times may change.")+'</p>'+
+      '<p>'+this.text("Officiële NPO-uurblokken indien beschikbaar (Nederlandse tijd). Ca. = schatting. Tijden kunnen verschuiven.","Official NPO hourly windows when available (Dutch time). Ca. = estimate. Times may change.")+'</p>'+
       '<div class="toolbar">'+(data?'<label>'+this.text("Dag","Day")+' <select id="day" '+(this._loading?'disabled':'')+'>'+data.days.map((d,i)=>'<option value="'+i+'" '+(i===(this._day??data.day)?'selected':'')+'>'+esc(dayLabel(d))+'</option>').join("")+'</select></label>':'')+'<button id="refresh" '+(this._loading?'disabled':'')+'>'+this.text("Vernieuwen","Refresh")+'</button></div>'+
       (this._loading?'<p role="status">'+this.text("Dagplanning ophalen…","Loading schedule…")+'</p>':this._error?'<p role="alert">'+this.text("Dagplanning niet beschikbaar. Controleer of de server-app is bijgewerkt en probeer opnieuw.","Schedule unavailable. Check that the server app is updated and try again.")+'</p>':!data?'':data.status!=="ready"?'<p>'+esc(messages[data.status]||"")+'</p>':!data.total?'<p>'+this.text("Geen komende nummers op deze dag.","No upcoming tracks on this day.")+'</p>':'<p>'+esc(data.offset+1)+'–'+esc(Math.min(data.offset+data.page_size,data.total))+' / '+esc(data.total)+'</p>'+rows)+
       (!this._error&&data?.status==="ready"&&data.total>data.page_size?'<div class="pagination"><button id="prev" '+(!data.offset||this._loading?'disabled':'')+'>'+this.text("Vorige","Previous")+'</button><button id="next" '+(data.offset+data.page_size>=data.total||this._loading?'disabled':'')+'>'+this.text("Volgende","Next")+'</button></div>':"");

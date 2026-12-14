@@ -75,6 +75,34 @@ test("vote card shows matches and imminent tracks",()=>{
   assert.match(card("votes"),/Hierna/);
 });
 
+test("vote refresh preserves independent scroll positions and open state by list ID",()=>{
+  const id="sensor.scroll_votes", c=new (classes.get("top2000-votes-card"))();
+  c.setConfig({votes:id});
+  const root=c.attachShadow();
+  let html="", details=[];
+  Object.defineProperty(root,"innerHTML",{get:()=>html,set:value=>{
+    html=value;
+    details=[...value.matchAll(/data-vote-key="([^"]+)"/g)].map(([,key])=>{
+      const tracks=key.startsWith("tracks:")?{scrollTop:0}:null;
+      return {dataset:{voteKey:key},open:false,querySelector:()=>tracks};
+    });
+  }});
+  root.querySelectorAll=selector=>selector==="details[data-vote-key]"?details:[];
+  const lists=["first","second"].map(id=>({id,label:id,tracks:[{artist:"Artist",title:"Song",position:11}]}));
+  const refresh=(position,order)=>{c.hass={states:{[id]:{entity_id:id,state:"1",attributes:{ready:true,current_position:position,lists:order}}}};};
+  refresh(12,lists);
+  const byKey=key=>details.find(d=>d.dataset.voteKey===key);
+  byKey("tracks:first").open=true;byKey("tracks:first").querySelector().scrollTop=220;
+  byKey("tracks:second").open=true;byKey("tracks:second").querySelector().scrollTop=95;
+  byKey("stats:second").open=true;
+  refresh(11,[...lists].reverse());
+  assert.equal(byKey("tracks:first").querySelector().scrollTop,220);
+  assert.equal(byKey("tracks:second").querySelector().scrollTop,95);
+  assert.equal(byKey("tracks:first").open,true);
+  assert.equal(byKey("stats:second").open,true);
+  assert.equal(byKey("stats:first").open,false);
+  assert.match(html,/Nu op de radio/);
+});
 test("vote test sends marked event only for admins",async()=>{
   const id="sensor.votes", calls=[];
   states[id].attributes.lists[0].id="test";
@@ -129,10 +157,15 @@ test("Control Center vote section starts closed and preserves user choice across
   assert.equal(p.shadowRoot.getElementById("votes-panel").open,false);
   const card=p.shadowRoot.getElementById("vote-card");
   p.shadowRoot.getElementById("votes-panel").open=true;
+  const snapshot=[{key:"tracks:first",open:true,scroll:120}];
+  let restored;
+  card.captureVoteView=()=>snapshot;
+  card.restoreVoteView=value=>{restored=value;};
   data[nowId].attributes.artist="Second";
   p.hass={states:data};
   assert.equal(p.shadowRoot.getElementById("votes-panel").open,true);
   assert.equal(p.shadowRoot.getElementById("vote-card"),card);
+  assert.equal(restored,snapshot);
   p.shadowRoot.getElementById("votes-panel").open=false;
   data[nowId].attributes.artist="Third";
   p.hass={states:data};
@@ -371,7 +404,7 @@ test("recent tracks uses central history, not browser observations",()=>{
 
 test("vote statistics and compact vote list",()=>{
  const id="sensor.stats",data={states:{[id]:{entity_id:id,state:"ok",attributes:{ready:true,lists:[{label:"List",tracks:[{artist:"A",title:"Rise",position:10,previous_position:20},{artist:"B",title:"Fall",position:30,previous_position:15}]}]}}}};
- for(const kind of ["vote-statistics","votes"]){const c=new (classes.get("top2000-"+kind+"-card"))();c.setConfig({votes:id});c.hass=data;assert.match(c.shadowRoot.innerHTML,/2 \/ 2 genoteerd/);assert.match(c.shadowRoot.innerHTML,/Rise \(\+10\)/);assert.match(c.shadowRoot.innerHTML,/Fall \(-15\)/);if(kind==="votes")assert.match(c.shadowRoot.innerHTML,/<details class="vote-list">/);}
+ for(const kind of ["vote-statistics","votes"]){const c=new (classes.get("top2000-"+kind+"-card"))();c.setConfig({votes:id});c.hass=data;assert.match(c.shadowRoot.innerHTML,/2 \/ 2 genoteerd/);assert.match(c.shadowRoot.innerHTML,/Rise \(\+10\)/);assert.match(c.shadowRoot.innerHTML,/Fall \(-15\)/);if(kind==="votes")assert.match(c.shadowRoot.innerHTML,/<details class="vote-list" data-vote-key="tracks:/);}
 });
 test("countdown hiding is optional and reverses outside live phase",()=>{
  const C=classes.get("top2000-countdown-card"),c=new C();c.setConfig({hide_during_live:true});c.hass={states};assert.equal(c.hidden,true);
@@ -655,6 +688,16 @@ test("late artwork load cannot overwrite a new track and same-track renders reta
   update("B","Two","https://example.com/b.jpg",2025);
   assert.equal(node,current);
   assert.equal(pendingArtwork.length,2);
+  // A local proxy becoming available for the already loaded URL must not
+  // flash the placeholder or start another artwork request.
+  const ident="a".repeat(64), imageId="image.current";
+  c.hass={entities:{[id]:{platform:"top2000",config_entry_id:"one"},[imageId]:{platform:"top2000",config_entry_id:"one"}},states:{
+    [id]:{entity_id:id,state:"ok",attributes:{artist:"B",title:"Two",cover_url:"https://example.com/b.jpg",cover_id:ident,top2000_role:"nowplaying",historical_position:1,list_year:2025}},
+    [imageId]:{entity_id:imageId,state:"ok",attributes:{top2000_cover_id:ident,entity_picture:"/api/image_proxy/image.current?token=example"}}
+  }};
+  assert.match(html,/data-cover-source="\/api\/image_proxy/);
+  assert.equal(node,current);
+  assert.equal(pendingArtwork.length,2);
 });
 
 test("mobile and desktop layouts migrate independently from legacy settings",()=>{
@@ -783,4 +826,40 @@ test("track count defaults, extended lists and upper bound",()=>{
       assert.equal(C.buildConfigForm({states}).schema.find(f=>f.name==="count").selector.number.max,50);
     }
   } finally {delete a.next_tracks_extended;delete a.recent_tracks_extended;}
+});
+
+test("official NPO schedule renders a time window instead of an estimated minute",()=>{
+  let Planning;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8"),{
+    HTMLElement:Element,customElements:{get:()=>undefined,define:(n,c)=>{if(n==="top2000-day-planning")Planning=c;}}
+  });
+  const planned={position:330,artist:"Lee Towers",title:"Mijn Feyenoord",airtime_source:"official",broadcast_start:"2026-12-30T16:00:00+01:00",broadcast_end:"2026-12-30T17:00:00+01:00",estimated_time:null};
+  const c=new Planning();
+  c._data={year:2026,day:5,days:Array.from({length:7},(_,i)=>"2026-12-"+(25+i)),status:"ready",total:1,offset:0,page_size:50,tracks:[planned]};
+  c.render();
+  assert.match(c.shadowRoot.innerHTML,/16:00 – 17:00/);
+  assert.match(c.shadowRoot.innerHTML,/<time>16:00–17:00<\/time>/);
+  assert.doesNotMatch(c.shadowRoot.innerHTML,/<time>ca\./);
+  const ranking=new (classes.get("top2000-ranking-card"))();
+  ranking.setConfig({});
+  ranking.rankingResult={year:2026,official:true,total:1,offset:0,tracks:[planned]};
+  ranking.hass={states};
+  assert.match(ranking.shadowRoot.innerHTML,/30 dec.*16:00–17:00/);
+  assert.doesNotMatch(ranking.shadowRoot.innerHTML,/ca\. 30 dec/);
+});
+
+test("voting lists and favorites preserve official windows",async()=>{
+  const planned={position:330,artist:"Lee Towers",title:"Mijn Feyenoord",airtime_source:"official",broadcast_start:"2026-12-30T16:00:00+01:00",broadcast_end:"2026-12-30T17:00:00+01:00",estimated_time:null};
+  const id="sensor.schedule_votes";
+  states[id]={entity_id:id,state:"ok",attributes:{top2000_role:"votes",ready:true,lists:[{id:"one",label:"Stemlijst",tracks:[planned]}]}};
+  try {
+    assert.match(card("votes",{votes:id}),/16:00–17:00/);
+    const c=new (classes.get("top2000-favorites-card"))();
+    c.setConfig({});
+    c.hass={states,user:{is_admin:true},callWS:async req=>req.type==="top2000/ranking"?{official:true,total:1,tracks:[planned]}:{revision:0,lists:[{id:"one",label:"Favorieten",items:[{artist:planned.artist,title:planned.title}]}]}};
+    await new Promise(r=>setImmediate(r));
+    await c.loadSchedule();
+    assert.match(c.shadowRoot.innerHTML,/16:00–17:00/);
+    assert.doesNotMatch(c.shadowRoot.innerHTML,/1-1-1970/);
+  } finally {delete states[id];}
 });
