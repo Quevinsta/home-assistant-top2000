@@ -1,13 +1,17 @@
-# v1.9.7-beta.2
+# v1.9.7-beta.3
 
-**Eigen Top 2000-iconen voor App en CC / Distinct Top 2000 App and CC icons**
+**Fullscreen op maat / Customizable fullscreen**
 
 ## Nederlands
-- De zijbalk toont twee eigen monochrome TOP 2000-iconen met APP en CC, passend bij het Home Assistant-thema.
-- De server-app heet in de zijbalk Top 2000 App. Het eigen app-icoon is experimenteel en wordt via de integratie geladen, ook als het Control Center is uitgeschakeld of de server niet bereikbaar is.
-- Zonder geladen integratie kan het app-icoon ontbreken; de app blijft via de Apps-instellingen en de native webinterface toegankelijk. De standaard dashboardicoon-optie voor het Control Center blijft behouden.
+- Een afzonderlijk fullscreenprofiel in Dashboard bewerken met vier presets: Standaard, Lange speellijst, Albumhoes centraal en Compact overzicht.
+- Suggestie #16: Lange speellijst toont de volgende noteringen rechts over de volledige beschikbare hoogte.
+- Kies automatisch passende volgende nummers of een vast aantal (1–50), recent afgespeelde nummers (1–50), albumhoesgrootte, tekstgrootte, zichtbare kaarten en bovenste balk.
+- Fullscreen blijft aanpasbaar aan het schermformaat. Spoilervrij en fullscreen verlaten blijven bereikbaar, ook zonder bovenste balk.
+- Desktop- en mobiele instellingen blijven behouden. Export/import ondersteunt het nieuwe profiel en oudere bestanden.
 
 ## English
-- Two dedicated monochrome TOP 2000 sidebar icons labelled APP and CC, following the Home Assistant theme.
-- The server app is named Top 2000 App in the sidebar. Its experimental icon is loaded by the integration even if the Control Center is disabled or the server is unreachable.
-- Without the integration, the app icon may be missing; the app remains accessible from Apps settings and its native web UI. The standard Control Center dashboard icon option remains available.
+- A dedicated fullscreen profile in Edit dashboard with four presets: Standard, Long playlist, Artwork focus and Compact overview.
+- Suggestion #16: Long playlist displays upcoming entries in a full-height right column.
+- Choose auto-fitting or a fixed number of upcoming tracks (1–50), recently played count (1–50), artwork size, font size, visible cards and header.
+- Responsive fullscreen keeps spoiler-free and exit controls available even when the header is hidden.
+- Desktop/mobile preferences remain unchanged. Export/import supports the new profile and older files.
