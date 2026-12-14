@@ -75,13 +75,13 @@ class SidebarTests(IsolatedAsyncioTestCase):
     def test_native_app_config_retains_ingress_and_admin_access(self):
         import yaml
         config = yaml.safe_load((SOURCE.parents[2] / "top2000/config.yaml").read_text())
-        self.assertEqual(config["panel_title"], "Top 2000 App")
+        self.assertIn(config["slug"], ("top2000", "top2000_beta"))
+        self.assertEqual(config["panel_title"], "Top 2000 App (Beta)" if config["slug"] == "top2000_beta" else "Top 2000 App")
         self.assertEqual(config["panel_icon"], "top2000:app")
         self.assertTrue(config["ingress"])
         self.assertEqual(config["ingress_entry"], "beheer")
         self.assertEqual(config["ingress_port"], 5060)
         self.assertTrue(config.get("panel_admin", True))
-        self.assertEqual(config["slug"], "top2000")
 
     async def test_default_and_toggle(self):
         await self.sync(self.hass)

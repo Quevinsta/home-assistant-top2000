@@ -863,3 +863,76 @@ test("voting lists and favorites preserve official windows",async()=>{
     assert.doesNotMatch(c.shadowRoot.innerHTML,/1-1-1970/);
   } finally {delete states[id];}
 });
+
+function fullscreenPanelForTest(storage = new Map(), extra = {}) {
+  let Panel;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8"),{
+    HTMLElement:class{},customElements:{get:()=>undefined,define:(n,c)=>{if(n==="top2000-panel")Panel=c;}},
+    localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},...extra
+  });
+  const panel=new Panel();panel._hass={user:{id:"test"}};
+  return panel;
+}
+test("fullscreen profile defaults and presets are independent of legacy, mobile and desktop settings",()=>{
+  const storage=new Map(),panel=fullscreenPanelForTest(storage);
+  storage.set(panel.layoutKey(),JSON.stringify({nextCount:11,hidden:["music-card"]}));
+  storage.set(panel.layoutKey("desktop"),JSON.stringify({nextCount:8,hidden:["tracks-card"]}));
+  const desktop=panel.readLayout("desktop"),mobile=panel.readLayout("mobile");
+  assert.equal(panel.readLayout("fullscreen").nextCount,5);
+  assert.deepEqual([...panel.readLayout("fullscreen").hidden],["recent-panel"]);
+  const queue=panel.fullscreenPreset("queue");
+  assert.equal(queue.nextCount,"auto");
+  assert.equal(panel.fullscreenPreset("artwork").cover,"xl");
+  assert.equal(panel.fullscreenPreset("compact").cover,"normal");
+  storage.set(panel.layoutKey("fullscreen"),JSON.stringify({...queue,header:false,recentCount:17}));
+  panel._tvMode=true;
+  assert.equal(panel.readLayout().header,false);
+  assert.equal(panel.readLayout().recentCount,17);
+  assert.equal(panel.readLayout().nextCount,"auto");
+  assert.deepEqual(panel.readLayout("desktop"),desktop);assert.deepEqual(panel.readLayout("mobile"),mobile);
+  panel._tvMode=false;
+  assert.equal(panel.readLayout().nextCount,8);
+});
+test("fullscreen validates imported options and never hides the current song",()=>{
+  const panel=fullscreenPanelForTest();
+  const result=panel.validateFullscreen({preset:"constructor",cover:"bad",font:"bad",header:"false",nextCount:999,recentCount:-1,hidden:["music-card","tracks-card","tracks-card","monitor-card"]});
+  assert.equal(result.preset,"standard");assert.equal(result.cover,"large");
+  assert.equal(result.font,"auto");assert.equal(result.header,true);
+  assert.equal(result.nextCount,50);assert.equal(result.recentCount,3);
+  assert.deepEqual([...result.hidden],["tracks-card"]);
+  assert.throws(()=>panel.validateFullscreen([]));
+});
+test("all fullscreen presets allocate non-overlapping cells and long playlist spans the right column",()=>{
+  const panel=fullscreenPanelForTest(),segments=panel.fullscreenSegments(),optional=segments.slice(1);
+  for(const preset of ["standard","queue","artwork","compact"]){
+    for(let mask=0;mask<(1<<optional.length);mask++){
+      const visible=["music-card",...optional.filter((_,i)=>mask&(1<<i))];
+      const {placement,rows}=panel.fullscreenPlacement(panel.fullscreenPreset(preset),visible);
+      assert.equal(Object.keys(placement).length,visible.length);
+      const cells=new Set();
+      for(const [id,{column:[c1,c2],row:[r1,r2]}] of Object.entries(placement)){
+        assert(visible.includes(id));assert(c1>=1&&c2<=13&&c1<c2);assert(r1>=1&&r2<=rows+1&&r1<r2);
+        for(let r=r1;r<r2;r++)for(let c=c1;c<c2;c++){const key=r+":"+c;assert(!cells.has(key));cells.add(key);}
+      }
+      assert.equal(cells.size,rows*12);
+      if(preset==="queue"&&visible.includes("tracks-card")){
+        assert.deepEqual([...placement["tracks-card"].column],[9,13]);
+        assert.deepEqual([...placement["tracks-card"].row],[1,rows+1]);
+      }
+    }
+  }
+});
+test("automatic fullscreen count fits whole rows and responds to a taller viewport",()=>{
+  const panel=fullscreenPanelForTest(new Map(),{getComputedStyle:()=>({paddingBottom:"10",marginTop:"5"})});
+  panel._tvMode=true;panel.readLayout=()=>({nextCount:"auto"});
+  const rows=Array.from({length:50},(_,i)=>({hidden:false,getBoundingClientRect:()=>({bottom:40+(i+1)*30})}));
+  const footer={getBoundingClientRect:()=>({height:15})};
+  const card={clientHeight:250,hidden:false,scrollTop:0,querySelectorAll:()=>rows,querySelector:()=>footer,getBoundingClientRect(){return {bottom:this.clientHeight};}};
+  const root={querySelector:()=>card};
+  panel.fitFullscreenTracks(root);
+  assert.equal(rows.filter(n=>!n.hidden).length,6);
+  card.clientHeight=550;panel.fitFullscreenTracks(root);
+  assert.equal(rows.filter(n=>!n.hidden).length,16);
+  panel.readLayout=()=>({nextCount:20});rows.forEach(n=>n.hidden=false);panel.fitFullscreenTracks(root);
+  assert.equal(rows.filter(n=>!n.hidden).length,50);
+});

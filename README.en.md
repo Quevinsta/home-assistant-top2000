@@ -185,7 +185,7 @@ Edit the Control Center to hide or reorder segments. Layout preferences are stor
 - **Spoiler-free:** hides upcoming tracks, ranking search, voting lists, favorites and statistics in the Control Center. Current and recent tracks and the live timeline remain visible. The browser remembers the preference; standalone cards, sensors and notifications are unaffected.
 - **Live timeline:** records recognized live rankings only, even when the dashboard is closed (25 per page). Test mode and simulation do not populate it.
 - **Daily schedule:** December 25–31, 50 tracks per page. Official Dutch local hourly windows for 2026 load automatically with the server app. The official NPO PDF is checked every six hours; the last valid schedule remains available if a check fails. If no official schedule exists for an edition, estimates are recalculated on a live match and refreshed every five minutes while open. Exact minutes are not known. A complete official ranking is required; alerts remain based on live rank.
-- **Fullscreen:** adapts the layout to the screen size; longer lists can scroll within their card.
+- **Fullscreen (v1.9.7-beta.3):** select a separate profile via **Edit → Fullscreen**: Standard, Long playlist (full-height right column), Artwork focus or Compact overview. Customize artwork and text size, visible cards, header, and the number of upcoming/recent tracks (1–50, or automatically fit upcoming tracks). Settings are independent of desktop and mobile and included in export/import. Longer manually configured lists scroll within their card; the fullscreen exit control remains visible.
 
 ### Additional dashboard cards
 
