@@ -1,3 +1,9 @@
+## 1.9.6
+
+- Official NPO 2026 schedule: all 2000 ranks in 168 hourly windows, automatically loaded from the bundled schedule and checked at NPO every six hours.
+- Ranking search, voting lists, favorites, daily schedule and calendar show scheduled hourly windows, with clearly labeled estimate fallback.
+- Live alerts remain based on confirmed ranks; no exact-minute predictions.
+
 ## v1.9.1
 
 ## 1.9.5

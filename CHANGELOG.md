@@ -1,3 +1,9 @@
+## 1.9.6
+
+- Officiële NPO-uitzendplanning 2026: alle 2000 posities in 168 uurblokken, automatisch geladen uit de meegeleverde planning en elke zes uur gecontroleerd bij NPO.
+- Ranglijst zoeken, stemlijst, favorieten, dagplanning en kalender tonen geplande uurblokken; schattingen blijven herkenbaar als fallback.
+- Live-meldingen blijven afhankelijk van echte noteringen. Geen exacte minuutvoorspelling.
+
 ## v1.9.1
 
 ## 1.9.5

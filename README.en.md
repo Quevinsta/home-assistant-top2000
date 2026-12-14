@@ -25,7 +25,7 @@
 **Follow live**
 - NPO Radio 2 metadata, album art, DJ, programme, countdown and ranking progress.
 - Upcoming and recently played tracks (configurable from 1–50, defaults 5 and 3), live timeline and spoiler-free view.
-- Daily schedule with estimated airtimes and test mode.
+- Daily schedule with official hourly windows (2026) or estimated airtimes, and test mode.
 
 **Personal dashboard**
 - Customizable Control Center with separate desktop and mobile layouts, compact view and fullscreen.
@@ -173,12 +173,12 @@ See the [voting lists and notifications guide](documentatie/stemlijsten.en.md) f
 Open **Favorites** in the Control Center or add the standalone card (`custom:top2000-favorites-card`). Administrators can create up to ten lists with up to one hundred favorites each. Leave the title blank to follow every song by an artist. Lists are stored locally per integration entry, separately from official voting lists. Users with read access to the integration can view them. Import the [Favorites alert blueprint](blueprints/automation/quevinsta/top2000_favorite_notification.yaml) for notifications at 0, 1, 3 or 5 songs remaining during the real broadcast.
 
 ### Personal layout and schedule
-Edit the Control Center to hide or reorder segments. Layout preferences are stored per user in the browser. Import voting lists into new or existing favorites lists. The schedule shows estimated times and refreshes every five minutes while open. Enable the disabled-by-default Top 2000 Favorites calendar entity in Settings → Devices & services → Entities. Calendar entries are estimates, not official broadcast times.
+Edit the Control Center to hide or reorder segments. Layout preferences are stored per user in the browser. Import voting lists into new or existing favorites lists. The schedule shows official NPO hourly windows (2026) where available, or estimated airtimes and refreshes every five minutes while open. Enable the disabled-by-default Top 2000 Favorites calendar entity in Settings → Devices & services → Entities. Calendar entries cover the official hourly window where available, otherwise they are marked as estimates.
 
 - **Layout:** separate desktop and mobile settings, compact view and settings export/import.
 - **Spoiler-free:** hides upcoming tracks, ranking search, voting lists, favorites and statistics in the Control Center. Current and recent tracks and the live timeline remain visible. The browser remembers the preference; standalone cards, sensors and notifications are unaffected.
 - **Live timeline:** records recognized live rankings only, even when the dashboard is closed (25 per page). Test mode and simulation do not populate it.
-- **Daily schedule:** December 25–31, 50 tracks per page. Estimated Dutch local times are recalculated on a live match and refreshed every five minutes while open. A complete official ranking is required; no times are estimated without a live match during the broadcast.
+- **Daily schedule:** December 25–31, 50 tracks per page. Official Dutch local hourly windows for 2026 load automatically with the server app. The official NPO PDF is checked periodically; the last valid schedule remains available if a check fails. If no official schedule exists for an edition, estimates are recalculated on a live match and refreshed every five minutes while open. Exact minutes are not known. A complete official ranking is required; alerts remain based on live rank.
 - **Fullscreen:** adapts the layout to the screen size; longer lists can scroll within their card.
 
 ### Additional dashboard cards

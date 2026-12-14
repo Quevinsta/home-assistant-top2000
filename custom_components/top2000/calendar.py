@@ -1,4 +1,4 @@
-"""Optional calendar of estimated favorite broadcasts."""
+"""Optional calendar of planned favorite broadcasts."""
 from datetime import datetime, timedelta
 from homeassistant.components.calendar import CalendarEntity, CalendarEvent
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -43,10 +43,15 @@ class FavoritesCalendar(CalendarEntity):
                     for track in result["tracks"]:
                         if not any(key(i["artist"]) == key(track["artist"]) and (not i["title"] or key(i["title"]) == key(track["title"])) for i in items):
                             continue
-                        start = dt.parse_datetime(track.get("estimated_time") or "")
+                        official = track.get("airtime_source") == "official"
+                        start = dt.parse_datetime((track.get("broadcast_start") if official else track.get("estimated_time")) or "")
                         if start is None or start.tzinfo is None:
                             continue
-                        events.append(CalendarEvent(start=start, end=start+timedelta(minutes=1), summary=f"#{track['position']} {track['artist']} – {track['title']}", description="Geschatte uitzendtijd / Estimated broadcast time"))
+                        end = dt.parse_datetime(track.get("broadcast_end") or "") if official else start + timedelta(minutes=1)
+                        if end is None or end.tzinfo is None or end <= start:
+                            continue
+                        description = "Officieel NPO-uurblok; exacte minuut onbekend / Official NPO hour; exact minute unknown" if official else "Geschatte uitzendtijd / Estimated broadcast time"
+                        events.append(CalendarEvent(start=start, end=end, summary=f"#{track['position']} {track['artist']} – {track['title']}", description=description))
                     if offset + 50 >= result["total"]:
                         break
             self._cache = sorted(events, key=lambda e: e.start)

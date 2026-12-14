@@ -827,3 +827,39 @@ test("track count defaults, extended lists and upper bound",()=>{
     }
   } finally {delete a.next_tracks_extended;delete a.recent_tracks_extended;}
 });
+
+test("official NPO schedule renders a time window instead of an estimated minute",()=>{
+  let Planning;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8"),{
+    HTMLElement:Element,customElements:{get:()=>undefined,define:(n,c)=>{if(n==="top2000-day-planning")Planning=c;}}
+  });
+  const planned={position:330,artist:"Lee Towers",title:"Mijn Feyenoord",airtime_source:"official",broadcast_start:"2026-12-30T16:00:00+01:00",broadcast_end:"2026-12-30T17:00:00+01:00",estimated_time:null};
+  const c=new Planning();
+  c._data={year:2026,day:5,days:Array.from({length:7},(_,i)=>"2026-12-"+(25+i)),status:"ready",total:1,offset:0,page_size:50,tracks:[planned]};
+  c.render();
+  assert.match(c.shadowRoot.innerHTML,/16:00 – 17:00/);
+  assert.match(c.shadowRoot.innerHTML,/<time>16:00–17:00<\/time>/);
+  assert.doesNotMatch(c.shadowRoot.innerHTML,/<time>ca\./);
+  const ranking=new (classes.get("top2000-ranking-card"))();
+  ranking.setConfig({});
+  ranking.rankingResult={year:2026,official:true,total:1,offset:0,tracks:[planned]};
+  ranking.hass={states};
+  assert.match(ranking.shadowRoot.innerHTML,/30 dec.*16:00–17:00/);
+  assert.doesNotMatch(ranking.shadowRoot.innerHTML,/ca\. 30 dec/);
+});
+
+test("voting lists and favorites preserve official windows",async()=>{
+  const planned={position:330,artist:"Lee Towers",title:"Mijn Feyenoord",airtime_source:"official",broadcast_start:"2026-12-30T16:00:00+01:00",broadcast_end:"2026-12-30T17:00:00+01:00",estimated_time:null};
+  const id="sensor.schedule_votes";
+  states[id]={entity_id:id,state:"ok",attributes:{top2000_role:"votes",ready:true,lists:[{id:"one",label:"Stemlijst",tracks:[planned]}]}};
+  try {
+    assert.match(card("votes",{votes:id}),/16:00–17:00/);
+    const c=new (classes.get("top2000-favorites-card"))();
+    c.setConfig({});
+    c.hass={states,user:{is_admin:true},callWS:async req=>req.type==="top2000/ranking"?{official:true,total:1,tracks:[planned]}:{revision:0,lists:[{id:"one",label:"Favorieten",items:[{artist:planned.artist,title:planned.title}]}]}};
+    await new Promise(r=>setImmediate(r));
+    await c.loadSchedule();
+    assert.match(c.shadowRoot.innerHTML,/16:00–17:00/);
+    assert.doesNotMatch(c.shadowRoot.innerHTML,/1-1-1970/);
+  } finally {delete states[id];}
+});

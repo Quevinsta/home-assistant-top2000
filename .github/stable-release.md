@@ -1,23 +1,19 @@
-# v1.9.5
+# v1.9.6
 
-**Betere inzichten en betrouwbare nummerherkenning**
+**Officiële uitzendplanning**
 
 ## Nederlands
 
-- Vergelijking van de officiële Top 2000-lijsten 2025 en 2026 verbeterd: acht onterechte nieuwe en verdwenen noteringen hersteld. Insights telt nu 130 nieuwe en 130 verdwenen nummers.
-- Eenduidige artiesten- en titelvarianten worden ook gebruikt voor historische noteringen en stijgers/dalers; dubbelzinnige koppelingen worden niet meegeteld.
-- Betere artiestenspelling, ook bij samenwerkingen (zoals Bente & BLØF).
-- Bestaande stemlijsten herkennen korte en uitgebreide live-titels, behouden de scrollpositie en blijven live bijgewerkt.
-- De eerste beschikbare albumhoes blijft tijdens hetzelfde nummer behouden; het overschakelen naar lokale artwork veroorzaakt geen onnodige herlaadactie.
-- Opnieuw importeren van de ranglijst of stemlijst is niet nodig.
+- De officiële NPO Radio 2-planning van 2026 is verwerkt: alle 2000 nummers in 168 uurblokken. De server-app controleert periodiek de officiële PDF en behoudt de laatste geldige planning bij een storing.
+- Ranglijst zoeken, Mijn stemlijst, favorieten en dagplanning tonen het officiële uurblok in plaats van een kunstmatige minutenschatting.
+- De favorietenkalender toont het volledige uurblok. Voor edities zonder officiële planning blijven gemarkeerde schattingen beschikbaar.
+- Live-meldingen blijven gekoppeld aan de werkelijke livepositie. Exacte minuten kunnen afwijken.
 
 ## English
 
-- Improved 2025/2026 edition comparison: corrected eight false new/removed entries. Insights now reports 130 new and 130 removed songs.
-- Consistent artist/title variant matching for historical rankings and changes; ambiguous matches are excluded.
-- Improved artist spelling, including collaborations.
-- Voting lists recognize short and extended live titles and retain scroll position during updates.
-- Artwork stays stable during the same track; switching to locally cached artwork no longer reloads an already displayed image.
-- No need to reimport rankings or voting lists.
+- Official NPO Radio 2 schedule for 2026: all 2000 ranks across 168 hourly windows. The server app periodically checks the official PDF and retains the last valid schedule if unavailable.
+- Ranking search, voting lists, favorites and the daily schedule show official hourly windows instead of artificial minute estimates.
+- The favorites calendar covers the entire hour. Editions without official schedules retain clearly labeled estimates.
+- Live alerts remain linked to the actual live rank. Exact airtimes may vary.
 
-Integration and server app: 1.9.5. Both official spreadsheets (4,000 rankings) were compared. Older editions and the live broadcast still require field verification.
+Integration and server app: 1.9.6.

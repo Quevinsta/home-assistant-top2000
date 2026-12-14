@@ -16,7 +16,7 @@ class RankingTests(unittest.TestCase):
                               title="Bohemian Rhapsody" if i == 1 else "Song")
                      for i in range(1, 2001)}
         client = server.app.test_client()
-        with patch.object(server, "positions", positions), patch.object(server, "list_year", server.YEAR), patch.object(server, "estimate_anchor", return_value=(server.START, 2000)):
+        with patch.object(server, "positions", positions), patch.object(server, "list_year", server.YEAR), patch.object(server, "broadcast_schedule", {}), patch.object(server, "estimate_anchor", return_value=(server.START, 2000)):
             first = client.get("/ranking").get_json()
             self.assertEqual(len(first["tracks"]), 50)
             self.assertEqual(first["total"], 2000)
@@ -38,7 +38,7 @@ class RankingTests(unittest.TestCase):
     def test_day_planning(self):
         positions = {i: dict(position=i, artist="Example", title="Song") for i in range(1, 2001)}
         client = server.app.test_client()
-        with patch.object(server, "positions", positions), patch.object(server, "list_year", server.YEAR), patch.object(server, "estimate_anchor", return_value=(server.START, 2000)):
+        with patch.object(server, "positions", positions), patch.object(server, "list_year", server.YEAR), patch.object(server, "broadcast_schedule", {}), patch.object(server, "estimate_anchor", return_value=(server.START, 2000)):
             first = client.get("/day-planning?day=0").get_json()
             self.assertEqual(first["status"], "ready")
             self.assertEqual(first["tracks"][0]["position"], 2000)

@@ -90,7 +90,9 @@ class VoteLiveMatchingTests(unittest.TestCase):
                 self.assertEqual(entry["position"], 1185)
                 self.assertEqual(entry["title"], official["title"])
                 self.assertFalse(entry["ambiguous"])
-                self.assertIsNotNone(entry["estimated_time"])
+                self.assertEqual(entry["airtime_source"], "official")
+                self.assertIsNotNone(entry["broadcast_start"])
+                self.assertIsNone(entry["estimated_time"])
             self.assertEqual(server.read_votes()[0]["tracks"][0]["title"], self.truncated)
 
 

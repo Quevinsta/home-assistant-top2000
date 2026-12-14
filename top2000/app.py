@@ -19,16 +19,19 @@ from flask import Flask, jsonify, request, render_template_string, send_file, ab
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 if __package__:
+    from .broadcast_schedule import schedule_for, build_schedule, download_schedule, OFFICIAL_PDF_URLS
     from .cover_matching import LOOKUP_VERSION, select_artwork, title_words
     from .playlist import URL as PLAYLIST_URL, trusted_image, parse_playlist, matching_track, active_track, broadcast_type
     from .reveal import reveal_status, import_due, excel_links, edition_changes, comparison_key
     from .live_checks import phase_at, radio_snapshot, simulation_steps, classify_stream_title, metadata_transition, settle_metadata
 elif __name__ == "__main__":
+    from broadcast_schedule import schedule_for, build_schedule, download_schedule, OFFICIAL_PDF_URLS
     from cover_matching import LOOKUP_VERSION, select_artwork, title_words
     from playlist import URL as PLAYLIST_URL, trusted_image, parse_playlist, matching_track, active_track, broadcast_type
     from reveal import reveal_status, import_due, excel_links, edition_changes, comparison_key
     from live_checks import phase_at, radio_snapshot, simulation_steps, classify_stream_title, metadata_transition, settle_metadata
 else:
+    from top2000.broadcast_schedule import schedule_for, build_schedule, download_schedule, OFFICIAL_PDF_URLS
     from top2000.cover_matching import LOOKUP_VERSION, select_artwork, title_words
     from top2000.playlist import URL as PLAYLIST_URL, trusted_image, parse_playlist, matching_track, active_track, broadcast_type
     from top2000.reveal import reveal_status, import_due, excel_links, edition_changes, comparison_key
@@ -71,6 +74,8 @@ ARCHIVE_URL = "https://top2000database.wordpress.com/wp-content/uploads/2025/12/
 START = datetime(YEAR, 12, 25, 0, 0, tzinfo=TZ)
 END = datetime(YEAR + 1, 1, 1, 0, 0, tzinfo=TZ)
 
+broadcast_schedule = schedule_for(YEAR)
+
 DATA_DIR = Path(os.environ.get("TOP2000_DATA_DIR", "/app/data"))
 
 STREAM_URL = "https://icecast.omroep.nl/radio2-bb-mp3"
@@ -98,6 +103,60 @@ radio = {
 tracks = []
 positions = {}
 list_year = None
+
+
+
+def schedule_cache_path():
+    return DATA_DIR / f"broadcast_hours_{YEAR}.json"
+
+
+def load_schedule_cache():
+    global broadcast_schedule
+    try:
+        record = json.loads(schedule_cache_path().read_text(encoding="utf-8"))
+        if record["year"] != YEAR:
+            raise ValueError("Wrong edition")
+        schedule = build_schedule(YEAR, record["first_ranks"])
+        with database_lock:
+            broadcast_schedule = schedule
+    except (OSError, ValueError, TypeError, KeyError):
+        # The bundled schedule remains available even without internet.
+        pass
+
+
+def refresh_broadcast_schedule():
+    """Never replace a valid schedule with an incomplete or failed download."""
+    global broadcast_schedule
+    if YEAR not in OFFICIAL_PDF_URLS:
+        return False
+    import tempfile
+    temp = None
+    try:
+        ranks = download_schedule(YEAR)
+        schedule = build_schedule(YEAR, ranks)
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=DATA_DIR, delete=False) as f:
+            temp = Path(f.name)
+            json.dump(dict(year=YEAR, first_ranks=ranks), f)
+        temp.replace(schedule_cache_path())
+        with database_lock:
+            broadcast_schedule = schedule
+        print(f"[TOP2000] Officiële uitzendplanning {YEAR}: {len(schedule)} nummers", flush=True)
+        return True
+    except Exception as error:
+        print(f"[TOP2000] Uitzendplanning: {type(error).__name__}; bestaande planning behouden", flush=True)
+        return False
+    finally:
+        if temp is not None:
+            temp.unlink(missing_ok=True)
+
+
+def broadcast_schedule_worker():
+    if YEAR not in OFFICIAL_PDF_URLS:
+        return
+    while datetime.now(TZ) < END:
+        success = refresh_broadcast_schedule()
+        time.sleep(6 * 3600 if success else 30 * 60)
 
 
 def timestamp():
@@ -1317,6 +1376,19 @@ def estimated_playtime(position, anchor):
     return (now + (END - now) * ((rank - position) / rank)).isoformat()
 
 
+
+def airtime_fields(position, anchor):
+    """Official hour ranges take precedence, never pretend they are minute estimates."""
+    if list_year == YEAR and len(positions) == 2000:
+        block = broadcast_schedule.get(position)
+        if block:
+            return dict(broadcast_start=block[0].isoformat(), broadcast_end=block[1].isoformat(),
+                        airtime_source="official", estimated_time=None)
+    estimate = estimated_playtime(position, anchor)
+    return dict(broadcast_start=None, broadcast_end=None,
+                airtime_source="estimated" if estimate else None, estimated_time=estimate)
+
+
 def edition_insights(edition, loaded):
     from collections import Counter
     artists = Counter()
@@ -1441,15 +1513,23 @@ def day_planning():
     except ValueError:
         return jsonify(error="Ongeldige dag of offset"), 400
     official = list_year == YEAR and len(positions) == 2000
-    status = "waiting" if not official else "finished" if now >= END else "unavailable" if type(rank) is not int or not 1 <= rank <= 2000 else "ready"
+    has_schedule = official and bool(broadcast_schedule)
+    known_rank = type(rank) is int and 1 <= rank <= 2000
+    status = "waiting" if not official else "finished" if now >= END else "unavailable" if not (has_schedule or known_rank) else "ready"
     rows = []
     if status == "ready":
         for position, track in sorted(positions.items(), reverse=True):
-            estimate = estimated_playtime(position, (now, rank))
-            if estimate and datetime.fromisoformat(estimate).date().isoformat() == days[day]:
-                rows.append(dict(position=position, artist=track["artist"], title=track["title"], estimated_time=estimate))
+            fields = airtime_fields(position, (now, rank))
+            planned = fields["broadcast_start"] or fields["estimated_time"]
+            if fields["airtime_source"] == "official" and now > START:
+                if known_rank and position >= rank:
+                    continue
+                if not known_rank and datetime.fromisoformat(fields["broadcast_end"]) <= now:
+                    continue
+            if planned and datetime.fromisoformat(planned).date().isoformat() == days[day]:
+                rows.append(dict(position=position, artist=track["artist"], title=track["title"], **fields))
     offset = min((offset//50)*50, max(0, ((len(rows)-1)//50)*50))
-    return jsonify(year=YEAR, days=days, day=day, status=status, total=len(rows), offset=offset, page_size=50, tracks=rows[offset:offset+50])
+    return jsonify(year=YEAR, days=days, day=day, status=status, total=len(rows), offset=offset, page_size=50, schedule_source="official" if has_schedule else "estimated", tracks=rows[offset:offset+50])
 
 
 @app.route("/ranking")
@@ -1473,7 +1553,7 @@ def ranking_search():
     anchor = estimate_anchor()
     return jsonify(year=list_year, official=list_year == YEAR and len(positions) == 2000,
                    total=len(matches), offset=offset,
-                   tracks=[dict(position=t["position"], artist=t["artist"], title=t["title"], estimated_time=estimated_playtime(t["position"], anchor), **history_for(t)) for t in matches[offset:offset+limit]])
+                   tracks=[dict(position=t["position"], artist=t["artist"], title=t["title"], **airtime_fields(t["position"], anchor), **history_for(t)) for t in matches[offset:offset+limit]])
 
 
 @app.route("/track/<int:position>")
@@ -1733,7 +1813,7 @@ def votes_endpoint():
             display = dict(artist=display_artist(item["artist"]), title=item["title"])
             if matched is not None:
                 display = dict(artist=display_artist(matched["artist"]), title=matched["title"])
-            entries.append(dict(**display, position=position, ambiguous=len(matches)>1, estimated_time=estimated_playtime(position, anchor)))
+            entries.append(dict(**display, position=position, ambiguous=len(matches)>1, **airtime_fields(position, anchor)))
         output.append(dict(id=vote["id"], label=vote["label"], tracks=entries))
     return jsonify(year=YEAR, ready=ready, lists=output)
 
@@ -2334,6 +2414,8 @@ if __name__ == "__main__":
 
     load_database()
     load_cover_cache()
+    load_schedule_cache()
+    threading.Thread(target=broadcast_schedule_worker, daemon=True).start()
     threading.Thread(target=auto_ranking_worker, daemon=True).start()
     threading.Thread(target=program_worker, daemon=True).start()
     threading.Thread(target=playlist_worker, daemon=True).start()
