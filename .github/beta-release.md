@@ -1,13 +1,13 @@
-# v1.9.7-beta.1
+# v1.9.7-beta.2
 
-**Eigen identiteit voor het Control Center / A distinct Control Center icon**
+**Eigen Top 2000-iconen voor App en CC / Distinct Top 2000 App and CC icons**
 
 ## Nederlands
-- De server-app behoudt zijn radio-icoon; het Control Center heeft standaard een eigen monochroom TOP 2000-icoon dat het Home Assistant-thema volgt.
-- Via de integratieopties kan het Control Center terugschakelen naar het standaard dashboardicoon. Vernieuw Home Assistant na een wijziging.
-- Bij een fout bij de server-side registratie van het eigen icoon blijft het Control Center toegankelijk via het standaard dashboardicoon.
+- De zijbalk toont twee eigen monochrome TOP 2000-iconen met APP en CC, passend bij het Home Assistant-thema.
+- De server-app heet in de zijbalk Top 2000 App. Het eigen app-icoon is experimenteel en wordt via de integratie geladen, ook als het Control Center is uitgeschakeld of de server niet bereikbaar is.
+- Zonder geladen integratie kan het app-icoon ontbreken; de app blijft via de Apps-instellingen en de native webinterface toegankelijk. De standaard dashboardicoon-optie voor het Control Center blijft behouden.
 
 ## English
-- The server app keeps its radio icon; the Control Center defaults to a dedicated monochrome TOP 2000 icon that follows the Home Assistant theme.
-- Integration options let users switch to the standard dashboard icon. Reload Home Assistant after changing this setting.
-- If server-side registration of the custom icon fails, the Control Center remains accessible with the standard dashboard icon.
+- Two dedicated monochrome TOP 2000 sidebar icons labelled APP and CC, following the Home Assistant theme.
+- The server app is named Top 2000 App in the sidebar. Its experimental icon is loaded by the integration even if the Control Center is disabled or the server is unreachable.
+- Without the integration, the app icon may be missing; the app remains accessible from Apps settings and its native web UI. The standard Control Center dashboard icon option remains available.
