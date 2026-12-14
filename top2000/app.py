@@ -448,6 +448,7 @@ def prefetch_covers(artist, title):
 
 def edition_years(label):
     """Extract edition years, excluding the Top 2000 brand itself."""
+    label = re.sub(r"^npo[\s_.-]*radio[\s_.-]*2[\s_.-]*(?=top)", "", label, flags=re.IGNORECASE)
     label = re.sub(r"(?<![A-Za-z0-9])top[\s_.-]*2000(?!\d)", "", label, flags=re.IGNORECASE)
     return [int(value) for value in re.findall(r"(?<!\d)(?:19|20)\d{2}(?!\d)", label)]
 
@@ -1623,6 +1624,7 @@ OFFICIAL_RANKINGS = {
     2023: "https://cms-assets.nporadio.nl/npoRadio2/Top-2000-2023.xlsx?v=1702626713",
     2024: "https://cms-assets.nporadio.nl/npoRadio2/NPO-Radio-2-Top-2000-2024.xlsx?v=1733863989",
     2025: "https://cms-assets.nporadio.nl/npoRadio2/TOP2000-2025.xls?v=1765830938",
+    2026: "https://cms-assets.nporadio.nl/npoRadio2/NPORADIO2TOP2000-2026.xlsx?v=1797239213",
 }
 download_status = {"running": False, "message": ""}
 
@@ -1705,6 +1707,10 @@ def official_links(url, host):
             and urlsplit(link).netloc == host]
 
 def discover_current_ranking():
+    # The official download menu is rendered dynamically. Prefer a verified
+    # published URL for the configured edition, without scraping that menu.
+    if YEAR in OFFICIAL_RANKINGS:
+        return OFFICIAL_RANKINGS[YEAR]
     from urllib.parse import urlsplit
     roots = ["https://www.nporadio2.nl/top2000", "https://www.nporadio2.nl/"]
     articles = set()

@@ -1,5 +1,10 @@
 ## v1.9.1
 
+## 1.9.4
+
+- Officiële Excel-download van de Top 2000 2026 toegevoegd voor automatische en handmatige import.
+- Herkent het editiejaar in de compacte NPO-bestandsnaam.
+
 ## 1.9.3
 
 - Herkent unieke titelvarianten met een jaartal tussen haakjes, bijvoorbeeld André Hazes – Zij Gelooft In Mij (2000).

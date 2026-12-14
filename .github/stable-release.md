@@ -1,15 +1,15 @@
-# v1.9.3
+# v1.9.4
 
-**Verbeterde nummerherkenning**
+**Officiële Top 2000 2026**
 
 ## Nederlands
-- Herkent unieke titelvarianten met een jaartal tussen haakjes, bijvoorbeeld André Hazes – Zij Gelooft In Mij (2000).
-- Behoudt exacte matches en weigert dubbelzinnige jaartalvarianten.
-- Herstelt artiestenspelling bij een unieke match.
+- Officiële Excel-download van de Top 2000 2026 toegevoegd voor automatische en handmatige import.
+- Herkent het editiejaar in de compacte NPO-bestandsnaam.
+- Behoudt de validatie van alle 2000 unieke noteringen en de historische edities.
 
 ## English
-- Matches unique bracketed-year title variants, e.g. André Hazes – Zij Gelooft In Mij (2000).
-- Preserves exact matches and rejects ambiguous year variants.
-- Restores artist spelling for unique matches.
+- Added the official 2026 Excel download for automatic and manual import.
+- Recognizes the edition year in the compact NPO filename.
+- Preserves validation of all 2,000 unique rankings and historical editions.
 
-App and integration: 1.9.3. Back up before updating. Official 2026 ranking import and actual live broadcast still require field verification.
+App and integration: 1.9.4. Back up before updating. The actual live import and broadcast still require field verification.

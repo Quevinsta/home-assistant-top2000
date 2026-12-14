@@ -1,6 +1,6 @@
 [Nederlands](dashboardkaarten.md) | **English**
 
-# Top 2000 dashboard cards (v1.9.3)
+# Top 2000 dashboard cards (v1.9.4)
 
 The integration provides sixteen standalone cards. Open Edit dashboard → Add card and search for Top 2000. After installation and restart, refresh the browser. Cards are registered automatically. If they do not appear, manually add `/top2000-cards.js?v=1.9.0` as a dashboard resource of type JavaScript module. Do not add the resource twice.
 

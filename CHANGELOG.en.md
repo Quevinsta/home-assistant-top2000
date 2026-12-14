@@ -1,5 +1,10 @@
 ## v1.9.1
 
+## 1.9.4
+
+- Added the official 2026 Excel download for automatic and manual import.
+- Recognizes the edition year in the compact NPO filename.
+
 ## 1.9.3
 
 - Matches unique bracketed-year title variants, e.g. André Hazes – Zij Gelooft In Mij (2000).

@@ -8,8 +8,8 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-![Integratie](https://img.shields.io/badge/integratie-1.9.3-06434b)
-![App](https://img.shields.io/badge/app-1.9.3-e50914)
+![Integratie](https://img.shields.io/badge/integratie-1.9.4-06434b)
+![App](https://img.shields.io/badge/app-1.9.4-e50914)
 [![Release](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=release&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 
@@ -19,7 +19,7 @@
 
 </div>
 
-> Onafhankelijk communityproject van Quevinsta. Stabiele release: **v1.9.3**. De live-uitzending van 2026 is nog niet in de praktijk getest.
+> Onafhankelijk communityproject van Quevinsta. Stabiele release: **v1.9.4**. De live-uitzending van 2026 is nog niet in de praktijk getest.
 
 ## Functies
 
@@ -41,11 +41,11 @@
 **Beheer en betrouwbaarheid**
 - Servermonitoring, live-simulatie zonder echte meldingen en privacyvriendelijke diagnostiek.
 
-## Actuele release – v1.9.3
+## Actuele release – v1.9.4
 
-**Betrouwbaardere nummerherkenning.** Herkent unieke titelvarianten met een jaartal tussen haakjes, zonder verschillende uitvoeringen samen te voegen.
+**Officiële Top 2000 2026.** De gepubliceerde Excel-lijst is rechtstreeks beschikbaar voor automatische en handmatige download.
 
-[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.3) · [Volledig wijzigingsoverzicht](CHANGELOG.md) · [Alle releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
+[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.4) · [Volledig wijzigingsoverzicht](CHANGELOG.md) · [Alle releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
 
 **Historische database:** met dank aan **Erwin Groenhof**, maker en beheerder van de [Top 2000 Database](https://top2000database.wordpress.com/). Zijn onafhankelijke archief vormt de bron voor de historische edities vanaf 1999.
 
@@ -70,7 +70,7 @@ Installeer Top 2000, start de app en open de webinterface. Controleer het editie
 Open de webinterface van de app. Vink de gewenste edities aan om ze direct bij NPO Radio 2 op te halen, of upload handmatig het officiële XLS/XLSX-bestand voor het juiste jaar. Controleer 2000 / 2000 nummers. De vorige editie blijft bruikbaar totdat de nieuwe verschijnt.
 
 ### Officiële ranglijsten ophalen
-Open de app, vink de gewenste edities aan en kies **Importeer geselecteerde edities**, of kies **Importeer alle ontbrekende officiële edities** om historische Excel-lijsten (2020–2025) rechtstreeks bij NPO Radio 2 op te halen. Bestaande edities worden overgeslagen. Onder **Geïmporteerde ranglijsten beheren** kun je historische edities na bevestiging verwijderen; de actieve editie is beschermd. Handmatig importeren blijft beschikbaar. Schakel **Nieuwe officiële editie automatisch ophalen** in de app in om de officiële publicatie automatisch te controleren. Na succesvolle import stopt de controle. Het Home Assistant-event `top2000_ranglijst_geimporteerd` bevat `year` en `entry_id` (één keer per editie en integratie).
+Open de app, vink de gewenste edities aan en kies **Importeer geselecteerde edities**, of kies **Importeer alle ontbrekende officiële edities** om historische Excel-lijsten (2020–2026) rechtstreeks bij NPO Radio 2 op te halen. Bestaande edities worden overgeslagen. Onder **Geïmporteerde ranglijsten beheren** kun je historische edities na bevestiging verwijderen; de actieve editie is beschermd. Handmatig importeren blijft beschikbaar. Schakel **Nieuwe officiële editie automatisch ophalen** in de app in om de officiële publicatie automatisch te controleren. Na succesvolle import stopt de controle. Het Home Assistant-event `top2000_ranglijst_geimporteerd` bevat `year` en `entry_id` (één keer per editie en integratie).
 
 De bekendmaking is gepland op 14 december 2026 tussen 12:30 en 13:00 (Nederlandse tijd). Automatische import controleert vanaf 12:30 elke vijf minuten via officiële NPO-pagina’s en accepteert alleen een complete Excel-lijst met 2000 unieke posities. Een eerder uitgeschakelde import blijft uitgeschakeld. Bij een handmatige import blijft 2025 als historie behouden. Na import wordt de bekendmakingscountdown verborgen. Het bestaande event `top2000_ranglijst_geimporteerd` meldt de automatische import (zonder noteringen).
 
