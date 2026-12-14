@@ -20,7 +20,16 @@ from .recent import RecentHistory, listening_summary
 _LOGGER = logging.getLogger(__name__)
 VERSION = json.loads(Path(__file__).with_name("manifest.json").read_text(encoding="utf-8"))["version"]
 
+async def async_setup(hass, config):
+    """Make app and CC icons available before the server connection is needed."""
+    await async_register_sidebar_icons(hass)
+    return True
+
+
 async def async_setup_entry(hass, entry):
+    # Also retry if the initial static registration failed. The app sidebar
+    # icon must remain independent of CC visibility and server availability.
+    await async_register_sidebar_icons(hass)
     if not hass.data.get("top2000_ranking_ws"):
         websocket_api.async_register_command(hass, websocket_ranking)
         hass.data["top2000_ranking_ws"] = True
@@ -129,20 +138,22 @@ async def async_update_options(hass, entry):
 
 async def async_register_sidebar_icons(hass):
     """Install the local icon set independently of the dashboard cards."""
-    if hass.data.get("top2000_sidebar_icons_loaded"):
-        return True
-    try:
-        if not hass.data.get("top2000_sidebar_icons_static"):
-            await hass.http.async_register_static_paths([
-                StaticPathConfig("/top2000-sidebar-icons.js", str(Path(__file__).with_name("sidebar-icons.js")), False)
-            ])
-            hass.data["top2000_sidebar_icons_static"] = True
-        frontend.add_extra_js_url(hass, f"/top2000-sidebar-icons.js?v={VERSION}")
-        hass.data["top2000_sidebar_icons_loaded"] = True
-        return True
-    except Exception:
-        _LOGGER.warning("Top 2000-icoon kon niet worden geregistreerd; standaard dashboardicoon wordt gebruikt", exc_info=True)
-        return False
+    lock = hass.data.setdefault("top2000_sidebar_icons_lock", asyncio.Lock())
+    async with lock:
+        if hass.data.get("top2000_sidebar_icons_loaded"):
+            return True
+        try:
+            if not hass.data.get("top2000_sidebar_icons_static"):
+                await hass.http.async_register_static_paths([
+                    StaticPathConfig("/top2000-sidebar-icons.js", str(Path(__file__).with_name("sidebar-icons.js")), False)
+                ])
+                hass.data["top2000_sidebar_icons_static"] = True
+            frontend.add_extra_js_url(hass, f"/top2000-sidebar-icons.js?v={VERSION}")
+            hass.data["top2000_sidebar_icons_loaded"] = True
+            return True
+        except Exception:
+            _LOGGER.warning("Top 2000-icoon kon niet worden geregistreerd; standaard dashboardicoon wordt gebruikt", exc_info=True)
+            return False
 
 
 async def async_sync_panel(hass):

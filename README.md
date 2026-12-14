@@ -105,7 +105,7 @@ Open **Top 2000 Control Center** in de zijbalk (beschikbaar voor beheerders). Ee
 
 ### Control Center in de zijbalk
 
-Vanaf v1.9.7: de server-app behoudt het radio-icoon; het Control Center krijgt een eigen TOP 2000-icoon. Schakel **Eigen Top 2000-zijbalkicoon gebruiken** uit voor het standaard dashboardicoon en vernieuw Home Assistant. Het eigen icoon volgt de kleur van je Home Assistant-thema.
+Vanaf v1.9.7-beta.2 krijgen de server-app (**Top 2000 App**) en het Control Center afzonderlijke TOP 2000-iconen met APP en CC. De iconen volgen het Home Assistant-thema. Het app-icoon is experimenteel en vereist de geladen integratie; zonder integratie kan het pictogram ontbreken, maar de app blijft beschikbaar via **Instellingen → Apps → Top 2000 → Webinterface openen**. Schakel **Eigen Top 2000-zijbalkicoon gebruiken** uit voor het standaard Control Center-dashboardicoon en vernieuw Home Assistant.
 
 Open **Instellingen → Apparaten en diensten → Top 2000 → Configureren** en schakel **Control Center in de zijbalk tonen** uit. De losse kaarten, sensoren en automatiseringen blijven werken. De optie staat standaard aan en kan altijd opnieuw worden ingeschakeld. Je kunt ook **Control Center ook voor gewone gebruikers tonen** inschakelen. Testmodusbediening in het Control Center blijft voor beheerders; radiobediening volgt de normale Home Assistant-rechten.
 

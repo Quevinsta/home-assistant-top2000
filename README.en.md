@@ -104,7 +104,7 @@ Open **Top 2000 Control Center** in the sidebar (available to administrators). A
 
 ### Control Center in the sidebar
 
-From v1.9.7: the server app retains its radio icon; the Control Center gets a dedicated TOP 2000 icon. Turn off **Use custom Top 2000 sidebar icon** for the standard dashboard icon and reload Home Assistant. The custom icon follows your Home Assistant theme.
+From v1.9.7-beta.2, the server app (**Top 2000 App**) and Control Center have separate TOP 2000 icons labelled APP and CC. Both follow your Home Assistant theme. The app icon is experimental and requires the loaded integration; without the integration, the glyph may be missing, but the app remains available in **Settings → Apps → Top 2000 → Open web UI**. Turn off **Use custom Top 2000 sidebar icon** to use the standard Control Center dashboard icon and reload Home Assistant.
 
 Open **Settings → Devices & services → Top 2000 → Configure** and disable **Show Control Center in sidebar**. Standalone cards, sensors and automations remain available. The option is enabled by default and can be restored at any time. You can also enable **Show Control Center to regular users**. Control Center test mode controls remain administrators-only; radio controls follow normal Home Assistant permissions.
 
