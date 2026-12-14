@@ -15,6 +15,19 @@ class CoverTests(unittest.TestCase):
         server.cover_pending.clear()
         server.cover_jobs.clear()
 
+    def test_live_cover_stays_same_until_track_changes(self):
+        first = dict(artist="Artist", title="Song", playing_music=True)
+        other = dict(artist="Artist", title="Other", playing_music=True)
+        with patch.object(server, "live_cover_selection", {"key": None, "url": None}), \
+                patch.object(server, "cover_url", side_effect=[None, "first", "official", None, "other", "official"]):
+            self.assertIsNone(server.live_cover_url(first))
+            self.assertEqual(server.live_cover_url(first), "first")
+            self.assertEqual(server.live_cover_url(dict(first, artist="ARTIST")), "first")
+            self.assertIsNone(server.live_cover_url(other))
+            self.assertEqual(server.live_cover_url(other), "other")
+            self.assertIsNone(server.live_cover_url(dict(other, playing_music=False)))
+            self.assertEqual(server.live_cover_url(first), "official")
+
     def test_priority_dedup_and_promotion(self):
         server.cover_url("A", "One", priority=1)
         server.cover_url("B", "Two", priority=2)

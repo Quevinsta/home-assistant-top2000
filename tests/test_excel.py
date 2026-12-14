@@ -197,3 +197,16 @@ class ExcelTests(unittest.TestCase):
                 download.assert_called_once_with(module.YEAR, url)
             self.assertEqual(module.auto_settings()["imported_year"], module.YEAR)
             self.assertFalse(module.import_lock.locked())
+
+    def test_published_2026_download(self):
+        module = laad_module("top2000")
+        url = "https://cms-assets.nporadio.nl/npoRadio2/NPORADIO2TOP2000-2026.xlsx?v=1797239213"
+        self.assertEqual(module.OFFICIAL_RANKINGS[2026], url)
+        self.assertEqual(module.edition_years("NPORADIO2TOP2000-2026"), [2026])
+        with tempfile.TemporaryDirectory() as tmp, patch.object(module, "YEAR", 2026), patch.object(module, "history_indexes", {}):
+            module.DATA_DIR = Path(tmp)
+            module.save_auto_settings({"enabled": True})
+            with patch.object(module, "official_links", side_effect=AssertionError("HTML discovery should not be needed")), patch.object(module, "download_ranking") as download:
+                module.auto_ranking_check(datetime(2026, 12, 14, 12, 30, tzinfo=module.TZ))
+                download.assert_called_once_with(2026, url)
+            self.assertEqual(module.auto_settings()["imported_year"], 2026)

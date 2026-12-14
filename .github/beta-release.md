@@ -1,9 +1,13 @@
-# v1.9.2-beta.2
+# v1.9.7-beta.1
 
-- Dashboard bewerken: Opslaan, Annuleren en Standaard herstellen staan vooraan; Exporteren en Importeren achteraan.
-- Edit dashboard: Save, Cancel and Restore defaults come first; Export and Import last.
+**Eigen identiteit voor het Control Center / A distinct Control Center icon**
 
-- Fullscreen past de indeling aan op de beschikbare schermhoogte en -breedte; lange lijsten blijven binnen hun kaart scrollbaar.
-- Fullscreen adapts to viewport height and width; long lists scroll inside their cards.
+## Nederlands
+- De server-app behoudt zijn radio-icoon; het Control Center heeft standaard een eigen monochroom TOP 2000-icoon dat het Home Assistant-thema volgt.
+- Via de integratieopties kan het Control Center terugschakelen naar het standaard dashboardicoon. Vernieuw Home Assistant na een wijziging.
+- Bij een fout bij de server-side registratie van het eigen icoon blijft het Control Center toegankelijk via het standaard dashboardicoon.
 
-**Fullscreen en dashboardbediening / Fullscreen and dashboard controls**
+## English
+- The server app keeps its radio icon; the Control Center defaults to a dedicated monochrome TOP 2000 icon that follows the Home Assistant theme.
+- Integration options let users switch to the standard dashboard icon. Reload Home Assistant after changing this setting.
+- If server-side registration of the custom icon fails, the Control Center remains accessible with the standard dashboard icon.

@@ -33,11 +33,40 @@ def excel_links(links, year, edition_years):
             and PurePosixPath(urlsplit(link).path).suffix.lower() in (".xls",".xlsx")
             and edition_years(PurePosixPath(urlsplit(link).path).stem)==[year]]
 
+# Edition-specific naming conventions, not a general studio/live equivalence.
+# Keep the original display title and only use these aliases for comparisons.
+ARTIST_COMPARISON_ALIASES = {
+    "djpaulelstak": "paulelstak",
+    "theproclaimers": "proclaimers",
+    "theweathergirls": "weathergirls",
+}
+TITLE_COMPARISON_ALIASES = {
+    ("bente", "kanjemezienbestezangers"): "kanjemezien",
+    ("melissaetheridge", "likethewayidolive"): "likethewayido",
+    ("alanparsonsproject", "theturnofafriendlycardpart1"): "theturnofafriendlycard",
+    ("celinedion", "itsallcomingbacktome"): "itsallcomingbacktomenow",
+    ("ub40", "foodforthoughtlive"): "foodforthought",
+}
+
+
+def comparison_key(row):
+    """Match catalog naming variants without deleting arbitrary version tags."""
+    artist = row["_artist"]
+    # A leading English article is often omitted in older NPO editions.
+    # Require the full normalized title as well; any collision in either
+    # edition is kept ambiguous, not assigned to a specific rank.
+    if row["artist"].strip().casefold().startswith("the ") and artist.startswith("the") and artist != "thethe":
+        artist = artist[3:]
+    artist = ARTIST_COMPARISON_ALIASES.get(artist, artist)
+    title = row["_title"]
+    return artist, TITLE_COMPARISON_ALIASES.get((artist, title), title)
+
+
 def edition_changes(current, prior):
     def index(rows):
         result={}
         for row in rows:
-            result.setdefault((row["_artist"],row["_title"]),[]).append(row)
+            result.setdefault(comparison_key(row),[]).append(row)
         return result
     a,b=index(current),index(prior)
     def unique_missing(left,right):

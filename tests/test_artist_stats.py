@@ -1,11 +1,12 @@
 import ast
 from pathlib import Path
 import unittest
+from top2000.reveal import comparison_key
 
 # Test the pure aggregation independently of Flask and network dependencies.
 tree = ast.parse((Path(__file__).resolve().parents[1] / "top2000/app.py").read_text())
 node = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "artist_insights")
-scope = {"normalize_artist": lambda s: s.lower()}
+scope = {"normalize_artist": lambda s: s.lower(), "comparison_key": comparison_key}
 exec(compile(ast.Module(body=[node], type_ignores=[]), "<artist_insights>", "exec"), scope)
 aggregate = scope["artist_insights"]
 

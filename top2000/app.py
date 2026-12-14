@@ -19,19 +19,22 @@ from flask import Flask, jsonify, request, render_template_string, send_file, ab
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 if __package__:
+    from .broadcast_schedule import schedule_for, build_schedule, download_schedule, OFFICIAL_PDF_URLS
     from .cover_matching import LOOKUP_VERSION, select_artwork, title_words
     from .playlist import URL as PLAYLIST_URL, trusted_image, parse_playlist, matching_track, active_track, broadcast_type
-    from .reveal import reveal_status, import_due, excel_links, edition_changes
+    from .reveal import reveal_status, import_due, excel_links, edition_changes, comparison_key
     from .live_checks import phase_at, radio_snapshot, simulation_steps, classify_stream_title, metadata_transition, settle_metadata
 elif __name__ == "__main__":
+    from broadcast_schedule import schedule_for, build_schedule, download_schedule, OFFICIAL_PDF_URLS
     from cover_matching import LOOKUP_VERSION, select_artwork, title_words
     from playlist import URL as PLAYLIST_URL, trusted_image, parse_playlist, matching_track, active_track, broadcast_type
-    from reveal import reveal_status, import_due, excel_links, edition_changes
+    from reveal import reveal_status, import_due, excel_links, edition_changes, comparison_key
     from live_checks import phase_at, radio_snapshot, simulation_steps, classify_stream_title, metadata_transition, settle_metadata
 else:
+    from top2000.broadcast_schedule import schedule_for, build_schedule, download_schedule, OFFICIAL_PDF_URLS
     from top2000.cover_matching import LOOKUP_VERSION, select_artwork, title_words
     from top2000.playlist import URL as PLAYLIST_URL, trusted_image, parse_playlist, matching_track, active_track, broadcast_type
-    from top2000.reveal import reveal_status, import_due, excel_links, edition_changes
+    from top2000.reveal import reveal_status, import_due, excel_links, edition_changes, comparison_key
     from top2000.live_checks import phase_at, radio_snapshot, simulation_steps, classify_stream_title, metadata_transition, settle_metadata
 
 def lees_appversie():
@@ -71,6 +74,8 @@ ARCHIVE_URL = "https://top2000database.wordpress.com/wp-content/uploads/2025/12/
 START = datetime(YEAR, 12, 25, 0, 0, tzinfo=TZ)
 END = datetime(YEAR + 1, 1, 1, 0, 0, tzinfo=TZ)
 
+broadcast_schedule = schedule_for(YEAR)
+
 DATA_DIR = Path(os.environ.get("TOP2000_DATA_DIR", "/app/data"))
 
 STREAM_URL = "https://icecast.omroep.nl/radio2-bb-mp3"
@@ -98,6 +103,60 @@ radio = {
 tracks = []
 positions = {}
 list_year = None
+
+
+
+def schedule_cache_path():
+    return DATA_DIR / f"broadcast_hours_{YEAR}.json"
+
+
+def load_schedule_cache():
+    global broadcast_schedule
+    try:
+        record = json.loads(schedule_cache_path().read_text(encoding="utf-8"))
+        if record["year"] != YEAR:
+            raise ValueError("Wrong edition")
+        schedule = build_schedule(YEAR, record["first_ranks"])
+        with database_lock:
+            broadcast_schedule = schedule
+    except (OSError, ValueError, TypeError, KeyError):
+        # The bundled schedule remains available even without internet.
+        pass
+
+
+def refresh_broadcast_schedule():
+    """Never replace a valid schedule with an incomplete or failed download."""
+    global broadcast_schedule
+    if YEAR not in OFFICIAL_PDF_URLS:
+        return False
+    import tempfile
+    temp = None
+    try:
+        ranks = download_schedule(YEAR)
+        schedule = build_schedule(YEAR, ranks)
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=DATA_DIR, delete=False) as f:
+            temp = Path(f.name)
+            json.dump(dict(year=YEAR, first_ranks=ranks), f)
+        temp.replace(schedule_cache_path())
+        with database_lock:
+            broadcast_schedule = schedule
+        print(f"[TOP2000] Officiële uitzendplanning {YEAR}: {len(schedule)} nummers", flush=True)
+        return True
+    except Exception as error:
+        print(f"[TOP2000] Uitzendplanning: {type(error).__name__}; bestaande planning behouden", flush=True)
+        return False
+    finally:
+        if temp is not None:
+            temp.unlink(missing_ok=True)
+
+
+def broadcast_schedule_worker():
+    if YEAR not in OFFICIAL_PDF_URLS:
+        return
+    while datetime.now(TZ) < END:
+        success = refresh_broadcast_schedule()
+        time.sleep(6 * 3600 if success else 30 * 60)
 
 
 def timestamp():
@@ -155,6 +214,9 @@ ARTIST_ALIASES = {
     "thebeatles": "beatles",
     "pnk": "pink",
     "blf": "blof",
+    "djpaulelstak": "paulelstak",
+    "theproclaimers": "proclaimers",
+    "theweathergirls": "weathergirls",
 }
 ARTIST_SEARCH_NAMES = {"zucchero": "Zucchero", "beatles": "The Beatles"}
 
@@ -165,20 +227,35 @@ ARTIST_DISPLAY_NAMES = {name.casefold(): name for name in (
     "KISS", "OutKast", "R.E.M.", "RAYE", "MGMT", "LP", "U2",
     "UB40", "ZZ Top", "P!nk", "10cc", "2Pac", "BAP", "HUNTR/X",
     "REO Speedwagon", "S10", "Beyoncé", "Motörhead", "FLEMMING",
-    "Cuby & the Blizzards", "Tag Team",
+    "Cuby & the Blizzards", "Tag Team", "Bente & BLØF", "BLØF & Bente",
 )}
-# Only explicit aliases for spelling, never split collaborations.
-ARTIST_DISPLAY_NAMES.update({"blof": "BLØF", "motorhead": "Motörhead"})
+# Explicit spellings have priority, including known full collaborations.
+ARTIST_DISPLAY_NAMES.update({
+    "blof": "BLØF", "motorhead": "Motörhead",
+    "bente & blof": "Bente & BLØF", "blof & bente": "BLØF & Bente",
+})
 
 
 def artist_case_key(value):
     return unicodedata.normalize("NFC", value.strip()).casefold()
 
 
+# Keep credits intact: only split explicit, whitespace-delimited collaboration
+# markers. Never split on a bare slash, hyphen, comma or a substring of a name.
+ARTIST_CREDIT_SEPARATOR = re.compile(r"(\s+(?:&|feat\.?|ft\.?|featuring)\s+)", re.IGNORECASE)
+
+
 def display_artist(value):
     if not isinstance(value, str):
         return value
-    return ARTIST_DISPLAY_NAMES.get(artist_case_key(value), value)
+    known = ARTIST_DISPLAY_NAMES.get(artist_case_key(value))
+    if known is not None:
+        return known
+    parts = ARTIST_CREDIT_SEPARATOR.split(value)
+    if len(parts) == 1:
+        return value
+    return "".join(ARTIST_DISPLAY_NAMES.get(artist_case_key(part), part)
+                   if i % 2 == 0 else part for i, part in enumerate(parts))
 
 
 artist_spellings = {}
@@ -201,10 +278,26 @@ def radio_artist(value):
     value = display_artist(value)
     if not isinstance(value, str):
         return value
-    return artist_spellings.get(artist_case_key(value)) or value
+    key = artist_case_key(value)
+    if key in artist_spellings:
+        return artist_spellings[key] or value
+    parts = ARTIST_CREDIT_SEPARATOR.split(value)
+    # A complete official spelling always takes priority. For a new credit,
+    # only use exact case-insensitive standalone names from the imported lists.
+    return "".join((artist_spellings.get(artist_case_key(part)) or part)
+                   if i % 2 == 0 else part for i, part in enumerate(parts))
 
 
 def normalize_artist(value):
+    if not isinstance(value, str):
+        return normalize(value)
+    # Normalize explicit aliases for each member without dropping any credit
+    # or changing its order. Keep the existing separator normalization.
+    parts = ARTIST_CREDIT_SEPARATOR.split(value)
+    if len(parts) > 1:
+        return "".join(ARTIST_ALIASES.get(normalize(part), normalize(part))
+                       if i % 2 == 0 else normalize(part)
+                       for i, part in enumerate(parts))
     key = normalize(value)
     return ARTIST_ALIASES.get(key, key)
 
@@ -356,6 +449,25 @@ def cover_url(artist, title, *, priority=0):
         return entry.get("url")
 
 
+# Pin the first available cover for a continuous on-air track. The cache may
+# subsequently discover a better (official) image for the next broadcast.
+live_cover_selection = {"key": None, "url": None}
+
+
+def live_cover_url(current):
+    artist, title = current.get("artist"), current.get("title")
+    key = (normalize_artist(artist), normalize(title))
+    if not current.get("playing_music") or not all(key):
+        live_cover_selection.update(key=None, url=None)
+        return None
+    if live_cover_selection["key"] != key:
+        live_cover_selection.update(key=key, url=None)
+    candidate = cover_url(artist, title)
+    if not live_cover_selection["url"] and candidate:
+        live_cover_selection["url"] = candidate
+    return live_cover_selection["url"]
+
+
 def next_cover_job():
     with cover_ready:
         while not cover_jobs:
@@ -448,6 +560,7 @@ def prefetch_covers(artist, title):
 
 def edition_years(label):
     """Extract edition years, excluding the Top 2000 brand itself."""
+    label = re.sub(r"^npo[\s_.-]*radio[\s_.-]*2[\s_.-]*(?=top)", "", label, flags=re.IGNORECASE)
     label = re.sub(r"(?<![A-Za-z0-9])top[\s_.-]*2000(?!\d)", "", label, flags=re.IGNORECASE)
     return [int(value) for value in re.findall(r"(?<!\d)(?:19|20)\d{2}(?!\d)", label)]
 
@@ -550,10 +663,10 @@ def lees_excel(bestand, jaar):
 
 
 def ranking_index(loaded):
-    """Index exact normalized artist/title pairs; duplicates remain ambiguous."""
+    """Index edition comparison keys; duplicate or variant collisions stay ambiguous."""
     index = {}
     for track in loaded:
-        key = (track["_artist"], track["_title"])
+        key = comparison_key(track)
         index.setdefault(key, []).append(track["position"])
     return index
 
@@ -566,7 +679,8 @@ def history_for(track, edition=None):
     list_year = edition if edition is not None else globals()["list_year"]
     if list_year not in history_indexes:
         return {}
-    key = (track.get("_artist") or normalize_artist(track["artist"]), track.get("_title") or normalize(track["title"]))
+    key = comparison_key({**track, "_artist": track.get("_artist") or normalize_artist(track["artist"]),
+                          "_title": track.get("_title") or normalize(track["title"])})
     if len(history_indexes.get(list_year, {}).get(key, [])) != 1:
         return {}
     years = sorted(y for y in history_indexes if y <= list_year)
@@ -633,6 +747,29 @@ def load_database():
         print("[TOP2000] Geen geldige actieve database gevonden", flush=True)
 
 
+def title_year_variant(value):
+    """Only recognize a trailing, bracketed recording year; keep all other digits."""
+    value = str(value or "").strip()
+    match = re.search(r"\s*(?:\(((?:19|20)[0-9]{2})\)|\[((?:19|20)[0-9]{2})\])$", value)
+    return (normalize(value[:match.start()]), (match.group(1) or match.group(2))) if match else (normalize(value), None)
+
+
+def year_variant_matches(artist, title):
+    a = normalize_artist(artist)
+    base, year = title_year_variant(title)
+    if not a or not base:
+        return []
+    matches = []
+    for track in tracks:
+        if track["_artist"] != a:
+            continue
+        other_base, other_year = title_year_variant(track["title"])
+        if base == other_base and (year or other_year):
+            matches.append((track, other_year))
+    # Do not silently choose between different recordings or conflicting years.
+    return matches
+
+
 @database_lezer
 def find_track(artist, title):
 
@@ -655,6 +792,13 @@ def find_track(artist, title):
         return exact[0], 100.0, "exact"
 
     if len(exact) > 1:
+        return None, None, "ambiguous"
+
+    variants = year_variant_matches(artist, title)
+    if variants:
+        _, year = title_year_variant(title)
+        if len(variants) == 1 and (not year or not variants[0][1] or year == variants[0][1]):
+            return variants[0][0], 100.0, "year_variant"
         return None, None, "ambiguous"
 
     candidates = []
@@ -760,6 +904,11 @@ def repair_metadata(artist, title):
                           if row.get("_artist") == a and row.get("_title") == t]
             if a and t and len(candidates) == 1:
                 return radio_artist(candidates[0]["artist"]), title
+            if a and t and not candidates:
+                variants = year_variant_matches(artist, title)
+                _, year = title_year_variant(title)
+                if len(variants) == 1 and (not year or not variants[0][1] or year == variants[0][1]):
+                    return radio_artist(variants[0][0]["artist"]), title
         return artist, title
     candidates = [t for t in tracks
                   if compatible(artist, t["artist"], True)
@@ -1166,7 +1315,7 @@ def nowplaying():
     if current["connected"] and current["playing_music"]:
         prefetch_covers(current["artist"], current["title"])
 
-    artwork = cover_url(current["artist"], current["title"]) if current["playing_music"] else None
+    artwork = live_cover_url(current)
     return jsonify({
         **current,
         **program_data(),
@@ -1227,6 +1376,19 @@ def estimated_playtime(position, anchor):
     return (now + (END - now) * ((rank - position) / rank)).isoformat()
 
 
+
+def airtime_fields(position, anchor):
+    """Official hour ranges take precedence, never pretend they are minute estimates."""
+    if list_year == YEAR and len(positions) == 2000:
+        block = broadcast_schedule.get(position)
+        if block:
+            return dict(broadcast_start=block[0].isoformat(), broadcast_end=block[1].isoformat(),
+                        airtime_source="official", estimated_time=None)
+    estimate = estimated_playtime(position, anchor)
+    return dict(broadcast_start=None, broadcast_end=None,
+                airtime_source="estimated" if estimate else None, estimated_time=estimate)
+
+
 def edition_insights(edition, loaded):
     from collections import Counter
     artists = Counter()
@@ -1246,16 +1408,14 @@ def edition_insights(edition, loaded):
             unknown += 1
     previous = history_indexes.get(edition - 1)
     current = ranking_index(loaded)
-    rises, falls, new = [], [], 0
+    rises, falls = [], []
     if previous is not None:
         for track in loaded:
-            key = (track["_artist"], track["_title"])
+            key = comparison_key(track)
             if len(current[key]) != 1:
                 continue
             ranks = previous.get(key, [])
-            if not ranks:
-                new += 1
-            elif len(ranks) == 1:
+            if len(ranks) == 1:
                 delta = ranks[0] - track["position"]
                 row = {**history_for(track, edition), "artist": track["artist"], "title": track["title"], "position": track["position"], "previous_position": ranks[0], "change": delta}
                 if delta > 0:
@@ -1263,12 +1423,19 @@ def edition_insights(edition, loaded):
                 elif delta < 0:
                     falls.append(row)
     incoming, removed = edition_changes(loaded, insight_tracks.get(edition - 1, [])) if previous is not None else ([], [])
+    ambiguous_keys = {key for key, ranks in current.items() if len(ranks) > 1}
+    if previous is not None:
+        ambiguous_keys.update(key for key, ranks in previous.items() if len(ranks) > 1)
+    ambiguous_current = sum(len(current.get(key, [])) for key in ambiguous_keys)
+    ambiguous_previous = sum(len((previous or {}).get(key, [])) for key in ambiguous_keys)
     return dict(year=edition, total=len(loaded), artist_count=len(artists),
                 top_artists=[dict(artist=labels[k], count=v) for k,v in sorted(artists.items(), key=lambda kv: (-kv[1], kv[0]))[:10]],
                 decades=[dict(decade=k, count=v) for k,v in sorted(decades.items())],
                 unknown_release_year=unknown, previous_available=previous is not None,
-                new_entries=new if previous is not None else None,
+                new_entries=len(incoming) if previous is not None else None,
                 removed_entries=len(removed) if previous is not None else None, incoming=incoming, removed=removed,
+                ambiguous_current=ambiguous_current if previous is not None else None,
+                ambiguous_previous=ambiguous_previous if previous is not None else None,
                 rises=sorted(rises, key=lambda t: (-t["change"], t["position"]))[:10],
                 falls=sorted(falls, key=lambda t: (t["change"], t["position"]))[:10])
 
@@ -1294,11 +1461,24 @@ def artist_insights(artist, editions):
     songs = {}
     counts = []
     best = None
+    def title_key(t):
+        return comparison_key({**t, "artist": t.get("artist", artist)})[1]
+    ambiguous_titles = set()
+    for edition in editions.values():
+        seen = set()
+        for t in edition:
+            if t["_artist"] == key:
+                canonical = title_key(t)
+                if canonical in seen:
+                    ambiguous_titles.add(canonical)
+                seen.add(canonical)
     for year in years:
         matches = [t for t in editions[year] if t["_artist"] == key]
         counts.append({"year": year, "count": len(matches)})
         for t in sorted(matches, key=lambda t: t["position"]):
-            song = songs.setdefault(t["_title"], {"title": t["title"], "count": 0, "best_position": t["position"], "best_year": year})
+            canonical = title_key(t)
+            distinct = t["_title"] if canonical in ambiguous_titles else canonical
+            song = songs.setdefault(distinct, {"title": t["title"], "count": 0, "best_position": t["position"], "best_year": year})
             song["title"] = t["title"]
             song["count"] += 1
             if t["position"] <= song["best_position"]:
@@ -1333,15 +1513,23 @@ def day_planning():
     except ValueError:
         return jsonify(error="Ongeldige dag of offset"), 400
     official = list_year == YEAR and len(positions) == 2000
-    status = "waiting" if not official else "finished" if now >= END else "unavailable" if type(rank) is not int or not 1 <= rank <= 2000 else "ready"
+    has_schedule = official and bool(broadcast_schedule)
+    known_rank = type(rank) is int and 1 <= rank <= 2000
+    status = "waiting" if not official else "finished" if now >= END else "unavailable" if not (has_schedule or known_rank) else "ready"
     rows = []
     if status == "ready":
         for position, track in sorted(positions.items(), reverse=True):
-            estimate = estimated_playtime(position, (now, rank))
-            if estimate and datetime.fromisoformat(estimate).date().isoformat() == days[day]:
-                rows.append(dict(position=position, artist=track["artist"], title=track["title"], estimated_time=estimate))
+            fields = airtime_fields(position, (now, rank))
+            planned = fields["broadcast_start"] or fields["estimated_time"]
+            if fields["airtime_source"] == "official" and now > START:
+                if known_rank and position >= rank:
+                    continue
+                if not known_rank and datetime.fromisoformat(fields["broadcast_end"]) <= now:
+                    continue
+            if planned and datetime.fromisoformat(planned).date().isoformat() == days[day]:
+                rows.append(dict(position=position, artist=track["artist"], title=track["title"], **fields))
     offset = min((offset//50)*50, max(0, ((len(rows)-1)//50)*50))
-    return jsonify(year=YEAR, days=days, day=day, status=status, total=len(rows), offset=offset, page_size=50, tracks=rows[offset:offset+50])
+    return jsonify(year=YEAR, days=days, day=day, status=status, total=len(rows), offset=offset, page_size=50, schedule_source="official" if has_schedule else "estimated", tracks=rows[offset:offset+50])
 
 
 @app.route("/ranking")
@@ -1365,7 +1553,7 @@ def ranking_search():
     anchor = estimate_anchor()
     return jsonify(year=list_year, official=list_year == YEAR and len(positions) == 2000,
                    total=len(matches), offset=offset,
-                   tracks=[dict(position=t["position"], artist=t["artist"], title=t["title"], estimated_time=estimated_playtime(t["position"], anchor), **history_for(t)) for t in matches[offset:offset+limit]])
+                   tracks=[dict(position=t["position"], artist=t["artist"], title=t["title"], **airtime_fields(t["position"], anchor), **history_for(t)) for t in matches[offset:offset+limit]])
 
 
 @app.route("/track/<int:position>")
@@ -1557,16 +1745,59 @@ def manage_votes(form):
         save_votes(lists)
     return "Stemlijst opgeslagen."
 
+def vote_live_variant(title):
+    """Recognize explicit live credits, including truncated NPO vote titles.
+
+    Do not strip arbitrary parentheses or match a live recording to a studio
+    recording. A named performance is not interchangeable with another one.
+    """
+    match = re.fullmatch(
+        r"(.+?)\s*(?:\((live(?:\s+(?:from|at|in|on)\s+[^()]+)?)\)?"
+        r"|\[(live(?:\s+(?:from|at|in|on)\s+[^\[\]]+)?)\]?)",
+        str(title or "").strip(), re.IGNORECASE,
+    )
+    if not match:
+        return None
+    base = normalize(match[1])
+    credit = normalize(match[2] or match[3])
+    return (base, credit) if base and credit else None
+
+
+def vote_match_indexes(ranking):
+    exact, live = {}, {}
+    for track in ranking:
+        artist = normalize_artist(track["artist"])
+        exact.setdefault((artist, normalize(track["title"])), []).append(track)
+        variant = vote_live_variant(track["title"])
+        if variant:
+            live.setdefault((artist, variant[0]), []).append((variant[1], track))
+    return exact, live
+
+
+def vote_matches(item, exact, live):
+    artist = normalize_artist(item["artist"])
+    candidates = exact.get((artist, normalize(item["title"])), [])
+    if candidates:  # Exact or ambiguous exact matches always take precedence.
+        return candidates
+    variant = vote_live_variant(item["title"])
+    if variant:
+        base, credit = variant
+        candidates = live.get((artist, base), [])
+        # Only bridge generic and detailed live credits when unambiguous.
+        # Conflicting named performances must not be assigned a rank.
+        if len(candidates) > 1:
+            return [track for _, track in candidates]
+        return [track for other, track in candidates if credit == "live" or other == "live"]
+    return []
+
+
 @app.route("/votes")
 @database_lezer
 def votes_endpoint():
     with vote_lock:
         lists = read_votes()
     ready = list_year == YEAR and len(tracks) == 2000
-    index = {}
-    if ready:
-        for track in tracks:
-            index.setdefault((normalize_artist(track["artist"]), normalize(track["title"])), []).append(track["position"])
+    exact, live = vote_match_indexes(tracks if ready else [])
     output = []
     anchor = estimate_anchor()
     for vote in lists:
@@ -1574,9 +1805,15 @@ def votes_endpoint():
             continue
         entries = []
         for item in vote["tracks"]:
-            ranks = index.get((normalize_artist(item["artist"]), normalize(item["title"])), [])
-            position = ranks[0] if len(ranks) == 1 else None
-            entries.append(dict(**item, position=position, ambiguous=len(ranks)>1, estimated_time=estimated_playtime(position, anchor)))
+            matches = vote_matches(item, exact, live)
+            matched = matches[0] if len(matches) == 1 else None
+            position = matched["position"] if matched is not None else None
+            # Return the official credit/title for matched entries, without
+            # changing the stored vote list. This also helps favorites imports.
+            display = dict(artist=display_artist(item["artist"]), title=item["title"])
+            if matched is not None:
+                display = dict(artist=display_artist(matched["artist"]), title=matched["title"])
+            entries.append(dict(**display, position=position, ambiguous=len(matches)>1, **airtime_fields(position, anchor)))
         output.append(dict(id=vote["id"], label=vote["label"], tracks=entries))
     return jsonify(year=YEAR, ready=ready, lists=output)
 
@@ -1588,6 +1825,7 @@ OFFICIAL_RANKINGS = {
     2023: "https://cms-assets.nporadio.nl/npoRadio2/Top-2000-2023.xlsx?v=1702626713",
     2024: "https://cms-assets.nporadio.nl/npoRadio2/NPO-Radio-2-Top-2000-2024.xlsx?v=1733863989",
     2025: "https://cms-assets.nporadio.nl/npoRadio2/TOP2000-2025.xls?v=1765830938",
+    2026: "https://cms-assets.nporadio.nl/npoRadio2/NPORADIO2TOP2000-2026.xlsx?v=1797239213",
 }
 download_status = {"running": False, "message": ""}
 
@@ -1670,6 +1908,10 @@ def official_links(url, host):
             and urlsplit(link).netloc == host]
 
 def discover_current_ranking():
+    # The official download menu is rendered dynamically. Prefer a verified
+    # published URL for the configured edition, without scraping that menu.
+    if YEAR in OFFICIAL_RANKINGS:
+        return OFFICIAL_RANKINGS[YEAR]
     from urllib.parse import urlsplit
     roots = ["https://www.nporadio2.nl/top2000", "https://www.nporadio2.nl/"]
     articles = set()
@@ -2172,6 +2414,8 @@ if __name__ == "__main__":
 
     load_database()
     load_cover_cache()
+    load_schedule_cache()
+    threading.Thread(target=broadcast_schedule_worker, daemon=True).start()
     threading.Thread(target=auto_ranking_worker, daemon=True).start()
     threading.Thread(target=program_worker, daemon=True).start()
     threading.Thread(target=playlist_worker, daemon=True).start()

@@ -16,6 +16,7 @@ class SidebarTests(IsolatedAsyncioTestCase):
         self.panels = set()
         self.frontend = SimpleNamespace(
             async_panel_exists=lambda hass, path: path in self.panels,
+            add_extra_js_url=Mock(),
             async_remove_panel=Mock(side_effect=lambda hass, path: self.panels.remove(path)),
         )
 
@@ -31,9 +32,9 @@ class SidebarTests(IsolatedAsyncioTestCase):
         registry = SimpleNamespace(async_get_entity_id=lambda platform, domain, uid: platform + "." + uid)
         tree = ast.parse(SOURCE.read_text())
         selected = [node for node in tree.body if isinstance(node, ast.AsyncFunctionDef)
-                    and node.name in ("async_sync_panel", "async_update_options", "async_unload_entry")]
+                    and node.name in ("async_register_sidebar_icons", "async_sync_panel", "async_update_options", "async_unload_entry")]
         namespace = dict(VERSION=json.loads(SOURCE.with_name('manifest.json').read_text())['version'], asyncio=asyncio, DOMAIN="top2000", CONF_SHOW_CONTROL_CENTER="show_control_center", CONF_ALLOW_NON_ADMIN="allow_non_admin",
-                         CONF_FESTIVE_THEME="festive_theme", CONF_FESTIVE_ANIMATIONS="festive_animations", CONF_FESTIVE_PREVIEW="festive_preview",
+                         CONF_CUSTOM_SIDEBAR_ICON="custom_sidebar_icon", CONF_FESTIVE_THEME="festive_theme", CONF_FESTIVE_ANIMATIONS="festive_animations", CONF_FESTIVE_PREVIEW="festive_preview",
                          frontend=self.frontend, panel_custom=SimpleNamespace(async_register_panel=self.register),
                          entity_registry=SimpleNamespace(async_get=lambda hass: registry),
                          StaticPathConfig=lambda *args: args, Path=Path, __file__=str(SOURCE), _LOGGER=Mock())
@@ -49,6 +50,10 @@ class SidebarTests(IsolatedAsyncioTestCase):
         self.assertEqual(self.register.call_args.kwargs["config"]["version"], version)
         self.assertEqual(self.register.call_args.kwargs["module_url"], f"/top2000-panel.js?v={version}")
         self.assertTrue(self.register.call_args.kwargs["require_admin"])
+        self.assertEqual(self.register.call_args.kwargs["sidebar_icon"], "top2000:control-center")
+        self.frontend.add_extra_js_url.assert_called_once_with(self.hass, f"/top2000-sidebar-icons.js?v={version}")
+        paths = [call.args[0][0][0] for call in self.hass.http.async_register_static_paths.await_args_list]
+        self.assertEqual(paths, ["/top2000-sidebar-icons.js", "/top2000-panel.js"])
         self.entries["a"].options = {"show_control_center": False}
         await self.update(self.hass, self.entries["a"])
         self.assertFalse(self.panels)
@@ -56,7 +61,32 @@ class SidebarTests(IsolatedAsyncioTestCase):
         self.entries["a"].options = {"show_control_center": True}
         await self.update(self.hass, self.entries["a"])
         self.assertIn("top2000-control", self.panels)
-        self.hass.http.async_register_static_paths.assert_awaited_once()
+        self.assertEqual(self.hass.http.async_register_static_paths.await_count, 2)
+
+    async def test_switch_sidebar_icon(self):
+        self.entries["a"].options = {"custom_sidebar_icon": False}
+        await self.sync(self.hass)
+        self.assertEqual(self.register.call_args.kwargs["sidebar_icon"], "mdi:view-dashboard-outline")
+        self.frontend.add_extra_js_url.assert_not_called()
+        self.entries["a"].options = {"custom_sidebar_icon": True}
+        await self.update(self.hass, self.entries["a"])
+        self.assertEqual(self.register.call_args.kwargs["sidebar_icon"], "top2000:control-center")
+        await self.sync(self.hass)
+        self.assertEqual(self.register.await_count, 2)
+        self.entries["a"].options = {"custom_sidebar_icon": False}
+        await self.update(self.hass, self.entries["a"])
+        self.assertEqual(self.register.call_args.kwargs["sidebar_icon"], "mdi:view-dashboard-outline")
+        self.frontend.add_extra_js_url.assert_called_once()
+
+    async def test_icon_registration_failure_does_not_hide_panel(self):
+        self.frontend.add_extra_js_url.side_effect = RuntimeError("Not ready")
+        await self.sync(self.hass)
+        self.assertEqual(self.register.call_args.kwargs["sidebar_icon"], "mdi:view-dashboard-outline")
+        self.assertIn("top2000-control", self.panels)
+        self.frontend.add_extra_js_url.side_effect = None
+        await self.sync(self.hass)
+        self.assertEqual(self.register.call_args.kwargs["sidebar_icon"], "top2000:control-center")
+        self.assertEqual(self.hass.http.async_register_static_paths.await_count, 2)
 
     async def test_disabled_at_startup(self):
         self.entries["a"].options = {"show_control_center": False}
@@ -90,7 +120,7 @@ class SidebarTests(IsolatedAsyncioTestCase):
         self.entries["a"].options = {"allow_non_admin": False}
         await self.update(self.hass, self.entries["a"])
         self.assertTrue(self.register.call_args.kwargs["require_admin"])
-        self.hass.http.async_register_static_paths.assert_awaited_once()
+        self.assertEqual(self.hass.http.async_register_static_paths.await_count, 2)
 
     async def test_disabled_overrides_access(self):
         self.entries["a"].options = {"show_control_center": False, "allow_non_admin": True}

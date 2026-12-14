@@ -1,15 +1,19 @@
-# v1.9.1
+# v1.9.6
+
+**Officiële uitzendplanning**
 
 ## Nederlands
-- Suggestie #15: losse kaarten Volgende nummers en Recent afgespeeld instelbaar van 1–50 (standaard 5 en 3).
-- Control Center: stel beide aantallen afzonderlijk in via Bewerken, per mobiele of desktopindeling.
-- Bestaande sensorattributen en notificaties behouden hun oorspronkelijke werking. Alleen werkelijk geregistreerde live-nummers tellen als recent afgespeeld.
-- Uitgebreide lijst bevat compacte gegevens voor noteringen buiten de eerste vijf; nummerhistorie blijft beschikbaar via Ranglijst zoeken.
+
+- De officiële NPO Radio 2-planning van 2026 is verwerkt: alle 2000 nummers in 168 uurblokken. De server-app controleert periodiek de officiële PDF en behoudt de laatste geldige planning bij een storing.
+- Ranglijst zoeken, Mijn stemlijst, favorieten en dagplanning tonen het officiële uurblok in plaats van een kunstmatige minutenschatting.
+- De favorietenkalender toont het volledige uurblok. Voor edities zonder officiële planning blijven gemarkeerde schattingen beschikbaar.
+- Live-meldingen blijven gekoppeld aan de werkelijke livepositie. Exacte minuten kunnen afwijken.
 
 ## English
-- Issue #15: standalone Next tracks and Recently played cards configurable from 1–50 (defaults 5 and 3).
-- Control Center: configure both counts separately via Edit, per mobile or desktop layout.
-- Existing sensor attributes and notifications remain compatible. Recently played only includes observed live tracks.
-- Extended upcoming rows beyond the first five use compact metadata; track history remains available via ranking search.
 
-App and integration: 1.9.1. Back up before updating. Physical Home Assistant and live broadcast verification pending.
+- Official NPO Radio 2 schedule for 2026: all 2000 ranks across 168 hourly windows. The server app periodically checks the official PDF and retains the last valid schedule if unavailable.
+- Ranking search, voting lists, favorites and the daily schedule show official hourly windows instead of artificial minute estimates.
+- The favorites calendar covers the entire hour. Editions without official schedules retain clearly labeled estimates.
+- Live alerts remain linked to the actual live rank. Exact airtimes may vary.
+
+Integration and server app: 1.9.6.
