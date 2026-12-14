@@ -936,3 +936,89 @@ test("automatic fullscreen count fits whole rows and responds to a taller viewpo
   panel.readLayout=()=>({nextCount:20});rows.forEach(n=>n.hidden=false);panel.fitFullscreenTracks(root);
   assert.equal(rows.filter(n=>!n.hidden).length,50);
 });
+
+test("fullscreen order migrates from beta 3 and rejects duplicate or unknown tiles",()=>{
+  const panel=fullscreenPanelForTest();
+  const original=panel.fullscreenPreset("queue");
+  const legacy=panel.validateFullscreen({preset:"queue",cover:"normal",nextCount:15});
+  assert.deepEqual([...legacy.order],[...original.order]);
+  assert.equal(legacy.customOrder,false);
+  assert.equal(legacy.nextCount,15);
+  const customized=panel.validateFullscreen({preset:"queue",order:["tracks-card","music-card","tracks-card","bad"]});
+  assert.deepEqual([...customized.order],["tracks-card","music-card","program-card","recent-panel","progress-card","countdown-card"]);
+  assert.equal(customized.customOrder,true);
+  assert.equal(panel.validateFullscreen({...customized,order:original.order}).customOrder,false);
+});
+
+test("custom fullscreen ordering places every visible tile in the requested sequence without gaps or overlaps",()=>{
+  const panel=fullscreenPanelForTest();
+  const permutations=items=>items.length===0?[[]]:items.flatMap((id,i)=>permutations(items.filter((_,j)=>i!==j)).map(tail=>[id,...tail]));
+  const segments=[...panel.fullscreenSegments()];
+  let verified=0;
+  for(const preset of ["standard","queue","artwork","compact"]){
+    for(const order of permutations(segments)){
+      const layout=panel.validateFullscreen({preset,order});
+      if(!layout.customOrder)continue;
+      const masks=order[0]==="progress-card"?Array.from({length:32},(_,i)=>i):[31];
+      for(const mask of masks){
+        const visible=segments.filter((id,i)=>i===0||(mask&(1<<(i-1))));
+        const expected=order.filter(id=>visible.includes(id));
+        const {placement,rows}=panel.fullscreenPlacement(layout,visible);
+        const cells=new Set();
+        for(const [id,{column:[c1,c2],row:[r1,r2]}] of Object.entries(placement)){
+          assert(visible.includes(id));assert(c1>=1&&c2<=13&&c1<c2);assert(r1>=1&&r2<=rows+1&&r1<r2);
+          for(let r=r1;r<r2;r++)for(let c=c1;c<c2;c++){const key=r+":"+c;assert(!cells.has(key));cells.add(key);}
+        }
+        assert.equal(cells.size,rows*12);
+        const tall=preset==="queue"&&expected.length>1?expected.at(-1):null;
+        const actual=Object.keys(placement).filter(id=>id!==tall).sort((a,b)=>placement[a].row[0]-placement[b].row[0]||placement[a].column[0]-placement[b].column[0]);
+        if(tall){
+          assert.deepEqual([...placement[tall].column],[9,13]);
+          assert.deepEqual([...placement[tall].row],[1,rows+1]);
+          actual.push(tall);
+        }
+        assert.deepEqual(actual,expected);
+        verified++;
+      }
+    }
+  }
+  assert(verified>17000);
+});
+
+test("fullscreen editor reorders using arrows and drag/drop, keeps now playing visible, saves separately and resets",()=>{
+  const storage=new Map();
+  class Element{
+    constructor(tag){this.tagName=tag;this.children=[];this.style={};this.dataset={};this.attrs={};this.isConnected=true;}
+    append(...nodes){for(const node of nodes)this.children.push(node);}
+    setAttribute(k,v){this.attrs[k]=v;}
+    replaceChildren(){this.children=[];}
+    remove(){this.isConnected=false;}
+    find(fn){if(fn(this))return this;for(const c of this.children){const found=c?.find?.(fn);if(found)return found;}return null;}
+  }
+  let editor;
+  const root={getElementById:()=>null,querySelector:()=>({after:n=>{editor=n;}})};
+  const document={createElement:tag=>new Element(tag),createTextNode:text=>({textContent:text})};
+  const panel=fullscreenPanelForTest(storage,{document});panel.render=()=>{};
+  panel.editLayout(root);
+  const select=editor.find(e=>e.attrs?.["aria-label"]==="Schermindeling");select.value="fullscreen";select.onchange();
+  const preset=editor.find(e=>e.attrs?.["aria-label"]==="Indeling");preset.value="queue";preset.onchange();
+  const row=id=>editor.find(e=>e.dataset?.layoutId===id);
+  const up=id=>row(id).find(e=>e.attrs?.["aria-label"]==="Omhoog");
+  const button=text=>editor.find(e=>e.tagName==="button"&&e.textContent===text);
+  assert.equal(row("music-card").find(e=>e.type==="checkbox").disabled,true);
+  up("program-card").onclick();
+  const trackHandle=row("tracks-card").find(e=>e.draggable===true);
+  let dragged=null;
+  const event={preventDefault(){},dataTransfer:{setData:(k,v)=>{dragged=v;},getData:()=>dragged}};
+  trackHandle.ondragstart(event);row("music-card").ondrop(event);
+  button("Opslaan").onclick();
+  const saved=panel.readLayout("fullscreen");
+  assert.deepEqual([...saved.order].slice(0,3),["program-card","tracks-card","music-card"]);
+  assert.equal(saved.customOrder,true);
+  assert.equal(panel.readLayout("desktop").custom,false);
+  panel.editLayout(root);
+  const profile=editor.find(e=>e.attrs?.["aria-label"]==="Schermindeling");profile.value="fullscreen";profile.onchange();
+  button("Standaard herstellen").onclick();button("Opslaan").onclick();
+  assert.equal(panel.readLayout("fullscreen").customOrder,false);
+  assert.equal(panel.readLayout("fullscreen").preset,"standard");
+});
