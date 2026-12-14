@@ -216,12 +216,20 @@ class Top2000Panel extends HTMLElement {
       compact:{cover:"normal",font:"normal",hidden:[],nextCount:"auto"}
     };
     const selected=typeof preset==="string"&&Object.hasOwn(variants,preset)?preset:"standard";
-    return {...defaults,...variants[selected],preset:selected};
+    // Match the actual reading order of each existing preset.
+    const order=selected==="queue"
+      ?["music-card","program-card","recent-panel","progress-card","countdown-card","tracks-card"]
+      :selected==="artwork"
+        ?["music-card","program-card","tracks-card","recent-panel","progress-card","countdown-card"]
+        :this.fullscreenSegments();
+    return {...defaults,...variants[selected],preset:selected,order,customOrder:false};
   }
   validateFullscreen(saved) {
     if(!saved||typeof saved!=="object"||Array.isArray(saved))throw new Error("Invalid fullscreen layout");
     const defaults=this.fullscreenPreset(saved.preset);
-    return {...defaults,
+    const order=Array.isArray(saved.order)?[...new Set(saved.order.filter(id=>defaults.order.includes(id)))]:[];
+    for(const id of defaults.order)if(!order.includes(id))order.push(id);
+    return {...defaults,order,customOrder:order.some((id,i)=>id!==defaults.order[i]),
       cover:["normal","large","xl"].includes(saved.cover)?saved.cover:defaults.cover,
       font:["auto","normal","large"].includes(saved.font)?saved.font:defaults.font,
       header:typeof saved.header==="boolean"?saved.header:defaults.header,
@@ -251,6 +259,23 @@ class Top2000Panel extends HTMLElement {
   }
   fullscreenPlacement(layout, visible) {
     const placement={};
+    if(layout.customOrder){
+      const ordered=layout.order.filter(id=>visible.includes(id));
+      // Reassign the preset's large and small slots in the selected order.
+      // For the queue preset the last visible card occupies the tall right column.
+      const tall=layout.preset==="queue"&&ordered.length>1?ordered.pop():null;
+      const width=tall?8:12;
+      const topCount=!tall&&layout.preset!=="artwork"&&ordered.length>1?2:1;
+      const upper=ordered.slice(0,topCount),lower=ordered.slice(topCount);
+      const rows=lower.length?2:1;
+      if(upper.length===2){
+        placement[upper[0]]={column:[1,9],row:[1,2]};
+        placement[upper[1]]={column:[9,13],row:[1,2]};
+      }else if(upper.length)placement[upper[0]]={column:[1,width+1],row:[1,2]};
+      lower.forEach((id,i)=>placement[id]={column:[1+Math.floor(i*width/lower.length),1+Math.floor((i+1)*width/lower.length)],row:[2,3]});
+      if(tall)placement[tall]={column:[9,13],row:[1,rows+1]};
+      return {placement,rows};
+    }
     const has=id=>visible.includes(id);
     const queue=layout.preset==="queue"&&has("tracks-card");
     const right=queue?8:12;
@@ -312,7 +337,7 @@ class Top2000Panel extends HTMLElement {
     if(!grid)return;
     root.querySelector("main")?.classList.toggle("compact-layout",layout.compact&&!this._tvMode);
     const nodes=new Map(this.layoutSegments().map(([id])=>[id,root.getElementById(id)||root.querySelector("."+id)]));
-    const order=this._tvMode?this.fullscreenSegments():layout.order;
+    const order=layout.order;
     if(layout.custom||this._tvMode){
       for(const id of order){const node=nodes.get(id);if(node)grid.append(node);}
       grid.querySelectorAll(".column").forEach(node=>{if(!node.children.length)node.remove();});
@@ -351,7 +376,7 @@ class Top2000Panel extends HTMLElement {
       for(const [value,label] of [["mobile",this.layoutText("Mobiel / tablet","Mobile / tablet")],["desktop","Desktop"],["fullscreen","Fullscreen"]]){const opt=document.createElement("option");opt.value=value;opt.textContent=label;selector.append(opt);}
       selector.value=profile;selector.onchange=()=>{profile=selector.value;draft=drafts.get(profile)||this.readLayout(profile);drafts.set(profile,draft);draw();};editor.append(selector);
       const addButton=(parent,label,fn,disabled=false)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.disabled=disabled;b.onclick=fn;parent.append(b);return b;};
-      const hint=document.createElement("p");hint.className="layout-hint";hint.textContent=profile==="fullscreen"?this.layoutText("Kies een indeling en pas de zichtbare onderdelen aan. Dit verandert je gewone dashboard niet.","Choose a layout and visible sections. Your regular dashboard is unchanged."):this.layoutText("Sleep om te verplaatsen. Vink aan wat je wilt zien.","Drag to reorder. Select what you want to see.");editor.append(hint);
+      const hint=document.createElement("p");hint.className="layout-hint";hint.textContent=profile==="fullscreen"?this.layoutText("Kies een indeling en sleep de tegels naar de gewenste volgorde. Dit verandert je gewone dashboard niet.","Choose a layout and drag the tiles into the desired order. Your regular dashboard is unchanged."):this.layoutText("Sleep om te verplaatsen. Vink aan wat je wilt zien.","Drag to reorder. Select what you want to see.");editor.append(hint);
       if(profile==="fullscreen"){
         const fields=document.createElement("div");fields.className="fullscreen-fields";editor.append(fields);
         const select=(key,label,options,change)=>{
@@ -371,12 +396,14 @@ class Top2000Panel extends HTMLElement {
           const label=document.createElement("label"),check=document.createElement("input");check.type="checkbox";check.checked=checked;check.onchange=()=>change(check.checked);
           label.append(check,document.createTextNode(" "+name));toggles.append(label);
         };
-        for(const id of this.fullscreenSegments().filter(id=>id!=="music-card"))checkbox(labels.get(id),!draft.hidden.includes(id),checked=>{draft.hidden=draft.hidden.filter(x=>x!==id);if(!checked)draft.hidden.push(id);});
         checkbox(this.layoutText("Bovenste balk tonen","Show header"),draft.header,checked=>{draft.header=checked;});
-      }else{
+        const orderHint=document.createElement("p");orderHint.className="layout-hint";
+        orderHint.textContent=draft.preset==="queue"?this.layoutText("Bij een eigen volgorde krijgt de laatste zichtbare tegel de hoge rechterkolom. Zet Volgende nummers onderaan voor de lange speellijst.","In a custom order, the last visible tile occupies the tall right column. Place Next tracks last for the long playlist."):this.layoutText("De eerste tegel krijgt de grote bovenste plek. De overige tegels volgen in volgorde.","The first tile occupies the large top slot. The remaining tiles follow in order.");
+        editor.append(orderHint);
+      }
       const rows=document.createElement("div");rows.className="layout-rows";editor.append(rows);
 
-      const move=(from,to)=>{if(from<0||to<0||to>=draft.order.length||from===to)return;draft.order.splice(to,0,draft.order.splice(from,1)[0]);draft.custom=true;draw();};
+      const move=(from,to)=>{if(from<0||to<0||to>=draft.order.length||from===to)return;draft.order.splice(to,0,draft.order.splice(from,1)[0]);if(profile!=="fullscreen")draft.custom=true;draw();};
       draft.order.forEach((id,i)=>{
         const row=document.createElement("div");row.className="layout-row";
         const handle=document.createElement("span");handle.textContent="⠿";handle.draggable=true;handle.className="layout-handle";handle.style.cursor="grab";
@@ -388,10 +415,12 @@ class Top2000Panel extends HTMLElement {
         row.ondragover=e=>{e.preventDefault();};
         row.ondrop=e=>{e.preventDefault();move(draft.order.indexOf(e.dataTransfer.getData("text/plain")),i);};
         const label=document.createElement("label"), check=document.createElement("input");check.type="checkbox";check.checked=!draft.hidden.includes(id);
-        check.onchange=()=>{draft.hidden=draft.hidden.filter(x=>x!==id);if(!check.checked)draft.hidden.push(id);};
+        check.disabled=profile==="fullscreen"&&id==="music-card";
+        check.onchange=()=>{if(check.disabled)return;draft.hidden=draft.hidden.filter(x=>x!==id);if(!check.checked)draft.hidden.push(id);};
         label.append(check,document.createTextNode(" "+labels.get(id)));label.style.flex="1";
         row.append(handle,label);addButton(row,"↑",()=>move(i,i-1),i===0).setAttribute("aria-label",this.layoutText("Omhoog","Move up"));addButton(row,"↓",()=>move(i,i+1),i===draft.order.length-1).setAttribute("aria-label",this.layoutText("Omlaag","Move down"));rows.append(row);
       });
+      if(profile!=="fullscreen"){
       for(const [key,labelText,base] of [["nextCount",this.layoutText("Aantal volgende nummers","Upcoming track count"),5],["recentCount",this.layoutText("Aantal recent afgespeeld","Recently played count"),3]]){
         const label=document.createElement("label");label.textContent=labelText+" ";
         const field=document.createElement("select");field.setAttribute("aria-label",labelText);
@@ -556,7 +585,7 @@ section{padding:14px;border-radius:16px}.eyebrow{margin-bottom:10px}.music{min-h
 .tv-mode .counts{margin-top:var(--tv-gap);gap:var(--tv-gap)}
 .tv-mode .bar{margin:var(--tv-gap) 0 4px}
 .tv-mode .tracks-card details>summary{pointer-events:none}
-@media(max-width:850px) and (orientation:portrait){.tv-mode .grid{grid-template-columns:minmax(0,1fr);grid-template-rows:none!important;grid-auto-rows:auto;overflow:auto}.tv-mode .grid>section{grid-column:1!important;grid-row:auto!important;overflow:visible}.tv-mode .music{min-height:clamp(160px,35vmin,320px)}.tv-mode .tracks-card{max-height:45vh;overflow:auto!important}.tv-mode[data-tv-preset=queue] .tracks-card{order:0!important}}
+@media(max-width:850px) and (orientation:portrait){.tv-mode .grid{grid-template-columns:minmax(0,1fr);grid-template-rows:none!important;grid-auto-rows:auto;overflow:auto}.tv-mode .grid>section{grid-column:1!important;grid-row:auto!important;overflow:visible}.tv-mode .music{min-height:clamp(160px,35vmin,320px)}.tv-mode .tracks-card{max-height:45vh;overflow:auto!important}}
 </style><main class="${this._tvMode?"tv-mode ":""}${festive.theme ? "festive "+festive.theme+(festive.animations?"":" no-motion")+(finale?" finale":"") : ""}"><header>${festiveDecor}<div class="brand"><img class="brand-logo" referrerpolicy="no-referrer" src="https://cms-assets.nporadio.nl/npoRadio2/NPO-Radio-2-Top-2000-Logo-RGB.png" alt="NPO Radio 2 Top 2000">${christmas?'<svg class="festive-hat" aria-hidden="true" viewBox="0 0 50 40"><path d="M6 29Q13 5 32 3L44 14Q30 10 33 29Z" fill="#d70b20" stroke="#fff" stroke-width="1"/><rect x="4" y="26" width="34" height="10" rx="5" fill="white"/><circle cx="44" cy="14" r="5" fill="white"/></svg>':""}<div><h1 class="brand-fallback" hidden>TOP 2000</h1><p class="brand-title">Control Center</p>${festiveGreeting?'<p class="festive-greeting">'+festiveGreeting+(festive.preview?'<span class="festive-preview">· Voorbeeld</span>':"")+'</p>':""}</div></div>${festiveCountdown}<div class="header-actions"><span class="mode">${mode}</span><button class="home-link spoiler-toggle" id="spoiler-toggle" type="button" aria-label="${this.layoutText("Spoilervrij","Spoiler-free")}" title="${this.layoutText("Spoilervrij","Spoiler-free")} · ${spoiler?this.layoutText("aan","on"):this.layoutText("uit","off")}" aria-pressed="${spoiler}"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7"/><circle cx="12" cy="12" r="3"/>${spoiler?'<path d="M3 3l18 18"/>':""}</svg><span>${this.layoutText("Spoilervrij","Spoiler-free")}</span></button>${homeLink}</div></header><div class="grid"><div class="column"><section class="music-card">${finale?'<p class="festive-finale">✦ De laatste tien nummers!</p>':""}<div class="eyebrow">${test&&!spoiler?"TESTUITZENDING":"NU OP DE RADIO"}</div><div class="music"><div class="copy"><h2>${esc(broadcastLabel || a.artist || (live.connected?(live.metadata_status==="unknown"?"Nummerinformatie onbekend":"Radioprogramma"):"Geen verbinding"))}</h2><p>${esc(a.title || "")}</p><p class="muted">${test&&!spoiler?"Testgegevens":live.metadata_status==="transition"?"Laatst bekende nummer · metadata wisselt":live.ranking_active?"Live ranglijst":rank!=null?"Historische notering "+esc(a.list_year):"NPO Radio 2"}</p>${spoiler?"":panelHistoryMarkup(a,esc)}</div><div class="art">${broadcastTile || (!test && live.connected && live.playing_music === false ? '<img class="station-logo" referrerpolicy="no-referrer" src="'+stationUrl+'" alt="'+stationName+'">' : coverMarkup||'<img alt="Top 2000" src="/top2000-artwork-fallback.png">')}${rank!=null?'<span class="rank">#'+esc(rank)+'</span>':""}</div></div>${!spoiler&&Array.isArray(a.history)&&a.history.length?'<details id="current-history"><summary>Nummerinformatie &amp; historie</summary>'+(window.top2000TrackHistoryDetail?.(a,a.list_year,esc)||"")+'</details>':""}${spoiler?"":`<details id="artist-panel"><summary>Artiestenstatistieken</summary><top2000-artist-insights id="artist-card"></top2000-artist-insights></details>`}<div class="radio-card"><div class="radio-heading"><div class="eyebrow">LIVE RADIO · NPO RADIO 2</div><button class="radio-toggle" id="radio-toggle" role="switch" aria-label="Radiobediening" aria-checked="${radioEnabled}" aria-expanded="${radioEnabled}"><span></span></button></div>${radio}</div></section><section class="program-card"><div class="eyebrow">RADIOPROGRAMMA</div><div class="program"><div class="copy"><h2>${esc(p.dj_name || p.program_name || "Niet beschikbaar")}</h2>${p.dj_name && p.program_name ? "<p>"+esc(p.program_name)+"</p>" : ""}</div>${image(p.program_image)}</div>${p.program_progress!=null?bar(p.program_progress)+'<small>'+esc(p.program_progress)+'% verstreken</small>':""}<p class="muted">${tijd(p.program_start)} – ${tijd(p.program_end)}</p><div class="next-program"><div class="eyebrow">HIERNA OP NPO RADIO 2</div><h3>${esc(p.next_dj || p.next_program || "Nog niet bekend")}</h3>${p.next_dj&&p.next_program?"<p>"+esc(p.next_program)+"</p>":""}${p.next_program_start?"<p class=\"muted\">Vanaf "+tijd(p.next_program_start)+" uur</p>":"<p class=\"muted\">"+(p.next_dj||p.next_program?"Starttijd nog niet bekend":"Wachten op de volgende programmering")+"</p>"}</div></section></div><div class="column"><section class="countdown-card"><div class="eyebrow">COUNTDOWN</div>${d.phase==="countdown"?'<div class="clock">'+clock+'</div>':'<h2>'+esc(c)+'</h2>'}<p class="muted">Start: 25 december · 00:00</p>${revealMarkup}${locked || !canManageTest ? "" : '<button id="test">'+(states[ids.testmodus]?.state==="on"?"Testmodus uitschakelen":"Testmodus inschakelen")+'</button>'}</section>${spoiler?"":`<section class="tracks-card"><div class="eyebrow">${test||live.ranking_active?(layout.nextCount==="auto"?"VOLGENDE NUMMERS":layout.nextCount===5?"VOLGENDE VIJF NUMMERS":"VOLGENDE "+layout.nextCount+" NUMMERS"):(layout.nextCount==="auto"?"VOLGENDE NOTERINGEN":layout.nextCount===5?"VOLGENDE VIJF NOTERINGEN":"VOLGENDE "+layout.nextCount+" NOTERINGEN")}</div>${(Array.isArray(a.next_tracks_extended??a.next_tracks) ? (a.next_tracks_extended??a.next_tracks).filter(n=>n && typeof n==="object").slice(0,upcomingLimit) : []).map(n=>'<details class="track-history"><summary class="track"><b>#'+esc(n.position)+'</b><span>'+esc(n.artist)+'<small>'+esc(n.title)+'</small></span></summary>'+(window.top2000TrackHistoryDetail?.(n,a.list_year,esc)||'')+'</details>').join("") || "<p>Geen gegevens beschikbaar</p>"}<p class="muted">${test?"Testlijst":live.ranking_active?"Volgende noteringen":"Historische lijst, geen radiovoorspelling"}</p></section>`}</div><div class="column"><section class="monitor-card"><div class="eyebrow">SERVERMONITORING</div><div class="status"><span>Radiostream</span><b class="${live.connected?"ok":"warn"}">${live.connected?"Verbonden":"Offline"}</b></div><div class="status"><span>Ranglijst</span><b>${esc(live.list_year || "Niet geladen")}</b></div><div class="status"><span>Nummers</span><b>${esc(live.total ?? "–")}</b></div><div class="status"><span>Programma-API</span><b class="${p.program_available&&!p.program_stale?"ok":"warn"}">${p.program_available&&!p.program_stale?"Actief":"Niet actueel"}</b></div><div class="status"><span>Laatste contact</span><b>${tijd(live.last_contact)}</b></div><div class="status"><span>Matchpercentage</span><b>${a.match_confidence!=null?esc(a.match_confidence)+"%":"–"}</b></div><div class="status"><span>Muziekherkenning</span><b class="${a.matched?"ok":live.playing_music?"warn":""}">${broadcastLabel|| (live.metadata_status==="transition"?"Metadata wisselt":a.matched?"Match":live.playing_music?"Geen match":live.metadata_status==="unknown"?"Onbekend":"Geen muziek")}</b></div></section><section class="progress-card"><div class="eyebrow">RANGLIJSTVOORTGANG</div><h2>${(!spoiler||live.ranking_active)&&a.progress!=null?esc(a.progress)+"%":d.phase==="countdown"?"0 / 2000":"Nog niet actief"}</h2>${(!spoiler||live.ranking_active)&&a.progress!=null?bar(a.progress):d.phase==="countdown"?bar(0):""}<p class="muted">${test&&!spoiler?"Testvoortgang":live.ranking_active?"Live voortgang":"Start tijdens de Top 2000"}</p><div class="counts"><div><strong>${played===null?"–":played}</strong><small>Afgespeeld</small></div><div><strong>${played===null?"–":total-played}</strong><small>Resterend</small></div></div><p class="muted">${test&&!spoiler?"Simulatie op basis van notering":live.ranking_active?"Inclusief het huidige nummer bij resterend":""}</p></section></div></div><div class="utility-grid">${spoiler?"":`<details class="votes-panel" id="votes-panel"><summary>Mijn stemlijst</summary>${voteContent}</details>`}<details class="votes-panel" id="timeline-panel"><summary>Live tijdlijn</summary><top2000-timeline id="timeline-card" style="--top2000-timeline-text:#fff;--top2000-timeline-muted:#b4cbd0;--top2000-timeline-button:#14343e"></top2000-timeline></details>${spoiler?"":`<details class="votes-panel" id="day-planning-panel"><summary>${this.layoutText("Dagplanning","Daily schedule")}</summary><top2000-day-planning id="day-planning-card"></top2000-day-planning></details>`}${spoiler?"":`<details class="votes-panel" id="favorites-panel"><summary>Favorieten</summary><top2000-favorites-card id="favorites-card"></top2000-favorites-card></details>`}${spoiler?"":`<details class="votes-panel" id="ranking-panel"><summary>Ranglijst zoeken</summary><top2000-ranking-card id="ranking-card"></top2000-ranking-card></details>`}${spoiler?"":`<details class="votes-panel" id="insights-panel"><summary>Top 2000 Insights</summary><top2000-insights id="insights-card"></top2000-insights></details>`}</div><footer>Top 2000 Control Center · ${this._panel.config.version ? 'V'+esc(this._panel.config.version) : 'Versie onbekend'}</footer></main>`;
     const extraSignature=JSON.stringify([this.screenProfile(),this.isPhone(),this._tvMode,this._recentTracks,states[ids.votes]?.attributes?.lists,ids.nowplaying,live.timeline_year,live.timeline_count]);
     if (html === this._html && extraSignature===this._extraSignature) { const card=root.getElementById("vote-card"); if(card) card.hass=this._hass; const ranking=root.getElementById("ranking-card"); if(ranking) ranking.hass=this._hass; return; }
