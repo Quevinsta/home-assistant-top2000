@@ -69,4 +69,7 @@ jobs:
           fi
           tail -n +2 .github/stable-release.md > /tmp/release-notes.md
           test -s /tmp/release-notes.md
-          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$tag" --notes-file /tmp/release-notes.md --latest
+          subtitle=$(sed -n '3s/^\*\*\(.*\)\*\*$/\1/p' .github/stable-release.md)
+          title="$tag"
+          if [[ -n "$subtitle" ]]; then title="$tag - $subtitle"; fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$title" --notes-file /tmp/release-notes.md --latest

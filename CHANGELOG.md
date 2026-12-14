@@ -1,5 +1,14 @@
 ## v1.9.1
 
+## 1.9.5
+
+- Corrigeert Bente & Blof naar Bente & BLØF in de radiometadata en ranglijsten, met behoud van afzonderlijke artiestenmatches.
+- Past bekende schrijfwijzen en eenduidige artiestennamen uit geïmporteerde edities ook toe bij samenwerkingen; behoudt de volledige artiestencredit en volgorde.
+- Herkent eenduidige korte en uitgebreide live-titels in bestaande stemlijsten, zonder studio-opnamen of verschillende live-uitvoeringen samen te voegen.
+- Behoudt de scrollpositie en geopende onderdelen van elke stemlijst tijdens live-updates.
+- Houdt de eerste beschikbare albumhoes vast tijdens een nummer; een later gevonden hoesvariant wordt pas bij een volgende uitzending gebruikt.
+- Gebruikt dezelfde vergelijking voor nieuwe/verdwenen nummers, stijgers/dalers en historische noteringen; herkent artiestenvarianten en specifieke titelaanduidingen die tussen edities veranderen. Bij dubbelzinnige koppelingen verschijnt een melding.
+
 ## 1.9.4
 
 - Officiële Excel-download van de Top 2000 2026 toegevoegd voor automatische en handmatige import.

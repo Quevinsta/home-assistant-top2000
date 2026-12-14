@@ -122,3 +122,37 @@ class RankingTests(unittest.TestCase):
             self.assertEqual(server.find_track("Andre Hazes", "Zij gelooft in mij (2000)")[0], track)
         self.assertEqual(server.title_year_variant("1999"), ("1999", None))
         self.assertEqual(server.title_year_variant("Song (Live)"), ("songlive", None))
+
+    def test_bente_blof_collaboration_spelling(self):
+        for raw, expected in (("Bente & Blof", "Bente & BLØF"),
+                              ("BENTE & BLØF", "Bente & BLØF"),
+                              ("Blof & Bente", "BLØF & Bente")):
+            self.assertEqual(server.repair_metadata(raw, "Example"), (expected, "Example"))
+            self.assertEqual(server.normalize_artist(raw), server.normalize_artist(expected))
+        self.assertNotEqual(server.normalize_artist("BLØF"), server.normalize_artist("Bente & BLØF"))
+        self.assertEqual(server.display_artist("Blof Tribute"), "Blof Tribute")
+
+    def test_collaboration_spelling_is_general(self):
+        editions = {2026: [
+            {"artist": "Fleetwood Mac"}, {"artist": "Édith Piaf"},
+            {"artist": "Example Band"}, {"artist": "Example band"},
+            {"artist": "Simon & Garfunkel"},
+        ]}
+        with patch.object(server, "artist_spellings", server.build_artist_spellings(editions)):
+            examples = (
+                ("Blof & Ac/dc", "BLØF & AC/DC"),
+                ("Abba feat. motorhead", "ABBA feat. Motörhead"),
+                ("fleetwood mac ft. blof", "Fleetwood Mac ft. BLØF"),
+                ("éDITH pIAF & abba", "Édith Piaf & ABBA"),
+                ("SIMON & GARFUNKEL", "Simon & Garfunkel"),
+                ("EXAMPLE BAND & blof", "EXAMPLE BAND & BLØF"),
+                ("Abba Tribute & blof", "Abba Tribute & BLØF"),
+                ("AC/DC", "AC/DC"),
+            )
+            for raw, expected in examples:
+                with self.subTest(raw=raw):
+                    self.assertEqual(server.radio_artist(raw), expected)
+                    self.assertEqual(server.normalize_artist(raw), server.normalize_artist(expected))
+            self.assertNotEqual(server.normalize_artist("ABBA & BLØF"), server.normalize_artist("BLØF"))
+            self.assertNotEqual(server.normalize_artist("ABBA & BLØF"), server.normalize_artist("BLØF & ABBA"))
+            self.assertNotEqual(server.normalize_artist("ABBA Tribute"), server.normalize_artist("ABBA"))

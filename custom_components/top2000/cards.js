@@ -132,6 +132,22 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
   class TopCard extends HTMLElement {
     setConfig(config) { if(this.config && this.config.nowplaying!==config.nowplaying){this.rankingResult=null;this.rankingError="";} this.config = {...config}; this.render(); }
     set hass(hass) { this._hass = hass; if(this.kind!=="ranking" || !this.shadowRoot?.activeElement) this.render(); }
+    captureVoteView() {
+      return Array.from(this.shadowRoot?.querySelectorAll?.("details[data-vote-key]") || [], detail => ({
+        key:detail.dataset.voteKey, open:detail.open,
+        scroll:detail.querySelector(".vote-tracks")?.scrollTop ?? 0
+      }));
+    }
+    restoreVoteView(snapshot) {
+      const byKey=new Map((snapshot||[]).map(item=>[item.key,item]));
+      for(const detail of this.shadowRoot?.querySelectorAll?.("details[data-vote-key]") || []){
+        const saved=byKey.get(detail.dataset.voteKey);
+        if(!saved)continue;
+        detail.open=saved.open;
+        const tracks=detail.querySelector(".vote-tracks");
+        if(tracks&&saved.open)tracks.scrollTop=saved.scroll;
+      }
+    }
     getCardSize() { return specs[this.kind][2]; }
     connectedCallback() { this.render(); if (this.kind === "countdown") this.timer = setInterval(() => this.render(), 1000); }
     disconnectedCallback() { clearInterval(this.timer); }
@@ -273,15 +289,15 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
           if (!available(state("votes"))) { body = missing; break; }
           const v = attrs("votes");
           body = (Array.isArray(v.summaries)?v.summaries.map(s=>'<div class="status"><span>'+esc(s.label)+'</span><b>'+esc(s.matched??"–")+' / '+esc(s.total)+' genoteerd</b></div>'+(v.observed_completed?.[s.id]!=null?'<div class="status"><span>Geregistreerd afgespeeld</span><b>'+esc(v.observed_completed[s.id])+'</b></div>':'')+(c.compact?'<progress class="vote-progress" aria-label="Genoteerde nummers" max="'+Math.max(1,Number(s.total)||0)+'" '+(s.matched==null?'value="0"':'value="'+Math.max(0,Number(s.matched)||0)+'"')+'></progress>':'')).join(""):"") + (v.ready ? "" : '<p class="muted">Wacht op de officiële ranglijst '+esc(v.year)+'</p>')+
-            (Array.isArray(v.lists)?v.lists:[]).map(list=>'<details class="vote-list"><summary>'+esc(list.label)+' · '+esc(list.tracks.length)+' nummers</summary><div style="max-height:300px;overflow:auto;overscroll-behavior:contain">'+list.tracks.map(t=>{
+            (Array.isArray(v.lists)?v.lists:[]).map(list=>'<details class="vote-list" data-vote-key="tracks:'+esc(list.id??list.label)+'"><summary>'+esc(list.label)+' · '+esc(list.tracks.length)+' nummers</summary><div class="vote-tracks" style="max-height:300px;overflow:auto;overscroll-behavior:contain">'+list.tracks.map(t=>{
               const r=t.position, current=v.current_position;
               const status=!v.ready?"Nog onbekend":r==null?(t.ambiguous?"Meerdere matches":"Geen exacte match"):current==null?"Genoteerd":r>current?"Gepasseerd":r===current?"Nu op de radio":r===current-1?"Hierna":"Nog te gaan";
               return '<div class="track"><b>'+esc(r==null?"–":"#"+r)+'</b><div>'+esc(t.artist)+'<small>'+esc(t.title)+' · '+esc(status)+(t.estimated_time?' · ca. '+esc(estimate(t.estimated_time)):'')+'</small></div></div>';
-            }).join("")+'</div></details><details class="vote-list"><summary>Stemlijststatistieken'+(v.lists.length>1?' – '+esc(list.label):'')+'</summary>'+stats(list)+'</details>').join("");
+            }).join("")+'</div></details><details class="vote-list" data-vote-key="stats:'+esc(list.id??list.label)+'"><summary>Stemlijststatistieken'+(v.lists.length>1?' – '+esc(list.label):'')+'</summary>'+stats(list)+'</details>').join("");
           if (!v.lists?.length) body += '<p>Importeer je stemlijst in de Top 2000-app (Serverbeheer).</p>';
           else if (hass.user?.is_admin === true) {
             const lists = v.lists.filter(l=>l.tracks?.length);
-            if(lists.length) body += (c.compact?'<details class="vote-list vote-test"><summary>Testmelding versturen</summary>':'<div class="status"><span>Testmelding (geen live-uitzending)</span></div>')+'<label for="vote-test-list">Stemlijst</label><select id="vote-test-list">'+lists.map(l=>'<option value="'+esc(l.id)+'" '+(l.id===this.voteTestList?"selected":"")+'>'+esc(l.label)+'</option>').join("")+'</select><label for="vote-test-distance">Moment</label><select id="vote-test-distance">'+[1,3,5,0].map(n=>'<option value="'+n+'" '+(n===(this.voteTestDistance??1)?"selected":"")+'>'+(n===0?"Nu live":n+" nummer(s) vooraf")+'</option>').join("")+'</select><button id="vote-test" '+(this.voteTestBusy?"disabled":"")+'>Testmelding versturen</button><small role="status">'+esc(this.voteTestStatus||"Test je stemlijstautomatisering of blueprint. Schakel Testmeldingen toestaan in en kies dezelfde stemlijst en afstand.")+'</small>'+(c.compact?'</details>':'');
+            if(lists.length) body += (c.compact?'<details class="vote-list vote-test" data-vote-key="test"><summary>Testmelding versturen</summary>':'<div class="status"><span>Testmelding (geen live-uitzending)</span></div>')+'<label for="vote-test-list">Stemlijst</label><select id="vote-test-list">'+lists.map(l=>'<option value="'+esc(l.id)+'" '+(l.id===this.voteTestList?"selected":"")+'>'+esc(l.label)+'</option>').join("")+'</select><label for="vote-test-distance">Moment</label><select id="vote-test-distance">'+[1,3,5,0].map(n=>'<option value="'+n+'" '+(n===(this.voteTestDistance??1)?"selected":"")+'>'+(n===0?"Nu live":n+" nummer(s) vooraf")+'</option>').join("")+'</select><button id="vote-test" '+(this.voteTestBusy?"disabled":"")+'>Testmelding versturen</button><small role="status">'+esc(this.voteTestStatus||"Test je stemlijstautomatisering of blueprint. Schakel Testmeldingen toestaan in en kies dezelfde stemlijst en afstand.")+'</small>'+(c.compact?'</details>':'');
           }
           break;
         }
@@ -300,10 +316,13 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
       if (html === this.html) return;
       if(kind==="ranking" && this.shadowRoot?.activeElement?.id==="ranking-query" && !this.rankingBusy) return;
       this.html = html;
-      const root = this.shadowRoot || this.attachShadow({mode:"open"}); const opened = [...(root.querySelectorAll?.("details.track-history, details.history-all, details.vote-list") || [])].map((e,i)=>e.open?i:-1); const previousCover=root.querySelector?.(".art img:not(.station-logo)");
+      const root = this.shadowRoot || this.attachShadow({mode:"open"}); const voteView=kind==="votes"?this.captureVoteView():null; const opened = [...(root.querySelectorAll?.("details.track-history, details.history-all") || [])].map((e,i)=>e.open?i:-1); const previousCover=root.querySelector?.(".art img:not(.station-logo)");
     const artworkKey=JSON.stringify([a.artist,a.title,coverSource]);
-    const keepCover=this._artworkKey===artworkKey&&previousCover;
+    const artworkIdentity=JSON.stringify([a.artist,a.title,a.cover_url]);
+    const keepCover=previousCover&&(this._artworkKey===artworkKey||
+      (this._artworkIdentity===artworkIdentity&&previousCover.dataset?.coverLoaded==="true"));
     this._artworkKey=artworkKey;
+    this._artworkIdentity=artworkIdentity;
     root.innerHTML=html;
     if(keepCover){const replacement=root.querySelector?.(".art img:not(.station-logo)");if(replacement)replacement.replaceWith(previousCover);}
     const artwork=root.querySelector?.(".art img:not(.station-logo)");if(!keepCover&&artwork?.dataset?.coverSource){
@@ -314,6 +333,7 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
         loader.onload=()=>{
           if(!artwork.isConnected||root.querySelector(".art img:not(.station-logo)")!==artwork)return;
           artwork.src=url;
+          artwork.dataset.coverLoaded="true";
           if(!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
             artwork.animate?.([{opacity:0.55},{opacity:1}],{duration:240,easing:"ease-out"});
         };
@@ -321,7 +341,8 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
         loader.src=url;
       };
       loadCover(source,localPicture&&typeof a.cover_url==="string"&&a.cover_url.startsWith("https://")?a.cover_url:null);
-    } [...(root.querySelectorAll?.("details.track-history, details.history-all, details.vote-list") || [])].forEach((e,i)=>{if(opened.includes(i))e.open=true;});
+    } [...(root.querySelectorAll?.("details.track-history, details.history-all") || [])].forEach((e,i)=>{if(opened.includes(i))e.open=true;});
+      if(voteView)this.restoreVoteView(voteView);
       const on=(id,event,fn)=>{const el=root.getElementById(id);if(el)el[event]=fn;};
       if(kind==="ranking"){
         const input=root.getElementById("ranking-query");
@@ -547,7 +568,7 @@ class Top2000Insights extends HTMLElement {
     this.shadowRoot.innerHTML = `<style>:host{display:block;color:var(--primary-text-color,#fff);font:inherit}button,select{font:inherit;color:var(--primary-text-color,#fff);background:var(--card-background-color,#14343e);border:1px solid #ffffff30;border-radius:8px;padding:8px}button{cursor:pointer}.toolbar,.line{display:flex;align-items:center;justify-content:space-between;gap:12px}.toolbar{flex-wrap:wrap;margin-bottom:16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}.card{background:#071923;border:1px solid #ffffff16;border-radius:12px;padding:14px;min-width:0}.line{padding:7px 0;overflow-wrap:anywhere}.line b{flex-shrink:0}.track{background:#ffffff15;height:6px;border-radius:6px;overflow:hidden}.track i{display:block;height:100%;background:#e50914}.up{color:#70e4a4}.down{color:#ff9ca5}h3{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--secondary-text-color,#b4cbd0);margin:0 0 12px}p,small{color:var(--secondary-text-color,#b4cbd0)}small{display:block}.numbers{font-size:18px;font-weight:700}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,100px),1fr));gap:6px;margin-bottom:10px}.metrics>div{background:#ffffff08;border-radius:8px;padding:8px;min-width:0}.metrics strong{font-size:18px}.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:8px}.tabs button{padding:7px 3px;font-size:12px;min-width:0}.tabs button[aria-pressed=true]{background:#c90920;border-color:#c90920}.results .line{padding:5px 0}.results .track{height:4px;margin-bottom:4px}.pagination{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}.pagination button{padding:5px 8px;font-size:12px}button:disabled{opacity:.45;cursor:default}.toolbar{margin-bottom:8px}.toolbar button{padding:5px 8px}@media(max-width:350px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>
       <div class="toolbar"><label>Editie <select id="year" ${this._loading?"disabled":""}>${years.map(y=>'<option '+(stats?.year===y?'selected':'')+'>'+esc(y)+'</option>').join("")}</select></label><button id="refresh" ${this._loading?"disabled":""} aria-label="Vernieuwen" title="Vernieuwen">↻</button></div>
       ${this._loading?'<p role="status">Statistieken ophalen…</p>':this._error?'<p role="alert">Insights niet beschikbaar. '+esc(({ranking_invalid:"Ongeldig antwoord van de server.",ranking_timeout:"De server reageert niet op tijd.",ranking_missing:"Deze editie is niet beschikbaar.",unauthorized:"Geen toegang tot deze ranglijst."})[this._error] || "Controleer de verbinding met de server-app.")+'</p>':!stats?'<p>Importeer een officiële ranglijst om statistieken te bekijken.</p>':
-      '<div class="metrics">'+metrics.map(([n,label])=>'<div><strong>'+esc(n)+'</strong><small>'+esc(label)+'</small></div>').join("")+'</div><nav class="tabs" aria-label="Insights categorie">'+tabs.map(([key,label])=>'<button id="tab-'+key+'" aria-pressed="'+(this._tab===key)+'">'+label+'</button>').join("")+'</nav><div class="results">'+(content||'<p>Geen gegevens beschikbaar.</p>')+'</div>'+(pages>1?'<div class="pagination"><button id="prev" '+(this._page===0?'disabled':'')+'>‹ Vorige</button><small>Pagina '+(this._page+1)+' / '+pages+'</small><button id="next" '+(this._page===pages-1?'disabled':'')+'>Volgende ›</button></div>':'')}
+      '<div class="metrics">'+metrics.map(([n,label])=>'<div><strong>'+esc(n)+'</strong><small>'+esc(label)+'</small></div>').join("")+'</div>'+((stats.ambiguous_current||stats.ambiguous_previous)?'<small>Niet eenduidig gekoppeld: '+esc(stats.ambiguous_current||0)+' in deze editie, '+esc(stats.ambiguous_previous||0)+' in de vorige. Niet meegeteld bij wijzigingen.</small>':"")+'<nav class="tabs" aria-label="Insights categorie">'+tabs.map(([key,label])=>'<button id="tab-'+key+'" aria-pressed="'+(this._tab===key)+'">'+label+'</button>').join("")+'</nav><div class="results">'+(content||'<p>Geen gegevens beschikbaar.</p>')+'</div>'+(pages>1?'<div class="pagination"><button id="prev" '+(this._page===0?'disabled':'')+'>‹ Vorige</button><small>Pagina '+(this._page+1)+' / '+pages+'</small><button id="next" '+(this._page===pages-1?'disabled':'')+'>Volgende ›</button></div>':'')}
 
     `;
     this.shadowRoot.getElementById("year").onchange = e=>this.load(Number(e.target.value));

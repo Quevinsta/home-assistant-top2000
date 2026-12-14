@@ -454,12 +454,16 @@ section{padding:14px;border-radius:16px}.eyebrow{margin-bottom:10px}.music{min-h
     const previousVotes = root.getElementById("votes-panel");
     if (previousVotes) this._votesOpen = previousVotes.open;
     const previousCard = root.getElementById("vote-card");
+    const voteView = previousCard?.captureVoteView?.();
     const animationTimes = previousFestiveTheme === festive.theme && festive.animations ? festiveAnimationTimes(root) : [];
     const opened = [...(root.querySelectorAll?.("#current-history, details.track-history, details.history-all")||[])].map((e,i)=>e.open?i:-1);
     const previousCover=root.querySelector?.(".art img:not(.station-logo)");
     const artworkKey=JSON.stringify([a.artist,a.title,coverSource]);
-    const keepCover=this._artworkKey===artworkKey&&previousCover;
+    const artworkIdentity=JSON.stringify([a.artist,a.title,a.cover_url]);
+    const keepCover=previousCover&&(this._artworkKey===artworkKey||
+      (this._artworkIdentity===artworkIdentity&&previousCover.dataset?.coverLoaded==="true"));
     this._artworkKey=artworkKey;
+    this._artworkIdentity=artworkIdentity;
     root.innerHTML = html;
     if(keepCover){const replacement=root.querySelector?.(".art img:not(.station-logo)");if(replacement)replacement.replaceWith(previousCover);}
 
@@ -524,7 +528,7 @@ section{padding:14px;border-radius:16px}.eyebrow{margin-bottom:10px}.music{min-h
     const votesPanel = root.getElementById("votes-panel");
     if (votesPanel) votesPanel.open = this._votesOpen === true;
     if (previousCard && root.getElementById("vote-card")) root.getElementById("vote-card").replaceWith(previousCard);
-    const voteCard=root.getElementById("vote-card"); if(voteCard?.setConfig){voteCard.setConfig({votes:ids.votes,compact:true});voteCard.hass=this._hass;} else if(voteCard) customElements.whenDefined("top2000-votes-card").then(()=>{if(voteCard.isConnected){voteCard.setConfig({votes:ids.votes,compact:true});voteCard.hass=this._hass;}});
+    const voteCard=root.getElementById("vote-card"); if(voteCard?.setConfig){voteCard.setConfig({votes:ids.votes,compact:true});voteCard.hass=this._hass;voteCard.restoreVoteView?.(voteView);} else if(voteCard) customElements.whenDefined("top2000-votes-card").then(()=>{if(voteCard.isConnected){voteCard.setConfig({votes:ids.votes,compact:true});voteCard.hass=this._hass;voteCard.restoreVoteView?.(voteView);}});
 const artwork=root.querySelector?.(".art img:not(.station-logo)");
     if(!keepCover&&artwork?.dataset?.coverSource){
       const source=artwork.dataset.coverSource;
@@ -534,6 +538,7 @@ const artwork=root.querySelector?.(".art img:not(.station-logo)");
         loader.onload=()=>{
           if(!artwork.isConnected||root.querySelector(".art img:not(.station-logo)")!==artwork)return;
           artwork.src=url;
+          artwork.dataset.coverLoaded="true";
           if(!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
             artwork.animate?.([{opacity:0.55},{opacity:1}],{duration:240,easing:"ease-out"});
         };

@@ -1,5 +1,14 @@
 ## v1.9.1
 
+## 1.9.5
+
+- Corrects Bente & Blof to Bente & BLØF in radio metadata and rankings, preserving distinct artist matches.
+- Applies known spellings and unambiguous artist names from imported editions to collaborations, preserving the full artist credit and order.
+- Matches unambiguous short and extended live titles in existing voting lists, without merging studio recordings or different live performances.
+- Preserves each voting list's scroll position and expanded sections during live updates.
+- Keeps the first available cover throughout a track; a later-discovered artwork variant is used on a subsequent play.
+- Uses a shared comparison for new/removed tracks, rises/falls and track history; recognizes artist variants and specific title credits that change across editions. Ambiguous comparisons are reported.
+
 ## 1.9.4
 
 - Added the official 2026 Excel download for automatic and manual import.
