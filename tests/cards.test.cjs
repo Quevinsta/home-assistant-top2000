@@ -1184,3 +1184,97 @@ test("Control Center rank movement is shown for both lists by default, hidden wi
   assert.match(panel.trackMovement(track,{...layout,queueStats:true},false,String),/rise.*↑ 1479/);
   assert.equal(panel.trackMovement(track,{...layout,queueStats:true},true,String),"");
 });
+
+test("fullscreen countdown uses shrinkable equal columns and scales to each counter width",()=>{
+  const source=fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8");
+  assert.match(source,/\.tv-mode \.clock\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+  assert.match(source,/\.tv-mode \.clock > div\{min-width:0;container-type:inline-size\}/);
+  assert.match(source,/\.tv-mode \.clock strong\{[^}]*65cqw/);
+  assert.match(source,/\.tv-mode \.clock strong\[data-wide\]\{[^}]*42cqw/);
+  assert.match(source,/\.tv-mode \.clock small\{[^}]*20cqw/);
+});
+
+test("fullscreen countdown handles three-digit days on render and during ticking",()=>{
+  class Element {
+    attachShadow(){return this.shadowRoot={innerHTML:"",getElementById:id=>id==="radio-toggle"?{}:null,querySelector:s=>s===".brand-logo"?{addEventListener(){}}:null,querySelectorAll:()=>[]};}
+  }
+  const panel=fullscreenPanelForTest(new Map(),{HTMLElement:Element,window:{}});
+  panel._tvMode=true;
+  panel._panel={config:{entities:{nowplaying:"sensor.now",countdown:"sensor.countdown"},festive_theme:false}};
+  const countdown={phase:"countdown",days:123,hours:2,minutes:46,seconds:7,start:new Date(Date.now()+123*86400000+10000).toISOString()};
+  panel.hass={states:{"sensor.countdown":{entity_id:"sensor.countdown",state:"countdown",attributes:countdown}}};
+  assert.match(panel.shadowRoot.innerHTML,/<div><strong data-wide>123<\/strong><small>DAGEN<\/small><\/div><div><strong>02<\/strong><small>UREN<\/small>/);
+  const counters=Array.from({length:4},()=>({wide:false,toggleAttribute(name,value){if(name==="data-wide")this.wide=value;}}));
+  panel.shadowRoot.querySelectorAll=()=>counters;
+  panel.tick();
+  assert.equal(counters[0].textContent,"123");assert.equal(counters[0].wide,true);
+  countdown.start=new Date(Date.now()+9*86400000+10000).toISOString();
+  panel.tick();
+  assert.equal(counters[0].textContent,"09");assert.equal(counters[0].wide,false);
+  assert(counters.slice(1).every(counter=>counter.wide===false));
+});
+
+test("desktop artwork choice is validated independently of mobile and fullscreen profiles",()=>{
+  const storage=new Map(),panel=fullscreenPanelForTest(storage);
+  assert.equal(panel.readLayout("desktop").cover,"normal");
+  assert.equal(panel.readLayout("mobile").cover,undefined);
+  assert.equal(panel.readLayout("fullscreen").cover,"large");
+  for(const size of ["normal","large","xl"]){
+    storage.set(panel.layoutKey("desktop"),JSON.stringify({cover:size}));
+    assert.equal(panel.readLayout("desktop").cover,size);
+    assert.equal(panel.readLayout("fullscreen").cover,"large");
+  }
+  storage.set(panel.layoutKey("desktop"),JSON.stringify({cover:"<invalid>"}));
+  assert.equal(panel.readLayout("desktop").cover,"normal");
+  assert.equal(panel.validateLayout({cover:"xl"},"mobile").cover,undefined);
+  assert.equal(panel.validateLayout({cover:"xl"},"desktop").cover,"xl");
+});
+
+test("desktop artwork editor saves, cancels and resets without changing other profiles",()=>{
+  const storage=new Map();
+  class Element{
+    constructor(tag){this.tagName=tag;this.children=[];this.style={};this.dataset={};this.attrs={};this.isConnected=true;}
+    append(...nodes){this.children.push(...nodes);}
+    setAttribute(k,v){this.attrs[k]=v;}
+    replaceChildren(){this.children=[];}
+    remove(){this.isConnected=false;}
+    find(fn){if(fn(this))return this;for(const c of this.children){const found=c?.find?.(fn);if(found)return found;}return null;}
+  }
+  let editor;
+  const root={getElementById:()=>null,querySelector:()=>({after:n=>{editor=n;}})};
+  const panel=fullscreenPanelForTest(storage,{document:{createElement:tag=>new Element(tag),createTextNode:text=>({textContent:text})}});
+  panel.render=()=>{};panel._screenQuery={matches:false};
+  const field=name=>editor.find(e=>e.attrs?.["aria-label"]===name);
+  const click=name=>editor.find(e=>e.tagName==="button"&&e.textContent===name).onclick();
+  const select=value=>{let artwork=field("Albumhoes");artwork.value=value;artwork.onchange();};
+  const mobile=JSON.stringify({nextCount:11}),fullscreen=JSON.stringify({cover:"normal"});
+  storage.set(panel.layoutKey("mobile"),mobile);storage.set(panel.layoutKey("fullscreen"),fullscreen);
+  panel.editLayout(root);
+  assert.deepEqual(field("Albumhoes").children.map(e=>e.value),["normal","large","xl"]);
+  select("xl");click("Annuleren");assert.equal(panel.readLayout("desktop").cover,"normal");
+  panel.editLayout(root);select("large");click("Opslaan");assert.equal(panel.readLayout("desktop").cover,"large");
+  assert.equal(storage.get(panel.layoutKey("mobile")),mobile);assert.equal(storage.get(panel.layoutKey("fullscreen")),fullscreen);
+  panel.editLayout(root);
+  let profile=field("Schermindeling");profile.value="mobile";profile.onchange();assert.equal(field("Albumhoes"),null);
+  profile=field("Schermindeling");profile.value="desktop";profile.onchange();assert.equal(field("Albumhoes").value,"large");
+  click("Standaard herstellen");click("Opslaan");assert.equal(panel.readLayout("desktop").cover,"normal");
+});
+
+test("desktop artwork classes apply only to desktop and have responsive tile-width rules",()=>{
+  const storage=new Map();
+  class Element{
+    attachShadow(){return this.shadowRoot={innerHTML:"",getElementById:id=>id==="radio-toggle"?{}:null,querySelector:s=>s===".brand-logo"?{addEventListener(){}}:null,querySelectorAll:()=>[]};}
+  }
+  const panel=fullscreenPanelForTest(storage,{HTMLElement:Element,window:{}});
+  panel._panel={config:{entities:{nowplaying:"sensor.now"},festive_theme:false}};
+  panel.hass={states:{}};
+  storage.set(panel.layoutKey("desktop"),JSON.stringify({cover:"xl"}));
+  panel.render();
+  assert.match(panel.shadowRoot.innerHTML,/<main class="desktop-cover-xl ">/);
+  assert.match(panel.shadowRoot.innerHTML,/\.desktop-cover-xl \.music \.art\{width:min\(260px,60%\)\}/);
+  assert.match(panel.shadowRoot.innerHTML,/@container desktop-music \(max-width:390px\)/);
+  panel._screenQuery={matches:true};panel.render();
+  assert.match(panel.shadowRoot.innerHTML,/<main class="">/);
+  panel._tvMode=true;panel.render();
+  assert.match(panel.shadowRoot.innerHTML,/<main class="tv-mode ">/);
+});

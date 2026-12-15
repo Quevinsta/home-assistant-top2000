@@ -1,3 +1,8 @@
+## 1.9.9
+
+- Fullscreen countdown digits and labels fit the available tile width, including narrow tiles in the long playlist layout.
+- Desktop profile: choose Normal, Large or Extra large artwork independently of mobile and fullscreen. Artwork fits the tile.
+
 ## 1.9.8
 
 - Edit directly in fullscreen with a live preview, without leaving the mode.

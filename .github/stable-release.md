@@ -1,27 +1,19 @@
-# v1.9.8
+# v1.9.9
 
-**Fullscreen live bewerken & ranglijstbewegingen**
+**Passende countdown & instelbare desktopalbumhoes**
 
 ## Nederlands
 
-- Bewerk je fullscreenindeling rechtstreeks met een live voorbeeld: tegels, volgorde, albumhoes, tekstgrootte en overige instellingen. Opslaan bewaart alleen het fullscreenprofiel; Annuleren herstelt de eerdere indeling.
-- Stijgers en dalers naast artiest en titel bij volgende noteringen én recent afgespeeld, vergeleken met de vorige editie. Onbekende vergelijkingen blijven leeg.
-- Optionele statistieken bij het huidige nummer, met vorige positie, stijging/daling en beste bekende notering.
-- Optionele klikbare nummerinformatie in fullscreen, met historische grafiek en editie-selectie. Uitgebreide historie wordt op aanvraag geladen.
-- De spoilervrije modus verbergt ranglijstbewegingen en de nieuwe fullscreenstatistieken. Bestaande instellingen en aparte indelingen blijven behouden.
+- Countdown in fullscreen schaalt cijfers en labels naar de beschikbare tegelbreedte, ook bij de lange speellijst.
+- Kies in het Control Center via **Bewerken → Desktop** de albumhoesgrootte Normaal, Groot of Extra groot. De albumhoes blijft binnen de tegel.
+- Desktop, mobiel en fullscreen behouden afzonderlijke instellingen. De bestaande indeling en opties voor ranglijstbewegingen blijven behouden.
 
-Dank aan de community voor suggestie #16 en feedback tijdens de bèta.
-
-Werk zowel de app als de integratie bij naar 1.9.8. De officiële ranglijst en uurplanning van 2026 blijven behouden. De live-uitzending van 2026 is nog niet in de praktijk getest.
+Werk zowel de app als de integratie bij naar 1.9.9. De officiële ranglijst en uurplanning van 2026 blijven behouden. De live-uitzending van 2026 is nog niet in de praktijk getest.
 
 ## English
 
-- Edit the fullscreen layout directly with a live preview: tiles, order, artwork, text size and other settings. Save affects only the fullscreen profile; Cancel restores the previous layout.
-- Ranking movements next to artist and title for upcoming and recently played tracks, compared with the previous edition. Unknown comparisons remain blank.
-- Optional current-track statistics with previous rank, movement and best known ranking.
-- Optional clickable track history in fullscreen, with a historical graph and edition selection. Detailed history loads on demand.
-- Spoiler-free mode hides ranking movements and the new fullscreen statistics. Existing settings and separate layouts are preserved.
+- Fullscreen countdown digits and labels fit the available tile width, including the long playlist layout.
+- In the Control Center, choose Normal, Large or Extra large artwork under **Edit → Desktop**. Artwork fits the tile.
+- Desktop, mobile and fullscreen retain independent settings. Existing layouts and rank movement options are preserved.
 
-Thanks to the community for suggestion #16 and beta feedback.
-
-Update both the app and integration to 1.9.8. The official 2026 ranking and hourly schedule are retained. The 2026 live broadcast has not yet been tested in practice.
+Update both the app and integration to 1.9.9. The official 2026 ranking and hourly schedule are retained. The 2026 live broadcast has not yet been tested in practice.

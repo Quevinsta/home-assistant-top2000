@@ -1,3 +1,8 @@
+## 1.9.9
+
+- Countdown in fullscreen schaalt cijfers en labels naar de beschikbare tegelbreedte, ook bij een smalle tegel in de lange speellijst.
+- Desktopprofiel: kies de albumhoesgrootte Normaal, Groot of Extra groot, onafhankelijk van mobiel en fullscreen. De hoes past binnen de tegel.
+
 ## 1.9.8
 
 - Fullscreen rechtstreeks bewerken met live voorbeeld, zonder de modus te verlaten.
