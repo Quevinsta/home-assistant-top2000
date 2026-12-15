@@ -13,11 +13,11 @@
 
 [![Privacycontrole](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
 
-[Installatie](#installatie) · [Functies](#functies) · [Screenshots](#screenshots) · [Veelgestelde vragen](#veelgestelde-vragen)
+[Nieuw in v1.9.7](#nieuw-in-v197) · [Installatie](#installatie) · [Functies](#functies) · [Screenshots](#screenshots) · [Veelgestelde vragen](#veelgestelde-vragen)
 
 </div>
 
-> Onafhankelijk communityproject van Quevinsta. App en integratie worden samen uitgebracht. De officiële ranglijst en uurplanning van 2026 zijn beschikbaar. De live-uitzending van 2026 is nog niet in de praktijk getest.
+> Onafhankelijk communityproject van Quevinsta. Huidige stabiele versie: [**v1.9.7**](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.7) voor zowel de app als de integratie. De officiële ranglijst en uurplanning van 2026 zijn beschikbaar. De live-uitzending van 2026 is nog niet in de praktijk getest.
 
 ## Functies
 
@@ -113,6 +113,15 @@ Open **Instellingen → Apparaten en diensten → Top 2000 → Configureren** en
 ### Personaliseer het Control Center
 
 Stel via de integratieopties een optionele Home-knop in met een lokaal dashboardpad, bijvoorbeeld `/dashboard-tablet/home`. Feestdagenthema’s en animaties zijn afzonderlijk uit te schakelen; zet de voorbeeldmodus daarna terug op `auto`. Entiteits-ID’s kunnen op `_2` eindigen wanneer Home Assistant al een gelijknamige entiteit heeft; gebruik de werkelijke ID’s in eigen YAML.
+
+### Fullscreen instellen
+
+1. Open het Control Center en klik op **Bewerken**.
+2. Selecteer **Fullscreen** als indeling en kies een van de vier profielen. Kies **Lange speellijst** voor de komende nummers in een hoge rechterkolom.
+3. Stel de zichtbaarheid, volgorde en grootte van de tegels en het aantal nummers naar wens in. Bij een eigen volgorde in Lange speellijst plaats je de tegel Volgende nummers als laatste om deze rechts te houden.
+4. Klik op **Opslaan** en open **Fullscreen** vanuit de bovenste balk.
+
+De fullscreenmodus is een schermvullende weergave voor een monitor of tv; deze functie cast of streamt het dashboard niet naar een ander apparaat.
 
 ### 5. Maak je eigen dashboard (optioneel)
 
