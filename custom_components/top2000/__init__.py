@@ -12,7 +12,7 @@ import voluptuous as vol
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.helpers import entity_registry
 from homeassistant.helpers.storage import Store
-from .const import DOMAIN, CONF_SHOW_CONTROL_CENTER, CONF_ALLOW_NON_ADMIN, CONF_FESTIVE_THEME, CONF_FESTIVE_ANIMATIONS, CONF_FESTIVE_PREVIEW
+from .const import DOMAIN, CONF_SHOW_CONTROL_CENTER, CONF_ALLOW_NON_ADMIN, CONF_FESTIVE_THEME, CONF_FESTIVE_ANIMATIONS, CONF_FESTIVE_PREVIEW, CONF_CUSTOM_SIDEBAR_ICON
 from .api import lees_api
 from .favorites import clean_lists, events as favorite_events
 from .recent import RecentHistory, listening_summary
@@ -20,7 +20,16 @@ from .recent import RecentHistory, listening_summary
 _LOGGER = logging.getLogger(__name__)
 VERSION = json.loads(Path(__file__).with_name("manifest.json").read_text(encoding="utf-8"))["version"]
 
+async def async_setup(hass, config):
+    """Make app and CC icons available before the server connection is needed."""
+    await async_register_sidebar_icons(hass)
+    return True
+
+
 async def async_setup_entry(hass, entry):
+    # Also retry if the initial static registration failed. The app sidebar
+    # icon must remain independent of CC visibility and server availability.
+    await async_register_sidebar_icons(hass)
     if not hass.data.get("top2000_ranking_ws"):
         websocket_api.async_register_command(hass, websocket_ranking)
         hass.data["top2000_ranking_ws"] = True
@@ -127,6 +136,26 @@ async def async_setup_entry(hass, entry):
 async def async_update_options(hass, entry):
     await async_sync_panel(hass)
 
+async def async_register_sidebar_icons(hass):
+    """Install the local icon set independently of the dashboard cards."""
+    lock = hass.data.setdefault("top2000_sidebar_icons_lock", asyncio.Lock())
+    async with lock:
+        if hass.data.get("top2000_sidebar_icons_loaded"):
+            return True
+        try:
+            if not hass.data.get("top2000_sidebar_icons_static"):
+                await hass.http.async_register_static_paths([
+                    StaticPathConfig("/top2000-sidebar-icons.js", str(Path(__file__).with_name("sidebar-icons.js")), False)
+                ])
+                hass.data["top2000_sidebar_icons_static"] = True
+            frontend.add_extra_js_url(hass, f"/top2000-sidebar-icons.js?v={VERSION}")
+            hass.data["top2000_sidebar_icons_loaded"] = True
+            return True
+        except Exception:
+            _LOGGER.warning("Top 2000-icoon kon niet worden geregistreerd; standaard dashboardicoon wordt gebruikt", exc_info=True)
+            return False
+
+
 async def async_sync_panel(hass):
     """Keep the shared panel available for an enabled, loaded entry."""
     lock = hass.data.setdefault("top2000_panel_lock", asyncio.Lock())
@@ -154,13 +183,16 @@ async def async_sync_panel(hass):
                         "festive_animations": entry.options.get(CONF_FESTIVE_ANIMATIONS, True),
                         "festive_preview": entry.options.get(CONF_FESTIVE_PREVIEW, "auto"),
                     }
-                    candidates[entry_id] = (entities, not entry.options.get(CONF_ALLOW_NON_ADMIN, False), festive)
+                    use_custom_icon = entry.options.get(CONF_CUSTOM_SIDEBAR_ICON, True)
+                    icon = "top2000:control-center" if use_custom_icon and await async_register_sidebar_icons(hass) else "mdi:view-dashboard-outline"
+                    candidates[entry_id] = (entities, not entry.options.get(CONF_ALLOW_NON_ADMIN, False), festive, icon)
             owner = hass.data.get("top2000_panel_owner")
             exists = frontend.async_panel_exists(hass, "top2000-control")
             if (exists and owner in candidates
                     and hass.data.get("top2000_panel_require_admin", True) == candidates[owner][1]
                     and hass.data.get("top2000_panel_festive") == candidates[owner][2]
-                    and hass.data.get("top2000_panel_entities") == candidates[owner][0]):
+                    and hass.data.get("top2000_panel_entities") == candidates[owner][0]
+                    and hass.data.get("top2000_panel_icon") == candidates[owner][3]):
                 return
             if exists and owner is None:
                 return
@@ -171,10 +203,11 @@ async def async_sync_panel(hass):
             hass.data.pop("top2000_panel_require_admin", None)
             hass.data.pop("top2000_panel_festive", None)
             hass.data.pop("top2000_panel_entities", None)
+            hass.data.pop("top2000_panel_icon", None)
             if not candidates:
                 return
             owner = previous_owner if previous_owner in candidates else next(iter(candidates))
-            entities, require_admin, festive = candidates[owner]
+            entities, require_admin, festive, icon = candidates[owner]
             if not hass.data.get("top2000_panel_static"):
                 await hass.http.async_register_static_paths([
                     StaticPathConfig("/top2000-panel.js", str(Path(__file__).with_name("panel.js")), False)
@@ -183,12 +216,13 @@ async def async_sync_panel(hass):
             await panel_custom.async_register_panel(
                 hass, frontend_url_path="top2000-control",
                 webcomponent_name="top2000-panel", sidebar_title="Top 2000 Control Center",
-                sidebar_icon="mdi:radio", module_url=f"/top2000-panel.js?v={VERSION}",
+                sidebar_icon=icon, module_url=f"/top2000-panel.js?v={VERSION}",
                 config={"entities": entities, "version": VERSION, **festive}, require_admin=require_admin)
             hass.data["top2000_panel_owner"] = owner
             hass.data["top2000_panel_require_admin"] = require_admin
             hass.data["top2000_panel_festive"] = festive
             hass.data["top2000_panel_entities"] = entities
+            hass.data["top2000_panel_icon"] = icon
         except Exception:
             _LOGGER.exception("Top 2000-zijbalk kon niet worden bijgewerkt")
 

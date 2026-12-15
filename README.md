@@ -27,7 +27,7 @@
 - Dagplanning met officiële NPO-uurblokken (2026), herkenbare schattingen voor edities zonder planning en testmodus.
 
 **Persoonlijk dashboard**
-- Aanpasbaar Control Center met afzonderlijke desktop- en mobiele indeling, compacte weergave en fullscreen.
+- Aanpasbaar Control Center met afzonderlijke desktop-, mobiele en fullscreenindeling en compacte weergave.
 - Zestien losse dashboardkaarten, optionele zijbalk en Home-knop, toegang voor gewone gebruikers.
 - Live radio via Home Assistant-mediaspelers, feestdagenthema’s, AWTRIX en automatiseringsblueprints.
 
@@ -39,17 +39,18 @@
 **Beheer en betrouwbaarheid**
 - Servermonitoring, live-simulatie zonder echte meldingen en privacyvriendelijke diagnostiek.
 
-## Nieuw in v1.9.6
+## Nieuw in v1.9.7
 
-**Officiële uitzendplanning.** De server-app bevat de planning voor alle 2.000 noteringen van de Top 2000 van 2026, verdeeld over 168 officiële NPO-uurblokken van 25 tot en met 31 december.
+**Fullscreen op maat en eigen zijbalkiconen.** Personaliseer het Control Center voor je tv of monitor, onafhankelijk van de desktop- en mobiele weergave.
 
-- Officiële uurblokken in Ranglijst zoeken, Mijn stemlijst, Favorieten, Dagplanning en de favorietenkalender.
-- Automatische controle van de officiële NPO-PDF om de zes uur; bij een storing blijft de laatst geldige planning beschikbaar.
-- Geen schijnprecisie: een uurblok geeft de geplande uitzendperiode aan, niet het exacte startmoment. Meldingen blijven gebaseerd op de werkelijke livepositie.
+- Vier fullscreenindelingen: Standaard, Lange speellijst, Albumhoes centraal en Compact overzicht.
+- Versleep tegels of verplaats ze met pijltjes; kies de zichtbare onderdelen, albumhoes- en tekstgrootte en het aantal volgende en recent afgespeelde nummers.
+- Automatisch passend aantal volgende nummers, of stel zelf 1–50 in. Instellingen zijn afzonderlijk opgeslagen en kunnen worden geëxporteerd en geïmporteerd.
+- Afzonderlijke TOP 2000 APP- en CC-zijbalkiconen, passend bij het Home Assistant-thema. Het app-icoon vereist de geladen integratie.
 
-Werk zowel de app als de integratie bij. Een reeds geïmporteerde volledige ranglijst van 2026 hoeft niet opnieuw geïmporteerd te worden.
+Werk zowel de app als de integratie bij en herstart Home Assistant na de integratie-update. De officiële ranglijst en uurplanning van 2026 blijven behouden; opnieuw importeren is niet nodig.
 
-[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.6) · [Volledig wijzigingsoverzicht](CHANGELOG.md) · [Alle releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
+[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.7) · [Volledig wijzigingsoverzicht](CHANGELOG.md) · [Alle releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
 
 **Historische database:** met dank aan **Erwin Groenhof**, maker en beheerder van de [Top 2000 Database](https://top2000database.wordpress.com/). Zijn onafhankelijke archief vormt de bron voor de historische edities vanaf 1999.
 
@@ -103,7 +104,9 @@ Laat bij de interne app de hostpoort uitgeschakeld. De API is niet geauthenticee
 
 Open **Top 2000 Control Center** in de zijbalk (beschikbaar voor beheerders). Een beheerder kan via de integratieopties toegang voor gewone gebruikers toestaan. Standaard blijft het paneel alleen voor beheerders. Het paneel gebruikt de automatisch aangemaakte entiteiten, ook wanneer hun ID afwijkt. Bestaande dashboards worden niet overschreven. Probeer de testmodus om de ranglijstweergave te bekijken.
 
-### Control Center in de zijbalk verbergen
+### Control Center in de zijbalk
+
+Vanaf v1.9.7 krijgen de server-app (**Top 2000 App**) en het Control Center afzonderlijke TOP 2000-iconen met APP en CC. De iconen volgen het Home Assistant-thema. Het app-icoon is experimenteel en vereist de geladen integratie; zonder integratie kan het pictogram ontbreken, maar de app blijft beschikbaar via **Instellingen → Apps → Top 2000 → Webinterface openen**. Schakel **Eigen Top 2000-zijbalkicoon gebruiken** uit voor het standaard Control Center-dashboardicoon en vernieuw Home Assistant.
 
 Open **Instellingen → Apparaten en diensten → Top 2000 → Configureren** en schakel **Control Center in de zijbalk tonen** uit. De losse kaarten, sensoren en automatiseringen blijven werken. De optie staat standaard aan en kan altijd opnieuw worden ingeschakeld. Je kunt ook **Control Center ook voor gewone gebruikers tonen** inschakelen. Testmodusbediening in het Control Center blijft voor beheerders; radiobediening volgt de normale Home Assistant-rechten.
 
@@ -180,11 +183,11 @@ Open **Favorieten** in het Control Center of voeg de losse kaart toe (`custom:to
 ### Persoonlijke indeling en planning
 Bewerk het Control Center om segmenten te verbergen of te verplaatsen. De indeling wordt per gebruiker in de browser opgeslagen. Importeer stemlijsten als nieuwe of bestaande favorietenlijst. De planning toont officiële NPO-uurblokken (2026) indien beschikbaar en anders geschatte tijden en wordt elke vijf minuten vernieuwd zolang deze geopend is. Schakel de standaard uitgeschakelde kalenderentiteit Top 2000 Favorieten in via Instellingen → Apparaten en diensten → Entiteiten. Kalenderitems beslaan het officiële uurblok als dit bekend is; anders zijn ze gemarkeerd als schatting.
 
-- **Indeling:** afzonderlijk voor desktop en mobiel, met compacte weergave en export/import van instellingen.
+- **Indeling:** afzonderlijk voor desktop, mobiel en fullscreen, met compacte weergave en export/import van instellingen.
 - **Spoilervrij:** verbergt toekomstige nummers, ranglijstzoeken, stemlijsten, favorieten en statistieken in het Control Center. Live-nummers, recente nummers en de tijdlijn blijven zichtbaar. De browser onthoudt de keuze; losse kaarten, sensoren en meldingen veranderen niet.
 - **Live tijdlijn:** registreert uitsluitend herkende live-noteringen, ook zonder geopend dashboard (25 per pagina). Testmodus en simulatie vullen de tijdlijn niet.
 - **Dagplanning:** 25–31 december, 50 nummers per pagina. Officiële Nederlandse uurblokken voor 2026 worden automatisch geladen met de server-app. De officiële NPO-PDF wordt om de zes uur gecontroleerd; bij een storing blijft de laatst geldige planning beschikbaar. Als er geen officiële planning voor de editie beschikbaar is, worden tijden bij een live-match geschat en elke vijf minuten ververst zolang de planning open is. Exacte minuten zijn niet bekend. Een volledige officiële ranglijst is vereist; meldingen blijven gebaseerd op de livepositie.
-- **Fullscreen:** past de indeling aan het schermformaat aan; langere lijsten kunnen binnen hun kaart scrollen.
+- **Fullscreen:** kies via **Bewerken → Fullscreen** een eigen profiel: Standaard, Lange speellijst (rechts over de volledige hoogte), Albumhoes centraal of Compact overzicht. Pas de albumhoes, tekstgrootte, zichtbare kaarten, bovenste balk en aantal volgende/recent afgespeelde nummers aan (1–50, of automatisch passend voor volgende nummers). De instellingen zijn onafhankelijk van desktop en mobiel en worden meegenomen bij export/import. Langere handmatig ingestelde lijsten kunnen binnen hun kaart scrollen; de bediening voor het verlaten van fullscreen blijft zichtbaar. Je kunt ook de volgorde van alle fullscreen-tegels aanpassen via slepen of de pijltjes. Bij een eigen volgorde krijgt de eerste zichtbare tegel de grote bovenste plek; bij Lange speellijst krijgt in een eigen volgorde de laatste zichtbare tegel de hoge rechterkolom. De volgorde wordt afzonderlijk opgeslagen, geëxporteerd en geïmporteerd.
 
 ### Extra dashboardkaarten
 

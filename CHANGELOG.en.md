@@ -1,3 +1,10 @@
+## 1.9.7
+
+- Dedicated TOP 2000 APP and CC sidebar icons that follow the Home Assistant theme; the app icon requires the loaded integration. The Control Center can switch back to its standard icon.
+- Separate fullscreen profile with four presets, adjustable artwork and text size, visible cards, header and upcoming/recent track counts.
+- Auto-fitting or 1–50 upcoming tracks; Long playlist defaults to a full-height right column for upcoming tracks (suggestion #16).
+- Reorder tiles with drag-and-drop or arrows; custom order is saved separately and supported by export/import. Existing settings are retained.
+
 ## 1.9.6
 
 - Official NPO 2026 schedule: all 2000 ranks in 168 hourly windows, automatically loaded from the bundled schedule and checked at NPO every six hours.

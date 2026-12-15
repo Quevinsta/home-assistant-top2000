@@ -58,10 +58,14 @@ class Top2000Panel extends HTMLElement {
     document.addEventListener?.("webkitfullscreenchange",this._fullscreenChange);
     this._tvEscape=e=>{if(e.key==="Escape"&&this._tvMode){e.preventDefault?.();this.closeTV();}};
     document.addEventListener?.("keydown",this._tvEscape);
+    this._tvResize=()=>{if(this._tvMode)this.fitFullscreenTracks(this.shadowRoot);};
+    globalThis.addEventListener?.("resize",this._tvResize);
     this.render(); this._timer = setInterval(() => this.tick(), 1000);
   }
   disconnectedCallback() {
     clearInterval(this._timer);
+    globalThis.removeEventListener?.("resize",this._tvResize);
+    this._tvObserver?.disconnect();
     this._screenQuery?.removeEventListener?.("change",this._screenChange);
     this._phoneQuery?.removeEventListener?.("change",this._screenChange);
     document.removeEventListener?.("fullscreenchange",this._fullscreenChange);
@@ -81,6 +85,7 @@ class Top2000Panel extends HTMLElement {
   async closeTV(redraw=true){
     const owned=this.ownsFullscreen()||this._tvNative;
     this._tvMode=false;this._tvNative=false;this._html=null;
+    this._tvObserver?.disconnect();
     if(redraw)this.render();
     if(owned){
       const exit=document.exitFullscreen||document.webkitExitFullscreen;
@@ -199,10 +204,46 @@ class Top2000Panel extends HTMLElement {
   }
   layoutKey(profile) { return "top2000.layout.v1."+ (this._hass.user?.id || "default")+(profile?"."+profile:""); }
   trackCount(value,fallback) { return Number.isInteger(Number(value))&&Number(value)>=1?Math.min(50,Number(value)):fallback; }
-  readLayout(profile=this.screenProfile()) {
+  fullscreenSegments() {
+    return ["music-card","countdown-card","program-card","tracks-card","recent-panel","progress-card"];
+  }
+  fullscreenPreset(preset="standard") {
+    const defaults={preset:"standard",cover:"large",font:"auto",header:true,nextCount:5,recentCount:3,hidden:["recent-panel"]};
+    const variants={
+      standard:{},
+      queue:{nextCount:"auto",cover:"large"},
+      artwork:{cover:"xl",hidden:["recent-panel","tracks-card","program-card"]},
+      compact:{cover:"normal",font:"normal",hidden:[],nextCount:"auto"}
+    };
+    const selected=typeof preset==="string"&&Object.hasOwn(variants,preset)?preset:"standard";
+    // Match the actual reading order of each existing preset.
+    const order=selected==="queue"
+      ?["music-card","program-card","recent-panel","progress-card","countdown-card","tracks-card"]
+      :selected==="artwork"
+        ?["music-card","program-card","tracks-card","recent-panel","progress-card","countdown-card"]
+        :this.fullscreenSegments();
+    return {...defaults,...variants[selected],preset:selected,order,customOrder:false};
+  }
+  validateFullscreen(saved) {
+    if(!saved||typeof saved!=="object"||Array.isArray(saved))throw new Error("Invalid fullscreen layout");
+    const defaults=this.fullscreenPreset(saved.preset);
+    const order=Array.isArray(saved.order)?[...new Set(saved.order.filter(id=>defaults.order.includes(id)))]:[];
+    for(const id of defaults.order)if(!order.includes(id))order.push(id);
+    return {...defaults,order,customOrder:order.some((id,i)=>id!==defaults.order[i]),
+      cover:["normal","large","xl"].includes(saved.cover)?saved.cover:defaults.cover,
+      font:["auto","normal","large"].includes(saved.font)?saved.font:defaults.font,
+      header:typeof saved.header==="boolean"?saved.header:defaults.header,
+      nextCount:saved.nextCount==="auto"?"auto":this.trackCount(saved.nextCount,defaults.nextCount),
+      recentCount:this.trackCount(saved.recentCount,defaults.recentCount),
+      hidden:Array.isArray(saved.hidden)?[...new Set(saved.hidden.filter(id=>id!=="music-card"&&this.fullscreenSegments().includes(id)))]:defaults.hidden
+    };
+  }
+  activeLayoutProfile(){return this._tvMode?"fullscreen":this.screenProfile();}
+  readLayout(profile=this.activeLayoutProfile()) {
     let saved={};
-    try { saved=JSON.parse(localStorage.getItem(this.layoutKey(profile))||localStorage.getItem(this.layoutKey())||"{}")||{}; } catch {}
-    try{return this.validateLayout(saved);}catch{return this.validateLayout({});}
+    try { saved=JSON.parse(localStorage.getItem(this.layoutKey(profile))||(profile!=="fullscreen"?localStorage.getItem(this.layoutKey()):null)||"{}")||{}; } catch {}
+    const validate=profile==="fullscreen"?this.validateFullscreen.bind(this):this.validateLayout.bind(this);
+    try{return validate(saved);}catch{return validate({});}
   }
   validateLayout(saved) {
     if(!saved || typeof saved!=="object" || Array.isArray(saved)) throw new Error("Invalid layout");
@@ -216,19 +257,95 @@ class Top2000Panel extends HTMLElement {
     }
     return {order,hidden:Array.isArray(saved.hidden)?saved.hidden.filter(id=>ids.includes(id)):[],custom:saved.custom===true,compact:saved.compact===true,nextCount:this.trackCount(saved.nextCount,5),recentCount:this.trackCount(saved.recentCount,3)};
   }
+  fullscreenPlacement(layout, visible) {
+    const placement={};
+    if(layout.customOrder){
+      const ordered=layout.order.filter(id=>visible.includes(id));
+      // Reassign the preset's large and small slots in the selected order.
+      // For the queue preset the last visible card occupies the tall right column.
+      const tall=layout.preset==="queue"&&ordered.length>1?ordered.pop():null;
+      const width=tall?8:12;
+      const topCount=!tall&&layout.preset!=="artwork"&&ordered.length>1?2:1;
+      const upper=ordered.slice(0,topCount),lower=ordered.slice(topCount);
+      const rows=lower.length?2:1;
+      if(upper.length===2){
+        placement[upper[0]]={column:[1,9],row:[1,2]};
+        placement[upper[1]]={column:[9,13],row:[1,2]};
+      }else if(upper.length)placement[upper[0]]={column:[1,width+1],row:[1,2]};
+      lower.forEach((id,i)=>placement[id]={column:[1+Math.floor(i*width/lower.length),1+Math.floor((i+1)*width/lower.length)],row:[2,3]});
+      if(tall)placement[tall]={column:[9,13],row:[1,rows+1]};
+      return {placement,rows};
+    }
+    const has=id=>visible.includes(id);
+    const queue=layout.preset==="queue"&&has("tracks-card");
+    const right=queue?8:12;
+    const countdown=!queue&&layout.preset!=="artwork"&&has("countdown-card");
+    const lower=["program-card","tracks-card","recent-panel","progress-card","countdown-card"].filter(id=>has(id)&&!(queue&&id==="tracks-card")&&!(countdown&&id==="countdown-card"));
+    const rows=lower.length?2:1;
+    const musicEnd=countdown?8:right;
+    placement["music-card"]={column:[1,musicEnd+1],row:[1,2]};
+    if(countdown)placement["countdown-card"]={column:[9,13],row:[1,2]};
+    if(queue)placement["tracks-card"]={column:[9,13],row:[1,rows+1]};
+    lower.forEach((id,i)=>placement[id]={column:[1+Math.floor(i*right/lower.length),1+Math.floor((i+1)*right/lower.length)],row:[2,3]});
+    return {placement,rows};
+  }
+  placeFullscreen(root, layout) {
+    const grid=root.querySelector(".grid"),main=root.querySelector("main");
+    if(!grid||!main)return;
+    main.dataset.tvPreset=layout.preset;main.dataset.tvCover=layout.cover;main.dataset.tvFont=layout.font;
+    const visible=this.fullscreenSegments().filter(id=>{const node=root.querySelector("."+id);return node&&!node.hidden;});
+    const {placement,rows}=this.fullscreenPlacement(layout,visible);
+    grid.dataset.tvRows=String(rows);
+    for(const [id,pos] of Object.entries(placement)){
+      const node=root.querySelector("."+id);
+      node.style.gridColumn=pos.column.join(" / ");node.style.gridRow=pos.row.join(" / ");
+    }
+    const header=root.querySelector("header"),actions=root.querySelector(".header-actions");
+    if(!layout.header&&header&&actions){
+      const toolbar=document.createElement("div");toolbar.className="fullscreen-toolbar";
+      toolbar.append(actions);header.after(toolbar);header.hidden=true;
+    }
+    this._tvObserver?.disconnect();
+    this.fitFullscreenTracks(root);
+    if(layout.nextCount==="auto"&&globalThis.ResizeObserver){
+      this._tvObserver=new ResizeObserver(()=>this.fitFullscreenTracks(root));
+      this._tvObserver.observe(grid);
+    }
+  }
+  fitFullscreenTracks(root) {
+    if(!root||!this._tvMode||this.readLayout("fullscreen").nextCount!=="auto")return;
+    const card=root.querySelector(".tracks-card");
+    if(!card||card.hidden||!card.clientHeight)return;
+    const rows=Array.from(card.querySelectorAll("details.track-history"));
+    if(!rows.length)return;
+    card.scrollTop=0;
+    rows.forEach(row=>{row.hidden=false;});
+    const footer=card.querySelector("p.muted");
+    // Reserve room for the label and explanatory footer, then fit complete rows.
+    const bottom=card.getBoundingClientRect().bottom;
+    const padding=parseFloat(globalThis.getComputedStyle?.(card).paddingBottom)||0;
+    const footerHeight=footer?footer.getBoundingClientRect().height+(parseFloat(globalThis.getComputedStyle?.(footer).marginTop)||0):0;
+    let count=0;
+    for(const row of rows){
+      if(count===0||row.getBoundingClientRect().bottom<=bottom-padding-footerHeight+1)count++;
+      else break;
+    }
+    rows.forEach((row,i)=>{row.hidden=i>=count;});
+  }
   applyLayout(root) {
     const layout=this.readLayout(), grid=root.querySelector(".grid");
     if(!grid)return;
     root.querySelector("main")?.classList.toggle("compact-layout",layout.compact&&!this._tvMode);
     const nodes=new Map(this.layoutSegments().map(([id])=>[id,root.getElementById(id)||root.querySelector("."+id)]));
+    const order=layout.order;
     if(layout.custom||this._tvMode){
-      for(const id of layout.order){const node=nodes.get(id);if(node)grid.append(node);}
+      for(const id of order){const node=nodes.get(id);if(node)grid.append(node);}
       grid.querySelectorAll(".column").forEach(node=>{if(!node.children.length)node.remove();});
     }
     // Use the same order as the editor, including when mobile flattens columns.
     for(const [id,node] of nodes)if(node){
-      node.style.order=String(layout.order.indexOf(id));
-      node.hidden=this._tvMode?!["music-card","program-card","countdown-card","tracks-card","progress-card"].includes(id):layout.hidden.includes(id);
+      node.style.order=String(order.indexOf(id));
+      node.hidden=this._tvMode?(!order.includes(id)||layout.hidden.includes(id)):layout.hidden.includes(id);
     }
     const button=document.createElement("button");
     button.type="button";button.className="home-link dashboard-edit";button.setAttribute("aria-label",this.layoutText("Dashboard bewerken","Edit dashboard"));button.title=this.layoutText("Dashboard bewerken","Edit dashboard");button.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L9 17l-4 1 1-4Z"/></svg><span>'+this.layoutText("Bewerken","Edit")+'</span>';
@@ -256,12 +373,37 @@ class Top2000Panel extends HTMLElement {
       editor.replaceChildren();
       const heading=document.createElement("h2");heading.textContent=this.layoutText("Dashboard bewerken","Edit dashboard");editor.append(heading);
       const selector=document.createElement("select");selector.className="profile-picker";selector.setAttribute("aria-label",this.layoutText("Schermindeling","Screen layout"));
-      for(const [value,label] of [["mobile",this.layoutText("Mobiel / tablet","Mobile / tablet")],["desktop","Desktop"]]){const opt=document.createElement("option");opt.value=value;opt.textContent=label;selector.append(opt);}
+      for(const [value,label] of [["mobile",this.layoutText("Mobiel / tablet","Mobile / tablet")],["desktop","Desktop"],["fullscreen","Fullscreen"]]){const opt=document.createElement("option");opt.value=value;opt.textContent=label;selector.append(opt);}
       selector.value=profile;selector.onchange=()=>{profile=selector.value;draft=drafts.get(profile)||this.readLayout(profile);drafts.set(profile,draft);draw();};editor.append(selector);
-      const hint=document.createElement("p");hint.className="layout-hint";hint.textContent=this.layoutText("Sleep om te verplaatsen. Vink aan wat je wilt zien.","Drag to reorder. Select what you want to see.");editor.append(hint);
-      const rows=document.createElement("div");rows.className="layout-rows";editor.append(rows);
       const addButton=(parent,label,fn,disabled=false)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.disabled=disabled;b.onclick=fn;parent.append(b);return b;};
-      const move=(from,to)=>{if(from<0||to<0||to>=draft.order.length||from===to)return;draft.order.splice(to,0,draft.order.splice(from,1)[0]);draft.custom=true;draw();};
+      const hint=document.createElement("p");hint.className="layout-hint";hint.textContent=profile==="fullscreen"?this.layoutText("Kies een indeling en sleep de tegels naar de gewenste volgorde. Dit verandert je gewone dashboard niet.","Choose a layout and drag the tiles into the desired order. Your regular dashboard is unchanged."):this.layoutText("Sleep om te verplaatsen. Vink aan wat je wilt zien.","Drag to reorder. Select what you want to see.");editor.append(hint);
+      if(profile==="fullscreen"){
+        const fields=document.createElement("div");fields.className="fullscreen-fields";editor.append(fields);
+        const select=(key,label,options,change)=>{
+          const wrapper=document.createElement("label");wrapper.textContent=label;
+          const input=document.createElement("select");input.className="profile-picker";input.setAttribute("aria-label",label);
+          for(const [value,name] of options){const option=document.createElement("option");option.value=String(value);option.textContent=name;input.append(option);}
+          input.value=String(draft[key]);input.onchange=()=>change(input.value);wrapper.append(input);fields.append(wrapper);
+        };
+        select("preset",this.layoutText("Indeling","Layout"),[["standard",this.layoutText("Standaard","Standard")],["queue",this.layoutText("Lange speellijst","Long playlist")],["artwork",this.layoutText("Albumhoes centraal","Artwork focus")],["compact",this.layoutText("Compact overzicht","Compact overview")]],value=>{Object.assign(draft,this.fullscreenPreset(value));draw();});
+        select("cover",this.layoutText("Albumhoes","Artwork"),[["normal",this.layoutText("Normaal","Normal")],["large",this.layoutText("Groot","Large")],["xl",this.layoutText("Extra groot","Extra large")]],value=>{draft.cover=value;});
+        select("font",this.layoutText("Tekstgrootte","Text size"),[["auto",this.layoutText("Automatisch","Automatic")],["normal",this.layoutText("Normaal","Normal")],["large",this.layoutText("Groot","Large")]],value=>{draft.font=value;});
+        const counts=Array.from({length:50},(_,i)=>[i+1,String(i+1)]);
+        select("nextCount",this.layoutText("Aantal volgende nummers","Upcoming track count"),[["auto",this.layoutText("Automatisch passend","Fit automatically")],...counts],value=>{draft.nextCount=value==="auto"?value:Number(value);});
+        select("recentCount",this.layoutText("Aantal recent afgespeeld","Recently played count"),counts,value=>{draft.recentCount=Number(value);});
+        const toggles=document.createElement("div");toggles.className="fullscreen-toggles";editor.append(toggles);
+        const checkbox=(name,checked,change)=>{
+          const label=document.createElement("label"),check=document.createElement("input");check.type="checkbox";check.checked=checked;check.onchange=()=>change(check.checked);
+          label.append(check,document.createTextNode(" "+name));toggles.append(label);
+        };
+        checkbox(this.layoutText("Bovenste balk tonen","Show header"),draft.header,checked=>{draft.header=checked;});
+        const orderHint=document.createElement("p");orderHint.className="layout-hint";
+        orderHint.textContent=draft.preset==="queue"?this.layoutText("Bij een eigen volgorde krijgt de laatste zichtbare tegel de hoge rechterkolom. Zet Volgende nummers onderaan voor de lange speellijst.","In a custom order, the last visible tile occupies the tall right column. Place Next tracks last for the long playlist."):this.layoutText("De eerste tegel krijgt de grote bovenste plek. De overige tegels volgen in volgorde.","The first tile occupies the large top slot. The remaining tiles follow in order.");
+        editor.append(orderHint);
+      }
+      const rows=document.createElement("div");rows.className="layout-rows";editor.append(rows);
+
+      const move=(from,to)=>{if(from<0||to<0||to>=draft.order.length||from===to)return;draft.order.splice(to,0,draft.order.splice(from,1)[0]);if(profile!=="fullscreen")draft.custom=true;draw();};
       draft.order.forEach((id,i)=>{
         const row=document.createElement("div");row.className="layout-row";
         const handle=document.createElement("span");handle.textContent="⠿";handle.draggable=true;handle.className="layout-handle";handle.style.cursor="grab";
@@ -273,10 +415,12 @@ class Top2000Panel extends HTMLElement {
         row.ondragover=e=>{e.preventDefault();};
         row.ondrop=e=>{e.preventDefault();move(draft.order.indexOf(e.dataTransfer.getData("text/plain")),i);};
         const label=document.createElement("label"), check=document.createElement("input");check.type="checkbox";check.checked=!draft.hidden.includes(id);
-        check.onchange=()=>{draft.hidden=draft.hidden.filter(x=>x!==id);if(!check.checked)draft.hidden.push(id);};
+        check.disabled=profile==="fullscreen"&&id==="music-card";
+        check.onchange=()=>{if(check.disabled)return;draft.hidden=draft.hidden.filter(x=>x!==id);if(!check.checked)draft.hidden.push(id);};
         label.append(check,document.createTextNode(" "+labels.get(id)));label.style.flex="1";
         row.append(handle,label);addButton(row,"↑",()=>move(i,i-1),i===0).setAttribute("aria-label",this.layoutText("Omhoog","Move up"));addButton(row,"↓",()=>move(i,i+1),i===draft.order.length-1).setAttribute("aria-label",this.layoutText("Omlaag","Move down"));rows.append(row);
       });
+      if(profile!=="fullscreen"){
       for(const [key,labelText,base] of [["nextCount",this.layoutText("Aantal volgende nummers","Upcoming track count"),5],["recentCount",this.layoutText("Aantal recent afgespeeld","Recently played count"),3]]){
         const label=document.createElement("label");label.textContent=labelText+" ";
         const field=document.createElement("select");field.setAttribute("aria-label",labelText);
@@ -288,12 +432,13 @@ class Top2000Panel extends HTMLElement {
       compactCheck.type="checkbox";compactCheck.checked=draft.compact===true;
       compactCheck.onchange=()=>{draft.compact=compactCheck.checked;};
       compactLabel.append(compactCheck,document.createTextNode(" "+this.layoutText("Compacte weergave","Compact layout")));editor.append(compactLabel);
+      }
       const footer=document.createElement("div");footer.className="layout-footer";editor.append(footer);
       addButton(footer,this.layoutText("Opslaan","Save"),()=>{try{for(const [screen,value] of drafts)localStorage.setItem(this.layoutKey(screen),JSON.stringify(value));}catch{const p=document.createElement("p");p.textContent=this.layoutText("Opslaan mislukt: browseropslag niet beschikbaar.","Unable to save: browser storage unavailable.");editor.append(p);return;}close();});
       addButton(footer,this.layoutText("Annuleren","Cancel"),close);
-      addButton(footer,this.layoutText("Standaard herstellen","Restore defaults"),()=>{draft.order=this.layoutSegments().map(([id])=>id);draft.hidden=[];draft.custom=false;draft.compact=false;draft.nextCount=5;draft.recentCount=3;draw();});
+      addButton(footer,this.layoutText("Standaard herstellen","Restore defaults"),()=>{Object.assign(draft,profile==="fullscreen"?this.fullscreenPreset():this.validateLayout({}));draw();});
       addButton(footer,this.layoutText("Exporteren","Export"),()=>{
-        const profiles=Object.fromEntries(["mobile","desktop"].map(p=>[p,drafts.get(p)||this.readLayout(p)]));
+        const profiles=Object.fromEntries(["mobile","desktop","fullscreen"].map(p=>[p,drafts.get(p)||this.readLayout(p)]));
         const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,profiles},null,2)],{type:"application/json"}));
         const a=document.createElement("a");a.href=url;a.download="top2000-layout.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
       });
@@ -303,8 +448,9 @@ class Top2000Panel extends HTMLElement {
         const f=file.files?.[0];if(!f||f.size>32768)throw new Error("Invalid file");
         const data=JSON.parse(await f.text());if(data.version!==1||!data.profiles?.mobile||!data.profiles?.desktop)throw new Error("Invalid profiles");
         const values=["mobile","desktop"].map(p=>[p,this.validateLayout(data.profiles[p])]);
+        if(data.profiles.fullscreen!==undefined)values.push(["fullscreen",this.validateFullscreen(data.profiles.fullscreen)]);
         if(!this._layoutEditing||!editor.isConnected)return;
-        for(const [p,v] of values)drafts.set(p,v);draft=drafts.get(profile);draw();
+        for(const [p,v] of values)drafts.set(p,v);draft=drafts.get(profile)||draft;draw();
       }catch{const p=document.createElement("p");p.textContent=this.layoutText("Ongeldig indelingsbestand. Instellingen niet gewijzigd.","Invalid layout file. Settings unchanged.");editor.append(p);}};
 
     };
@@ -323,6 +469,7 @@ class Top2000Panel extends HTMLElement {
     const locked = live.ranking_active || live.phase === "live" || d.phase === "live";
     const test = states[ids.testmodus]?.state === "on" && !locked;
     const layout=this.readLayout();
+    const upcomingLimit=layout.nextCount==="auto"?50:layout.nextCount;
     const recent=live.recent_tracks_extended??live.recent_tracks;
     this._recentTracks=Array.isArray(recent)?recent.slice(0,layout.recentCount):[];
     const a = test && !spoiler ? (beschikbaar(ids.test) ? states[ids.test].attributes : {}) : live;
@@ -399,40 +546,47 @@ section{padding:14px;border-radius:16px}.eyebrow{margin-bottom:10px}.music{min-h
 .utility-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px;align-items:start}.utility-grid:empty{display:none}.votes-panel{margin:0;background:linear-gradient(145deg,#102c35,#071923 75%);border:1px solid #ffffff16;border-radius:12px;padding:0;min-width:0;overflow-wrap:anywhere;align-self:start}.votes-panel>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;cursor:pointer;font-size:13px;font-weight:700;letter-spacing:.1px;color:#d9e7ea;min-height:44px;padding:10px 12px}.votes-panel>summary::-webkit-details-marker{display:none}.votes-panel>summary::after{content:"";width:7px;height:7px;border-right:2px solid #b4cbd0;border-bottom:2px solid #b4cbd0;transform:rotate(45deg);flex-shrink:0;margin:0 3px 4px 0}.votes-panel[open]{grid-column:1/-1;padding:0 14px 14px;border-color:#ffffff30}.votes-panel[open]>summary{padding:10px 0;margin-bottom:8px;border-bottom:1px solid #ffffff15}.votes-panel[open]>summary::after{transform:rotate(225deg);margin-bottom:0}.votes-panel>summary:focus-visible{outline:2px solid #ff5261;outline-offset:-3px;border-radius:8px}.votes-panel>summary:hover{color:#fff;background:#ffffff06}@media(max-width:850px){.utility-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}@media(max-width:360px){.utility-grid{grid-template-columns:minmax(0,1fr)}}
 .history-info{margin-top:8px;display:grid;gap:3px;min-width:0;overflow-wrap:anywhere;font-size:12px;line-height:1.4;color:#aac3ca}.history-summary{display:flex;flex-wrap:wrap;column-gap:10px;row-gap:2px;align-items:baseline}.history-best,.history-years{display:block}.history-years{font-size:11px;opacity:.85}.history-info .rise{color:#70e4a4}.history-info .fall{color:#ff9ca5}.festive header{position:relative;isolation:isolate;overflow:hidden}.festive header>.brand,.festive header>.mode,.festive header>.festive-countdown{position:relative;z-index:1}.festive .brand{position:relative}.festive .brand-title{white-space:normal}.festive-greeting{font-size:12px;color:#ffe8b7;margin-top:4px;font-weight:600}.festive-preview{font-size:10px;color:#fff;margin-left:5px}.christmas header{border:1px solid #f5d99a77;background:linear-gradient(125deg,#891a22,#c90920 43%,#14513e 44%,#071923)}.christmas .brand-logo{filter:drop-shadow(0 1px 3px #0008)}.festive-hat{position:absolute;width:46px;height:36px;left:13%;top:-6px;transform:rotate(-16deg);pointer-events:none;z-index:2}.festive-decoration{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}.snow i{position:absolute;left:var(--x);top:-15px;font-style:normal;color:#fff8;font-size:12px;animation:festive-snow var(--duration) var(--delay) linear infinite}.festive-lights{position:absolute;top:1px;left:5%;right:5%;display:flex;justify-content:space-between;pointer-events:none}.festive-lights i{width:5px;height:5px;border-radius:50%;background:#ffd783;box-shadow:0 0 6px #ffd783}.festive-lights i:nth-child(3n){background:#eeced0}.festive-lights i:nth-child(3n+1){background:#9edeb9}.newyear header,.newyear_day header{border:1px solid #ffd78388;background:linear-gradient(125deg,#59242e,#91242c 43%,#423722 44%,#071923)}.newyear .rank,.newyear .mode,.newyear_day .rank,.newyear_day .mode{border:1px solid #ffd78388}.newyear .festive-countdown{display:grid;gap:3px;text-align:center;color:#ffe3a2;white-space:nowrap;font-size:11px}.festive-countdown strong{font-size:21px;font-variant-numeric:tabular-nums}.fireworks i{position:absolute;width:115px;height:115px;left:72%;top:-12%;border-radius:50%;background:repeating-conic-gradient(from 15deg,#ffd78300 0deg 12deg,#ffd7839c 12deg 14deg,#ffd78300 14deg 30deg);mask-image:radial-gradient(transparent 0 19%,black 22% 62%,transparent 70%);animation:festive-burst 5s infinite ease-out}.fireworks i:nth-child(2){left:48%;top:20%;width:85px;height:85px;animation-delay:-2s}.fireworks i:nth-child(3){left:88%;top:38%;width:68px;height:68px;animation-delay:-3.5s}.newyear_day .festive-greeting{font-size:16px;color:#ffe3a2}.confetti i{position:absolute;left:var(--x);top:-15px;width:5px;height:9px;border-radius:1px;background:#ffd783;animation:festive-confetti var(--duration) var(--delay) linear infinite}.confetti i:nth-child(3n){background:#e85d68}.confetti i:nth-child(3n+1){background:#fff}.no-motion .confetti i{top:var(--x)}@keyframes festive-confetti{0%{top:-15px;opacity:0;transform:rotate(0deg)}12%{opacity:.8}85%{opacity:.8}100%{top:100%;opacity:0;transform:rotate(360deg)}}.finale .music-card{border-color:#ffd783a0;box-shadow:0 0 20px #ffd78318}.festive-finale{color:#ffe3a2;font-weight:800;font-size:12px;margin-bottom:8px}.no-motion .festive-decoration i{animation:none!important}.no-motion .snow i{top:var(--x)}@keyframes festive-snow{0%{top:-15px;opacity:0}12%{opacity:1}85%{opacity:1}100%{top:100%;opacity:0}}@keyframes festive-burst{0%,100%{opacity:.2;transform:scale(.65)}40%{opacity:.85;transform:scale(1.1)}75%{opacity:.15;transform:scale(1.2)}}@media(prefers-reduced-motion:reduce){.festive-decoration i{animation:none!important}}@media(max-width:650px){.festive-hat{width:28px;height:24px;top:-5px}.festive-greeting{font-size:10px}.festive-countdown strong{font-size:14px}.newyear .festive-countdown{font-size:9px}.festive header{flex-wrap:wrap}.festive .brand{flex:1 1 auto}}
 .header-actions{display:flex;align-items:center;gap:8px;flex-shrink:0;position:relative;z-index:1}.home-link{display:inline-flex;align-items:center;gap:6px;color:#fff;text-decoration:none;background:#04131fbb;border:1px solid #ffffff44;border-radius:20px;padding:8px 12px;font-weight:700;font-size:12px}.header-actions .dashboard-edit{font-family:inherit;line-height:normal;cursor:pointer;margin:0;box-shadow:none;white-space:nowrap}.header-actions .home-link{box-sizing:border-box;min-height:36px;justify-content:center;line-height:normal}.home-link:focus-visible{outline:2px solid white;outline-offset:3px}.home-link:hover{background:#ffffff22}@media(max-width:650px){header{flex-wrap:wrap}.home-link{padding:7px}.home-link span{display:none}}
-.compact-layout:not(.tv-mode){padding:12px}.compact-layout:not(.tv-mode) .grid,.compact-layout:not(.tv-mode) .column{gap:8px}.compact-layout:not(.tv-mode) section{padding:10px;border-radius:12px}.compact-layout:not(.tv-mode) header{margin-bottom:8px}.compact-layout:not(.tv-mode) .track,.compact-layout:not(.tv-mode) .status{padding-block:5px}[hidden]{display:none!important}@media(max-width:650px){.grid>*,section,.music,.track,.track-history summary{min-width:0}.music .copy,.track span,.track-history summary span{min-width:0;overflow-wrap:anywhere}header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}.brand{min-width:0;flex-wrap:wrap}.brand-title{white-space:normal;overflow-wrap:anywhere}.header-actions{display:grid;grid-template-columns:repeat(2,40px);gap:6px;justify-content:end;max-width:none;flex-shrink:0}.header-actions .mode{grid-column:1/-1;justify-self:end;white-space:nowrap}.header-actions .dashboard-edit,.header-actions .home-link{box-sizing:border-box;width:40px;min-width:40px;max-width:40px;height:40px;min-height:40px;padding:0;margin:0;display:inline-flex;align-items:center;justify-content:center;border-radius:10px}.header-actions .dashboard-edit span,.header-actions .home-link span{display:none}.header-actions .dashboard-edit ha-icon,.header-actions .home-link ha-icon{--mdc-icon-size:22px}.layout-row{gap:4px}.layout-editor{padding:10px}.layout-row button{min-height:36px}.track-history summary{flex-wrap:nowrap}}.recent-panel .track:not(:last-child){border-bottom:1px solid #ffffff12}.recent-panel .track:last-child{border:0}.layout-editor{box-sizing:border-box;max-width:620px;width:100%;margin:12px auto;padding:16px;border:1px solid #ffffff18;border-radius:18px;background:linear-gradient(145deg,#102832,#091c26)}.layout-editor h2{font-size:18px;margin:0 0 6px}.layout-hint{font-size:12px;color:#aac3ca;margin:0 0 12px}.layout-rows{max-height:min(52vh,440px);overflow:auto;overscroll-behavior:contain}.layout-row{display:flex;align-items:center;gap:8px;padding:5px 2px;min-height:36px;border-bottom:1px solid #ffffff12}.layout-row label{display:flex;align-items:center;gap:7px;min-width:0;font-size:13px;overflow-wrap:anywhere}.layout-row input[type=checkbox]{width:16px;height:16px;flex:0 0 16px;accent-color:#c90920;margin:0}.layout-handle{color:#aac3ca;font-size:18px;padding:4px;flex-shrink:0}.layout-editor .layout-row button,.layout-editor .layout-footer button{width:auto;min-width:0;max-width:none;flex:0 0 auto;margin:0;padding:6px 10px;background:#ffffff0b;border:1px solid #ffffff25;border-radius:8px;color:#fff;font-size:12px;line-height:1.2;box-shadow:none}.layout-editor .layout-row button{width:32px;height:32px;padding:0;font-size:16px}.layout-editor button:disabled{opacity:.3}.layout-editor button:not(:disabled):hover{background:#ffffff22}.layout-footer{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.layout-editor .layout-footer button:first-child{background:#c90920;border-color:#c90920}#votes-panel>details>p,#votes-panel>details>p{font-size:13px;line-height:1.5;margin:8px 0}#votes-panel>details>summary{cursor:pointer;padding:6px 0}#votes-panel>details{margin-top:12px;border-top:1px solid #ffffff12;padding-top:8px}.grid{align-items:start}.votes-panel{align-self:start}.votes-panel #vote-card{display:block;max-height:420px;overflow:auto;overscroll-behavior:contain}.header-actions .spoiler-toggle{width:auto;margin:0;box-shadow:none;white-space:nowrap;cursor:pointer}.header-actions .spoiler-toggle[aria-pressed=true]{background:#c90920;border-color:#ff6570}.spoiler-toggle svg{flex-shrink:0}@media(max-width:1100px){.header-actions{display:grid;grid-template-columns:repeat(3,40px);gap:6px;justify-content:end}.header-actions .mode{grid-column:1/-1;justify-self:end}.header-actions .home-link,.header-actions .spoiler-toggle{box-sizing:border-box;width:40px;min-width:40px;max-width:40px;height:40px;min-height:40px;padding:0;margin:0;border-radius:10px}.header-actions .home-link span,.header-actions .spoiler-toggle span{display:none}.brand-title{white-space:normal;overflow-wrap:anywhere}.brand-logo{max-width:100%}}@media(max-width:650px){.festive header>.festive-countdown{grid-column:1/-1;grid-row:2}.header-actions{grid-column:2;grid-row:1}}.profile-picker{display:block;width:100%;margin:8px 0;padding:9px;border-radius:8px;background:#14343e;color:white;border:1px solid #ffffff30;font:inherit}.header-actions .tv-toggle{width:auto;margin:0;white-space:nowrap;cursor:pointer}@media(max-width:1100px){.header-actions .tv-toggle{box-sizing:border-box;width:40px;height:40px;min-width:40px;padding:0;justify-content:center;border-radius:10px;font-size:10px}}.tv-mode{position:fixed;inset:0;z-index:9999;max-width:none;overflow:auto;background:#04131f;padding:clamp(12px,2vw,40px);font-size:clamp(14px,1.15vw,24px)}.tv-mode header{margin-bottom:clamp(10px,1vw,22px)}.tv-mode .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,1vw,24px)}.tv-mode .column{display:contents}.tv-mode .music-card{grid-column:span 2;order:-10!important}.tv-mode .countdown-card{order:-9!important}.tv-mode .program-card{order:-8!important}.tv-mode .tracks-card{order:-7!important}.tv-mode .progress-card{order:-6!important}.tv-mode .music{min-height:clamp(160px,24vw,480px)}.tv-mode .music h2{font-size:clamp(26px,3.8vw,82px)}.tv-mode .music .copy>p:not(.muted){font-size:clamp(20px,2.4vw,48px)}.tv-mode .art{width:clamp(130px,21vw,420px);height:clamp(130px,21vw,420px)}.tv-mode .art .rank{font-size:clamp(22px,3vw,64px)}.tv-mode .clock strong{font-size:clamp(24px,3vw,60px)}.tv-mode .radio-card,.tv-mode #current-history,.tv-mode #artist-panel,.tv-mode .utility-grid,.tv-mode footer,.tv-mode .dashboard-edit,.tv-mode a.home-link,.tv-mode #test{display:none!important}.tv-mode .tracks-card details>summary{pointer-events:none}.tv-mode .history-info{display:none}@media(max-width:850px){.tv-mode .grid{grid-template-columns:1fr}.tv-mode .music-card{grid-column:auto}.tv-mode .music{min-height:130px}}.broadcast-tile{width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;border-radius:inherit;color:#fff;background:#14343e}.broadcast-tile strong{font-size:clamp(20px,3vw,48px);letter-spacing:1px}.broadcast-tile small{font-size:clamp(10px,1vw,17px);color:#b4cbd0}@media(max-width:1100px){header{flex-wrap:wrap}.header-actions .tv-toggle span{display:none}.header-actions .tv-toggle{width:40px;height:40px}}
+.compact-layout:not(.tv-mode){padding:12px}.compact-layout:not(.tv-mode) .grid,.compact-layout:not(.tv-mode) .column{gap:8px}.compact-layout:not(.tv-mode) section{padding:10px;border-radius:12px}.compact-layout:not(.tv-mode) header{margin-bottom:8px}.compact-layout:not(.tv-mode) .track,.compact-layout:not(.tv-mode) .status{padding-block:5px}[hidden]{display:none!important}@media(max-width:650px){.grid>*,section,.music,.track,.track-history summary{min-width:0}.music .copy,.track span,.track-history summary span{min-width:0;overflow-wrap:anywhere}header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}.brand{min-width:0;flex-wrap:wrap}.brand-title{white-space:normal;overflow-wrap:anywhere}.header-actions{display:grid;grid-template-columns:repeat(2,40px);gap:6px;justify-content:end;max-width:none;flex-shrink:0}.header-actions .mode{grid-column:1/-1;justify-self:end;white-space:nowrap}.header-actions .dashboard-edit,.header-actions .home-link{box-sizing:border-box;width:40px;min-width:40px;max-width:40px;height:40px;min-height:40px;padding:0;margin:0;display:inline-flex;align-items:center;justify-content:center;border-radius:10px}.header-actions .dashboard-edit span,.header-actions .home-link span{display:none}.header-actions .dashboard-edit ha-icon,.header-actions .home-link ha-icon{--mdc-icon-size:22px}.layout-row{gap:4px}.layout-editor{padding:10px}.layout-row button{min-height:36px}.track-history summary{flex-wrap:nowrap}}.recent-panel .track:not(:last-child){border-bottom:1px solid #ffffff12}.recent-panel .track:last-child{border:0}.layout-editor{box-sizing:border-box;max-width:620px;width:100%;margin:12px auto;padding:16px;border:1px solid #ffffff18;border-radius:18px;background:linear-gradient(145deg,#102832,#091c26)}.layout-editor h2{font-size:18px;margin:0 0 6px}.layout-hint{font-size:12px;color:#aac3ca;margin:0 0 12px}.layout-rows{max-height:min(52vh,440px);overflow:auto;overscroll-behavior:contain}.layout-row{display:flex;align-items:center;gap:8px;padding:5px 2px;min-height:36px;border-bottom:1px solid #ffffff12}.layout-row label{display:flex;align-items:center;gap:7px;min-width:0;font-size:13px;overflow-wrap:anywhere}.layout-row input[type=checkbox]{width:16px;height:16px;flex:0 0 16px;accent-color:#c90920;margin:0}.layout-handle{color:#aac3ca;font-size:18px;padding:4px;flex-shrink:0}.layout-editor .layout-row button,.layout-editor .layout-footer button{width:auto;min-width:0;max-width:none;flex:0 0 auto;margin:0;padding:6px 10px;background:#ffffff0b;border:1px solid #ffffff25;border-radius:8px;color:#fff;font-size:12px;line-height:1.2;box-shadow:none}.layout-editor .layout-row button{width:32px;height:32px;padding:0;font-size:16px}.layout-editor button:disabled{opacity:.3}.layout-editor button:not(:disabled):hover{background:#ffffff22}.layout-footer{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.layout-editor .layout-footer button:first-child{background:#c90920;border-color:#c90920}#votes-panel>details>p,#votes-panel>details>p{font-size:13px;line-height:1.5;margin:8px 0}#votes-panel>details>summary{cursor:pointer;padding:6px 0}#votes-panel>details{margin-top:12px;border-top:1px solid #ffffff12;padding-top:8px}.grid{align-items:start}.votes-panel{align-self:start}.votes-panel #vote-card{display:block;max-height:420px;overflow:auto;overscroll-behavior:contain}.header-actions .spoiler-toggle{width:auto;margin:0;box-shadow:none;white-space:nowrap;cursor:pointer}.header-actions .spoiler-toggle[aria-pressed=true]{background:#c90920;border-color:#ff6570}.spoiler-toggle svg{flex-shrink:0}@media(max-width:1100px){.header-actions{display:grid;grid-template-columns:repeat(3,40px);gap:6px;justify-content:end}.header-actions .mode{grid-column:1/-1;justify-self:end}.header-actions .home-link,.header-actions .spoiler-toggle{box-sizing:border-box;width:40px;min-width:40px;max-width:40px;height:40px;min-height:40px;padding:0;margin:0;border-radius:10px}.header-actions .home-link span,.header-actions .spoiler-toggle span{display:none}.brand-title{white-space:normal;overflow-wrap:anywhere}.brand-logo{max-width:100%}}@media(max-width:650px){.festive header>.festive-countdown{grid-column:1/-1;grid-row:2}.header-actions{grid-column:2;grid-row:1}}.profile-picker{display:block;width:100%;margin:8px 0;padding:9px;border-radius:8px;background:#14343e;color:white;border:1px solid #ffffff30;font:inherit}.header-actions .tv-toggle{width:auto;margin:0;white-space:nowrap;cursor:pointer}@media(max-width:1100px){.header-actions .tv-toggle{box-sizing:border-box;width:40px;height:40px;min-width:40px;padding:0;justify-content:center;border-radius:10px;font-size:10px}}.tv-mode{position:fixed;inset:0;z-index:9999;max-width:none;overflow:auto;background:#04131f;padding:clamp(12px,2vw,40px);font-size:clamp(14px,1.15vw,24px)}.tv-mode header{margin-bottom:clamp(10px,1vw,22px)}.tv-mode .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,1vw,24px)}.tv-mode .column{display:contents}.tv-mode .music{min-height:clamp(160px,24vw,480px)}.tv-mode .music h2{font-size:clamp(26px,3.8vw,82px)}.tv-mode .music .copy>p:not(.muted){font-size:clamp(20px,2.4vw,48px)}.tv-mode .art{width:clamp(130px,21vw,420px);height:clamp(130px,21vw,420px)}.tv-mode .art .rank{font-size:clamp(22px,3vw,64px)}.tv-mode .clock strong{font-size:clamp(24px,3vw,60px)}.tv-mode .radio-card,.tv-mode #current-history,.tv-mode #artist-panel,.tv-mode .utility-grid,.tv-mode footer,.tv-mode .dashboard-edit,.tv-mode a.home-link,.tv-mode #test{display:none!important}.tv-mode .tracks-card details>summary{pointer-events:none}.tv-mode .history-info{display:none}@media(max-width:850px){.tv-mode .grid{grid-template-columns:1fr}.tv-mode .music-card{grid-column:auto}.tv-mode .music{min-height:130px}}.broadcast-tile{width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;border-radius:inherit;color:#fff;background:#14343e}.broadcast-tile strong{font-size:clamp(20px,3vw,48px);letter-spacing:1px}.broadcast-tile small{font-size:clamp(10px,1vw,17px);color:#b4cbd0}@media(max-width:1100px){header{flex-wrap:wrap}.header-actions .tv-toggle span{display:none}.header-actions .tv-toggle{width:40px;height:40px}}
 @media(max-width:650px){header{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.brand{grid-column:1/3;grid-row:1;flex-wrap:nowrap;justify-content:flex-start}.brand-title{white-space:normal}.header-actions{display:contents}.header-actions .mode{grid-column:3;grid-row:1;justify-self:end;align-self:start}.festive-countdown{grid-column:1/-1}.header-actions .home-link,.header-actions .dashboard-edit{width:100%;max-width:none;min-width:0;height:36px;min-height:36px}.header-actions .home-link span,.header-actions .dashboard-edit span{display:inline;font-size:10px}.header-actions .tv-toggle{display:none}.tv-mode .header-actions .tv-toggle{display:inline-flex;width:100%;height:36px}.tv-mode .header-actions .tv-toggle span{display:inline}}
 /* Fullscreen uses the available height as well as width. Cards stay within the viewport. */
-@media(min-width:851px) and (orientation:landscape){
-.tv-mode{--tv-gap:clamp(6px,1.1vmin,22px);--tv-pad:clamp(8px,1.35vmin,24px);display:flex;flex-direction:column;gap:var(--tv-gap);padding:var(--tv-gap);height:100%;min-height:0;overflow:hidden;font-size:clamp(12px,1.65vmin,25px)}
+ .fullscreen-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 12px}.fullscreen-fields label{font-size:13px;color:#d9e7ea}.fullscreen-toggles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0}.fullscreen-toggles label{display:flex;align-items:center;gap:6px;font-size:13px}.fullscreen-toggles input{accent-color:#c90920}
+.tv-mode{--tv-gap:clamp(6px,1.1vmin,22px);--tv-pad:clamp(8px,1.35vmin,24px);--tv-art:26vmin;--tv-title:5.5vmin;--tv-song:3.3vmin;--tv-text:1.65vmin;display:flex;flex-direction:column;gap:var(--tv-gap);padding:var(--tv-gap);height:100%;min-height:0;overflow:hidden;font-size:clamp(12px,var(--tv-text),28px)}
+.tv-mode[data-tv-cover=normal]{--tv-art:20vmin}.tv-mode[data-tv-cover=xl]{--tv-art:42vmin}
+.tv-mode[data-tv-font=normal]{--tv-title:4.2vmin;--tv-song:2.6vmin;--tv-text:1.45vmin}
+.tv-mode[data-tv-font=large]{--tv-title:6.5vmin;--tv-song:4vmin;--tv-text:2.1vmin}
 .tv-mode header{flex:0 0 auto;min-height:0;margin:0;padding:var(--tv-pad);flex-wrap:nowrap}
 .tv-mode .brand-logo{width:clamp(100px,20vmin,240px);height:clamp(40px,8vmin,96px)}
 .tv-mode .brand-title{font-size:clamp(14px,2.4vmin,30px)}
-.tv-mode .grid{flex:1;min-height:0;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:minmax(0,1.1fr) minmax(0,1fr);gap:var(--tv-gap);align-items:stretch}
+.tv-mode .fullscreen-toolbar{display:flex;justify-content:flex-end;flex:0 0 auto}
+.tv-mode .fullscreen-toolbar .mode{display:none}.tv-mode .fullscreen-toolbar .header-actions{display:flex}.tv-mode .fullscreen-toolbar .tv-toggle{width:auto;padding:8px 12px}.tv-mode .fullscreen-toolbar .tv-toggle span{display:inline}
+.tv-mode .grid{flex:1;min-height:0;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:minmax(0,1.25fr) minmax(0,1fr);gap:var(--tv-gap);align-items:stretch}
+.tv-mode .grid[data-tv-rows="1"]{grid-template-rows:minmax(0,1fr)}
+.tv-mode[data-tv-preset=compact] .grid:not([data-tv-rows="1"]){grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+.tv-mode[data-tv-preset=artwork] .grid:not([data-tv-rows="1"]){grid-template-rows:minmax(0,2fr) minmax(0,1fr)}
 .tv-mode .grid>section{min-height:0;min-width:0;overflow:auto;padding:var(--tv-pad);border-radius:clamp(8px,1.5vmin,18px)}
-.tv-mode .music-card{grid-column:1/3;grid-row:1;display:flex;flex-direction:column}
-.tv-mode .grid:has(.countdown-card[hidden]) .music-card{grid-column:1/-1}
-.tv-mode .countdown-card{grid-column:3;grid-row:1}
-.tv-mode .program-card{grid-column:1;grid-row:2}
-.tv-mode .tracks-card{grid-column:2;grid-row:2}
-.tv-mode .progress-card{grid-column:3;grid-row:2}
-.tv-mode .grid:not(:has(.tracks-card)) .program-card{grid-column:1/3}
+.tv-mode .music-card{display:flex;flex-direction:column}
 .tv-mode .eyebrow{margin-bottom:clamp(4px,.9vmin,14px)}
-.tv-mode .music{flex:1;min-height:0;gap:var(--tv-gap)}
-.tv-mode .music h2{font-size:clamp(24px,5.5vmin,76px)}
-.tv-mode .music .copy>p:not(.muted){font-size:clamp(16px,3.3vmin,48px)}
-.tv-mode .art{width:clamp(70px,26vmin,400px);height:clamp(70px,26vmin,400px);max-width:45%;max-height:100%;aspect-ratio:1}
-.tv-mode .art .rank{font-size:clamp(18px,4vmin,60px)}
+.tv-mode .music{flex:1;min-height:0;gap:var(--tv-gap);container-type:size}
+.tv-mode .music h2{font-size:clamp(20px,var(--tv-title),80px);font-size:clamp(20px,min(var(--tv-title),10cqh),80px)}
+.tv-mode .music .copy>p:not(.muted){font-size:clamp(14px,var(--tv-song),48px);font-size:clamp(14px,min(var(--tv-song),7cqh),48px)}
+.tv-mode .art{width:var(--tv-art);height:var(--tv-art);width:min(var(--tv-art),100cqh,45cqw,520px);height:min(var(--tv-art),100cqh,45cqw,520px);max-width:45%;max-height:100%;aspect-ratio:1;flex-shrink:0}
+.tv-mode[data-tv-preset=artwork] .music{flex-direction:column-reverse;justify-content:center;text-align:center}
+.tv-mode[data-tv-preset=artwork] .music .copy{flex:0 1 auto;max-width:100%;min-height:0}
+.tv-mode[data-tv-preset=artwork] .art{width:min(var(--tv-art),60cqh,85cqw,520px);height:min(var(--tv-art),60cqh,85cqw,520px);max-width:85%}
+.tv-mode .art .rank{font-size:clamp(16px,4vmin,60px)}
 .tv-mode .clock strong{font-size:clamp(20px,4vmin,60px)}
 .tv-mode .clock div,.tv-mode .counts div{padding:clamp(4px,.8vmin,12px) 2px}
 .tv-mode .program img{width:clamp(40px,8vmin,100px);height:clamp(40px,8vmin,100px)}
 .tv-mode .next-program{margin-top:var(--tv-gap);padding:var(--tv-pad)}
 .tv-mode .track{padding:clamp(3px,.55vmin,10px) 0;gap:8px}
-.tv-mode .track small{margin-top:1px}
-.tv-mode .track b{font-size:clamp(12px,1.85vmin,24px);min-width:0}
+.tv-mode .track small{margin-top:1px;font-size:clamp(10px,calc(var(--tv-text)*.85),22px)}
+.tv-mode .track b{font-size:clamp(12px,calc(var(--tv-text)*1.12),26px);min-width:0}
+.tv-mode .track span{min-width:0;overflow-wrap:anywhere;font-size:clamp(12px,var(--tv-text),28px)}
 .tv-mode .counts{margin-top:var(--tv-gap);gap:var(--tv-gap)}
 .tv-mode .bar{margin:var(--tv-gap) 0 4px}
-}
-</style><main class="${this._tvMode?"tv-mode ":""}${festive.theme ? "festive "+festive.theme+(festive.animations?"":" no-motion")+(finale?" finale":"") : ""}"><header>${festiveDecor}<div class="brand"><img class="brand-logo" referrerpolicy="no-referrer" src="https://cms-assets.nporadio.nl/npoRadio2/NPO-Radio-2-Top-2000-Logo-RGB.png" alt="NPO Radio 2 Top 2000">${christmas?'<svg class="festive-hat" aria-hidden="true" viewBox="0 0 50 40"><path d="M6 29Q13 5 32 3L44 14Q30 10 33 29Z" fill="#d70b20" stroke="#fff" stroke-width="1"/><rect x="4" y="26" width="34" height="10" rx="5" fill="white"/><circle cx="44" cy="14" r="5" fill="white"/></svg>':""}<div><h1 class="brand-fallback" hidden>TOP 2000</h1><p class="brand-title">Control Center</p>${festiveGreeting?'<p class="festive-greeting">'+festiveGreeting+(festive.preview?'<span class="festive-preview">· Voorbeeld</span>':"")+'</p>':""}</div></div>${festiveCountdown}<div class="header-actions"><span class="mode">${mode}</span><button class="home-link spoiler-toggle" id="spoiler-toggle" type="button" aria-label="${this.layoutText("Spoilervrij","Spoiler-free")}" title="${this.layoutText("Spoilervrij","Spoiler-free")} · ${spoiler?this.layoutText("aan","on"):this.layoutText("uit","off")}" aria-pressed="${spoiler}"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7"/><circle cx="12" cy="12" r="3"/>${spoiler?'<path d="M3 3l18 18"/>':""}</svg><span>${this.layoutText("Spoilervrij","Spoiler-free")}</span></button>${homeLink}</div></header><div class="grid"><div class="column"><section class="music-card">${finale?'<p class="festive-finale">✦ De laatste tien nummers!</p>':""}<div class="eyebrow">${test&&!spoiler?"TESTUITZENDING":"NU OP DE RADIO"}</div><div class="music"><div class="copy"><h2>${esc(broadcastLabel || a.artist || (live.connected?(live.metadata_status==="unknown"?"Nummerinformatie onbekend":"Radioprogramma"):"Geen verbinding"))}</h2><p>${esc(a.title || "")}</p><p class="muted">${test&&!spoiler?"Testgegevens":live.metadata_status==="transition"?"Laatst bekende nummer · metadata wisselt":live.ranking_active?"Live ranglijst":rank!=null?"Historische notering "+esc(a.list_year):"NPO Radio 2"}</p>${spoiler?"":panelHistoryMarkup(a,esc)}</div><div class="art">${broadcastTile || (!test && live.connected && live.playing_music === false ? '<img class="station-logo" referrerpolicy="no-referrer" src="'+stationUrl+'" alt="'+stationName+'">' : coverMarkup||'<img alt="Top 2000" src="/top2000-artwork-fallback.png">')}${rank!=null?'<span class="rank">#'+esc(rank)+'</span>':""}</div></div>${!spoiler&&Array.isArray(a.history)&&a.history.length?'<details id="current-history"><summary>Nummerinformatie &amp; historie</summary>'+(window.top2000TrackHistoryDetail?.(a,a.list_year,esc)||"")+'</details>':""}${spoiler?"":`<details id="artist-panel"><summary>Artiestenstatistieken</summary><top2000-artist-insights id="artist-card"></top2000-artist-insights></details>`}<div class="radio-card"><div class="radio-heading"><div class="eyebrow">LIVE RADIO · NPO RADIO 2</div><button class="radio-toggle" id="radio-toggle" role="switch" aria-label="Radiobediening" aria-checked="${radioEnabled}" aria-expanded="${radioEnabled}"><span></span></button></div>${radio}</div></section><section class="program-card"><div class="eyebrow">RADIOPROGRAMMA</div><div class="program"><div class="copy"><h2>${esc(p.dj_name || p.program_name || "Niet beschikbaar")}</h2>${p.dj_name && p.program_name ? "<p>"+esc(p.program_name)+"</p>" : ""}</div>${image(p.program_image)}</div>${p.program_progress!=null?bar(p.program_progress)+'<small>'+esc(p.program_progress)+'% verstreken</small>':""}<p class="muted">${tijd(p.program_start)} – ${tijd(p.program_end)}</p><div class="next-program"><div class="eyebrow">HIERNA OP NPO RADIO 2</div><h3>${esc(p.next_dj || p.next_program || "Nog niet bekend")}</h3>${p.next_dj&&p.next_program?"<p>"+esc(p.next_program)+"</p>":""}${p.next_program_start?"<p class=\"muted\">Vanaf "+tijd(p.next_program_start)+" uur</p>":"<p class=\"muted\">"+(p.next_dj||p.next_program?"Starttijd nog niet bekend":"Wachten op de volgende programmering")+"</p>"}</div></section></div><div class="column"><section class="countdown-card"><div class="eyebrow">COUNTDOWN</div>${d.phase==="countdown"?'<div class="clock">'+clock+'</div>':'<h2>'+esc(c)+'</h2>'}<p class="muted">Start: 25 december · 00:00</p>${revealMarkup}${locked || !canManageTest ? "" : '<button id="test">'+(states[ids.testmodus]?.state==="on"?"Testmodus uitschakelen":"Testmodus inschakelen")+'</button>'}</section>${spoiler?"":`<section class="tracks-card"><div class="eyebrow">${test||live.ranking_active?(layout.nextCount===5?"VOLGENDE VIJF NUMMERS":"VOLGENDE "+layout.nextCount+" NUMMERS"):(layout.nextCount===5?"VOLGENDE VIJF NOTERINGEN":"VOLGENDE "+layout.nextCount+" NOTERINGEN")}</div>${(Array.isArray(a.next_tracks_extended??a.next_tracks) ? (a.next_tracks_extended??a.next_tracks).filter(n=>n && typeof n==="object").slice(0,layout.nextCount) : []).map(n=>'<details class="track-history"><summary class="track"><b>#'+esc(n.position)+'</b><span>'+esc(n.artist)+'<small>'+esc(n.title)+'</small></span></summary>'+(window.top2000TrackHistoryDetail?.(n,a.list_year,esc)||'')+'</details>').join("") || "<p>Geen gegevens beschikbaar</p>"}<p class="muted">${test?"Testlijst":live.ranking_active?"Volgende noteringen":"Historische lijst, geen radiovoorspelling"}</p></section>`}</div><div class="column"><section class="monitor-card"><div class="eyebrow">SERVERMONITORING</div><div class="status"><span>Radiostream</span><b class="${live.connected?"ok":"warn"}">${live.connected?"Verbonden":"Offline"}</b></div><div class="status"><span>Ranglijst</span><b>${esc(live.list_year || "Niet geladen")}</b></div><div class="status"><span>Nummers</span><b>${esc(live.total ?? "–")}</b></div><div class="status"><span>Programma-API</span><b class="${p.program_available&&!p.program_stale?"ok":"warn"}">${p.program_available&&!p.program_stale?"Actief":"Niet actueel"}</b></div><div class="status"><span>Laatste contact</span><b>${tijd(live.last_contact)}</b></div><div class="status"><span>Matchpercentage</span><b>${a.match_confidence!=null?esc(a.match_confidence)+"%":"–"}</b></div><div class="status"><span>Muziekherkenning</span><b class="${a.matched?"ok":live.playing_music?"warn":""}">${broadcastLabel|| (live.metadata_status==="transition"?"Metadata wisselt":a.matched?"Match":live.playing_music?"Geen match":live.metadata_status==="unknown"?"Onbekend":"Geen muziek")}</b></div></section><section class="progress-card"><div class="eyebrow">RANGLIJSTVOORTGANG</div><h2>${(!spoiler||live.ranking_active)&&a.progress!=null?esc(a.progress)+"%":d.phase==="countdown"?"0 / 2000":"Nog niet actief"}</h2>${(!spoiler||live.ranking_active)&&a.progress!=null?bar(a.progress):d.phase==="countdown"?bar(0):""}<p class="muted">${test&&!spoiler?"Testvoortgang":live.ranking_active?"Live voortgang":"Start tijdens de Top 2000"}</p><div class="counts"><div><strong>${played===null?"–":played}</strong><small>Afgespeeld</small></div><div><strong>${played===null?"–":total-played}</strong><small>Resterend</small></div></div><p class="muted">${test&&!spoiler?"Simulatie op basis van notering":live.ranking_active?"Inclusief het huidige nummer bij resterend":""}</p></section></div></div><div class="utility-grid">${spoiler?"":`<details class="votes-panel" id="votes-panel"><summary>Mijn stemlijst</summary>${voteContent}</details>`}<details class="votes-panel" id="timeline-panel"><summary>Live tijdlijn</summary><top2000-timeline id="timeline-card" style="--top2000-timeline-text:#fff;--top2000-timeline-muted:#b4cbd0;--top2000-timeline-button:#14343e"></top2000-timeline></details>${spoiler?"":`<details class="votes-panel" id="day-planning-panel"><summary>${this.layoutText("Dagplanning","Daily schedule")}</summary><top2000-day-planning id="day-planning-card"></top2000-day-planning></details>`}${spoiler?"":`<details class="votes-panel" id="favorites-panel"><summary>Favorieten</summary><top2000-favorites-card id="favorites-card"></top2000-favorites-card></details>`}${spoiler?"":`<details class="votes-panel" id="ranking-panel"><summary>Ranglijst zoeken</summary><top2000-ranking-card id="ranking-card"></top2000-ranking-card></details>`}${spoiler?"":`<details class="votes-panel" id="insights-panel"><summary>Top 2000 Insights</summary><top2000-insights id="insights-card"></top2000-insights></details>`}</div><footer>Top 2000 Control Center · ${this._panel.config.version ? 'V'+esc(this._panel.config.version) : 'Versie onbekend'}</footer></main>`;
+.tv-mode .tracks-card details>summary{pointer-events:none}
+@media(max-width:850px) and (orientation:portrait){.tv-mode .grid{grid-template-columns:minmax(0,1fr);grid-template-rows:none!important;grid-auto-rows:auto;overflow:auto}.tv-mode .grid>section{grid-column:1!important;grid-row:auto!important;overflow:visible}.tv-mode .music{min-height:clamp(160px,35vmin,320px)}.tv-mode .tracks-card{max-height:45vh;overflow:auto!important}}
+</style><main class="${this._tvMode?"tv-mode ":""}${festive.theme ? "festive "+festive.theme+(festive.animations?"":" no-motion")+(finale?" finale":"") : ""}"><header>${festiveDecor}<div class="brand"><img class="brand-logo" referrerpolicy="no-referrer" src="https://cms-assets.nporadio.nl/npoRadio2/NPO-Radio-2-Top-2000-Logo-RGB.png" alt="NPO Radio 2 Top 2000">${christmas?'<svg class="festive-hat" aria-hidden="true" viewBox="0 0 50 40"><path d="M6 29Q13 5 32 3L44 14Q30 10 33 29Z" fill="#d70b20" stroke="#fff" stroke-width="1"/><rect x="4" y="26" width="34" height="10" rx="5" fill="white"/><circle cx="44" cy="14" r="5" fill="white"/></svg>':""}<div><h1 class="brand-fallback" hidden>TOP 2000</h1><p class="brand-title">Control Center</p>${festiveGreeting?'<p class="festive-greeting">'+festiveGreeting+(festive.preview?'<span class="festive-preview">· Voorbeeld</span>':"")+'</p>':""}</div></div>${festiveCountdown}<div class="header-actions"><span class="mode">${mode}</span><button class="home-link spoiler-toggle" id="spoiler-toggle" type="button" aria-label="${this.layoutText("Spoilervrij","Spoiler-free")}" title="${this.layoutText("Spoilervrij","Spoiler-free")} · ${spoiler?this.layoutText("aan","on"):this.layoutText("uit","off")}" aria-pressed="${spoiler}"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7"/><circle cx="12" cy="12" r="3"/>${spoiler?'<path d="M3 3l18 18"/>':""}</svg><span>${this.layoutText("Spoilervrij","Spoiler-free")}</span></button>${homeLink}</div></header><div class="grid"><div class="column"><section class="music-card">${finale?'<p class="festive-finale">✦ De laatste tien nummers!</p>':""}<div class="eyebrow">${test&&!spoiler?"TESTUITZENDING":"NU OP DE RADIO"}</div><div class="music"><div class="copy"><h2>${esc(broadcastLabel || a.artist || (live.connected?(live.metadata_status==="unknown"?"Nummerinformatie onbekend":"Radioprogramma"):"Geen verbinding"))}</h2><p>${esc(a.title || "")}</p><p class="muted">${test&&!spoiler?"Testgegevens":live.metadata_status==="transition"?"Laatst bekende nummer · metadata wisselt":live.ranking_active?"Live ranglijst":rank!=null?"Historische notering "+esc(a.list_year):"NPO Radio 2"}</p>${spoiler?"":panelHistoryMarkup(a,esc)}</div><div class="art">${broadcastTile || (!test && live.connected && live.playing_music === false ? '<img class="station-logo" referrerpolicy="no-referrer" src="'+stationUrl+'" alt="'+stationName+'">' : coverMarkup||'<img alt="Top 2000" src="/top2000-artwork-fallback.png">')}${rank!=null?'<span class="rank">#'+esc(rank)+'</span>':""}</div></div>${!spoiler&&Array.isArray(a.history)&&a.history.length?'<details id="current-history"><summary>Nummerinformatie &amp; historie</summary>'+(window.top2000TrackHistoryDetail?.(a,a.list_year,esc)||"")+'</details>':""}${spoiler?"":`<details id="artist-panel"><summary>Artiestenstatistieken</summary><top2000-artist-insights id="artist-card"></top2000-artist-insights></details>`}<div class="radio-card"><div class="radio-heading"><div class="eyebrow">LIVE RADIO · NPO RADIO 2</div><button class="radio-toggle" id="radio-toggle" role="switch" aria-label="Radiobediening" aria-checked="${radioEnabled}" aria-expanded="${radioEnabled}"><span></span></button></div>${radio}</div></section><section class="program-card"><div class="eyebrow">RADIOPROGRAMMA</div><div class="program"><div class="copy"><h2>${esc(p.dj_name || p.program_name || "Niet beschikbaar")}</h2>${p.dj_name && p.program_name ? "<p>"+esc(p.program_name)+"</p>" : ""}</div>${image(p.program_image)}</div>${p.program_progress!=null?bar(p.program_progress)+'<small>'+esc(p.program_progress)+'% verstreken</small>':""}<p class="muted">${tijd(p.program_start)} – ${tijd(p.program_end)}</p><div class="next-program"><div class="eyebrow">HIERNA OP NPO RADIO 2</div><h3>${esc(p.next_dj || p.next_program || "Nog niet bekend")}</h3>${p.next_dj&&p.next_program?"<p>"+esc(p.next_program)+"</p>":""}${p.next_program_start?"<p class=\"muted\">Vanaf "+tijd(p.next_program_start)+" uur</p>":"<p class=\"muted\">"+(p.next_dj||p.next_program?"Starttijd nog niet bekend":"Wachten op de volgende programmering")+"</p>"}</div></section></div><div class="column"><section class="countdown-card"><div class="eyebrow">COUNTDOWN</div>${d.phase==="countdown"?'<div class="clock">'+clock+'</div>':'<h2>'+esc(c)+'</h2>'}<p class="muted">Start: 25 december · 00:00</p>${revealMarkup}${locked || !canManageTest ? "" : '<button id="test">'+(states[ids.testmodus]?.state==="on"?"Testmodus uitschakelen":"Testmodus inschakelen")+'</button>'}</section>${spoiler?"":`<section class="tracks-card"><div class="eyebrow">${test||live.ranking_active?(layout.nextCount==="auto"?"VOLGENDE NUMMERS":layout.nextCount===5?"VOLGENDE VIJF NUMMERS":"VOLGENDE "+layout.nextCount+" NUMMERS"):(layout.nextCount==="auto"?"VOLGENDE NOTERINGEN":layout.nextCount===5?"VOLGENDE VIJF NOTERINGEN":"VOLGENDE "+layout.nextCount+" NOTERINGEN")}</div>${(Array.isArray(a.next_tracks_extended??a.next_tracks) ? (a.next_tracks_extended??a.next_tracks).filter(n=>n && typeof n==="object").slice(0,upcomingLimit) : []).map(n=>'<details class="track-history"><summary class="track"><b>#'+esc(n.position)+'</b><span>'+esc(n.artist)+'<small>'+esc(n.title)+'</small></span></summary>'+(window.top2000TrackHistoryDetail?.(n,a.list_year,esc)||'')+'</details>').join("") || "<p>Geen gegevens beschikbaar</p>"}<p class="muted">${test?"Testlijst":live.ranking_active?"Volgende noteringen":"Historische lijst, geen radiovoorspelling"}</p></section>`}</div><div class="column"><section class="monitor-card"><div class="eyebrow">SERVERMONITORING</div><div class="status"><span>Radiostream</span><b class="${live.connected?"ok":"warn"}">${live.connected?"Verbonden":"Offline"}</b></div><div class="status"><span>Ranglijst</span><b>${esc(live.list_year || "Niet geladen")}</b></div><div class="status"><span>Nummers</span><b>${esc(live.total ?? "–")}</b></div><div class="status"><span>Programma-API</span><b class="${p.program_available&&!p.program_stale?"ok":"warn"}">${p.program_available&&!p.program_stale?"Actief":"Niet actueel"}</b></div><div class="status"><span>Laatste contact</span><b>${tijd(live.last_contact)}</b></div><div class="status"><span>Matchpercentage</span><b>${a.match_confidence!=null?esc(a.match_confidence)+"%":"–"}</b></div><div class="status"><span>Muziekherkenning</span><b class="${a.matched?"ok":live.playing_music?"warn":""}">${broadcastLabel|| (live.metadata_status==="transition"?"Metadata wisselt":a.matched?"Match":live.playing_music?"Geen match":live.metadata_status==="unknown"?"Onbekend":"Geen muziek")}</b></div></section><section class="progress-card"><div class="eyebrow">RANGLIJSTVOORTGANG</div><h2>${(!spoiler||live.ranking_active)&&a.progress!=null?esc(a.progress)+"%":d.phase==="countdown"?"0 / 2000":"Nog niet actief"}</h2>${(!spoiler||live.ranking_active)&&a.progress!=null?bar(a.progress):d.phase==="countdown"?bar(0):""}<p class="muted">${test&&!spoiler?"Testvoortgang":live.ranking_active?"Live voortgang":"Start tijdens de Top 2000"}</p><div class="counts"><div><strong>${played===null?"–":played}</strong><small>Afgespeeld</small></div><div><strong>${played===null?"–":total-played}</strong><small>Resterend</small></div></div><p class="muted">${test&&!spoiler?"Simulatie op basis van notering":live.ranking_active?"Inclusief het huidige nummer bij resterend":""}</p></section></div></div><div class="utility-grid">${spoiler?"":`<details class="votes-panel" id="votes-panel"><summary>Mijn stemlijst</summary>${voteContent}</details>`}<details class="votes-panel" id="timeline-panel"><summary>Live tijdlijn</summary><top2000-timeline id="timeline-card" style="--top2000-timeline-text:#fff;--top2000-timeline-muted:#b4cbd0;--top2000-timeline-button:#14343e"></top2000-timeline></details>${spoiler?"":`<details class="votes-panel" id="day-planning-panel"><summary>${this.layoutText("Dagplanning","Daily schedule")}</summary><top2000-day-planning id="day-planning-card"></top2000-day-planning></details>`}${spoiler?"":`<details class="votes-panel" id="favorites-panel"><summary>Favorieten</summary><top2000-favorites-card id="favorites-card"></top2000-favorites-card></details>`}${spoiler?"":`<details class="votes-panel" id="ranking-panel"><summary>Ranglijst zoeken</summary><top2000-ranking-card id="ranking-card"></top2000-ranking-card></details>`}${spoiler?"":`<details class="votes-panel" id="insights-panel"><summary>Top 2000 Insights</summary><top2000-insights id="insights-card"></top2000-insights></details>`}</div><footer>Top 2000 Control Center · ${this._panel.config.version ? 'V'+esc(this._panel.config.version) : 'Versie onbekend'}</footer></main>`;
     const extraSignature=JSON.stringify([this.screenProfile(),this.isPhone(),this._tvMode,this._recentTracks,states[ids.votes]?.attributes?.lists,ids.nowplaying,live.timeline_year,live.timeline_count]);
     if (html === this._html && extraSignature===this._extraSignature) { const card=root.getElementById("vote-card"); if(card) card.hass=this._hass; const ranking=root.getElementById("ranking-card"); if(ranking) ranking.hass=this._hass; return; }
     this._html = html;this._extraSignature=extraSignature;
@@ -464,6 +618,7 @@ section{padding:14px;border-radius:16px}.eyebrow{margin-bottom:10px}.music{min-h
       (this._artworkIdentity===artworkIdentity&&previousCover.dataset?.coverLoaded==="true"));
     this._artworkKey=artworkKey;
     this._artworkIdentity=artworkIdentity;
+    const previousQueueScroll=this._tvMode?(root.querySelector?.(".tracks-card")?.scrollTop||0):0;
     root.innerHTML = html;
     if(keepCover){const replacement=root.querySelector?.(".art img:not(.station-logo)");if(replacement)replacement.replaceWith(previousCover);}
 
@@ -477,7 +632,8 @@ section{padding:14px;border-radius:16px}.eyebrow{margin-bottom:10px}.music{min-h
     }
     this.applyLayout(root);
     if(locked){const countdown=root.querySelector(".countdown-card");if(countdown)countdown.hidden=true;}
-    [...(root.querySelectorAll?.("#current-history, details.track-history, details.history-all")||[])].forEach((e,i)=>{if(opened.includes(i))e.open=true;});
+    if(this._tvMode){this.placeFullscreen(root,layout);const queue=root.querySelector(".tracks-card");if(queue&&layout.nextCount!=="auto")queue.scrollTop=previousQueueScroll;}else this._tvObserver?.disconnect();
+    [...(root.querySelectorAll?.("#current-history, details.track-history, details.history-all")||[])].forEach((e,i)=>{if(!this._tvMode&&opened.includes(i))e.open=true;});
     if (animationTimes.length) restoreFestiveAnimationTimes(root, animationTimes);
     const festiveTimer=root.getElementById("festive-clock");
     if(festiveTimer)festiveTimer.textContent=festive.preview?"23:59:59":festiveClock(festive.seconds);

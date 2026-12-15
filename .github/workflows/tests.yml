@@ -26,4 +26,4 @@ jobs:
       - name: Control Center-syntaxis controleren
         run: node --check custom_components/top2000/panel.js
       - name: Dashboardkaarttests uitvoeren
-        run: node --test tests/cards.test.cjs
+        run: node --test tests/*.test.cjs

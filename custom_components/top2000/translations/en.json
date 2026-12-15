@@ -38,10 +38,12 @@
           "festive_theme": "Enable festive themes",
           "festive_animations": "Enable festive animations",
           "festive_preview": "Theme preview (auto = date based)",
-          "home_dashboard_path": "Home button: dashboard path (empty = off)"
+          "home_dashboard_path": "Home button: dashboard path (empty = off)",
+          "custom_sidebar_icon": "Use custom Top 2000 sidebar icon"
         },
         "data_description": {
-          "home_dashboard_path": "For example /lovelace/home or /dashboard-tablet/home. Local paths only."
+          "home_dashboard_path": "For example /lovelace/home or /dashboard-tablet/home. Local paths only.",
+          "custom_sidebar_icon": "Turn off to use the standard dashboard icon. Refresh Home Assistant after changing."
         }
       }
     },
