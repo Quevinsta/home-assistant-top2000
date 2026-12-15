@@ -38,7 +38,10 @@
 **Management and reliability**
 - Server monitoring, live simulation without real notifications and privacy-conscious diagnostics.
 
-## In development: v1.9.8-beta.1
+## In development: v1.9.8-beta.2
+
+- Edit directly in fullscreen with a scaled live preview. Save affects only the fullscreen profile; Cancel restores the previous layout.
+- Upcoming and recently played tracks show confirmed changes compared with the previous edition. Optional in fullscreen and hidden in spoiler-free mode. Older observations without comparison data remain blank.
 
 Under **Edit → Fullscreen**, enable three independent optional features: current track statistics, playlist ranking changes, and clickable track information. Select a track to view known rankings and the historical graph. Detailed history loads on demand; spoiler-free mode hides these features. All options are disabled by default.
 

@@ -1,17 +1,17 @@
-# v1.9.8-beta.1
+# v1.9.8-beta.2
 
-**Fullscreen met nummerstatistieken / Fullscreen track statistics**
+**Fullscreen live bewerken & ranglijstbewegingen / Live fullscreen editing & ranking changes**
 
 ## Nederlands
-- Optioneel vorige positie, stijging/daling en beste bekende notering bij het huidige nummer.
-- Optioneel stijgers/dalers bij maximaal 50 volgende nummers; onbekende vergelijkingen blijven leeg.
-- Klikbare nummerhistorie met grafiek, jaarselectie en bekende noteringen. Voor nummers buiten de eerste vijf wordt historie op verzoek geladen.
-- Drie afzonderlijke opties via Bewerken → Fullscreen, standaard uit. Spoilervrij verbergt alle nieuwe statistieken en sluit het historie-venster.
-- App en integratie beide bijwerken; bestaande indelingen blijven behouden.
+- Bewerk rechtstreeks in fullscreen met een live voorbeeld van de indeling, tegels, albumhoes, tekst en instellingen.
+- Opslaan bewaart alleen het fullscreenprofiel; Annuleren herstelt de eerdere indeling.
+- Stijgers en dalers bij volgende noteringen en recent afgespeeld; groen omhoog, rood omlaag. Onbekende vergelijkingen blijven leeg.
+- In fullscreen optioneel via de bestaande instelling; spoilervrij verbergt de bewegingen.
+- Alle functies uit bèta 1 blijven behouden.
 
 ## English
-- Optional previous rank, movement and best known position for the current song.
-- Optional movement for up to 50 upcoming tracks; unknown comparisons remain blank.
-- Clickable track history with graph, year selection and known rankings. History beyond the first five tracks is loaded on demand.
-- Three independent opt-in settings under Edit → Fullscreen. Spoiler-free mode hides all new stats and closes the history dialog.
-- Update both app and integration; existing layouts are preserved.
+- Edit directly in fullscreen with a live preview of layout, tiles, artwork, text and settings.
+- Save affects only the fullscreen profile; Cancel restores the previous layout.
+- Ranking movements for upcoming and recently played tracks, with green up and red down arrows. Unknown comparisons remain blank.
+- Optional in fullscreen via the existing preference; spoiler-free mode hides movements.
+- All beta 1 features remain available.

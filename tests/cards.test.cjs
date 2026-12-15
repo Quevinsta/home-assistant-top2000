@@ -1111,3 +1111,76 @@ test("fullscreen renders opted-in current and upcoming statistics, removes both 
   panel.toggleSpoilers();
   assert.doesNotMatch(panel.shadowRoot.innerHTML,/class="tv-current-stats"|data-tv-track="|id="tv-current-history"|Secret/);
 });
+
+test("live fullscreen editor previews without saving, restores on cancel, and saves only fullscreen",()=>{
+  const storage=new Map();
+  class Element{
+    constructor(tag){this.tagName=tag;this.children=[];this.style={};this.dataset={};this.attrs={};this.isConnected=true;}
+    append(...nodes){this.children.push(...nodes);}
+    setAttribute(k,v){this.attrs[k]=v;}
+    replaceChildren(){this.children=[];}
+    remove(){this.isConnected=false;}
+    find(fn){if(fn(this))return this;for(const c of this.children){const found=c?.find?.(fn);if(found)return found;}return null;}
+  }
+  let editor;
+  const root={getElementById:()=>null,append:n=>{editor=n;}};
+  const panel=fullscreenPanelForTest(storage,{document:{createElement:tag=>new Element(tag),createTextNode:text=>({textContent:text})}});
+  const renders=[];panel.render=()=>renders.push(panel.readLayout());
+  panel._tvMode=true;
+  const desktop=JSON.stringify({nextCount:11});storage.set(panel.layoutKey("desktop"),desktop);
+  const original=JSON.stringify({cover:"normal",nextCount:5});storage.set(panel.layoutKey("fullscreen"),original);
+  panel.editLayout(root);
+  const field=name=>editor.find(e=>e.attrs?.["aria-label"]===name);
+  const click=name=>editor.find(e=>e.tagName==="button"&&e.textContent===name).onclick();
+  assert.equal(field("Schermindeling"),null);
+  const cover=field("Albumhoes");cover.value="xl";cover.onchange();
+  assert.equal(renders.at(-1).cover,"xl");
+  const row=editor.find(e=>e.dataset?.layoutId==="program-card");
+  row.find(e=>e.attrs?.["aria-label"]==="Omhoog").onclick();
+  assert.equal(renders.at(-1).order[1],"program-card");
+  const check=editor.find(e=>e.dataset?.layoutId==="recent-panel").find(e=>e.type==="checkbox");
+  check.checked=true;check.onchange();
+  assert(!renders.at(-1).hidden.includes("recent-panel"));
+  assert.equal(storage.get(panel.layoutKey("fullscreen")),original);
+  click("Annuleren");
+  assert.equal(panel.readLayout().cover,"normal");
+  assert.equal(panel._tvMode,true);
+  assert.equal(panel._layoutEditing,false);
+  panel.editLayout(root);
+  const preset=field("Indeling");preset.value="queue";preset.onchange();
+  assert.equal(renders.at(-1).preset,"queue");
+  click("Opslaan");
+  assert.equal(panel.readLayout().preset,"queue");
+  assert.equal(storage.get(panel.layoutKey("desktop")),desktop);
+  panel.editLayout(root);
+  click("Standaard herstellen");assert.equal(panel.readLayout().preset,"standard");
+  panel.dismissFullscreenEditor(false);
+  assert.equal(panel.readLayout().preset,"queue");
+});
+
+test("fullscreen preview stays within available viewport without changing its layout dimensions",()=>{
+  const panel=fullscreenPanelForTest();
+  const main={offsetWidth:1920,offsetHeight:1080,style:{}};
+  const editor={offsetWidth:380,offsetHeight:1080,classList:{toggle(){}}};
+  panel._fullscreenEditor=editor;
+  panel.resizeFullscreenPreview({querySelector:()=>main});
+  assert.equal(main.inert,true);
+  assert.equal(panel._fullscreenPreviewScale,1528/1920);
+  assert.match(main.style.transform,/scale\(/);
+  main.offsetWidth=700;main.offsetHeight=1000;editor.offsetHeight=480;
+  panel.resizeFullscreenPreview({querySelector:()=>main});
+  assert.equal(panel._fullscreenPreviewScale,.508);
+});
+
+test("Control Center rank movement is shown for both lists by default, hidden with spoiler protection or fullscreen preference",()=>{
+  const panel=fullscreenPanelForTest(),track={position:330,previous_position:1809,position_change:1479};
+  const layout=panel.validateFullscreen({});
+  assert.match(panel.trackMovement(track,layout,false,String),/rise.*↑ 1479/);
+  assert.match(panel.trackMovement({...track,previous_position:300,position_change:-30},layout,false,String),/fall.*↓ 30/);
+  assert.equal(panel.trackMovement(track,layout,true,String),"");
+  assert.equal(panel.trackMovement({position:330},layout,false,String),"");
+  panel._tvMode=true;
+  assert.equal(panel.trackMovement(track,layout,false,String),"");
+  assert.match(panel.trackMovement(track,{...layout,queueStats:true},false,String),/rise.*↑ 1479/);
+  assert.equal(panel.trackMovement(track,{...layout,queueStats:true},true,String),"");
+});
