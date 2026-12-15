@@ -1,15 +1,17 @@
-# v1.9.7-beta.4
+# v1.9.8-beta.1
 
-**Fullscreen: jouw eigen tegelvolgorde / Fullscreen: your own tile order**
+**Fullscreen met nummerstatistieken / Fullscreen track statistics**
 
 ## Nederlands
-- Pas de volgorde van alle fullscreen-tegels aan via Bewerken → Fullscreen, door te slepen of met de pijltjes.
-- Alle vier fullscreenpresets blijven beschikbaar. De eerste zichtbare tegel krijgt bij een eigen volgorde de grote bovenste plek. Bij Lange speellijst krijgt de laatste zichtbare tegel de hoge rechterkolom.
-- De volgorde wordt afzonderlijk opgeslagen, inclusief export/import; bestaande instellingen uit bèta 3 blijven behouden.
-- Nu op de radio blijft altijd zichtbaar, terwijl onbeschikbare of spoilervrij verborgen onderdelen geen lege plek achterlaten.
+- Optioneel vorige positie, stijging/daling en beste bekende notering bij het huidige nummer.
+- Optioneel stijgers/dalers bij maximaal 50 volgende nummers; onbekende vergelijkingen blijven leeg.
+- Klikbare nummerhistorie met grafiek, jaarselectie en bekende noteringen. Voor nummers buiten de eerste vijf wordt historie op verzoek geladen.
+- Drie afzonderlijke opties via Bewerken → Fullscreen, standaard uit. Spoilervrij verbergt alle nieuwe statistieken en sluit het historie-venster.
+- App en integratie beide bijwerken; bestaande indelingen blijven behouden.
 
 ## English
-- Reorder all fullscreen tiles through Edit → Fullscreen using drag-and-drop or the arrow buttons.
-- All four fullscreen presets remain available. With a custom order, the first visible tile occupies the large top slot. In Long playlist, the last visible tile occupies the tall right column.
-- The order is stored separately and included in export/import; existing beta 3 settings are preserved.
-- Now playing remains visible, and unavailable or spoiler-hidden sections leave no empty slots.
+- Optional previous rank, movement and best known position for the current song.
+- Optional movement for up to 50 upcoming tracks; unknown comparisons remain blank.
+- Clickable track history with graph, year selection and known rankings. History beyond the first five tracks is loaded on demand.
+- Three independent opt-in settings under Edit → Fullscreen. Spoiler-free mode hides all new stats and closes the history dialog.
+- Update both app and integration; existing layouts are preserved.

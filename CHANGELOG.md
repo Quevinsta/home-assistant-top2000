@@ -1,3 +1,17 @@
+## 1.9.8-beta.1
+
+- Optionele fullscreenstatistieken bij het huidige nummer, met vergelijking met vorig jaar en beste bekende notering (suggestie #16).
+- Stijgers, dalers en nieuwe noteringen ten opzichte van de vorige editie voor maximaal 50 volgende nummers.
+- Open nummerhistorie in fullscreen met een muis of toetsenbord: historische grafiek, editie-selectie en bekende noteringen. Uitgebreide historie buiten de eerste vijf nummers wordt op verzoek geladen.
+- Drie afzonderlijke opties, standaard uit, met behoud van bestaande profielen, export/import en spoilervrije weergave.
+
+## 1.9.7
+
+- Eigen TOP 2000 APP- en CC-zijbalkiconen die het Home Assistant-thema volgen; het app-icoon vereist de geladen integratie. Het Control Center kan terugschakelen naar het standaardicoon.
+- Afzonderlijk fullscreenprofiel met vier presets, instelbare albumhoes- en tekstgrootte, zichtbare kaarten, bovenste balk en aantallen volgende/recent afgespeelde nummers.
+- Volgende nummers automatisch passend of 1–50; Lange speellijst toont standaard de nummers in een hoge rechterkolom (suggestie #16).
+- Tegels verslepen of verplaatsen met de pijltjes; eigen volgorde afzonderlijk opgeslagen en ondersteund bij export/import. Bestaande instellingen blijven behouden.
+
 ## 1.9.6
 
 - Officiële NPO-uitzendplanning 2026: alle 2000 posities in 168 uurblokken, automatisch geladen uit de meegeleverde planning en elke zes uur gecontroleerd bij NPO.

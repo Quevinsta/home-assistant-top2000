@@ -12,11 +12,11 @@
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacy checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
 
-[Installation](#installation) · [Features](#features) · [Screenshots](#screenshots) · [FAQ](#faq)
+[New in v1.9.7](#new-in-v197) · [Installation](#installation) · [Features](#features) · [Screenshots](#screenshots) · [FAQ](#faq)
 
 </div>
 
-> Independent community project by Quevinsta. The app and integration are released together. The official 2026 ranking and hourly schedule are available. The 2026 live broadcast has not yet been tested in practice.
+> Independent community project by Quevinsta. Current stable version: [**v1.9.7**](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.7) for both the app and integration. The official 2026 ranking and hourly schedule are available. The 2026 live broadcast has not yet been tested in practice.
 
 ## Features
 
@@ -26,7 +26,7 @@
 - Daily schedule with official hourly windows (2026) or estimated airtimes, and test mode.
 
 **Personal dashboard**
-- Customizable Control Center with separate desktop and mobile layouts, compact view and fullscreen.
+- Customizable Control Center with separate desktop, mobile and fullscreen layouts and compact view.
 - Sixteen standalone dashboard cards, optional sidebar and Home button, non-admin access.
 - Live radio on Home Assistant media players, holiday themes, AWTRIX and automation blueprints.
 
@@ -38,17 +38,22 @@
 **Management and reliability**
 - Server monitoring, live simulation without real notifications and privacy-conscious diagnostics.
 
-## New in v1.9.6
+## In development: v1.9.8-beta.1
 
-**Official broadcast schedule.** The server app includes the schedule for all 2,000 entries in the 2026 Top 2000, divided into 168 official NPO hourly windows from December 25 to 31.
+Under **Edit → Fullscreen**, enable three independent optional features: current track statistics, playlist ranking changes, and clickable track information. Select a track to view known rankings and the historical graph. Detailed history loads on demand; spoiler-free mode hides these features. All options are disabled by default.
 
-- Official hourly windows in ranking search, voting lists, favorites, daily schedule and the favorites calendar.
-- Automatic checks of the official NPO PDF every six hours; the last valid schedule remains available if a check fails.
-- No false precision: a window shows the planned broadcast hour, not a track's exact start time. Notifications still depend on the actual live ranking position.
+## New in v1.9.7
 
-Update both the app and integration. You do not need to reimport a complete 2026 ranking that is already loaded.
+**Customizable fullscreen and dedicated sidebar icons.** Personalize the Control Center for your TV or monitor, independently of desktop and mobile layouts.
 
-[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.6) · [Full changelog](CHANGELOG.en.md) · [All releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
+- Four fullscreen presets: Standard, Long playlist, Artwork focus and Compact overview.
+- Reorder tiles by dragging or using the arrows; choose visible sections, artwork and text size, and the number of upcoming and recently played tracks.
+- Automatically fit upcoming tracks or select 1–50. Settings are saved separately and can be exported or imported.
+- Distinct TOP 2000 APP and CC sidebar icons that follow your Home Assistant theme. The app icon requires the loaded integration.
+
+Update both the app and integration and restart Home Assistant after updating the integration. The official 2026 ranking and hourly schedule are retained; reimporting is unnecessary.
+
+[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.7) · [Full changelog](CHANGELOG.en.md) · [All releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
 
 **Historical database:** special thanks to **Erwin Groenhof**, creator and maintainer of the [Top 2000 Database](https://top2000database.wordpress.com/). His independent archive provides historical editions from 1999 onward.
 
@@ -104,13 +109,22 @@ Open **Top 2000 Control Center** in the sidebar (available to administrators). A
 
 ### Control Center in the sidebar
 
-From v1.9.7-beta.2, the server app (**Top 2000 App**) and Control Center have separate TOP 2000 icons labelled APP and CC. Both follow your Home Assistant theme. The app icon is experimental and requires the loaded integration; without the integration, the glyph may be missing, but the app remains available in **Settings → Apps → Top 2000 → Open web UI**. Turn off **Use custom Top 2000 sidebar icon** to use the standard Control Center dashboard icon and reload Home Assistant.
+From v1.9.7, the server app (**Top 2000 App**) and Control Center have separate TOP 2000 icons labelled APP and CC. Both follow your Home Assistant theme. The app icon is experimental and requires the loaded integration; without the integration, the glyph may be missing, but the app remains available in **Settings → Apps → Top 2000 → Open web UI**. Turn off **Use custom Top 2000 sidebar icon** to use the standard Control Center dashboard icon and reload Home Assistant.
 
 Open **Settings → Devices & services → Top 2000 → Configure** and disable **Show Control Center in sidebar**. Standalone cards, sensors and automations remain available. The option is enabled by default and can be restored at any time. You can also enable **Show Control Center to regular users**. Control Center test mode controls remain administrators-only; radio controls follow normal Home Assistant permissions.
 
 ### Personalize the Control Center
 
 In the integration options, configure an optional Home button using a local dashboard path, for example `/dashboard-tablet/home`. Holiday themes and animations can be disabled independently; set the preview back to `auto` afterwards. Entity IDs may end in `_2` if Home Assistant already had an entity with the same name; use the actual IDs in custom YAML.
+
+### Configure fullscreen
+
+1. Open the Control Center and select **Bewerken** (Edit).
+2. Select **Fullscreen** as the layout and choose one of the four presets. Choose **Lange speellijst** (Long playlist) for upcoming tracks in a tall right column.
+3. Adjust tile visibility, order, size and track counts. If using a custom order in Long playlist, place the upcoming tracks tile last to keep it on the right.
+4. Select **Opslaan** (Save) and open **Fullscreen** from the top bar.
+
+Fullscreen fills the local monitor or TV screen; it does not cast or stream the dashboard to another device.
 
 ### 5. Create your own dashboard (optional)
 
@@ -181,11 +195,11 @@ Open **Favorites** in the Control Center or add the standalone card (`custom:top
 ### Personal layout and schedule
 Edit the Control Center to hide or reorder segments. Layout preferences are stored per user in the browser. Import voting lists into new or existing favorites lists. The schedule shows official NPO hourly windows (2026) where available, or estimated airtimes and refreshes every five minutes while open. Enable the disabled-by-default Top 2000 Favorites calendar entity in Settings → Devices & services → Entities. Calendar entries cover the official hourly window where available, otherwise they are marked as estimates.
 
-- **Layout:** separate desktop and mobile settings, compact view and settings export/import.
+- **Layout:** separate desktop, mobile and fullscreen settings, compact view and settings export/import.
 - **Spoiler-free:** hides upcoming tracks, ranking search, voting lists, favorites and statistics in the Control Center. Current and recent tracks and the live timeline remain visible. The browser remembers the preference; standalone cards, sensors and notifications are unaffected.
 - **Live timeline:** records recognized live rankings only, even when the dashboard is closed (25 per page). Test mode and simulation do not populate it.
 - **Daily schedule:** December 25–31, 50 tracks per page. Official Dutch local hourly windows for 2026 load automatically with the server app. The official NPO PDF is checked every six hours; the last valid schedule remains available if a check fails. If no official schedule exists for an edition, estimates are recalculated on a live match and refreshed every five minutes while open. Exact minutes are not known. A complete official ranking is required; alerts remain based on live rank.
-- **Fullscreen (v1.9.7-beta.4):** select a separate profile via **Edit → Fullscreen**: Standard, Long playlist (full-height right column), Artwork focus or Compact overview. Customize artwork and text size, visible cards, header, and the number of upcoming/recent tracks (1–50, or automatically fit upcoming tracks). Settings are independent of desktop and mobile and included in export/import. Longer manually configured lists scroll within their card; the fullscreen exit control remains visible. Starting with beta 4, reorder all fullscreen tiles by dragging or using the arrows. The first visible tile occupies the large top slot; in the Long playlist preset with a custom order, the last visible tile occupies the tall right column. The order is stored separately and included in export/import.
+- **Fullscreen:** select a separate profile via **Edit → Fullscreen**: Standard, Long playlist (full-height right column), Artwork focus or Compact overview. Customize artwork and text size, visible cards, header, and the number of upcoming/recent tracks (1–50, or automatically fit upcoming tracks). Settings are independent of desktop and mobile and included in export/import. Longer manually configured lists scroll within their card; the fullscreen exit control remains visible. Reorder all fullscreen tiles by dragging or using the arrows. With a custom order, the first visible tile occupies the large top slot; in the Long playlist preset with a custom order, the last visible tile occupies the tall right column. The order is stored separately and included in export/import.
 
 ### Additional dashboard cards
 
