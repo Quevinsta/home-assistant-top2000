@@ -38,6 +38,10 @@
 **Management and reliability**
 - Server monitoring, live simulation without real notifications and privacy-conscious diagnostics.
 
+## In development: v1.9.8-beta.1
+
+Under **Edit → Fullscreen**, enable three independent optional features: current track statistics, playlist ranking changes, and clickable track information. Select a track to view known rankings and the historical graph. Detailed history loads on demand; spoiler-free mode hides these features. All options are disabled by default.
+
 ## New in v1.9.7
 
 **Customizable fullscreen and dedicated sidebar icons.** Personalize the Control Center for your TV or monitor, independently of desktop and mobile layouts.

@@ -1081,6 +1081,22 @@ def radio_monitor():
             time.sleep(5)
 
 
+def upcoming_rankings(position):
+    rows = []
+    # Keep full history for the legacy five; extended rows carry only movement.
+    # Detailed history for other rows is available via the existing ranking API.
+    for rank in range(position - 1, max(0, position - 51), -1):
+        if rank not in positions:
+            continue
+        row = positions[rank]
+        history = history_for(row)
+        if position - rank > 5:
+            history = {key: history[key] for key in ("previous_position", "position_change", "new_since_previous") if key in history}
+        rows.append(dict({k: row[k] for k in ("position", "artist", "title")}, **history))
+
+    return rows
+
+
 @database_lezer
 def ranking_data(artist, title, test=False):
 
@@ -1120,11 +1136,7 @@ def ranking_data(artist, title, test=False):
     result.update(history_for(track))
 
     next_track = positions.get(position - 1)
-    result["next_tracks_extended"] = [
-        dict({k: positions[rank][k] for k in ("position", "artist", "title")}, **(history_for(positions[rank]) if position - rank <= 5 else {}))
-        for rank in range(position - 1, max(0, position - 51), -1)
-        if rank in positions
-    ]
+    result["next_tracks_extended"] = upcoming_rankings(position)
 
     result["next_tracks"] = result["next_tracks_extended"][:5]
 

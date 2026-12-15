@@ -1,3 +1,10 @@
+## 1.9.8-beta.1
+
+- Optional current-track statistics in fullscreen, including year-on-year movement and best known position (suggestion #16).
+- Ranking changes and entries new to the previous edition for up to 50 upcoming tracks.
+- Open track history in fullscreen using a mouse or keyboard: historical chart, year selector and known rankings. Detailed history beyond the first five tracks loads on demand.
+- Three separate opt-in settings, preserving existing profiles, export/import and spoiler-free mode.
+
 ## 1.9.7
 
 - Dedicated TOP 2000 APP and CC sidebar icons that follow the Home Assistant theme; the app icon requires the loaded integration. The Control Center can switch back to its standard icon.

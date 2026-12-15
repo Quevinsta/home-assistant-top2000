@@ -1022,3 +1022,92 @@ test("fullscreen editor reorders using arrows and drag/drop, keeps now playing v
   assert.equal(panel.readLayout("fullscreen").customOrder,false);
   assert.equal(panel.readLayout("fullscreen").preset,"standard");
 });
+
+test("fullscreen statistics opt in independently and migration/import rejects non-booleans",()=>{
+  const storage=new Map(),panel=fullscreenPanelForTest(storage);
+  const old=panel.validateFullscreen({preset:"queue"});
+  for(const key of ["currentStats","queueStats","trackDetails"])assert.equal(old[key],false);
+  const settings=panel.validateFullscreen({...old,currentStats:true,queueStats:true,trackDetails:true});
+  storage.set(panel.layoutKey("fullscreen"),JSON.stringify(settings));
+  panel._tvMode=true;
+  assert.equal(panel.readLayout().queueStats,true);
+  assert.equal(panel.readLayout("desktop").queueStats,undefined);
+  assert.equal(panel.readLayout("mobile").trackDetails,undefined);
+  assert.equal(panel.validateFullscreen({currentStats:"true",queueStats:1,trackDetails:[]}).currentStats,false);
+  assert.equal(panel.validateFullscreen({currentStats:"true",queueStats:1,trackDetails:[]}).queueStats,false);
+  assert.equal(panel.validateFullscreen({currentStats:"true",queueStats:1,trackDetails:[]}).trackDetails,false);
+});
+
+test("fullscreen playlist labels confirmed changes and never makes missing data a new entry",()=>{
+  const panel=fullscreenPanelForTest();panel._tvMode=true;
+  const esc=v=>String(v??"").replaceAll("<","&lt;"),row={position:100,artist:"<test>",title:"Song"};
+  const layout=panel.validateFullscreen({queueStats:true,trackDetails:true});
+  const html=t=>panel.fullscreenTrackMarkup({...row,...t},7,2026,layout,esc);
+  assert.match(html({previous_position:124,position_change:24}),/data-tv-track="7".*rise.*↑ 24/);
+  assert.match(html({previous_position:88,position_change:-12}),/fall.*↓ 12/);
+  assert.match(html({previous_position:100,position_change:0}),/same.*—/);
+  assert.match(html({new_since_previous:true}),/Nieuw t.o.v. vorige editie/);
+  assert.doesNotMatch(html({previous_position:null,position_change:null}),/tv-movement/);
+  assert.match(html({}),/&lt;test>/);
+  assert.doesNotMatch(panel.fullscreenTrackMarkup(row,0,2026,panel.fullscreenPreset(),esc),/<button|tv-movement/);
+  panel._spoilerEnabled=true;panel._spoilerKey=panel.spoilerKey();
+  assert.equal(panel.fullscreenHistoryAllowed(layout),false);
+  assert.doesNotMatch(html({}),/<button/);
+});
+
+function historyDialogTestHarness() {
+  const storage=new Map(),body={textContent:"",innerHTML:"",prepend(){}};
+  const closeButton={};
+  const dialog={events:{},setAttribute(){},addEventListener(key,fn){this.events[key]=fn;},querySelector(selector){return selector===".tv-history-close"?closeButton:body;},showModal(){this.open=true;},close(){this.open=false;},remove(){this.removed=true;}};
+  const panel=fullscreenPanelForTest(storage,{document:{createElement:()=>dialog},window:{top2000TrackHistoryDetail:()=>"<p>Historie</p>"}});
+  panel.shadowRoot={append(){},querySelector:()=>null};panel._tvMode=true;panel.render=()=>{};
+  storage.set(panel.layoutKey("fullscreen"),JSON.stringify({trackDetails:true}));
+  return {panel,dialog,body,closeButton};
+}
+test("fullscreen details fetch exact rank and reject another edition or recording",async()=>{
+  for(const [year,artist,expected] of [[2025,"Example",false],[2026,"Other",false],[2026,"Example",true]]){
+    const {panel,dialog,body,closeButton}=historyDialogTestHarness();
+    const track={position:100,artist:"Example",title:"Song"};
+    panel._hass.callWS=async request=>{
+      assert.equal(request.query,"#100");assert.equal(request.entity_id,"sensor.now");
+      return {year,tracks:[{...track,artist}]};
+    };
+    await panel.openFullscreenHistory(track,2026,"sensor.now","#track",String);
+    assert.equal(dialog.open,true);
+    if(expected)assert.match(body.innerHTML,/Historie/);
+    else assert.match(body.textContent,/niet beschikbaar/);
+    closeButton.onclick();assert.equal(dialog.removed,true);assert.equal(panel._historyDialog,null);
+  }
+});
+test("spoiler toggle closes fullscreen history and ignores in-flight details",async()=>{
+  const {panel,dialog,body}=historyDialogTestHarness();
+  const track={position:100,artist:"Example",title:"Song"};
+  let done;panel._hass.callWS=()=>new Promise(resolve=>{done=resolve;});
+  const pending=panel.openFullscreenHistory(track,2026,"sensor.now","#track",String);
+  panel.toggleSpoilers();
+  assert.equal(dialog.removed,true);assert.equal(panel.spoilerEnabled(),true);
+  done({year:2026,tracks:[track]});await pending;
+  assert.equal(body.innerHTML,"");assert.equal(panel._historyDialog,null);
+  await panel.openFullscreenHistory(track,2026,"sensor.now","#track",String);
+  assert.equal(panel._historyDialog,null);
+});
+
+test("fullscreen renders opted-in current and upcoming statistics, removes both in spoiler mode",()=>{
+  const storage=new Map();
+  class Element {
+    attachShadow(){return this.shadowRoot={innerHTML:"",getElementById:id=>id==="radio-toggle"?{}:null,querySelector:s=>s===".brand-logo"?{addEventListener(){}}:null,querySelectorAll:()=>[]};}
+  }
+  const panel=fullscreenPanelForTest(storage,{HTMLElement:Element,window:{}});
+  const track={artist:"Current",title:"Song",list_year:2026,position:30,ranking_active:true,previous_position:77,position_change:47,best_position:30,history:[{year:2026,position:30}],history_years:[2025,2026],next_tracks:[{position:29,artist:"Upcoming",title:"Secret",previous_position:32,position_change:3}]};
+  panel._tvMode=true;
+  panel._panel={config:{entities:{nowplaying:"sensor.now"}}};
+  panel.hass={states:{"sensor.now":{entity_id:"sensor.now",state:"ok",attributes:track}}};
+  assert.doesNotMatch(panel.shadowRoot.innerHTML,/class="tv-current-stats"|data-tv-track="|id="tv-current-history"/);
+  storage.set(panel.layoutKey("fullscreen"),JSON.stringify({currentStats:true,queueStats:true,trackDetails:true}));
+  panel.render();
+  assert.match(panel.shadowRoot.innerHTML,/class="tv-current-stats"[^]*↑ 47 gestegen/);
+  assert.match(panel.shadowRoot.innerHTML,/id="tv-current-history"/);
+  assert.match(panel.shadowRoot.innerHTML,/data-tv-track="0"[^]*↑ 3/);
+  panel.toggleSpoilers();
+  assert.doesNotMatch(panel.shadowRoot.innerHTML,/class="tv-current-stats"|data-tv-track="|id="tv-current-history"|Secret/);
+});

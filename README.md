@@ -39,6 +39,10 @@
 **Beheer en betrouwbaarheid**
 - Servermonitoring, live-simulatie zonder echte meldingen en privacyvriendelijke diagnostiek.
 
+## In ontwikkeling: v1.9.8-beta.1
+
+Via **Bewerken → Fullscreen** kun je drie optionele functies afzonderlijk inschakelen: statistieken bij het huidige nummer, stijgers en dalers in de speellijst en klikbare nummerinformatie. Klik op een nummer om de bekende noteringen en de grafiek te bekijken. De uitgebreide historie wordt op aanvraag geladen; de bestaande spoilervrije modus verbergt deze functies. Alle opties staan standaard uit.
+
 ## Nieuw in v1.9.7
 
 **Fullscreen op maat en eigen zijbalkiconen.** Personaliseer het Control Center voor je tv of monitor, onafhankelijk van de desktop- en mobiele weergave.
