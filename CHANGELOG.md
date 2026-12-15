@@ -1,3 +1,9 @@
+## 1.9.8-beta.2
+
+- Fullscreen rechtstreeks bewerken met live voorbeeld, zonder de modus te verlaten.
+- Stijgingen en dalingen bij volgende noteringen én recent afgespeeld, op basis van de vorige editie. Spoilervrij verbergt deze informatie; fullscreen gebruikt de bestaande optie.
+- Historische waarnemingen zonder vergelijking blijven ongewijzigd.
+
 ## 1.9.8-beta.1
 
 - Optionele fullscreenstatistieken bij het huidige nummer, met vergelijking met vorig jaar en beste bekende notering (suggestie #16).

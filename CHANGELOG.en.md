@@ -1,3 +1,9 @@
+## 1.9.8-beta.2
+
+- Edit directly in fullscreen with a live preview, without leaving the mode.
+- Rank movements for upcoming and recently played tracks compared with the previous edition. Hidden in spoiler-free mode; fullscreen uses the existing preference.
+- Older observations without comparisons remain unchanged.
+
 ## 1.9.8-beta.1
 
 - Optional current-track statistics in fullscreen, including year-on-year movement and best known position (suggestion #16).

@@ -39,7 +39,10 @@
 **Beheer en betrouwbaarheid**
 - Servermonitoring, live-simulatie zonder echte meldingen en privacyvriendelijke diagnostiek.
 
-## In ontwikkeling: v1.9.8-beta.1
+## In ontwikkeling: v1.9.8-beta.2
+
+- Bewerk je indeling rechtstreeks in fullscreen: een paneel naast een geschaald live voorbeeld toont wijzigingen direct. Opslaan bewaart alleen het fullscreenprofiel; Annuleren herstelt de eerdere indeling.
+- Volgende noteringen en recent afgespeeld tonen de bevestigde stijging/daling tegenover de vorige editie. In fullscreen is dit optioneel; spoilervrij verbergt deze informatie. Oudere waarnemingen zonder vergelijkingsdata blijven leeg.
 
 Via **Bewerken → Fullscreen** kun je drie optionele functies afzonderlijk inschakelen: statistieken bij het huidige nummer, stijgers en dalers in de speellijst en klikbare nummerinformatie. Klik op een nummer om de bekende noteringen en de grafiek te bekijken. De uitgebreide historie wordt op aanvraag geladen; de bestaande spoilervrije modus verbergt deze functies. Alle opties staan standaard uit.
 

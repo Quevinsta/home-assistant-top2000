@@ -5,6 +5,16 @@ from datetime import datetime, timezone
 PAGE_SIZE = 25
 
 
+def movement_fields(track):
+    """Retain only a validated comparison for this observed edition."""
+    previous = track.get("previous_position")
+    if type(previous) is int and 1 <= previous <= 2000:
+        return {"previous_position": previous, "position_change": previous - track["position"]}
+    if track.get("new_since_previous") is True:
+        return {"new_since_previous": True}
+    return {}
+
+
 def track_from_live(live):
     year, rank = live.get("list_year"), live.get("position")
     if (live.get("phase") != "live" or live.get("mode") != "live"
@@ -15,7 +25,7 @@ def track_from_live(live):
             or any(not isinstance(live.get(k), str) or not live[k].strip()
                    for k in ("artist", "title"))):
         return None
-    return {"year": year, "position": rank, "artist": live["artist"], "title": live["title"]}
+    return {"year": year, "position": rank, "artist": live["artist"], "title": live["title"], **movement_fields(live)}
 
 
 def migrate(state):
@@ -114,7 +124,7 @@ class RecentHistory:
         for track in self.state["timeline"] + self.state["tracks"]:
             if track["year"] == current["year"] and track["position"] > current["position"]:
                 rows.setdefault(track["position"], track)
-        return [{k: rows[rank][k] for k in ("year", "position", "artist", "title")}
+        return [dict({k: rows[rank][k] for k in ("year", "position", "artist", "title")}, **movement_fields(rows[rank]))
                 for rank in sorted(rows)[:max(0, min(50, limit))]]
 
     def page(self, offset=0):
