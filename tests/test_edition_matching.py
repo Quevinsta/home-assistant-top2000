@@ -9,7 +9,7 @@ from top2000.reveal import comparison_key, edition_changes
 
 
 tree = ast.parse((Path(__file__).resolve().parents[1] / "top2000/app.py").read_text())
-functions = {"normalize", "normalize_artist", "ranking_index", "history_for", "edition_insights", "artist_insights"}
+functions = {"normalize", "normalize_artist", "ranking_index", "history_for", "edition_insights", "artist_insights", "upcoming_rankings"}
 constants = {"ARTIST_ALIASES", "ARTIST_CREDIT_SEPARATOR"}
 nodes = [n for n in tree.body if
          isinstance(n, ast.FunctionDef) and n.name in functions or
@@ -112,6 +112,23 @@ class EditionMatchingTests(unittest.TestCase):
         self.assertIsNone(history["previous_position"])
         self.assertEqual(history["history_ambiguous_years"], [2025])
         self.assertEqual(scope["artist_insights"]("Melissa Etheridge", scope["insight_tracks"])["unique_tracks"], 2)
+
+    def test_extended_playlist_movement_uses_real_history_matching(self):
+        current = [row("Example", f"Song {i}", i) for i in range(1, 101)]
+        prior = [row("Example", f"Song {i}", i + 10) for i in range(1, 101) if i != 51]
+        rankings(current, prior)
+        scope["positions"] = {t["position"]: t for t in current}
+        rows = scope["upcoming_rankings"](100)
+        self.assertEqual(len(rows), 50)
+        self.assertEqual(rows[0]["position_change"], 10)
+        self.assertIn("history", rows[4])
+        self.assertNotIn("history", rows[5])
+        self.assertEqual(rows[-1]["position_change"], 10)
+        self.assertTrue(rows[-2]["new_since_previous"])
+        self.assertIsNone(rows[-2]["previous_position"])
+        scope["history_indexes"].pop(2025)
+        rows = scope["upcoming_rankings"](100)
+        self.assertTrue(all(not t["new_since_previous"] and t["position_change"] is None for t in rows))
 
     def test_missing_previous_edition(self):
         current = [row("Example", "Track", 1)]

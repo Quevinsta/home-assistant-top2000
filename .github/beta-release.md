@@ -1,15 +1,17 @@
-# v1.9.7-beta.4
+# v1.9.8-beta.2
 
-**Fullscreen: jouw eigen tegelvolgorde / Fullscreen: your own tile order**
+**Fullscreen live bewerken & ranglijstbewegingen / Live fullscreen editing & ranking changes**
 
 ## Nederlands
-- Pas de volgorde van alle fullscreen-tegels aan via Bewerken → Fullscreen, door te slepen of met de pijltjes.
-- Alle vier fullscreenpresets blijven beschikbaar. De eerste zichtbare tegel krijgt bij een eigen volgorde de grote bovenste plek. Bij Lange speellijst krijgt de laatste zichtbare tegel de hoge rechterkolom.
-- De volgorde wordt afzonderlijk opgeslagen, inclusief export/import; bestaande instellingen uit bèta 3 blijven behouden.
-- Nu op de radio blijft altijd zichtbaar, terwijl onbeschikbare of spoilervrij verborgen onderdelen geen lege plek achterlaten.
+- Bewerk rechtstreeks in fullscreen met een live voorbeeld van de indeling, tegels, albumhoes, tekst en instellingen.
+- Opslaan bewaart alleen het fullscreenprofiel; Annuleren herstelt de eerdere indeling.
+- Stijgers en dalers bij volgende noteringen en recent afgespeeld; groen omhoog, rood omlaag. Onbekende vergelijkingen blijven leeg.
+- In fullscreen optioneel via de bestaande instelling; spoilervrij verbergt de bewegingen.
+- Alle functies uit bèta 1 blijven behouden.
 
 ## English
-- Reorder all fullscreen tiles through Edit → Fullscreen using drag-and-drop or the arrow buttons.
-- All four fullscreen presets remain available. With a custom order, the first visible tile occupies the large top slot. In Long playlist, the last visible tile occupies the tall right column.
-- The order is stored separately and included in export/import; existing beta 3 settings are preserved.
-- Now playing remains visible, and unavailable or spoiler-hidden sections leave no empty slots.
+- Edit directly in fullscreen with a live preview of layout, tiles, artwork, text and settings.
+- Save affects only the fullscreen profile; Cancel restores the previous layout.
+- Ranking movements for upcoming and recently played tracks, with green up and red down arrows. Unknown comparisons remain blank.
+- Optional in fullscreen via the existing preference; spoiler-free mode hides movements.
+- All beta 1 features remain available.

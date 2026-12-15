@@ -107,6 +107,19 @@ class RankingTests(unittest.TestCase):
         with patch.object(server, "positions", positions), patch.object(server, "find_track", return_value=(positions[2], 100, "exact")), patch.object(server, "history_for", return_value={}):
             self.assertEqual(len(server.ranking_data("Example", "2", test=True)["next_tracks_extended"]), 1)
 
+    def test_extended_next_tracks_include_movement_without_full_history(self):
+        positions = {i: dict(position=i, artist="Example", title=str(i)) for i in range(1, 101)}
+        def history(track):
+            return dict(history=[{"year": 2025, "position": track["position"] + 3}],
+                        previous_position=track["position"] + 3, position_change=3,
+                        new_since_previous=False)
+        with patch.object(server, "positions", positions), patch.object(server, "find_track", return_value=(positions[100], 100, "exact")), patch.object(server, "history_for", side_effect=history):
+            rows = server.ranking_data("Example", "100", test=True)["next_tracks_extended"]
+            self.assertEqual(len(rows), 50)
+            self.assertTrue(all(row["position_change"] == 3 for row in rows))
+            self.assertTrue(all("history" in row for row in rows[:5]))
+            self.assertTrue(all("history" not in row for row in rows[5:]))
+
     def test_recording_year_variant(self):
         def row(title, rank=439):
             return dict(artist="André Hazes", title=title, position=rank,

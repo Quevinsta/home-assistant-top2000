@@ -25,6 +25,23 @@ class RecentTest(unittest.IsolatedAsyncioTestCase):
             result = await self.history.update(live(rank))
         self.assertEqual([t["position"] for t in result], [97,98,99])
 
+    async def test_completed_movement_is_edition_specific_and_survives_restart(self):
+        await self.history.update(live(100, previous_position=125, position_change=999))
+        await self.history.update(live(99, previous_position=80))
+        await self.history.update(live(98, new_since_previous=True))
+        await self.history.update(live(97, previous_position=True))
+        await self.history.update(live(96))
+        rows = self.history.completed()
+        self.assertNotIn("position_change", rows[0])
+        self.assertTrue(rows[1]["new_since_previous"])
+        self.assertEqual(rows[2]["position_change"], -19)
+        self.assertEqual(rows[3]["position_change"], 25)
+        self.store.async_load.return_value = self.history.state
+        await self.history.load()
+        self.assertEqual(self.history.completed(), rows)
+        await self.history.update(live(2000, 2027))
+        self.assertEqual(self.history.completed(), [])
+
     async def test_duplicate_and_rewind(self):
         await self.history.update(live())
         await self.history.update(live(99))

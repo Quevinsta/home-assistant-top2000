@@ -1,23 +1,27 @@
-# v1.9.7
+# v1.9.8
 
-**Fullscreen op maat & eigen zijbalkiconen**
+**Fullscreen live bewerken & ranglijstbewegingen**
 
 ## Nederlands
 
-- Personaliseer fullscreen via **Bewerken → Fullscreen** met vier presets: Standaard, Lange speellijst, Albumhoes centraal en Compact overzicht.
-- Versleep de tegels of verplaats ze met de pijltjes. Kies de albumhoes- en tekstgrootte, zichtbare onderdelen, bovenste balk en het aantal volgende/recent afgespeelde nummers.
-- Automatisch passend aantal volgende nummers of 1–50. Suggestie #16: Lange speellijst toont standaard de volgende noteringen rechts over de volledige hoogte.
-- De desktop-, mobiele en fullscreeninstellingen worden afzonderlijk opgeslagen, inclusief export/import. Bestaande indelingen blijven behouden.
-- Afzonderlijke TOP 2000 APP- en CC-iconen volgen het Home Assistant-thema. Het app-icoon is experimenteel en vereist de geladen integratie; de app blijft beschikbaar via Apps. Het standaard Control Center-icoon blijft optioneel.
+- Bewerk je fullscreenindeling rechtstreeks met een live voorbeeld: tegels, volgorde, albumhoes, tekstgrootte en overige instellingen. Opslaan bewaart alleen het fullscreenprofiel; Annuleren herstelt de eerdere indeling.
+- Stijgers en dalers naast artiest en titel bij volgende noteringen én recent afgespeeld, vergeleken met de vorige editie. Onbekende vergelijkingen blijven leeg.
+- Optionele statistieken bij het huidige nummer, met vorige positie, stijging/daling en beste bekende notering.
+- Optionele klikbare nummerinformatie in fullscreen, met historische grafiek en editie-selectie. Uitgebreide historie wordt op aanvraag geladen.
+- De spoilervrije modus verbergt ranglijstbewegingen en de nieuwe fullscreenstatistieken. Bestaande instellingen en aparte indelingen blijven behouden.
 
-Werk zowel de app als de integratie bij naar 1.9.7. De officiële ranglijst en uurplanning van 2026 blijven behouden.
+Dank aan de community voor suggestie #16 en feedback tijdens de bèta.
+
+Werk zowel de app als de integratie bij naar 1.9.8. De officiële ranglijst en uurplanning van 2026 blijven behouden. De live-uitzending van 2026 is nog niet in de praktijk getest.
 
 ## English
 
-- Customize fullscreen through **Edit → Fullscreen** with four presets: Standard, Long playlist, Artwork focus and Compact overview.
-- Reorder tiles by dragging or using the arrows. Choose artwork and text size, visible sections, header and the number of upcoming/recent tracks.
-- Auto-fitting or 1–50 upcoming tracks. Suggestion #16: Long playlist defaults to a full-height right column for upcoming entries.
-- Desktop, mobile and fullscreen settings are saved separately and included in export/import. Existing layouts are preserved.
-- Distinct TOP 2000 APP and CC icons follow the Home Assistant theme. The experimental app icon requires the loaded integration; the app remains available through Apps. The standard Control Center icon remains optional.
+- Edit the fullscreen layout directly with a live preview: tiles, order, artwork, text size and other settings. Save affects only the fullscreen profile; Cancel restores the previous layout.
+- Ranking movements next to artist and title for upcoming and recently played tracks, compared with the previous edition. Unknown comparisons remain blank.
+- Optional current-track statistics with previous rank, movement and best known ranking.
+- Optional clickable track history in fullscreen, with a historical graph and edition selection. Detailed history loads on demand.
+- Spoiler-free mode hides ranking movements and the new fullscreen statistics. Existing settings and separate layouts are preserved.
 
-Update both the app and integration to 1.9.7. The official 2026 ranking and hourly schedule are retained.
+Thanks to the community for suggestion #16 and beta feedback.
+
+Update both the app and integration to 1.9.8. The official 2026 ranking and hourly schedule are retained. The 2026 live broadcast has not yet been tested in practice.

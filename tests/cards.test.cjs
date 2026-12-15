@@ -1022,3 +1022,165 @@ test("fullscreen editor reorders using arrows and drag/drop, keeps now playing v
   assert.equal(panel.readLayout("fullscreen").customOrder,false);
   assert.equal(panel.readLayout("fullscreen").preset,"standard");
 });
+
+test("fullscreen statistics opt in independently and migration/import rejects non-booleans",()=>{
+  const storage=new Map(),panel=fullscreenPanelForTest(storage);
+  const old=panel.validateFullscreen({preset:"queue"});
+  for(const key of ["currentStats","queueStats","trackDetails"])assert.equal(old[key],false);
+  const settings=panel.validateFullscreen({...old,currentStats:true,queueStats:true,trackDetails:true});
+  storage.set(panel.layoutKey("fullscreen"),JSON.stringify(settings));
+  panel._tvMode=true;
+  assert.equal(panel.readLayout().queueStats,true);
+  assert.equal(panel.readLayout("desktop").queueStats,undefined);
+  assert.equal(panel.readLayout("mobile").trackDetails,undefined);
+  assert.equal(panel.validateFullscreen({currentStats:"true",queueStats:1,trackDetails:[]}).currentStats,false);
+  assert.equal(panel.validateFullscreen({currentStats:"true",queueStats:1,trackDetails:[]}).queueStats,false);
+  assert.equal(panel.validateFullscreen({currentStats:"true",queueStats:1,trackDetails:[]}).trackDetails,false);
+});
+
+test("fullscreen playlist labels confirmed changes and never makes missing data a new entry",()=>{
+  const panel=fullscreenPanelForTest();panel._tvMode=true;
+  const esc=v=>String(v??"").replaceAll("<","&lt;"),row={position:100,artist:"<test>",title:"Song"};
+  const layout=panel.validateFullscreen({queueStats:true,trackDetails:true});
+  const html=t=>panel.fullscreenTrackMarkup({...row,...t},7,2026,layout,esc);
+  assert.match(html({previous_position:124,position_change:24}),/data-tv-track="7".*rise.*↑ 24/);
+  assert.match(html({previous_position:88,position_change:-12}),/fall.*↓ 12/);
+  assert.match(html({previous_position:100,position_change:0}),/same.*—/);
+  assert.match(html({new_since_previous:true}),/Nieuw t.o.v. vorige editie/);
+  assert.doesNotMatch(html({previous_position:null,position_change:null}),/tv-movement/);
+  assert.match(html({}),/&lt;test>/);
+  assert.doesNotMatch(panel.fullscreenTrackMarkup(row,0,2026,panel.fullscreenPreset(),esc),/<button|tv-movement/);
+  panel._spoilerEnabled=true;panel._spoilerKey=panel.spoilerKey();
+  assert.equal(panel.fullscreenHistoryAllowed(layout),false);
+  assert.doesNotMatch(html({}),/<button/);
+});
+
+function historyDialogTestHarness() {
+  const storage=new Map(),body={textContent:"",innerHTML:"",prepend(){}};
+  const closeButton={};
+  const dialog={events:{},setAttribute(){},addEventListener(key,fn){this.events[key]=fn;},querySelector(selector){return selector===".tv-history-close"?closeButton:body;},showModal(){this.open=true;},close(){this.open=false;},remove(){this.removed=true;}};
+  const panel=fullscreenPanelForTest(storage,{document:{createElement:()=>dialog},window:{top2000TrackHistoryDetail:()=>"<p>Historie</p>"}});
+  panel.shadowRoot={append(){},querySelector:()=>null};panel._tvMode=true;panel.render=()=>{};
+  storage.set(panel.layoutKey("fullscreen"),JSON.stringify({trackDetails:true}));
+  return {panel,dialog,body,closeButton};
+}
+test("fullscreen details fetch exact rank and reject another edition or recording",async()=>{
+  for(const [year,artist,expected] of [[2025,"Example",false],[2026,"Other",false],[2026,"Example",true]]){
+    const {panel,dialog,body,closeButton}=historyDialogTestHarness();
+    const track={position:100,artist:"Example",title:"Song"};
+    panel._hass.callWS=async request=>{
+      assert.equal(request.query,"#100");assert.equal(request.entity_id,"sensor.now");
+      return {year,tracks:[{...track,artist}]};
+    };
+    await panel.openFullscreenHistory(track,2026,"sensor.now","#track",String);
+    assert.equal(dialog.open,true);
+    if(expected)assert.match(body.innerHTML,/Historie/);
+    else assert.match(body.textContent,/niet beschikbaar/);
+    closeButton.onclick();assert.equal(dialog.removed,true);assert.equal(panel._historyDialog,null);
+  }
+});
+test("spoiler toggle closes fullscreen history and ignores in-flight details",async()=>{
+  const {panel,dialog,body}=historyDialogTestHarness();
+  const track={position:100,artist:"Example",title:"Song"};
+  let done;panel._hass.callWS=()=>new Promise(resolve=>{done=resolve;});
+  const pending=panel.openFullscreenHistory(track,2026,"sensor.now","#track",String);
+  panel.toggleSpoilers();
+  assert.equal(dialog.removed,true);assert.equal(panel.spoilerEnabled(),true);
+  done({year:2026,tracks:[track]});await pending;
+  assert.equal(body.innerHTML,"");assert.equal(panel._historyDialog,null);
+  await panel.openFullscreenHistory(track,2026,"sensor.now","#track",String);
+  assert.equal(panel._historyDialog,null);
+});
+
+test("fullscreen renders opted-in current and upcoming statistics, removes both in spoiler mode",()=>{
+  const storage=new Map();
+  class Element {
+    attachShadow(){return this.shadowRoot={innerHTML:"",getElementById:id=>id==="radio-toggle"?{}:null,querySelector:s=>s===".brand-logo"?{addEventListener(){}}:null,querySelectorAll:()=>[]};}
+  }
+  const panel=fullscreenPanelForTest(storage,{HTMLElement:Element,window:{}});
+  const track={artist:"Current",title:"Song",list_year:2026,position:30,ranking_active:true,previous_position:77,position_change:47,best_position:30,history:[{year:2026,position:30}],history_years:[2025,2026],next_tracks:[{position:29,artist:"Upcoming",title:"Secret",previous_position:32,position_change:3}]};
+  panel._tvMode=true;
+  panel._panel={config:{entities:{nowplaying:"sensor.now"}}};
+  panel.hass={states:{"sensor.now":{entity_id:"sensor.now",state:"ok",attributes:track}}};
+  assert.doesNotMatch(panel.shadowRoot.innerHTML,/class="tv-current-stats"|data-tv-track="|id="tv-current-history"/);
+  storage.set(panel.layoutKey("fullscreen"),JSON.stringify({currentStats:true,queueStats:true,trackDetails:true}));
+  panel.render();
+  assert.match(panel.shadowRoot.innerHTML,/class="tv-current-stats"[^]*↑ 47 gestegen/);
+  assert.match(panel.shadowRoot.innerHTML,/id="tv-current-history"/);
+  assert.match(panel.shadowRoot.innerHTML,/data-tv-track="0"[^]*↑ 3/);
+  panel.toggleSpoilers();
+  assert.doesNotMatch(panel.shadowRoot.innerHTML,/class="tv-current-stats"|data-tv-track="|id="tv-current-history"|Secret/);
+});
+
+test("live fullscreen editor previews without saving, restores on cancel, and saves only fullscreen",()=>{
+  const storage=new Map();
+  class Element{
+    constructor(tag){this.tagName=tag;this.children=[];this.style={};this.dataset={};this.attrs={};this.isConnected=true;}
+    append(...nodes){this.children.push(...nodes);}
+    setAttribute(k,v){this.attrs[k]=v;}
+    replaceChildren(){this.children=[];}
+    remove(){this.isConnected=false;}
+    find(fn){if(fn(this))return this;for(const c of this.children){const found=c?.find?.(fn);if(found)return found;}return null;}
+  }
+  let editor;
+  const root={getElementById:()=>null,append:n=>{editor=n;}};
+  const panel=fullscreenPanelForTest(storage,{document:{createElement:tag=>new Element(tag),createTextNode:text=>({textContent:text})}});
+  const renders=[];panel.render=()=>renders.push(panel.readLayout());
+  panel._tvMode=true;
+  const desktop=JSON.stringify({nextCount:11});storage.set(panel.layoutKey("desktop"),desktop);
+  const original=JSON.stringify({cover:"normal",nextCount:5});storage.set(panel.layoutKey("fullscreen"),original);
+  panel.editLayout(root);
+  const field=name=>editor.find(e=>e.attrs?.["aria-label"]===name);
+  const click=name=>editor.find(e=>e.tagName==="button"&&e.textContent===name).onclick();
+  assert.equal(field("Schermindeling"),null);
+  const cover=field("Albumhoes");cover.value="xl";cover.onchange();
+  assert.equal(renders.at(-1).cover,"xl");
+  const row=editor.find(e=>e.dataset?.layoutId==="program-card");
+  row.find(e=>e.attrs?.["aria-label"]==="Omhoog").onclick();
+  assert.equal(renders.at(-1).order[1],"program-card");
+  const check=editor.find(e=>e.dataset?.layoutId==="recent-panel").find(e=>e.type==="checkbox");
+  check.checked=true;check.onchange();
+  assert(!renders.at(-1).hidden.includes("recent-panel"));
+  assert.equal(storage.get(panel.layoutKey("fullscreen")),original);
+  click("Annuleren");
+  assert.equal(panel.readLayout().cover,"normal");
+  assert.equal(panel._tvMode,true);
+  assert.equal(panel._layoutEditing,false);
+  panel.editLayout(root);
+  const preset=field("Indeling");preset.value="queue";preset.onchange();
+  assert.equal(renders.at(-1).preset,"queue");
+  click("Opslaan");
+  assert.equal(panel.readLayout().preset,"queue");
+  assert.equal(storage.get(panel.layoutKey("desktop")),desktop);
+  panel.editLayout(root);
+  click("Standaard herstellen");assert.equal(panel.readLayout().preset,"standard");
+  panel.dismissFullscreenEditor(false);
+  assert.equal(panel.readLayout().preset,"queue");
+});
+
+test("fullscreen preview stays within available viewport without changing its layout dimensions",()=>{
+  const panel=fullscreenPanelForTest();
+  const main={offsetWidth:1920,offsetHeight:1080,style:{}};
+  const editor={offsetWidth:380,offsetHeight:1080,classList:{toggle(){}}};
+  panel._fullscreenEditor=editor;
+  panel.resizeFullscreenPreview({querySelector:()=>main});
+  assert.equal(main.inert,true);
+  assert.equal(panel._fullscreenPreviewScale,1528/1920);
+  assert.match(main.style.transform,/scale\(/);
+  main.offsetWidth=700;main.offsetHeight=1000;editor.offsetHeight=480;
+  panel.resizeFullscreenPreview({querySelector:()=>main});
+  assert.equal(panel._fullscreenPreviewScale,.508);
+});
+
+test("Control Center rank movement is shown for both lists by default, hidden with spoiler protection or fullscreen preference",()=>{
+  const panel=fullscreenPanelForTest(),track={position:330,previous_position:1809,position_change:1479};
+  const layout=panel.validateFullscreen({});
+  assert.match(panel.trackMovement(track,layout,false,String),/rise.*↑ 1479/);
+  assert.match(panel.trackMovement({...track,previous_position:300,position_change:-30},layout,false,String),/fall.*↓ 30/);
+  assert.equal(panel.trackMovement(track,layout,true,String),"");
+  assert.equal(panel.trackMovement({position:330},layout,false,String),"");
+  panel._tvMode=true;
+  assert.equal(panel.trackMovement(track,layout,false,String),"");
+  assert.match(panel.trackMovement(track,{...layout,queueStats:true},false,String),/rise.*↑ 1479/);
+  assert.equal(panel.trackMovement(track,{...layout,queueStats:true},true,String),"");
+});
