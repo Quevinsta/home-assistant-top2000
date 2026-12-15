@@ -12,11 +12,11 @@
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacy checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
 
-[Installation](#installation) · [Features](#features) · [Screenshots](#screenshots) · [FAQ](#faq)
+[New in v1.9.7](#new-in-v197) · [Installation](#installation) · [Features](#features) · [Screenshots](#screenshots) · [FAQ](#faq)
 
 </div>
 
-> Independent community project by Quevinsta. The app and integration are released together. The official 2026 ranking and hourly schedule are available. The 2026 live broadcast has not yet been tested in practice.
+> Independent community project by Quevinsta. Current stable version: [**v1.9.7**](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.7) for both the app and integration. The official 2026 ranking and hourly schedule are available. The 2026 live broadcast has not yet been tested in practice.
 
 ## Features
 
@@ -112,6 +112,15 @@ Open **Settings → Devices & services → Top 2000 → Configure** and disable 
 ### Personalize the Control Center
 
 In the integration options, configure an optional Home button using a local dashboard path, for example `/dashboard-tablet/home`. Holiday themes and animations can be disabled independently; set the preview back to `auto` afterwards. Entity IDs may end in `_2` if Home Assistant already had an entity with the same name; use the actual IDs in custom YAML.
+
+### Configure fullscreen
+
+1. Open the Control Center and select **Bewerken** (Edit).
+2. Select **Fullscreen** as the layout and choose one of the four presets. Choose **Lange speellijst** (Long playlist) for upcoming tracks in a tall right column.
+3. Adjust tile visibility, order, size and track counts. If using a custom order in Long playlist, place the upcoming tracks tile last to keep it on the right.
+4. Select **Opslaan** (Save) and open **Fullscreen** from the top bar.
+
+Fullscreen fills the local monitor or TV screen; it does not cast or stream the dashboard to another device.
 
 ### 5. Create your own dashboard (optional)
 
