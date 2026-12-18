@@ -1,11 +1,14 @@
 """Wrapped must respect both now-playing and voting-list entity access."""
 import ast
 import asyncio
-from aiohttp import ClientError
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import IsolatedAsyncioTestCase
 from unittest.mock import Mock, AsyncMock
+
+class ClientError(Exception):
+    """Stand-in for the HTTP client exception in the isolated AST test."""
+
 
 SOURCE = Path(__file__).resolve().parents[1] / "custom_components/top2000/__init__.py"
 
