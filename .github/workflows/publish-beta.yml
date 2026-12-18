@@ -1,7 +1,7 @@
 name: Beta publiceren
 on:
   push:
-    branches: [feature/beta8]
+    branches: [beta]
     paths: [".github/beta-release.md"]
 permissions:
   contents: read
@@ -39,7 +39,7 @@ jobs:
           fi
   publish:
     needs: [tests, privacy]
-    if: github.repository == 'Quevinsta/home-assistant-top2000' && github.ref == 'refs/heads/feature/beta8' && startsWith(github.event.head_commit.message, 'Publish beta ')
+    if: github.repository == 'Quevinsta/home-assistant-top2000' && github.ref == 'refs/heads/beta' && startsWith(github.event.head_commit.message, 'Publish beta ')
     runs-on: ubuntu-latest
     permissions:
       contents: write
