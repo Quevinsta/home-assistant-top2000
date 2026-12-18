@@ -2,27 +2,20 @@
 
 # Development plan
 
-Stable version 1.8.0 remains available while new features are developed in beta first. The actual 2026 Top 2000 broadcast has not yet been tested in practice.
+Stable version 1.9.9 remains available. New features are developed in beta first.
 
-## 1.9.0 – Live Experience (planned)
+## 2.0.0 – Top 2000 Wrapped
 
-| Beta | Feature |
+Goal: make reliable recording available before 25 December 2026, so the edition can be observed from the start.
+
+| Phase | Feature |
 | --- | --- |
-| 1 | Live simulation and recovery checks |
-| 2 | Live Timeline |
-| 3 | Standalone Timeline dashboard card |
-| 4 | Spoiler-free mode |
-| 5 | Daily schedule |
-| 6 | Diagnostics without personal data |
-| 7 | Optimizations and final checks |
+| Beta 1 | Local observations, coverage, daily and artist statistics, current voting lists, edition archive and first Wrapped section |
+| Beta 2 (proposed) | Visual year recap, safe fictional demo and standalone dashboard card |
+| Beta 3 (proposed) | Optional privacy-friendly export and favorites statistics; final stability tests |
+
+The summary grows during the broadcast and remains available afterwards. The integration must be online to observe entries. Missing tracks are not inferred. Personal listening duration is not measured, including on TV or external audio players. Test mode does not count. A compact previous-edition summary is stored locally when a new edition starts; voting lists are a current snapshot only.
 
 Before release: automated tests, Home Assistant field testing and privacy review. Preserve existing entities and data.
-
-## Later (provisional)
-
-- 1.10.0 – Smart Home Experience: automations and blueprints.
-- 1.11.0 – Personal Experience: voting-list comparisons, playlists and personal statistics.
-- 1.12.0 – Top 2000 Records: historical statistics.
-- 2.0.0 – Top 2000 Wrapped: after the broadcast.
 
 Historical data: [Top 2000 Database – Erwin Groenhof](https://top2000database.wordpress.com/).

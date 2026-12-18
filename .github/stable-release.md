@@ -1,23 +1,19 @@
-# v1.9.7
+# v1.9.9
 
-**Fullscreen op maat & eigen zijbalkiconen**
+**Passende countdown & instelbare desktopalbumhoes**
 
 ## Nederlands
 
-- Personaliseer fullscreen via **Bewerken → Fullscreen** met vier presets: Standaard, Lange speellijst, Albumhoes centraal en Compact overzicht.
-- Versleep de tegels of verplaats ze met de pijltjes. Kies de albumhoes- en tekstgrootte, zichtbare onderdelen, bovenste balk en het aantal volgende/recent afgespeelde nummers.
-- Automatisch passend aantal volgende nummers of 1–50. Suggestie #16: Lange speellijst toont standaard de volgende noteringen rechts over de volledige hoogte.
-- De desktop-, mobiele en fullscreeninstellingen worden afzonderlijk opgeslagen, inclusief export/import. Bestaande indelingen blijven behouden.
-- Afzonderlijke TOP 2000 APP- en CC-iconen volgen het Home Assistant-thema. Het app-icoon is experimenteel en vereist de geladen integratie; de app blijft beschikbaar via Apps. Het standaard Control Center-icoon blijft optioneel.
+- Countdown in fullscreen schaalt cijfers en labels naar de beschikbare tegelbreedte, ook bij de lange speellijst.
+- Kies in het Control Center via **Bewerken → Desktop** de albumhoesgrootte Normaal, Groot of Extra groot. De albumhoes blijft binnen de tegel.
+- Desktop, mobiel en fullscreen behouden afzonderlijke instellingen. De bestaande indeling en opties voor ranglijstbewegingen blijven behouden.
 
-Werk zowel de app als de integratie bij naar 1.9.7. De officiële ranglijst en uurplanning van 2026 blijven behouden.
+Werk zowel de app als de integratie bij naar 1.9.9. De officiële ranglijst en uurplanning van 2026 blijven behouden. De live-uitzending van 2026 is nog niet in de praktijk getest.
 
 ## English
 
-- Customize fullscreen through **Edit → Fullscreen** with four presets: Standard, Long playlist, Artwork focus and Compact overview.
-- Reorder tiles by dragging or using the arrows. Choose artwork and text size, visible sections, header and the number of upcoming/recent tracks.
-- Auto-fitting or 1–50 upcoming tracks. Suggestion #16: Long playlist defaults to a full-height right column for upcoming entries.
-- Desktop, mobile and fullscreen settings are saved separately and included in export/import. Existing layouts are preserved.
-- Distinct TOP 2000 APP and CC icons follow the Home Assistant theme. The experimental app icon requires the loaded integration; the app remains available through Apps. The standard Control Center icon remains optional.
+- Fullscreen countdown digits and labels fit the available tile width, including the long playlist layout.
+- In the Control Center, choose Normal, Large or Extra large artwork under **Edit → Desktop**. Artwork fits the tile.
+- Desktop, mobile and fullscreen retain independent settings. Existing layouts and rank movement options are preserved.
 
-Update both the app and integration to 1.9.7. The official 2026 ranking and hourly schedule are retained.
+Update both the app and integration to 1.9.9. The official 2026 ranking and hourly schedule are retained. The 2026 live broadcast has not yet been tested in practice.

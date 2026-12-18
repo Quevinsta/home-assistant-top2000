@@ -13,11 +13,11 @@
 
 [![Privacycontrole](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
 
-[Nieuw in v1.9.7](#nieuw-in-v197) · [Installatie](#installatie) · [Functies](#functies) · [Screenshots](#screenshots) · [Veelgestelde vragen](#veelgestelde-vragen)
+[Nieuw in v1.9.9](#nieuw-in-v199) · [Installatie](#installatie) · [Functies](#functies) · [Screenshots](#screenshots) · [Veelgestelde vragen](#veelgestelde-vragen)
 
 </div>
 
-> Onafhankelijk communityproject van Quevinsta. Huidige stabiele versie: [**v1.9.7**](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.7) voor zowel de app als de integratie. De officiële ranglijst en uurplanning van 2026 zijn beschikbaar. De live-uitzending van 2026 is nog niet in de praktijk getest.
+> Onafhankelijk communityproject van Quevinsta. Huidige stabiele versie: [**v1.9.9**](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.9) voor zowel de app als de integratie. De officiële ranglijst en uurplanning van 2026 zijn beschikbaar. De live-uitzending van 2026 is nog niet in de praktijk getest.
 
 ## Functies
 
@@ -39,14 +39,19 @@
 **Beheer en betrouwbaarheid**
 - Servermonitoring, live-simulatie zonder echte meldingen en privacyvriendelijke diagnostiek.
 
-## In ontwikkeling: v1.9.8-beta.2
+## Nieuw in v1.9.9
+
+- De countdown schaalt in fullscreen automatisch mee met de beschikbare tegelbreedte, ook bij de lange speellijst.
+- Kies via **Bewerken → Desktop** de albumhoesgrootte Normaal, Groot of Extra groot. De mobiele en fullscreenprofielen blijven onafhankelijk.
+
+### Fullscreenfuncties sinds v1.9.8
 
 - Bewerk je indeling rechtstreeks in fullscreen: een paneel naast een geschaald live voorbeeld toont wijzigingen direct. Opslaan bewaart alleen het fullscreenprofiel; Annuleren herstelt de eerdere indeling.
 - Volgende noteringen en recent afgespeeld tonen de bevestigde stijging/daling tegenover de vorige editie. In fullscreen is dit optioneel; spoilervrij verbergt deze informatie. Oudere waarnemingen zonder vergelijkingsdata blijven leeg.
 
-Via **Bewerken → Fullscreen** kun je drie optionele functies afzonderlijk inschakelen: statistieken bij het huidige nummer, stijgers en dalers in de speellijst en klikbare nummerinformatie. Klik op een nummer om de bekende noteringen en de grafiek te bekijken. De uitgebreide historie wordt op aanvraag geladen; de bestaande spoilervrije modus verbergt deze functies. Alle opties staan standaard uit.
+Via **Bewerken → Fullscreen** kun je drie optionele functies afzonderlijk inschakelen: statistieken bij het huidige nummer, stijgers en dalers bij volgende en recent afgespeelde nummers en klikbare nummerinformatie. Klik op een nummer om de bekende noteringen en de grafiek te bekijken. De uitgebreide historie wordt op aanvraag geladen; de bestaande spoilervrije modus verbergt deze functies. Alle opties staan standaard uit.
 
-## Nieuw in v1.9.7
+### Fullscreenfuncties sinds v1.9.7
 
 **Fullscreen op maat en eigen zijbalkiconen.** Personaliseer het Control Center voor je tv of monitor, onafhankelijk van de desktop- en mobiele weergave.
 
@@ -57,7 +62,7 @@ Via **Bewerken → Fullscreen** kun je drie optionele functies afzonderlijk insc
 
 Werk zowel de app als de integratie bij en herstart Home Assistant na de integratie-update. De officiële ranglijst en uurplanning van 2026 blijven behouden; opnieuw importeren is niet nodig.
 
-[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.7) · [Volledig wijzigingsoverzicht](CHANGELOG.md) · [Alle releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
+[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.9) · [Volledig wijzigingsoverzicht](CHANGELOG.md) · [Alle releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
 
 **Historische database:** met dank aan **Erwin Groenhof**, maker en beheerder van de [Top 2000 Database](https://top2000database.wordpress.com/). Zijn onafhankelijke archief vormt de bron voor de historische edities vanaf 1999.
 

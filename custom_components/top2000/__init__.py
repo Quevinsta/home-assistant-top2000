@@ -15,7 +15,7 @@ from homeassistant.helpers.storage import Store
 from .const import DOMAIN, CONF_SHOW_CONTROL_CENTER, CONF_ALLOW_NON_ADMIN, CONF_FESTIVE_THEME, CONF_FESTIVE_ANIMATIONS, CONF_FESTIVE_PREVIEW, CONF_CUSTOM_SIDEBAR_ICON
 from .api import lees_api
 from .favorites import clean_lists, events as favorite_events
-from .recent import RecentHistory, listening_summary
+from .recent import RecentHistory, listening_summary, wrapped_report
 
 _LOGGER = logging.getLogger(__name__)
 VERSION = json.loads(Path(__file__).with_name("manifest.json").read_text(encoding="utf-8"))["version"]
@@ -39,6 +39,9 @@ async def async_setup_entry(hass, entry):
     if not hass.data.get("top2000_timeline_ws"):
         websocket_api.async_register_command(hass, websocket_timeline)
         hass.data["top2000_timeline_ws"] = True
+    if not hass.data.get("top2000_wrapped_ws"):
+        websocket_api.async_register_command(hass, websocket_wrapped)
+        hass.data["top2000_wrapped_ws"] = True
     sessie = async_get_clientsession(hass)
     url = entry.data["url"].rstrip("/")
 
@@ -357,3 +360,32 @@ async def websocket_timeline(hass, connection, msg):
         connection.send_error(msg["id"], "not_found", "Integratie niet geladen")
         return
     connection.send_result(msg["id"], history.page(msg["offset"]))
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "top2000/wrapped",
+    vol.Required("entity_id"): str,
+    vol.Required("year"): vol.All(int, vol.Range(min=1999, max=2100)),
+})
+@websocket_api.async_response
+async def websocket_wrapped(hass, connection, msg):
+    entity_id = msg["entity_id"]
+    entity = entity_registry.async_get(hass).async_get(entity_id)
+    if (entity is None or entity.platform != DOMAIN
+            or not entity.unique_id.endswith("_nowplaying")
+            or not connection.user.permissions.check_entity(entity_id, POLICY_READ)):
+        connection.send_error(msg["id"], "unauthorized", "Geen toegang")
+        return
+    history = hass.data.get("top2000_timeline", {}).get(entity.config_entry_id)
+    if history is None:
+        connection.send_error(msg["id"], "not_found", "Integratie niet geladen")
+        return
+    coordinator = hass.data.get(DOMAIN, {}).get(entity.config_entry_id)
+    votes = (coordinator.data or {}).get("votes") if coordinator else None
+    # Match the access scope of the existing voting-list sensor.
+    vote_entities = entity_registry.async_entries_for_config_entry(
+        entity_registry.async_get(hass), entity.config_entry_id)
+    vote_entity = next((e for e in vote_entities
+                        if e.platform == DOMAIN and e.unique_id.endswith("_votes")), None)
+    if vote_entity is None or not connection.user.permissions.check_entity(vote_entity.entity_id, POLICY_READ):
+        votes = None
+    connection.send_result(msg["id"], wrapped_report(history.state, msg["year"], votes))

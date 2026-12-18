@@ -1,17 +1,19 @@
-# v1.9.8-beta.2
+# v2.0.0-beta.1
 
-**Fullscreen live bewerken & ranglijstbewegingen / Live fullscreen editing & ranking changes**
+**Top 2000 Wrapped – Live registratie / Live observations**
 
 ## Nederlands
-- Bewerk rechtstreeks in fullscreen met een live voorbeeld van de indeling, tegels, albumhoes, tekst en instellingen.
-- Opslaan bewaart alleen het fullscreenprofiel; Annuleren herstelt de eerdere indeling.
-- Stijgers en dalers bij volgende noteringen en recent afgespeeld; groen omhoog, rood omlaag. Onbekende vergelijkingen blijven leeg.
-- In fullscreen optioneel via de bestaande instelling; spoilervrij verbergt de bewegingen.
-- Alle functies uit bèta 1 blijven behouden.
+- Nieuwe Wrapped-tegel in het Control Center voor desktop en mobiel, verborgen in spoilervrije modus.
+- Bekijk uitsluitend werkelijk herkende live-noteringen, lijstdekking, de meest herkende artiesten, dagstatistieken en hoogste geregistreerde notering.
+- Stemlijstoverzicht voor de huidige editie, indien de gebruiker toegang heeft tot de stemlijstentiteit.
+- Bestaande lokale tijdlijn blijft behouden; compacte Wrapped-samenvattingen worden bij de volgende editie bewaard.
+- Testmodus telt niet mee. Gemiste noteringen worden niet geschat; geen persoonlijke luisterduur of externe tracking.
+- App en integratie: 2.0.0-beta.1. Live-uitzending en echte Home Assistant-weergave moeten nog in de praktijk worden getest.
 
 ## English
-- Edit directly in fullscreen with a live preview of layout, tiles, artwork, text and settings.
-- Save affects only the fullscreen profile; Cancel restores the previous layout.
-- Ranking movements for upcoming and recently played tracks, with green up and red down arrows. Unknown comparisons remain blank.
-- Optional in fullscreen via the existing preference; spoiler-free mode hides movements.
-- All beta 1 features remain available.
+- New Wrapped section in the desktop and mobile Control Center, hidden in spoiler-free mode.
+- Actual live observations, chart coverage, most observed artists, daily counts and highest observed rank.
+- Current edition voting-list summary when the user has permission to read the voting-list entity.
+- Existing local timeline retained; compact Wrapped summaries are archived upon the next edition.
+- Test mode excluded. Missing entries are not inferred; no personal listening duration or external tracking.
+- App and integration: 2.0.0-beta.1. Real Home Assistant and the live broadcast still require field testing.

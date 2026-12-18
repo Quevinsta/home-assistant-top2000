@@ -1,10 +1,19 @@
-## 1.9.8-beta.2
+## 2.0.0-beta.1
+
+- Top 2000 Wrapped: local edition summary of observed live entries, coverage, artists, daily statistics and voting-list matches.
+- Excludes test mode and does not measure personal listening time. Archives a compact summary at the next edition.
+- Desktop and mobile; configurable dashboard section hidden in spoiler-free mode.
+
+## 1.9.9
+
+- Fullscreen countdown digits and labels fit the available tile width, including narrow tiles in the long playlist layout.
+- Desktop profile: choose Normal, Large or Extra large artwork independently of mobile and fullscreen. Artwork fits the tile.
+
+## 1.9.8
 
 - Edit directly in fullscreen with a live preview, without leaving the mode.
 - Rank movements for upcoming and recently played tracks compared with the previous edition. Hidden in spoiler-free mode; fullscreen uses the existing preference.
 - Older observations without comparisons remain unchanged.
-
-## 1.9.8-beta.1
 
 - Optional current-track statistics in fullscreen, including year-on-year movement and best known position (suggestion #16).
 - Ranking changes and entries new to the previous edition for up to 50 upcoming tracks.

@@ -689,4 +689,58 @@ if(!customElements.get("top2000-timeline"))customElements.define("top2000-timeli
     window.customCards.push({type:"top2000-timeline-card",name:"Top 2000 – Live tijdlijn",description:"Werkelijk herkende live-nummers met eerste waarneming.",preview:false});
   }
 
+
+// The local observation summary is intentionally not a personal listening tracker.
+class Top2000Wrapped extends HTMLElement {
+  constructor(){super();this.attachShadow({mode:"open"});this.seq=0;}
+  configure(hass,entity,year,count,phase,open){
+    const changed=entity!==this.entity || year!==this.edition || hass.user?.id!==this._hass?.user?.id;
+    const updated=count!==this.count || phase!==this.phase;
+    this._hass=hass;this.entity=entity;this.edition=year;this.count=count;this.phase=phase;
+    if(changed){this.year=year;this.reset();}
+    else if(updated&&this.year===year)this.reset();
+    this.setOpen(open);
+  }
+  reset(){this.seq++;this.data=null;this.error=false;this.loading=false;}
+  setOpen(open){
+    this.open=open;
+    if(open&&!this.data&&!this.error&&!this.loading)this.load();
+  }
+  async load(){
+    if(!this.entity||!Number.isInteger(this.year)){this.render();return;}
+    const seq=++this.seq;
+    this.loading=true;this.error=false;this.render();
+    try{
+      const data=await this._hass.callWS({type:"top2000/wrapped",entity_id:this.entity,year:this.year});
+      if(seq!==this.seq)return;
+      if(data?.year!==this.year)throw Error("Invalid edition");
+      this.data=data;
+    }catch{if(seq===this.seq)this.error=true;}
+    if(seq===this.seq){this.loading=false;this.render();}
+  }
+  render(){
+    const en=String(this._hass?.language||"nl").startsWith("en"), t=(nl,enText)=>en?enText:nl;
+    const d=this.data, counts=d?.days||[], max=Math.max(1,...counts.map(x=>Number(x.count)||0));
+    const years=[...new Set([this.edition,...(d?.years||[]),this.year])].filter(y=>Number.isInteger(y)&&y>=1999&&y<=2100).sort((a,b)=>b-a);
+    const metric=(label,value)=>'<div class="metric"><strong>'+esc(value)+'</strong><span>'+esc(label)+'</span></div>';
+    const pct=Math.max(0,Math.min(100,Number(d?.coverage)||0));
+    const barRows=counts.map(day=>'<div class="day"><span>'+esc(day.date?.slice(-2))+'</span><div class="bar"><i style="width:'+Math.max(0,Math.min(100,100*(Number(day.count)||0)/max))+'%"></i></div><b>'+esc(day.count)+'</b></div>').join("");
+    const artistRows=(d?.top_artists||[]).map(a=>'<div class="line"><span>'+esc(a.artist)+'</span><b>'+esc(a.count)+'</b></div>').join("");
+    const voteRows=(d?.votes||[]).map(v=>'<div class="line"><span>'+esc(v.label)+'</span><b>'+esc(v.observed)+' / '+esc(v.matched)+' '+t("herkend","observed")+'<small>'+esc(v.total)+' '+t("stemmen","votes")+'</small></b></div>').join("");
+    const status=d?.status==="finished"?t("Editie afgelopen","Edition finished"):d?.status==="live"?t("Live overzicht","Live overview"):t("Start 25 december","Starts 25 December");
+    this.shadowRoot.innerHTML='<style>:host{display:block;color:inherit;margin-top:12px;min-width:0;font:inherit}.hero{background:linear-gradient(115deg,#9e151e,#cf0719 50%,#143b47);padding:clamp(16px,3vw,30px);border-radius:14px;color:#fff}.hero h2{margin:4px 0;font-size:clamp(26px,4vw,48px);line-height:1}.hero p{margin:8px 0 0}.tools{display:flex;align-items:center;gap:12px;justify-content:space-between;margin:12px 0;flex-wrap:wrap}select,button{font:inherit;color:inherit;background:#14343e;border:1px solid #ffffff35;border-radius:8px;padding:8px 12px;width:auto;margin:0}select option{background:#14343e;color:#fff}button{cursor:pointer}button:disabled{opacity:.5}.metrics,.sections{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}.metric,.block{min-width:0;background:#ffffff09;border:1px solid #ffffff12;border-radius:12px;padding:14px;overflow-wrap:anywhere}.metric strong{display:block;font-size:clamp(22px,3vw,34px);color:#ff6876}.metric span,small,p.note{color:#b4cbd0;font-size:13px}.coverage,.bar{height:8px;background:#ffffff16;border-radius:8px;overflow:hidden}.coverage i,.bar i{display:block;height:100%;background:#ff455d;border-radius:8px}.sections{grid-template-columns:repeat(2,minmax(0,1fr))}.block h3{margin:0 0 10px;font-size:16px}.line,.day{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #ffffff12}.line b{text-align:right;flex-shrink:0}.line small{display:block}.day .bar{flex:1}.day b{min-width:28px;text-align:right}.best{margin:12px 0}.best strong{color:#ff6876}.note{line-height:1.55}@media(max-width:580px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.sections{grid-template-columns:1fr}.metric,.block{padding:10px}}</style>'+
+      '<div class="hero"><small style="color:#fff">'+esc(status)+'</small><h2>Wrapped '+esc(this.year||"")+'</h2><p>'+t("Jouw geregistreerde Top 2000-uitzending","Your recorded Top 2000 broadcast")+'</p></div>'+
+      '<div class="tools"><label>'+t("Editie","Edition")+' <select id="wrapped-year">'+years.map(y=>'<option value="'+y+'" '+(y===this.year?'selected':'')+'>'+y+'</option>').join("")+'</select></label><button id="wrapped-refresh" '+(this.loading?'disabled':'')+'>'+t("Vernieuwen","Refresh")+'</button></div>'+
+      (this.loading?'<p role="status">'+t("Overzicht ophalen…","Loading summary…")+'</p>':this.error?'<p role="alert">'+t("Wrapped niet beschikbaar. Probeer opnieuw.","Wrapped unavailable. Try again.")+'</p>':!d?.observed_count?'<p>'+t("Nog geen live-nummers geregistreerd voor deze editie. De testmodus telt niet mee.","No live tracks recorded for this edition. Test mode does not count.")+'</p>':
+      '<div class="metrics">'+metric(t("Herkende nummers","Observed tracks"),d.observed_count)+metric(t("Ranglijst vastgelegd","Chart coverage"),pct+"%")+metric(t("Unieke artiesten","Unique artists"),d.unique_artists)+'</div><div class="coverage" role="progressbar" aria-label="'+t("Ranglijst vastgelegd","Chart coverage")+'" aria-valuenow="'+pct+'"><i style="width:'+pct+'%"></i></div>'+
+      (d.best_track?'<div class="block best"><h3>'+t("Hoogst genoteerde herkenning","Highest ranked observation")+'</h3><strong>#'+esc(d.best_track.position)+'</strong> · '+esc(d.best_track.artist)+' – '+esc(d.best_track.title)+'</div>':"")+
+      '<div class="sections"><div class="block"><h3>'+t("Meest herkende artiesten","Most observed artists")+'</h3>'+artistRows+'</div><div class="block"><h3>'+t("Herkend per dag · december","Observed per day · December")+'</h3>'+barRows+'<small>'+esc(d.timestamped_count)+' '+t("nummers met geregistreerde tijd","tracks with recorded time")+'</small></div></div>'+
+      (voteRows?'<div class="block"><h3>'+t("Mijn stemlijsten · huidige stand","My voting lists · current snapshot")+'</h3>'+voteRows+'</div>':""))+
+      '<p class="note">'+t("Uitsluitend lokaal waargenomen live-noteringen. Gemiste nummers worden niet ingevuld. Dit is geen bewijs dat je persoonlijk hebt geluisterd; er worden geen luisterminuten bijgehouden.","Only locally observed live chart entries. Missed tracks are not inferred. This does not prove that you personally listened; listening minutes are not tracked.")+'</p>';
+    this.shadowRoot.getElementById("wrapped-year").onchange=e=>{this.year=Number(e.target.value);this.reset();this.load();};
+    this.shadowRoot.getElementById("wrapped-refresh").onclick=()=>this.load();
+  }
+}
+if(!customElements.get("top2000-wrapped"))customElements.define("top2000-wrapped",Top2000Wrapped);
+
 })();

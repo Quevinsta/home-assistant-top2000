@@ -156,3 +156,58 @@ class ListeningSummaryTests(unittest.TestCase):
         self.assertEqual(recent.listening_summary(state,votes,2025), {"v":0})
         favorites = [{"id":"f","items":[{"artist":"Artist","title":""},{"artist":"Artist","title":"100"}]}]
         self.assertEqual(recent.listening_summary(state,favorites,2026,favorites=True), {"f":1})
+
+class WrappedTests(unittest.TestCase):
+    def test_only_observed_ranks_and_local_midnight(self):
+        from datetime import datetime, timezone
+        state = recent.advance(None, live(2000, artist="ABBA"), "2026-12-24T23:01:00+00:00")
+        state = recent.advance(state, live(1999, artist="Abba", mode="test"))
+        state = recent.advance(state, live(1997, artist="Abba"), "2026-12-25T23:01:00+00:00")
+        state = recent.advance(state, live(1998, artist="Missed"))
+        state = recent.advance(state, live(1997, artist="Duplicate"))
+        result = recent.wrapped_report(state, 2026, now=datetime(2026,12,26,tzinfo=timezone.utc))
+        self.assertEqual(result["observed_count"], 2)
+        self.assertEqual(result["coverage"], .1)
+        self.assertEqual(result["best_track"]["position"], 1997)
+        self.assertEqual(result["top_artists"], [{"artist":"Abba","count":2}])
+        self.assertEqual([d["count"] for d in result["days"]], [1,1,0,0,0,0,0])
+        self.assertEqual(result["status"], "live")
+
+    def test_final_track_and_archive_after_rollover(self):
+        from datetime import datetime, timezone
+        state = recent.advance(None, live(3), "2026-12-31T22:50:00+00:00")
+        state = recent.advance(state, live(1), "2026-12-31T22:55:00+00:00")
+        after = datetime(2027,1,1,tzinfo=timezone.utc)
+        result = recent.wrapped_report(state, 2026, now=after)
+        self.assertEqual(result["status"], "finished")
+        self.assertEqual(result["observed_count"], 2)
+        self.assertEqual(result["best_track"]["position"], 1)
+        state = recent.advance(state, live(2000,2027), "2027-12-24T23:01:00+00:00")
+        archived = recent.wrapped_report(recent.migrate(state), 2026, now=after)
+        self.assertEqual(archived["observed_count"], 2)
+        self.assertEqual(archived["years"], [2027,2026])
+        self.assertEqual(recent.wrapped_report(state,2027)["observed_count"],1)
+
+    def test_empty_and_migrated_timestamp(self):
+        from datetime import datetime, timezone
+        now = datetime(2026,12,18,tzinfo=timezone.utc)
+        empty = recent.wrapped_report(None, 2026, now=now)
+        self.assertEqual(empty["status"], "countdown")
+        self.assertEqual(empty["observed_count"], 0)
+        self.assertIsNone(empty["best_track"])
+        old = {"current":recent.track_from_live(live(100)), "tracks":[recent.track_from_live(live(101))]}
+        result = recent.wrapped_report(old,2026)
+        self.assertEqual(result["observed_count"],2)
+        self.assertEqual(result["timestamped_count"],0)
+        self.assertIsNone(result["first_observed"])
+
+    def test_vote_snapshot_not_inferred_from_rank(self):
+        state = recent.advance(None, live(100))
+        state = recent.advance(state, live(98))
+        votes = {"ready":True,"year":2026,"lists":[{"label":"Example","tracks":[
+            {"position":100},{"position":99},{"position":98},{"position":None}]}]}
+        result = recent.wrapped_report(state,2026,votes)
+        self.assertEqual(result["votes"],[{"label":"Example","total":4,"matched":3,"observed":2}])
+        self.assertEqual(recent.wrapped_report(state,2025,votes)["votes"],[])
+        next_state = recent.advance(state, live(2000,2027))
+        self.assertEqual(recent.wrapped_report(next_state,2026,votes)["votes"],[])

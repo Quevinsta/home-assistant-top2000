@@ -12,11 +12,11 @@
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacy checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
 
-[New in v1.9.7](#new-in-v197) · [Installation](#installation) · [Features](#features) · [Screenshots](#screenshots) · [FAQ](#faq)
+[New in v1.9.9](#new-in-v199) · [Installation](#installation) · [Features](#features) · [Screenshots](#screenshots) · [FAQ](#faq)
 
 </div>
 
-> Independent community project by Quevinsta. Current stable version: [**v1.9.7**](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.7) for both the app and integration. The official 2026 ranking and hourly schedule are available. The 2026 live broadcast has not yet been tested in practice.
+> Independent community project by Quevinsta. Current stable version: [**v1.9.9**](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.9) for both the app and integration. The official 2026 ranking and hourly schedule are available. The 2026 live broadcast has not yet been tested in practice.
 
 ## Features
 
@@ -38,14 +38,19 @@
 **Management and reliability**
 - Server monitoring, live simulation without real notifications and privacy-conscious diagnostics.
 
-## In development: v1.9.8-beta.2
+## New in v1.9.9
+
+- The fullscreen countdown automatically fits the available tile width, including the long playlist layout.
+- Under **Edit → Desktop**, choose Normal, Large or Extra large artwork. Mobile and fullscreen profiles remain independent.
+
+### Fullscreen features since v1.9.8
 
 - Edit directly in fullscreen with a scaled live preview. Save affects only the fullscreen profile; Cancel restores the previous layout.
 - Upcoming and recently played tracks show confirmed changes compared with the previous edition. Optional in fullscreen and hidden in spoiler-free mode. Older observations without comparison data remain blank.
 
-Under **Edit → Fullscreen**, enable three independent optional features: current track statistics, playlist ranking changes, and clickable track information. Select a track to view known rankings and the historical graph. Detailed history loads on demand; spoiler-free mode hides these features. All options are disabled by default.
+Under **Edit → Fullscreen**, enable three independent optional features: current track statistics, ranking movements for upcoming and recently played tracks, and clickable track information. Select a track to view known rankings and the historical graph. Detailed history loads on demand; spoiler-free mode hides these features. All options are disabled by default.
 
-## New in v1.9.7
+### Fullscreen features since v1.9.7
 
 **Customizable fullscreen and dedicated sidebar icons.** Personalize the Control Center for your TV or monitor, independently of desktop and mobile layouts.
 
@@ -56,7 +61,7 @@ Under **Edit → Fullscreen**, enable three independent optional features: curre
 
 Update both the app and integration and restart Home Assistant after updating the integration. The official 2026 ranking and hourly schedule are retained; reimporting is unnecessary.
 
-[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.7) · [Full changelog](CHANGELOG.en.md) · [All releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
+[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.9) · [Full changelog](CHANGELOG.en.md) · [All releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
 
 **Historical database:** special thanks to **Erwin Groenhof**, creator and maintainer of the [Top 2000 Database](https://top2000database.wordpress.com/). His independent archive provides historical editions from 1999 onward.
 

@@ -1,10 +1,19 @@
-## 1.9.8-beta.2
+## 2.0.0-beta.1
+
+- Top 2000 Wrapped: een lokaal jaaroverzicht van daadwerkelijk herkende live-noteringen, dekking, artiesten, dagstatistieken en stemlijstkoppelingen.
+- Staat los van testmodus en persoonlijke luistertijd. Bewaart een compacte samenvatting bij de overgang naar de volgende editie.
+- Desktop en mobiel; onderdeel van de bewerkbare dashboardindeling en verborgen in de spoilervrije modus.
+
+## 1.9.9
+
+- Countdown in fullscreen schaalt cijfers en labels naar de beschikbare tegelbreedte, ook bij een smalle tegel in de lange speellijst.
+- Desktopprofiel: kies de albumhoesgrootte Normaal, Groot of Extra groot, onafhankelijk van mobiel en fullscreen. De hoes past binnen de tegel.
+
+## 1.9.8
 
 - Fullscreen rechtstreeks bewerken met live voorbeeld, zonder de modus te verlaten.
 - Stijgingen en dalingen bij volgende noteringen én recent afgespeeld, op basis van de vorige editie. Spoilervrij verbergt deze informatie; fullscreen gebruikt de bestaande optie.
 - Historische waarnemingen zonder vergelijking blijven ongewijzigd.
-
-## 1.9.8-beta.1
 
 - Optionele fullscreenstatistieken bij het huidige nummer, met vergelijking met vorig jaar en beste bekende notering (suggestie #16).
 - Stijgers, dalers en nieuwe noteringen ten opzichte van de vorige editie voor maximaal 50 volgende nummers.
