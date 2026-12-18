@@ -1,17 +1,21 @@
-# v2.0.0-beta.2
+# v2.0.0-beta.3
 
-**Top 2000 Wrapped – Jouw jaar in beeld / Your year in review**
+**Wrapped – Jouw stemlijst, jouw Top 2000 / Your voting list, your Top 2000**
 
 ## Nederlands
-- Interactieve Wrapped-presentatie met lijstdekking, artiesten, dagstatistieken, hoogste waargenomen notering en beschikbare stemlijsten.
-- Veilige demonstratiemodus met uitsluitend fictieve gegevens, ook vóór de uitzending. De demo slaat niets op en wijzigt de echte registratie niet.
-- Nieuwe losse Wrapped-dashboardkaart: de zeventiende kaart, met Top 2000- of Home Assistant-stijl.
-- Presentatie blijft stabiel bij een live-update; na terugkeer wordt het actuele overzicht opnieuw opgehaald indien nodig.
-- App en integratie: 2.0.0-beta.2. Nog te testen op een echte Home Assistant-installatie en tijdens de uitzending.
+- Persoonlijke presentatie met stemlijstresultaten, top 100, beste notering, artiesten, decennia, stijgers en dalers.
+- Nieuwe noteringen ten opzichte van vorig jaar en bewezen debutanten bij volledige historie.
+- Vergelijking met de opgeslagen stemlijst met dezelfde naam van vorig jaar indien beschikbaar.
+- Algemeen overzicht van de officiële editie, al vóór 25 december.
+- Optionele lokaal gegenereerde PNG-deelkaart zonder stemlijstnaam of accountgegevens.
+- Fictieve demo en spoilervrije modus behouden. Technische registratie blijft beschikbaar en meet geen persoonlijke luistertijd.
+- App en integratie: 2.0.0-beta.3. Visuele praktijktest en live-uitzending nog te controleren.
 
 ## English
-- Interactive Wrapped presentation with chart coverage, artists, daily statistics, highest observed rank and available voting lists.
-- Safe fictional demo, available before the broadcast. The demo saves nothing and does not change real observations.
-- New standalone Wrapped dashboard card: the seventeenth card, with Top 2000 or Home Assistant styling.
-- Presentation stays stable during live updates; the latest summary is retrieved on return if needed.
-- App and integration: 2.0.0-beta.2. Real Home Assistant and the live broadcast still require field testing.
+- Personal voting-list recap with charted votes, top 100, highest rank, artists, decades and ranking movements.
+- Entries absent last year and proven debuts when full history is available.
+- Comparison with the saved list of the same name from last year, if available.
+- Official edition recap, already available before 25 December.
+- Optional locally generated PNG share card without list name or account details.
+- Fictional demo and spoiler-free mode retained. Technical observations remain separate and do not measure personal listening time.
+- App and integration: 2.0.0-beta.3. Real Home Assistant display and live broadcast still require field testing.

@@ -12,9 +12,9 @@ Doel: betrouwbare registratie vóór 25 december 2026 beschikbaar maken, zodat d
 | --- | --- |
 | Bèta 1 | Lokale waarnemingen, dekking, dag- en artiestenstatistieken, actuele stemlijsten, jaararchief en eerste Wrapped-tegel |
 | Bèta 2 | Visuele jaarpresentatie, veilige demonstratie met fictieve gegevens, aparte dashboardkaart |
-| Bèta 3 (voorstel) | Selecteerbare, privacyvriendelijke export en favorietenstatistieken; afrondende stabiliteitstests |
+| Bèta 3 | Persoonlijke stemlijst-Wrapped, editieoverzicht, lokale PNG-export en historische vergelijking waar mogelijk |
 
-De samenvatting groeit tijdens de uitzending en is na afloop beschikbaar. De integratie moet online zijn om nummers waar te nemen. Niet-opgevangen nummers worden niet ingevuld. Er wordt geen persoonlijke luisterduur gemeten, ook niet via tv of externe audiospelers. Testmodus telt niet mee. Bij de start van een volgende editie wordt het compacte overzicht van de vorige editie lokaal bewaard; de stemlijsten zijn alleen een actuele momentopname en geen historisch archief.
+De technische samenvatting groeit tijdens de uitzending. De persoonlijke en algemene Wrapped zijn al vóór de uitzending beschikbaar zodra de officiële ranglijst is geladen. De integratie moet online zijn om nummers waar te nemen. Niet-opgevangen nummers worden niet ingevuld. Er wordt geen persoonlijke luisterduur gemeten, ook niet via tv of externe audiospelers. Testmodus telt niet mee. Bij de start van een volgende editie wordt het compacte overzicht van de vorige editie lokaal bewaard; historische stemlijstvergelijkingen gebruiken uitsluitend opgeslagen lijsten met dezelfde naam en beschikbare ranglijsten.
 
 Voor publicatie: automatische tests, praktijktest op Home Assistant en controle op privacy. Behoud bestaande entiteiten en gegevens.
 

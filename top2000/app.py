@@ -1803,6 +1803,109 @@ def vote_matches(item, exact, live):
     return []
 
 
+def wrapped_track(track, history=None):
+    if not track:
+        return None
+    result = {key: track[key] for key in ("artist", "title", "position")}
+    if history:
+        result["change"] = history.get("position_change")
+    return result
+
+
+def wrapped_vote_stats(vote, edition, indexes):
+    """Describe the submitted choices, not listening behaviour."""
+    from collections import Counter
+    artists, decades, labels = Counter(), Counter(), {}
+    matched, rises, falls, newcomers, debuts = [], [], [], [], []
+    ambiguous = 0
+    for item in vote["tracks"]:
+        key = normalize_artist(item["artist"])
+        artists[key] += 1
+        labels.setdefault(key, display_artist(item["artist"]))
+        candidates = vote_matches(item, *indexes)
+        if len(candidates) != 1:
+            ambiguous += len(candidates) > 1
+            continue
+        track = candidates[0]
+        labels[key] = display_artist(track["artist"])
+        history = history_for(track, edition)
+        row = wrapped_track(track, history)
+        matched.append(row)
+        change = history.get("position_change")
+        if change is not None:
+            if change > 0:
+                rises.append(row)
+            elif change < 0:
+                falls.append(row)
+        if history.get("new_since_previous"):
+            newcomers.append(row)
+        if history.get("history_complete") and len(history.get("history", [])) == 1:
+            debuts.append(row)
+        try:
+            year = float(track.get("release_year"))
+            if year.is_integer() and 1900 <= year <= edition:
+                decades[int(year)//10*10] += 1
+        except (ValueError, TypeError, OverflowError):
+            pass
+    top_artists = [{"artist": labels[key], "count": n} for key, n in sorted(artists.items(), key=lambda p: (-p[1],p[0]))]
+    top_decades = [{"decade": key, "count": n} for key,n in sorted(decades.items(), key=lambda p: (-p[1],p[0]))]
+    return {
+        "label": vote["label"], "total": len(vote["tracks"]), "matched": len(matched),
+        "ambiguous": ambiguous, "top100": sum(t["position"] <= 100 for t in matched),
+        "best": min(matched, key=lambda t:t["position"], default=None),
+        "top_artists": top_artists, "decades": top_decades,
+        "decade_known": sum(decades.values()),
+        "rise": max(rises, key=lambda t:(t["change"],-t["position"]), default=None),
+        "fall": min(falls, key=lambda t:(t["change"],t["position"]), default=None),
+        "newcomers": sorted(newcomers,key=lambda t:t["position"]) if edition-1 in history_indexes else None,
+        "debuts": sorted(debuts,key=lambda t:t["position"]) if all(y in history_indexes for y in range(ARCHIVE_MIN_YEAR,edition+1)) else None,
+        "previous": None,
+    }
+
+
+@app.route("/wrapped-summary")
+@database_lezer
+def wrapped_summary():
+    """Compact official chart summary. Vote data is opt-in and gated by HA."""
+    try:
+        edition = int(request.args.get("year", YEAR))
+    except ValueError:
+        return jsonify(error="Ongeldige editie"), 400
+    if not ARCHIVE_MIN_YEAR <= edition <= 2100:
+        return jsonify(error="Ongeldige editie"), 400
+    ranking = insight_tracks.get(edition)
+    years = sorted(insight_tracks, reverse=True)
+    if not ranking:
+        return jsonify(year=edition, years=years, chart=None, lists=[])
+    stats = edition_insights(edition, ranking)
+    chart = {key: stats[key] for key in ("total","artist_count","top_artists","decades","unknown_release_year","new_entries","removed_entries","previous_available")}
+    chart["winner"] = wrapped_track(min(ranking,key=lambda t:t["position"]))
+    for key in ("rises","falls"):
+        if stats[key]:
+            first = stats[key][0]
+            chart[key] = {**wrapped_track(first), "change":first["change"]}
+        else:
+            chart[key] = None
+    result = []
+    if request.args.get("votes") == "1":
+        with vote_lock:
+            lists = read_votes()
+        indexes = vote_match_indexes(ranking)
+        previous = insight_tracks.get(edition-1)
+        previous_indexes = vote_match_indexes(previous) if previous else None
+        for vote in lists:
+            if vote["year"] != edition:
+                continue
+            row = wrapped_vote_stats(vote, edition, indexes)
+            # Same saved list name is a transparent comparison, not a user identity.
+            earlier = [v for v in lists if v["year"] == edition-1 and v["label"] == vote["label"]]
+            if previous_indexes and len(earlier) == 1:
+                prior = wrapped_vote_stats(earlier[0], edition-1, previous_indexes)
+                row["previous"] = {"year":edition-1,"total":prior["total"],"matched":prior["matched"],"ambiguous":prior["ambiguous"],"top100":prior["top100"]}
+            result.append(row)
+    return jsonify(year=edition, years=years, chart=chart, lists=result)
+
+
 @app.route("/votes")
 @database_lezer
 def votes_endpoint():

@@ -386,6 +386,23 @@ async def websocket_wrapped(hass, connection, msg):
         entity_registry.async_get(hass), entity.config_entry_id)
     vote_entity = next((e for e in vote_entities
                         if e.platform == DOMAIN and e.unique_id.endswith("_votes")), None)
-    if vote_entity is None or not connection.user.permissions.check_entity(vote_entity.entity_id, POLICY_READ):
+    can_read_votes = vote_entity is not None and connection.user.permissions.check_entity(vote_entity.entity_id, POLICY_READ)
+    if not can_read_votes:
         votes = None
-    connection.send_result(msg["id"], wrapped_report(history.state, msg["year"], votes))
+    result = wrapped_report(history.state, msg["year"], votes)
+    entry = hass.config_entries.async_get_entry(entity.config_entry_id)
+    if entry is not None:
+        try:
+            summary = await lees_api(async_get_clientsession(hass), entry.data["url"].rstrip("/"),
+                                     "wrapped-summary", limiet=2*1024*1024, params={"year":msg["year"], "votes":"1" if can_read_votes else "0"})
+            if summary["year"] == msg["year"]:
+                result["chart"] = summary.get("chart")
+                result["personal"] = summary["lists"] if can_read_votes and connection.user.permissions.check_entity(vote_entity.entity_id, POLICY_READ) else []
+                result["years"] = sorted(set(result["years"]) | set(summary["years"]), reverse=True)
+        except (ClientError, asyncio.TimeoutError, ValueError, TypeError, KeyError):
+            # Older/offline apps must not lose local observation statistics.
+            pass
+    if can_read_votes and not connection.user.permissions.check_entity(vote_entity.entity_id, POLICY_READ):
+        result["votes"] = []
+        result["personal"] = []
+    connection.send_result(msg["id"], result)

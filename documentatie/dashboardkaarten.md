@@ -1,8 +1,8 @@
 **Nederlands** | [English](dashboardkaarten.en.md)
 
-# Top 2000-dashboardkaarten (v2.0.0-beta.2)
+# Top 2000-dashboardkaarten (v2.0.0-beta.3)
 
-De integratie levert zeventien losse kaarten. Open Dashboard bewerken → Kaart toevoegen en zoek op Top 2000. Na installatie en herstart vernieuw je de browser. De kaarten worden automatisch geregistreerd; als ze niet verschijnen, voeg als dashboardresource handmatig `/top2000-cards.js?v=2.0.0-beta.2` toe met type JavaScript-module. Voeg deze resource niet dubbel toe.
+De integratie levert zeventien losse kaarten. Open Dashboard bewerken → Kaart toevoegen en zoek op Top 2000. Na installatie en herstart vernieuw je de browser. De kaarten worden automatisch geregistreerd; als ze niet verschijnen, voeg als dashboardresource handmatig `/top2000-cards.js?v=2.0.0-beta.3` toe met type JavaScript-module. Voeg deze resource niet dubbel toe.
 
 | Kaart | YAML-type |
 | --- | --- |
@@ -67,7 +67,7 @@ style: top2000
 
 Voor de kaarten **Volgende nummers** en **Recent afgespeeld** is `count` instelbaar van 1 tot 50 in de visuele editor of YAML. Standaard zijn dit respectievelijk 5 en 3.
 
-**Wrapped** toont lokaal waargenomen live-noteringen. Kies **Start presentatie** zodra er registraties zijn, of **Bekijk demo** om de presentatie met fictieve gegevens te bekijken. De demo schrijft niets weg. De kaart volgt de spoilervrije voorkeur van het Control Center in dezelfde browser.
+**Wrapped** toont persoonlijke stemlijststatistieken en een algemeen editieoverzicht op basis van de officiële ranglijst, ook vóór de uitzending. Selecteer een stemlijst en kies **Bekijk mijn Wrapped**, of kies **Bekijk demo** met fictieve gegevens. Op de laatste pagina kun je een PNG downloaden, zonder stemlijstnaam of accountgegevens. De technische live-registratie blijft afzonderlijk beschikbaar. De kaart volgt de spoilervrije voorkeur van het Control Center in dezelfde browser.
 
 ```yaml
 type: custom:top2000-wrapped-card

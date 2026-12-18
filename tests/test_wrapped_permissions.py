@@ -1,9 +1,11 @@
 """Wrapped must respect both now-playing and voting-list entity access."""
 import ast
+import asyncio
+from aiohttp import ClientError
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import IsolatedAsyncioTestCase
-from unittest.mock import Mock
+from unittest.mock import Mock, AsyncMock
 
 SOURCE = Path(__file__).resolve().parents[1] / "custom_components/top2000/__init__.py"
 
@@ -20,13 +22,15 @@ class WrappedPermissionTests(IsolatedAsyncioTestCase):
                                      unique_id="entry_votes", config_entry_id="entry")
         self.registry = SimpleNamespace(async_get=lambda entity_id:
                                        self.nowplaying if entity_id == "sensor.live" else None)
-        self.report = Mock(return_value={"year": 2026})
+        self.report = Mock(return_value={"year": 2026, "years": [2026]})
+        self.summary = AsyncMock(return_value={"year":2026,"years":[2025,2026],"chart":{"total":2000},"lists":[{"label":"Private"}]})
         self.vote_data = {"ready": True, "lists": []}
         self.hass = SimpleNamespace(data={
             "top2000_timeline": {"entry": SimpleNamespace(state={"history": True})},
             "top2000": {"entry": SimpleNamespace(data={"votes": self.vote_data})},
         })
-        namespace = {"DOMAIN": "top2000", "POLICY_READ": "read",
+        self.hass.config_entries = SimpleNamespace(async_get_entry=lambda entry: SimpleNamespace(data={"url":"http://example.test"}))
+        namespace = {"ClientError":ClientError,"asyncio":asyncio,"lees_api":self.summary, "async_get_clientsession":lambda hass: None, "DOMAIN": "top2000", "POLICY_READ": "read",
                      "entity_registry": SimpleNamespace(async_get=lambda hass: self.registry,
                          async_entries_for_config_entry=lambda registry, entry: [self.nowplaying, self.votes]),
                      "wrapped_report": self.report}
@@ -45,9 +49,18 @@ class WrappedPermissionTests(IsolatedAsyncioTestCase):
         self.connection.user.permissions.check_entity.side_effect = lambda entity, policy: entity == "sensor.live"
         await self.endpoint(self.hass, self.connection, self.msg)
         self.report.assert_called_once_with({"history": True}, 2026, None)
-        self.connection.send_result.assert_called_once_with(1, {"year": 2026})
+        self.connection.send_result.assert_called_once_with(1, {"year": 2026, "years":[2026,2025],"chart":{"total":2000},"personal":[]})
+        self.assertEqual(self.summary.call_args.kwargs["params"]["votes"],"0")
 
     async def test_readable_live_and_votes(self):
         self.connection.user.permissions.check_entity.return_value = True
         await self.endpoint(self.hass, self.connection, self.msg)
         self.report.assert_called_once_with({"history": True}, 2026, self.vote_data)
+        self.assertEqual(self.summary.call_args.kwargs["params"]["votes"],"1")
+        self.assertEqual(self.connection.send_result.call_args.args[1]["personal"],[{"label":"Private"}])
+
+    async def test_old_app_keeps_local_observations(self):
+        self.connection.user.permissions.check_entity.return_value = True
+        self.summary.side_effect = ClientError("old app")
+        await self.endpoint(self.hass, self.connection, self.msg)
+        self.connection.send_result.assert_called_once_with(1, {"year":2026,"years":[2026]})

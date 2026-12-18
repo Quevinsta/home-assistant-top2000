@@ -15,8 +15,9 @@ const window = {};
 const cardStorage=new Map();
 const pendingArtwork=[];
 class ArtworkLoader {set src(value){this.url=value;pendingArtwork.push(this);}}
+const cardDocument={createElement(tag){if(classes.has(tag))return new (classes.get(tag))();return {listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}};}};
 vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/cards.js"),"utf8"), {
-  HTMLElement:Element, Image:ArtworkLoader, URL, window, localStorage:{getItem:key=>cardStorage.get(key)??null}, CustomEvent:class {constructor(type,opts){this.type=type;Object.assign(this,opts);}}, document:{createElement(tag){if(classes.has(tag))return new (classes.get(tag))();return {listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}};}}, customElements:{get:k=>classes.get(k),define:(k,v)=>classes.set(k,v)}
+  HTMLElement:Element, Image:ArtworkLoader, URL, window, localStorage:{getItem:key=>cardStorage.get(key)??null}, CustomEvent:class {constructor(type,opts){this.type=type;Object.assign(this,opts);}}, document:cardDocument, customElements:{get:k=>classes.get(k),define:(k,v)=>classes.set(k,v)}
 });
 const states = {};
 for (const [role, attrs] of Object.entries({
@@ -1327,11 +1328,12 @@ test("Wrapped demo is fictional on every slide and does not request or change re
   c.configure(h,"sensor.now",2026,7,"live",true);
   await new Promise(resolve=>setImmediate(resolve));
   c.nodes["wrapped-demo"].onclick();
-  for(let i=0;i<5;i++){
+  for(let i=0;i<11;i++){
     assert.match(c.shadowRoot.innerHTML,/DEMO · Fictieve gegevens/);
     assert.equal(c.view,"demo");
     assert.equal(c.data,data);
     assert.equal(calls.length,1);
+    if(i===10){assert.match(c.shadowRoot.innerHTML,/Download deelkaart/);assert.equal(c.shareContent((nl,en)=>nl).demo,true);}
     c.nodes["wrapped-next"].onclick();
   }
   assert.equal(c.view,"overview");
@@ -1359,10 +1361,10 @@ test("Wrapped demo is available while an initial request is pending and rejects 
 test("Wrapped actual presentation is stable during updates and has no inaccessible vote slide", async()=>{
   const C=classes.get("top2000-wrapped"),c=new C(),calls=[];
   let count=2;
-  const h={user:{id:"a"},callWS:async req=>{calls.push(req);return {year:2026,observed_count:count,coverage:.1,unique_artists:1,top_artists:[{artist:"<Artist>",count:2}],days:[],best_track:{position:5,artist:"<Artist>",title:"Song & title"},votes:[]};}};
+  const h={user:{id:"a"},callWS:async req=>{calls.push(req);return {year:2026,observed_count:count,coverage:.1,unique_artists:1,top_artists:[{artist:"<Artist>",count:2}],days:[],best_track:{position:5,artist:"<Artist>",title:"Song & title"},votes:[],chart:{total:2000,artist_count:800,winner:{position:1,artist:"<Artist>",title:"Song & title"},top_artists:[{artist:"<Artist>",count:2}]},personal:[]};}};
   c.configure(h,"sensor.now",2026,count,"live",true);
   await new Promise(resolve=>setImmediate(resolve));
-  c.nodes["wrapped-present"].onclick();
+  c.nodes["wrapped-general"].onclick();
   assert.match(c.shadowRoot.innerHTML,/1 \/ 4/);
   c.nodes["wrapped-next"].onclick();
   assert.match(c.shadowRoot.innerHTML,/&lt;Artist&gt;/);
@@ -1374,7 +1376,7 @@ test("Wrapped actual presentation is stable during updates and has no inaccessib
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(c.data.observed_count,3);
   assert.equal(calls.length,2);
-  c.nodes["wrapped-present"].onclick();
+  c.nodes["wrapped-general"].onclick();
   c.configure({...h,user:{id:"b"}},"sensor.now",2026,count,"live",true);
   assert.equal(c.view,"overview");assert.equal(c.presentationData,null);
 });
@@ -1407,4 +1409,44 @@ test("Wrapped standalone spoiler-free preference hides active demo without fetch
     assert.match(c.shadowRoot.innerHTML,/verborgen in spoilervrije modus/);
     assert.equal(calls.length,1);
   }finally{cardStorage.delete(key);}
+});
+
+test("personal Wrapped works before broadcast, selects one list and share card excludes list names",async()=>{
+  const C=classes.get("top2000-wrapped"),c=new C();
+  const best={position:12,artist:"<Artist>",title:"A & B"};
+  const personal=[{label:"Private name A",total:35,matched:28,top100:6,best,top_artists:[],decades:[]},{label:"Private name B",total:20,matched:10,top100:2,best,top_artists:[],decades:[]}];
+  const h={user:{id:"u"},callWS:async()=>({year:2026,observed_count:0,personal,chart:{total:2000,artist_count:800}})};
+  c.configure(h,"sensor.now",2026,0,"countdown",true);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.match(c.shadowRoot.innerHTML,/Bekijk mijn Wrapped/);
+  c.nodes["wrapped-list"].onchange({target:{value:"1"}});
+  c.nodes["wrapped-present"].onclick();
+  assert.match(c.shadowRoot.innerHTML,/10 \/ 20/);
+  const card=c.shareContent((nl,en)=>nl);
+  assert.equal(card.demo,false);
+  assert.equal(card.metrics[0][0],"10 / 20");
+  assert.doesNotMatch(JSON.stringify(card),/Private name/);
+  assert.equal(card.track.artist,"<Artist>");
+  c.nodes["wrapped-next"].onclick();c.nodes["wrapped-next"].onclick();
+  assert.match(c.shadowRoot.innerHTML,/&lt;Artist&gt;/);
+  assert.match(c.shadowRoot.innerHTML,/A &amp; B/);
+});
+
+test("Wrapped PNG export draws locally and excludes private list label",()=>{
+  const C=classes.get("top2000-wrapped"),c=new C(),drawn=[],clicks=[];
+  const old=cardDocument.createElement;
+  const ctx={createLinearGradient:()=>({addColorStop(){}}),fillRect(){},measureText:s=>({width:s.length*10}),fillText:s=>drawn.push(s)};
+  cardDocument.createElement=tag=>tag==="canvas"?{getContext:()=>ctx,toDataURL:type=>{assert.equal(type,"image/png");return "data:image/png;base64,example";}}:tag==="a"?{click(){clicks.push([this.download,this.href]);}}:old(tag);
+  try{
+    c.view="presentation";c.presentationMode="personal";c.presentationVote=0;
+    c.presentationData={year:2026,personal:[{label:"secret account name",total:35,matched:28,top100:6,best:{position:12,artist:"Artist",title:"Song"}}]};
+    c.downloadShare((nl,en)=>nl);
+    assert.deepEqual(clicks,[["top2000-wrapped-2026.png","data:image/png;base64,example"]]);
+    assert.ok(drawn.includes("28 / 35"));
+    assert.ok(drawn.includes("Song"));
+    assert.ok(!drawn.includes("secret account name"));
+    c.view="demo";c.downloadShare((nl,en)=>nl);
+    assert.equal(clicks[1][0],"top2000-wrapped-2026-demo.png");
+    assert.ok(drawn.includes("DEMO · FICTIEVE GEGEVENS"));
+  }finally{cardDocument.createElement=old;}
 });

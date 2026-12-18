@@ -7,6 +7,7 @@ VELDEN = {
     "day-planning": {"year": int, "days": list, "day": int, "status": str, "total": int, "offset": int, "page_size": int, "tracks": list},
     "artist-insights": {"artist": str, "years": list, "total": int, "unique_tracks": int, "tracks": list},
     "insights": {"years": list},
+    "wrapped-summary": {"year": int, "years": list, "lists": list},
     "ranking": {"official": bool, "total": int, "offset": int, "tracks": list},
     "votes": {"year": int, "ready": bool, "lists": list},
     "health": {"database_loaded": bool, "radio_connected": bool},
@@ -62,6 +63,56 @@ def valideer(pad, gegevens):
             timestamp = airtime(track)
             if timestamp is None or timestamp.date().isoformat() != days[day]:
                 raise ValueError("Ongeldige tijdschatting")
+    if pad == "wrapped-summary":
+        def number(value, low=0, high=2000):
+            return type(value) is int and low <= value <= high
+
+        def track(row):
+            return row is None or (isinstance(row, dict)
+                and number(row.get("position"), 1)
+                and all(isinstance(row.get(k), str) and len(row[k]) <= 1000 for k in ("artist", "title"))
+                and (row.get("change") is None or number(row["change"], -1999, 1999)))
+
+        def distribution(rows, key, limit):
+            return (isinstance(rows, list) and len(rows) <= limit
+                    and all(isinstance(r, dict) and number(r.get("count"), 1)
+                            and (isinstance(r.get(key), str) if key == "artist"
+                                 else number(r.get(key), 1900, 2100) and r[key] % 10 == 0) for r in rows))
+
+        if not number(gegevens["year"],1999,2100) or len(gegevens["years"]) > 102 or any(not number(y,1999,2100) for y in gegevens["years"]) or len(gegevens["lists"]) > 10:
+            raise ValueError("Ongeldige Wrapped-editie")
+        chart = gegevens.get("chart")
+        if chart is not None:
+            if (not isinstance(chart, dict) or gegevens["year"] not in gegevens["years"]
+                    or chart.get("total") != 2000 or not number(chart.get("artist_count"),1)
+                    or not distribution(chart.get("top_artists"),"artist",10)
+                    or not distribution(chart.get("decades"),"decade",21)
+                    or not all(track(chart.get(k)) for k in ("winner","rises","falls"))
+                    or not number(chart.get("unknown_release_year"))
+                    or not all(chart.get(k) is None or number(chart[k]) for k in ("new_entries","removed_entries"))):
+                raise ValueError("Ongeldige Wrapped-ranglijst")
+        elif gegevens["lists"]:
+            raise ValueError("Stemlijsten zonder ranglijst")
+        for vote in gegevens["lists"]:
+            if (not isinstance(vote, dict) or not isinstance(vote.get("label"), str)
+                    or not number(vote.get("total"),1,35)
+                    or not all(number(vote.get(k),0,vote["total"]) for k in ("matched","ambiguous","top100","decade_known"))
+                    or vote["matched"]+vote["ambiguous"] > vote["total"]
+                    or max(vote["top100"],vote["decade_known"]) > vote["matched"]
+                    or not distribution(vote.get("top_artists"),"artist",35)
+                    or not distribution(vote.get("decades"),"decade",21)
+                    or not all(track(vote.get(k)) for k in ("best","rise","fall"))):
+                raise ValueError("Ongeldige Wrapped-stemlijst")
+            for key in ("newcomers","debuts"):
+                rows = vote.get(key)
+                if rows is not None and (not isinstance(rows,list) or len(rows)>vote["matched"] or any(r is None or not track(r) for r in rows)):
+                    raise ValueError("Ongeldige Wrapped-nummers")
+            previous = vote.get("previous")
+            if previous is not None and (not isinstance(previous,dict) or previous.get("year") != gegevens["year"]-1
+                    or not number(previous.get("total"),1,35)
+                    or not all(number(previous.get(k),0,previous["total"]) for k in ("matched","ambiguous","top100"))
+                    or previous["matched"]+previous["ambiguous"]>previous["total"] or previous["top100"]>previous["matched"]):
+                raise ValueError("Ongeldige Wrapped-vergelijking")
     if pad == "insights":
         years, stats = gegevens["years"], gegevens.get("stats")
         if len(years) > 102 or any(type(y) is not int or not 1999 <= y <= 2100 for y in years):

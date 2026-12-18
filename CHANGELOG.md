@@ -1,3 +1,10 @@
+## 2.0.0-beta.3
+
+- Wrapped draait nu om de stemlijst: noteringen, top 100, artiesten, decennia, stijgers/dalers, nieuwkomers en eerdere stemlijsten indien beschikbaar.
+- Apart algemeen editieoverzicht op basis van de officiële ranglijst; al beschikbaar vóór de uitzending.
+- Lokale PNG-deelkaart, zonder stemlijstnaam, accountgegevens of gegevensoverdracht.
+- Technische live-registratie blijft afzonderlijk beschikbaar; demo en spoilervrije modus behouden.
+
 ## 2.0.0-beta.2
 
 - Interactieve Wrapped-presentatie met dagelijkse statistieken, artiesten, beste notering en beschikbare stemlijsten.

@@ -1,3 +1,10 @@
+## 2.0.0-beta.3
+
+- Wrapped now focuses on voting-list results: ranks, top 100, artists, decades, movements, new entries and earlier saved lists where available.
+- Separate official edition recap, available before the broadcast.
+- Local PNG share card, without list name, account details or data transfer.
+- Technical live observations remain separate; demo and spoiler-free mode retained.
+
 ## 2.0.0-beta.2
 
 - Interactive Wrapped presentation with daily statistics, artists, highest-ranked observation and available voting lists.
