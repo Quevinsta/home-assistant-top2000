@@ -11,7 +11,7 @@ Doel: betrouwbare registratie vóór 25 december 2026 beschikbaar maken, zodat d
 | Fase | Onderdeel |
 | --- | --- |
 | Bèta 1 | Lokale waarnemingen, dekking, dag- en artiestenstatistieken, actuele stemlijsten, jaararchief en eerste Wrapped-tegel |
-| Bèta 2 (voorstel) | Visuele jaarpresentatie, veilige demonstratie met fictieve gegevens, aparte dashboardkaart |
+| Bèta 2 | Visuele jaarpresentatie, veilige demonstratie met fictieve gegevens, aparte dashboardkaart |
 | Bèta 3 (voorstel) | Selecteerbare, privacyvriendelijke export en favorietenstatistieken; afrondende stabiliteitstests |
 
 De samenvatting groeit tijdens de uitzending en is na afloop beschikbaar. De integratie moet online zijn om nummers waar te nemen. Niet-opgevangen nummers worden niet ingevuld. Er wordt geen persoonlijke luisterduur gemeten, ook niet via tv of externe audiospelers. Testmodus telt niet mee. Bij de start van een volgende editie wordt het compacte overzicht van de vorige editie lokaal bewaard; de stemlijsten zijn alleen een actuele momentopname en geen historisch archief.

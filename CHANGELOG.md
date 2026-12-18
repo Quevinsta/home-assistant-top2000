@@ -1,3 +1,9 @@
+## 2.0.0-beta.2
+
+- Interactieve Wrapped-presentatie met dagelijkse statistieken, artiesten, beste notering en beschikbare stemlijsten.
+- Veilige demo met uitsluitend fictieve gegevens, zonder wijzigingen aan de echte registratie.
+- Nieuwe losse Wrapped-dashboardkaart, met ondersteuning voor de spoilervrije voorkeur.
+
 ## 2.0.0-beta.1
 
 - Top 2000 Wrapped: een lokaal jaaroverzicht van daadwerkelijk herkende live-noteringen, dekking, artiesten, dagstatistieken en stemlijstkoppelingen.

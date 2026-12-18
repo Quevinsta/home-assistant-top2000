@@ -1,8 +1,8 @@
 [Nederlands](dashboardkaarten.md) | **English**
 
-# Top 2000 dashboard cards (v1.9.5)
+# Top 2000 dashboard cards (v2.0.0-beta.2)
 
-The integration provides sixteen standalone cards. Open Edit dashboard → Add card and search for Top 2000. After installation and restart, refresh the browser. Cards are registered automatically. If they do not appear, manually add `/top2000-cards.js?v=1.9.0` as a dashboard resource of type JavaScript module. Do not add the resource twice.
+The integration provides seventeen standalone cards. Open Edit dashboard → Add card and search for Top 2000. After installation and restart, refresh the browser. Cards are registered automatically. If they do not appear, manually add `/top2000-cards.js?v=2.0.0-beta.2` as a dashboard resource of type JavaScript module. Do not add the resource twice.
 
 | Card | YAML type |
 | --- | --- |
@@ -22,6 +22,7 @@ The integration provides sixteen standalone cards. Open Edit dashboard → Add c
 | Favorites | custom:top2000-favorites-card |
 | Insights | custom:top2000-insights-card |
 | Live timeline | custom:top2000-timeline-card |
+| Wrapped | custom:top2000-wrapped-card |
 
 With one installation, entities are detected by role, even with nonstandard entity IDs. For multiple installations, select the entities explicitly for each card. Detected entities are prefilled when adding a card. The default design matches the Control Center; select `style: theme` to use your Home Assistant theme. Now playing displays larger album artwork with the ranking badge over its lower-right corner.
 
@@ -65,3 +66,10 @@ style: top2000
 
 
 For **Next tracks** and **Recently played**, set `count` from 1 to 50 in the visual editor or YAML. Defaults are 5 and 3, respectively.
+
+**Wrapped** shows locally observed live chart entries. Choose **Start presentation** once observations exist, or **View demo** for fictional sample data. The demo does not save anything. The card respects the Control Center spoiler-free preference in the same browser.
+
+```yaml
+type: custom:top2000-wrapped-card
+style: top2000
+```

@@ -1,3 +1,9 @@
+## 2.0.0-beta.2
+
+- Interactive Wrapped presentation with daily statistics, artists, highest-ranked observation and available voting lists.
+- Safe fictional demo that never changes real observations.
+- New standalone Wrapped dashboard card, respecting the spoiler-free preference.
+
 ## 2.0.0-beta.1
 
 - Top 2000 Wrapped: local edition summary of observed live entries, coverage, artists, daily statistics and voting-list matches.

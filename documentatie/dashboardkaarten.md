@@ -1,8 +1,8 @@
 **Nederlands** | [English](dashboardkaarten.en.md)
 
-# Top 2000-dashboardkaarten (v1.9.5)
+# Top 2000-dashboardkaarten (v2.0.0-beta.2)
 
-De integratie levert zestien losse kaarten. Open Dashboard bewerken → Kaart toevoegen en zoek op Top 2000. Na installatie en herstart vernieuw je de browser. De kaarten worden automatisch geregistreerd; als ze niet verschijnen, voeg als dashboardresource handmatig `/top2000-cards.js?v=1.9.0` toe met type JavaScript-module. Voeg deze resource niet dubbel toe.
+De integratie levert zeventien losse kaarten. Open Dashboard bewerken → Kaart toevoegen en zoek op Top 2000. Na installatie en herstart vernieuw je de browser. De kaarten worden automatisch geregistreerd; als ze niet verschijnen, voeg als dashboardresource handmatig `/top2000-cards.js?v=2.0.0-beta.2` toe met type JavaScript-module. Voeg deze resource niet dubbel toe.
 
 | Kaart | YAML-type |
 | --- | --- |
@@ -22,6 +22,7 @@ De integratie levert zestien losse kaarten. Open Dashboard bewerken → Kaart to
 | Favorieten | custom:top2000-favorites-card |
 | Insights | custom:top2000-insights-card |
 | Live tijdlijn | custom:top2000-timeline-card |
+| Wrapped | custom:top2000-wrapped-card |
 
 Bij één installatie worden de benodigde entiteiten via hun rol gedetecteerd, ook met een afwijkende entity-ID. Bij meerdere installaties selecteer je de entiteiten expliciet per kaart. Bij het toevoegen van een kaart worden de gevonden entiteiten automatisch ingevuld. De standaardvormgeving sluit aan bij het Control Center; kies `style: theme` om het Home Assistant-thema te gebruiken. De kaart Nu op de radio toont een grotere albumhoes met de notering als badge rechtsonder over de hoes.
 
@@ -65,3 +66,10 @@ style: top2000
 
 
 Voor de kaarten **Volgende nummers** en **Recent afgespeeld** is `count` instelbaar van 1 tot 50 in de visuele editor of YAML. Standaard zijn dit respectievelijk 5 en 3.
+
+**Wrapped** toont lokaal waargenomen live-noteringen. Kies **Start presentatie** zodra er registraties zijn, of **Bekijk demo** om de presentatie met fictieve gegevens te bekijken. De demo schrijft niets weg. De kaart volgt de spoilervrije voorkeur van het Control Center in dezelfde browser.
+
+```yaml
+type: custom:top2000-wrapped-card
+style: top2000
+```

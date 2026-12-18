@@ -27,7 +27,7 @@
 
 **Personal dashboard**
 - Customizable Control Center with separate desktop, mobile and fullscreen layouts and compact view.
-- Sixteen standalone dashboard cards, optional sidebar and Home button, non-admin access.
+- Seventeen standalone dashboard cards in beta 2 (sixteen in stable), optional sidebar and Home button, non-admin access.
 - Live radio on Home Assistant media players, holiday themes, AWTRIX and automation blueprints.
 
 **Rankings and statistics**
@@ -136,7 +136,7 @@ Fullscreen fills the local monitor or TV screen; it does not cast or stream the 
 
 ### 5. Create your own dashboard (optional)
 
-Open Edit dashboard → Add card and search for **Top 2000**. Choose one of the sixteen cards. Entities are prefilled where possible. See the [dashboard card guide](documentatie/dashboardkaarten.en.md).
+Open Edit dashboard → Add card and search for **Top 2000**. Choose one of the seventeen cards in beta 2. Entities are prefilled where possible. See the [dashboard card guide](documentatie/dashboardkaarten.en.md).
 
 ### Using live radio
 

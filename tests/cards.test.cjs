@@ -12,10 +12,11 @@ class Element {
   }
 }
 const window = {};
+const cardStorage=new Map();
 const pendingArtwork=[];
 class ArtworkLoader {set src(value){this.url=value;pendingArtwork.push(this);}}
 vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/cards.js"),"utf8"), {
-  HTMLElement:Element, Image:ArtworkLoader, URL, window, CustomEvent:class {constructor(type,opts){this.type=type;Object.assign(this,opts);}}, document:{createElement(tag){if(classes.has(tag))return new (classes.get(tag))();return {listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}};}}, customElements:{get:k=>classes.get(k),define:(k,v)=>classes.set(k,v)}
+  HTMLElement:Element, Image:ArtworkLoader, URL, window, localStorage:{getItem:key=>cardStorage.get(key)??null}, CustomEvent:class {constructor(type,opts){this.type=type;Object.assign(this,opts);}}, document:{createElement(tag){if(classes.has(tag))return new (classes.get(tag))();return {listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}};}}, customElements:{get:k=>classes.get(k),define:(k,v)=>classes.set(k,v)}
 });
 const states = {};
 for (const [role, attrs] of Object.entries({
@@ -32,9 +33,9 @@ function card(kind,config={}) {
   const c=new (classes.get("top2000-"+kind+"-card"))();
   c.setConfig(config);c.hass={states};return c.shadowRoot.innerHTML;
 }
-test("all sixteen cards register and render",()=>{
-  assert.equal(classes.size,19);assert.equal(window.customCards.length,16);
-  for(const kind of ["now-playing","countdown","program","progress","next-tracks","status","test","radio","votes","ranking","vote-progress","favorites","recent-tracks","vote-statistics","timeline","insights"])assert.match(card(kind),/<ha-card(?: | >|>)/);
+test("all seventeen cards register and render",()=>{
+  assert.equal(classes.size,20);assert.equal(window.customCards.length,17);
+  for(const kind of ["now-playing","countdown","program","progress","next-tracks","status","test","radio","votes","ranking","vote-progress","favorites","recent-tracks","vote-statistics","timeline","insights","wrapped"])assert.match(card(kind),/<ha-card(?: | >|>)/);
 });
 test("automatic role detection and escaping",()=>assert.match(card("now-playing"),/Example &amp; &lt;artist&gt;/));
 test("explicit entity selection",()=>assert.match(card("now-playing",{nowplaying:"sensor.nonexistent"}),/Geen gegevens beschikbaar/));
@@ -1317,4 +1318,93 @@ test("Wrapped rejects stale results when switching users or instances",async()=>
   resolvers[1]({year:2026,observed_count:0,years:[2026],status:"countdown"});
   await new Promise(resolve=>setImmediate(resolve));
   assert.match(c.shadowRoot.innerHTML,/Nog geen live-nummers/);
+});
+
+test("Wrapped demo is fictional on every slide and does not request or change real observations", async()=>{
+  const C=classes.get("top2000-wrapped"),c=new C(),calls=[];
+  const data={year:2026,observed_count:7,coverage:.35,unique_artists:3,votes:[]};
+  const h={user:{id:"a"},callWS:async req=>{calls.push(req);return data;}};
+  c.configure(h,"sensor.now",2026,7,"live",true);
+  await new Promise(resolve=>setImmediate(resolve));
+  c.nodes["wrapped-demo"].onclick();
+  for(let i=0;i<5;i++){
+    assert.match(c.shadowRoot.innerHTML,/DEMO · Fictieve gegevens/);
+    assert.equal(c.view,"demo");
+    assert.equal(c.data,data);
+    assert.equal(calls.length,1);
+    c.nodes["wrapped-next"].onclick();
+  }
+  assert.equal(c.view,"overview");
+  assert.doesNotMatch(c.shadowRoot.innerHTML,/Neon Horizon/);
+  assert.equal(c.data,data);
+  assert.equal(calls.length,1);
+});
+
+test("Wrapped demo is available while an initial request is pending and rejects late results", async()=>{
+  const C=classes.get("top2000-wrapped"),c=new C(),resolvers=[];
+  const h={user:{id:"a"},callWS:()=>new Promise(resolve=>resolvers.push(resolve))};
+  c.configure(h,"sensor.now",2026,0,"countdown",true);
+  c.nodes["wrapped-demo"].onclick();
+  resolvers[0]({year:2026,observed_count:99});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(c.data,null);
+  assert.equal(c.view,"demo");
+  c.nodes["wrapped-close"].onclick();
+  assert.equal(resolvers.length,2);
+  resolvers[1]({year:2026,observed_count:0});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.match(c.shadowRoot.innerHTML,/Nog geen live-nummers/);
+});
+
+test("Wrapped actual presentation is stable during updates and has no inaccessible vote slide", async()=>{
+  const C=classes.get("top2000-wrapped"),c=new C(),calls=[];
+  let count=2;
+  const h={user:{id:"a"},callWS:async req=>{calls.push(req);return {year:2026,observed_count:count,coverage:.1,unique_artists:1,top_artists:[{artist:"<Artist>",count:2}],days:[],best_track:{position:5,artist:"<Artist>",title:"Song & title"},votes:[]};}};
+  c.configure(h,"sensor.now",2026,count,"live",true);
+  await new Promise(resolve=>setImmediate(resolve));
+  c.nodes["wrapped-present"].onclick();
+  assert.match(c.shadowRoot.innerHTML,/1 \/ 4/);
+  c.nodes["wrapped-next"].onclick();
+  assert.match(c.shadowRoot.innerHTML,/&lt;Artist&gt;/);
+  c.nodes["wrapped-prev"].onclick();
+  count=3;c.configure(h,"sensor.now",2026,count,"live",true);
+  assert.equal(calls.length,1);
+  assert.equal(c.presentationData.observed_count,2);
+  c.nodes["wrapped-close"].onclick();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(c.data.observed_count,3);
+  assert.equal(calls.length,2);
+  c.nodes["wrapped-present"].onclick();
+  c.configure({...h,user:{id:"b"}},"sensor.now",2026,count,"live",true);
+  assert.equal(c.view,"overview");assert.equal(c.presentationData,null);
+});
+
+test("Wrapped standalone card resolves the instance and keeps the child across updates",async()=>{
+  const C=classes.get("top2000-wrapped-card"),c=new C(),calls=[];
+  const id="sensor.wrapped";
+  const h={states:{[id]:{entity_id:id,state:"ok",attributes:{top2000_role:"nowplaying",year:2026,timeline_count:1,phase:"live"}}},user:{id:"a"},callWS:async req=>{calls.push(req);return {year:req.year,observed_count:1};}};
+  c.setConfig({title:"My Wrapped"});c.hass=h;
+  const child=c.wrapped;
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(calls[0].entity_id,id);
+  assert.equal(calls[0].year,2026);
+  assert.match(c.shadowRoot.innerHTML,/My Wrapped/);
+  c.hass={...h};assert.equal(c.wrapped,child);assert.equal(calls.length,1);
+});
+
+test("Wrapped standalone spoiler-free preference hides active demo without fetching",async()=>{
+  const C=classes.get("top2000-wrapped-card"),c=new C(),calls=[];
+  const id="sensor.wrapped", key="top2000.spoiler.v1.test-shield";
+  const h={states:{[id]:{entity_id:id,state:"ok",attributes:{top2000_role:"nowplaying",year:2026,timeline_count:0}}},user:{id:"test-shield"},callWS:async req=>{calls.push(req);return {year:req.year,observed_count:0};}};
+  c.setConfig({});c.hass=h;
+  await new Promise(resolve=>setImmediate(resolve));
+  c.wrapped.startPresentation(true);
+  assert.equal(c.wrapped.view,"demo");
+  cardStorage.set(key,"true");
+  try{
+    c.hass=h;
+    assert.equal(c.wrapped,null);
+    assert.match(c.shadowRoot.innerHTML,/verborgen in spoilervrije modus/);
+    assert.equal(calls.length,1);
+  }finally{cardStorage.delete(key);}
 });
