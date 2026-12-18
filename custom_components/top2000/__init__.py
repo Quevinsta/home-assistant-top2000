@@ -365,6 +365,7 @@ async def websocket_timeline(hass, connection, msg):
     vol.Required("type"): "top2000/wrapped",
     vol.Required("entity_id"): str,
     vol.Required("year"): vol.All(int, vol.Range(min=1999, max=2100)),
+    vol.Optional("position"): vol.All(int, vol.Range(min=1, max=2000)),
 })
 @websocket_api.async_response
 async def websocket_wrapped(hass, connection, msg):
@@ -374,6 +375,20 @@ async def websocket_wrapped(hass, connection, msg):
             or not entity.unique_id.endswith("_nowplaying")
             or not connection.user.permissions.check_entity(entity_id, POLICY_READ)):
         connection.send_error(msg["id"], "unauthorized", "Geen toegang")
+        return
+    if "position" in msg:
+        entry = hass.config_entries.async_get_entry(entity.config_entry_id)
+        if entry is not None:
+            try:
+                cover = await lees_api(async_get_clientsession(hass), entry.data["url"].rstrip("/"),
+                                       "wrapped-artwork", params={"year":msg["year"], "position":msg["position"]})
+                if (cover["year"] == msg["year"] and cover["position"] == msg["position"]
+                        and connection.user.permissions.check_entity(entity_id, POLICY_READ)):
+                    connection.send_result(msg["id"], cover)
+                    return
+            except (ClientError, asyncio.TimeoutError, ValueError, TypeError, KeyError):
+                pass
+        connection.send_error(msg["id"], "not_found", "Hoes niet beschikbaar")
         return
     history = hass.data.get("top2000_timeline", {}).get(entity.config_entry_id)
     if history is None:

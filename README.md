@@ -20,7 +20,7 @@
 > Onafhankelijk communityproject van Quevinsta. Huidige stabiele versie: [**v1.9.9**](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.9) voor zowel de app als de integratie. De officiële ranglijst en uurplanning van 2026 zijn beschikbaar. De live-uitzending van 2026 is nog niet in de praktijk getest.
 
 
-**In ontwikkeling (2.0.0-beta.3):** persoonlijk Wrapped op basis van je stemlijst, algemeen editieoverzicht en een deelbare PNG. Werkt zodra de ranglijst en stemlijst beschikbaar zijn; geen persoonlijke luistertracking.
+**In ontwikkeling (2.0.0-beta.4):** persoonlijk Wrapped op basis van je stemlijst, algemeen editieoverzicht met albumhoezen, fullscreenpresentatie en een deelbare Story-PNG (9:16). Werkt zodra de ranglijst en stemlijst beschikbaar zijn; geen persoonlijke luistertracking.
 
 ## Functies
 
@@ -31,7 +31,7 @@
 
 **Persoonlijk dashboard**
 - Aanpasbaar Control Center met afzonderlijke desktop-, mobiele en fullscreenindeling en compacte weergave.
-- Zeventien losse dashboardkaarten in bèta 3 (zestien in de stabiele versie), optionele zijbalk en Home-knop, toegang voor gewone gebruikers.
+- Zeventien losse dashboardkaarten in bèta 4 (zestien in de stabiele versie), optionele zijbalk en Home-knop, toegang voor gewone gebruikers.
 - Live radio via Home Assistant-mediaspelers, feestdagenthema’s, AWTRIX en automatiseringsblueprints.
 
 **Ranglijsten en statistieken**
@@ -140,7 +140,7 @@ De fullscreenmodus is een schermvullende weergave voor een monitor of tv; deze f
 
 ### 5. Maak je eigen dashboard (optioneel)
 
-Open Dashboard bewerken → Kaart toevoegen en zoek op **Top 2000**. Kies een van de zeventien kaarten in bèta 3. De entiteiten worden automatisch ingevuld waar mogelijk. Zie de [handleiding dashboardkaarten](documentatie/dashboardkaarten.md).
+Open Dashboard bewerken → Kaart toevoegen en zoek op **Top 2000**. Kies een van de zeventien kaarten in bèta 4. De entiteiten worden automatisch ingevuld waar mogelijk. Zie de [handleiding dashboardkaarten](documentatie/dashboardkaarten.md).
 
 ### Live radio gebruiken
 

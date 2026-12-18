@@ -1863,6 +1863,24 @@ def wrapped_vote_stats(vote, edition, indexes):
     }
 
 
+@app.route("/wrapped-artwork")
+@database_lezer
+def wrapped_artwork():
+    """Resolve artwork using an official edition and rank, never arbitrary input."""
+    try:
+        edition = int(request.args["year"])
+        position = int(request.args["position"])
+    except (ValueError, KeyError):
+        return jsonify(error="Ongeldige notering"), 400
+    if not ARCHIVE_MIN_YEAR <= edition <= 2100 or not 1 <= position <= 2000:
+        return jsonify(error="Ongeldige notering"), 400
+    track = next((t for t in insight_tracks.get(edition, []) if t["position"] == position), None)
+    if track is None:
+        return jsonify(error="Notering niet gevonden"), 404
+    url = cover_url(track["artist"], track["title"], priority=2)
+    return jsonify(year=edition, position=position, cover_url=url if artwork_id(url) else None)
+
+
 @app.route("/wrapped-summary")
 @database_lezer
 def wrapped_summary():

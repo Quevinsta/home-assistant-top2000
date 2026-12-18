@@ -692,25 +692,26 @@ if(!customElements.get("top2000-timeline"))customElements.define("top2000-timeli
 
 // The local observation summary is intentionally not a personal listening tracker.
 class Top2000Wrapped extends HTMLElement {
-  constructor(){super();this.attachShadow({mode:"open"});this.seq=0;this.view="overview";this.slide=0;}
+  constructor(){super();this.attachShadow({mode:"open"});this.seq=0;this.view="overview";this.slide=0;this.artworkSession=0;this.artworkCache=new Map();}
   configure(hass,entity,year,count,phase,open){
     const changed=entity!==this.entity || year!==this.edition || hass.user?.id!==this._hass?.user?.id;
     const voteId=hass.states?idFor(hass,{nowplaying:entity},"votes"):undefined;
     const voteLists=hass.states?.[voteId]?.attributes?.lists;
     const voteSignature=JSON.stringify(Array.isArray(voteLists)?voteLists.map(v=>[v.label,(v.tracks||[]).map(x=>[x.artist,x.title,x.position])]):null);
     if(this.voteSignature&&this.voteSignature!=="null"&&voteSignature==="null"){
-      this.view="overview";this.presentationData=null;this.reset();
+      this.exitFullscreen(false);this.artworkSession++;this.view="overview";this.presentationData=null;this.reset();
     }
     const updated=count!==this.count || phase!==this.phase || voteSignature!==this.voteSignature;
     this.voteSignature=voteSignature;
     this._hass=hass;this.entity=entity;this.edition=year;this.count=count;this.phase=phase;
-    if(changed){this.year=year;this.selectedVote=0;this.view="overview";this.presentationData=null;this.reset();this.render();}
+    if(changed){this.year=year;this.selectedVote=0;this.exitFullscreen(false);this.artworkSession++;this.view="overview";this.presentationData=null;this.reset();this.render();}
     else if(updated&&this.year===year)this.reset();
     this.setOpen(open);
   }
   reset(){this.seq++;this.data=null;this.error=false;this.loading=false;}
   setOpen(open){
     this.open=open;
+    if(!open&&this.fullscreenSurface)this.exitFullscreen();
     if(open&&this.view==="overview"&&!this.data&&!this.error&&!this.loading)this.load();
   }
   async load(){
@@ -744,8 +745,88 @@ class Top2000Wrapped extends HTMLElement {
         decades:[{decade:1980,count:471},{decade:1990,count:390}],unknown_release_year:5,new_entries:93,removed_entries:93,rises:rise,falls:fall}
     }:this.data;
     this.presentationVote=demo?0:(this.selectedVote||0);this.presentationMode=mode;
+    this.artworkSession++;this.artworkCache.clear();
     this.seq++;this.loading=false;this.view=demo?"demo":"presentation";this.slide=0;
     this.render();this.shadowRoot.getElementById("wrapped-next")?.focus?.();
+  }
+  disconnectedCallback(){
+    Promise.resolve().then(()=>{if(!this.isConnected){this.artworkSession++;this.exitFullscreen(false);}});
+  }
+  enterFullscreen(){
+    if(this.fullscreenSurface||!this.presentationData)return;
+    const surface=document.createElement("div");
+    surface.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#071923;overflow:auto;color:white;font:16px system-ui,sans-serif";
+    surface.setAttribute("role","dialog");surface.setAttribute("aria-modal","true");surface.setAttribute("aria-label","Wrapped");
+    this.fullscreenRoot=surface.attachShadow({mode:"open"});this.fullscreenSurface=surface;
+    document.body.appendChild(surface);
+    this.fullscreenChange=()=>{if(document.fullscreenElement===surface)this.nativeFullscreen=true;else if(this.nativeFullscreen)this.exitFullscreen();};
+    this.fullscreenKey=e=>{if(e.key==="Escape"){e.preventDefault();this.exitFullscreen();}};
+    document.addEventListener("fullscreenchange",this.fullscreenChange);
+    document.addEventListener("keydown",this.fullscreenKey);
+    this.render();
+    this.fullscreenRoot.getElementById("wrapped-fullscreen")?.focus?.();
+    try{surface.requestFullscreen?.()?.catch(()=>{});}catch{}
+  }
+  exitFullscreen(render=true){
+    const surface=this.fullscreenSurface;if(!surface)return;
+    this.fullscreenSurface=null;this.fullscreenRoot=null;this.nativeFullscreen=false;
+    document.removeEventListener("fullscreenchange",this.fullscreenChange);
+    document.removeEventListener("keydown",this.fullscreenKey);
+    if(document.fullscreenElement===surface){try{document.exitFullscreen?.()?.catch(()=>{});}catch{}}
+    surface.remove();
+    if(render){this.render();this.shadowRoot.getElementById("wrapped-fullscreen")?.focus?.();}
+  }
+  loadArtwork(root){
+    if(this.view!=="presentation"||!this.presentationData)return;
+    const session=this.artworkSession,year=this.presentationData.year;
+    const images=root.querySelectorAll?.("img[data-wrapped-rank]")||[];
+    for(const image of images){
+      const position=Number(image.dataset.wrappedRank);
+      if(!Number.isInteger(position)||position<1||position>2000)continue;
+      const apply=url=>{if(session!==this.artworkSession||!image.isConnected||!url)return;
+        image.onerror=()=>{image.onerror=null;image.src="/top2000-artwork-fallback.png";};
+        image.src=url;};
+      if(this.artworkCache.has(position)){const cached=this.artworkCache.get(position);if(cached)cached.then(url=>{if(url)apply(url);});continue;}
+      const lookup=async()=>{
+        for(let attempt=0;attempt<3;attempt++){
+          if(session!==this.artworkSession)return null;
+          try{
+            const r=await this._hass.callWS({type:"top2000/wrapped",entity_id:this.entity,year,position});
+            if(r?.year===year&&r.position===position&&typeof r.cover_url==="string"&&r.cover_url.startsWith("https://"))return r.cover_url;
+          }catch{return null;}
+          if(attempt<2)await new Promise(resolve=>setTimeout(resolve,1500*(attempt+1)));
+        }
+        return null;
+      };
+      const pending=lookup();this.artworkCache.set(position,pending);
+      pending.then(url=>{if(url)apply(url);else if(session===this.artworkSession)this.artworkCache.delete(position);});
+    }
+  }
+  highlights(t){
+    const d=this.presentationData,v=this.presentationMode==="personal"?d?.personal?.[this.presentationVote]:null,c=d?.chart;
+    const result=[];
+    const song=(label,x,delta="")=>{if(x)result.push([label,(delta?delta+" · ":"")+"#"+x.position+" · "+x.artist+" – "+x.title]);};
+    const leading=(rows,key)=>{if(!rows?.length)return null;const top=rows.filter(x=>x.count===rows[0].count);return top.map(x=>key==="decade"?x.decade+"s":x.artist).join(" / ")+" · "+top[0].count;};
+    if(v){
+      song(t("Hoogste notering","Highest rank"),v.best);
+      song(t("Grootste stijger","Biggest climber"),v.rise,v.rise?"↑ "+v.rise.change:"");
+      song(t("Grootste daler","Biggest faller"),v.fall,v.fall?"↓ "+Math.abs(v.fall.change):"");
+      if(v.top_artists?.length)result.push([t("Meest gekozen artiesten","Most-voted artists"),leading(v.top_artists,"artist")]);
+      if(v.decades?.length)result.push([t("Favoriet decennium","Favourite decade"),leading(v.decades,"decade")]);
+      if(v.newcomers!=null)result.push([t("Nieuw of terug","New or returning"),String(v.newcomers.length)]);
+      if(v.debuts!=null)result.push([t("Debutanten","Debuts"),String(v.debuts.length)]);
+      if(v.previous)result.push([String(v.previous.year),v.previous.matched+" / "+v.previous.total+" "+t("genoteerd","charted")]);
+      if(v.ambiguous)result.push([t("Onzekere matches","Uncertain matches"),String(v.ambiguous)]);
+    }else if(c){
+      song(t("Nummer één","Number one"),c.winner);
+      song(t("Grootste stijger","Biggest climber"),c.rises,c.rises?"↑ "+c.rises.change:"");
+      song(t("Grootste daler","Biggest faller"),c.falls,c.falls?"↓ "+Math.abs(c.falls.change):"");
+      if(c.top_artists?.length)result.push([t("Meeste noteringen","Most entries"),leading(c.top_artists,"artist")]);
+      if(c.decades?.length)result.push([t("Grootste decennium","Largest decade"),leading([...c.decades].sort((a,b)=>b.count-a.count),"decade")]);
+      if(c.new_entries!=null)result.push([t("Nieuw of terug","New or returning"),String(c.new_entries)]);
+      if(c.removed_entries!=null)result.push([t("Verdwenen","Removed"),String(c.removed_entries)]);
+    }
+    return result;
   }
   // Export only the explicitly selected public-facing figures, not a list name,
   // entity ID, address, raw archive or account information. No external images.
@@ -758,24 +839,27 @@ class Top2000Wrapped extends HTMLElement {
     return {heading:v?t("Mijn Top 2000","My Top 2000"):t("Top 2000 editie","Top 2000 edition"),year:d.year,
       demo:this.view==="demo",metrics:v?[[v.matched+" / "+v.total,t("Stemmen in de lijst","Votes in the chart")],[String(v.top100),t("In de top 100","In the top 100")]]:
         [[String(c?.total??0),t("Nummers","Tracks")],[String(c?.artist_count??0),t("Artiesten","Artists")]],
-      track:top?{position:top.position,artist:top.artist,title:top.title}:null};
+      track:top?{position:top.position,artist:top.artist,title:top.title}:null,highlights:this.highlights(t)};
   }
   downloadShare(t){
     const data=this.shareContent(t);if(!data)return;
     try{
-      const canvas=document.createElement("canvas");canvas.width=1080;canvas.height=1350;
+      const canvas=document.createElement("canvas");canvas.width=1080;canvas.height=1920;
       const ctx=canvas.getContext("2d");if(!ctx)throw Error("Canvas");
-      const gradient=ctx.createLinearGradient(0,0,1080,1350);gradient.addColorStop(0,"#102c35");gradient.addColorStop(1,"#071923");ctx.fillStyle=gradient;ctx.fillRect(0,0,1080,1350);
+      const gradient=ctx.createLinearGradient(0,0,1080,1920);gradient.addColorStop(0,"#102c35");gradient.addColorStop(1,"#071923");ctx.fillStyle=gradient;ctx.fillRect(0,0,1080,1920);
       ctx.fillStyle="#ce0921";ctx.fillRect(0,0,1080,24);
       const draw=(text,x,y,size,color="#fff",weight="600",maxWidth=900)=>{ctx.font=weight+" "+size+"px system-ui, sans-serif";ctx.fillStyle=color;let value=String(text);while(value.length>1&&ctx.measureText(value).width>maxWidth)value=value.slice(0,-2)+"…";ctx.fillText(value,x,y);};
-      draw("TOP 2000  /  WRAPPED",80,120,34,"#ff6876","800");draw(data.heading,80,235,65);draw(data.year,80,330,74,"#ff6876","800");
-      data.metrics.forEach(([value,label],i)=>{const y=475+i*210;draw(value,80,y,100,"#fff","800");draw(label,80,y+58,39,"#b4cbd0");});
-      if(data.track){draw("#"+data.track.position,80,990,78,"#ff6876","800");draw(data.track.artist,80,1080,58);draw(data.track.title,80,1150,40,"#e0edf0");}
-      draw(data.demo?t("DEMO · FICTIEVE GEGEVENS","DEMO · FICTIONAL DATA"):"Top 2000 · Quevinsta",80,1280,30,"#b4cbd0");
+      ctx.fillStyle="#a80d20";ctx.fillRect(0,0,1080,350);
+      draw("TOP 2000  /  WRAPPED",80,105,34,"#fff","800");draw(data.heading,80,224,65);draw(data.year,80,310,68,"#fff","800");
+      data.metrics.forEach(([value,label],i)=>{const y=390+i*225;ctx.fillStyle="#ffffff12";ctx.fillRect(64,y,952,190);draw(value,92,y+100,88,"#ff6876","800");draw(label,92,y+157,36,"#e0edf0");});
+      if(data.track){draw("#"+data.track.position,80,1010,76,"#ff6876","800");draw(data.track.artist,80,1090,52);draw(data.track.title,80,1150,40,"#e0edf0");}
+      data.highlights.slice(1,6).forEach(([label,value],i)=>{const y=1220+i*112;draw(label,80,y,28,"#b4cbd0");draw(value,80,y+46,35,"#fff","700");});
+      draw(data.demo?t("DEMO · FICTIEVE GEGEVENS","DEMO · FICTIONAL DATA"):"Top 2000 · Quevinsta",80,1850,30,"#b4cbd0");
       const link=document.createElement("a");link.download="top2000-wrapped-"+data.year+(data.demo?"-demo":"")+".png";link.href=canvas.toDataURL("image/png");link.click();
-    }catch{const status=this.shadowRoot.getElementById("wrapped-share-status");if(status)status.textContent=t("Download niet beschikbaar in deze browser.","Download unavailable in this browser.");}
+    }catch{const status=(this.fullscreenRoot||this.shadowRoot).getElementById("wrapped-share-status");if(status)status.textContent=t("Download niet beschikbaar in deze browser.","Download unavailable in this browser.");}
   }
   closePresentation(){
+    this.exitFullscreen(false);this.artworkSession++;this.artworkCache.clear();
     this.view="overview";this.presentationData=null;this.slide=0;
     this.render();if(this.open&&!this.data&&!this.error)this.load();
     this.shadowRoot.getElementById("wrapped-demo")?.focus?.();
@@ -784,7 +868,8 @@ class Top2000Wrapped extends HTMLElement {
     const d=this.presentationData, demo=this.view==="demo";
     const metric=(value,label)=>'<strong class="big">'+esc(value)+'</strong><p>'+esc(label)+'</p>';
     const v=this.presentationMode==="personal"?d.personal?.[this.presentationVote]:null,c=d.chart;
-    const track=(x)=>x?metric("#"+x.position,x.artist)+'<p class="track">'+esc(x.title)+'</p>':"";
+    const track=(x)=>x?'<div class="track-feature"><img alt="" referrerpolicy="no-referrer" src="/top2000-artwork-fallback.png" data-wrapped-rank="'+esc(x.position)+'"><div>'+metric("#"+x.position,x.artist)+'<p class="track">'+esc(x.title)+'</p></div></div>':"";
+    const summary=()=>'<div class="summary-grid">'+this.highlights(t).map(([label,value])=>'<div class="summary-item"><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong></div>').join("")+'</div>';
     const rows=(items)=>{const max=Math.max(1,...items.map(x=>Number(x.count)||0));return items.map(x=>'<div class="distribution"><div class="item"><span>'+esc(x.artist||x.decade+"s")+'</span><b>'+esc(x.count)+'</b></div><div class="bar" aria-hidden="true"><i style="width:'+Math.max(0,Math.min(100,(Number(x.count)||0)*100/max))+'%"></i></div></div>').join("");};
     const songs=(items)=>'<div class="song-list">'+items.slice(0,35).map(x=>'<div class="item"><span>'+esc(x.artist)+' – '+esc(x.title)+'</span><b>#'+esc(x.position)+'</b></div>').join("")+'</div>';
     const slides=[];
@@ -800,7 +885,7 @@ class Top2000Wrapped extends HTMLElement {
       if(v.newcomers?.length)slides.push([t("Niet genoteerd in de vorige editie","Not in the previous edition"),metric(v.newcomers.length,t("stemmen terug of nieuw in de lijst","votes returning or new to the chart"))+songs(v.newcomers)]);
       if(v.debuts?.length)slides.push([t("Voor het eerst in de Top 2000","First time in the Top 2000"),metric(v.debuts.length,t("debutanten uit jouw stemlijst","debuts from your voting list"))+songs(v.debuts)]);
       if(v.previous)slides.push([t("Vergeleken met vorig jaar","Compared with last year"),metric(v.matched+" / "+v.total,d.year)+'<p>'+esc(v.previous.matched)+' / '+esc(v.previous.total)+' · '+esc(v.previous.year)+'</p><p>'+t("Vergelijking met de opgeslagen stemlijst met dezelfde naam.","Comparison with the saved voting list of the same name.")+'</p>']);
-      slides.push([t("Jouw Top 2000 in één beeld","Your Top 2000 in one image"),metric(v.matched+" / "+v.total,t("stemmen genoteerd","votes charted"))+'<p>'+esc(v.top100)+' '+t("in de top 100","in the top 100")+'</p>'+track(v.best)]);
+      slides.push([t("Jouw Top 2000 in één beeld","Your Top 2000 in one image"),metric(v.matched+" / "+v.total,t("stemmen genoteerd","votes charted"))+'<p>'+esc(v.top100)+' '+t("in de top 100","in the top 100")+'</p>'+summary()]);
     }else if(c){
       slides.push([t("De lijst in cijfers","The chart in numbers"),metric(c.total,t("nummers","tracks"))+'<p>'+esc(c.artist_count)+' '+t("unieke artiesten","unique artists")+'</p>']);
       if(c.winner)slides.push([t("De nummer één","The number one"),track(c.winner)]);
@@ -809,28 +894,35 @@ class Top2000Wrapped extends HTMLElement {
       if(c.new_entries!=null)slides.push([t("Verschuivingen in de lijst","Changes in the chart"),metric(c.new_entries,t("niet in de vorige editie","not in the previous edition"))+'<p>'+esc(c.removed_entries)+' '+t("verdwenen","removed")+'</p>']);
       if(c.rises)slides.push([t("Grootste stijger","Biggest climber"),metric("↑ "+c.rises.change,t("plaatsen gestegen","places up"))+track(c.rises)]);
       if(c.falls)slides.push([t("Grootste daler","Biggest faller"),metric("↓ "+Math.abs(c.falls.change),t("plaatsen gedaald","places down"))+track(c.falls)]);
-      slides.push([t("De editie in één beeld","The edition in one image"),metric(c.total,t("nummers","tracks"))+track(c.winner)]);
+      slides.push([t("De editie in één beeld","The edition in one image"),metric(c.total,t("nummers","tracks"))+'<p>'+esc(c.artist_count)+' '+t("unieke artiesten","unique artists")+'</p>'+summary()]);
     }
     const current=slides[this.slide];
-    this.shadowRoot.innerHTML=`<style>
+    const root=this.fullscreenRoot||this.shadowRoot;
+    if(this.fullscreenRoot)this.shadowRoot.innerHTML='<p role="status">'+t("Wrapped wordt fullscreen weergegeven.","Wrapped is shown fullscreen.")+'</p>';
+    root.innerHTML=`<style>
       :host{display:block;min-width:0;margin-top:12px;color:inherit;font:inherit}
       .story{box-sizing:border-box;min-width:0;padding:clamp(16px,4%,32px);border-radius:16px;background:radial-gradient(ellipse at 100% 0%,#26606b 0,transparent 58%),linear-gradient(145deg,#102c35,#071923 75%);color:#fff;border:1px solid #ffffff25;overflow-wrap:anywhere}
       .story[data-scene="1"]{background:radial-gradient(ellipse at 100% 0%,#9f172b 0,transparent 65%),linear-gradient(145deg,#301625,#101a27)}.story[data-scene="2"]{background:radial-gradient(ellipse at 0% 100%,#1d6773 0,transparent 65%),linear-gradient(145deg,#122631,#091722)}.story-head,.actions,.item,.day{display:flex;align-items:center;justify-content:space-between;gap:12px}.story-head,.actions{flex-wrap:wrap}.story-head strong{font-size:19px}.demo{display:block;background:#f9d76d;color:#292211;border-radius:8px;padding:8px 12px;margin:12px 0;font-weight:650;font-size:13px}.steps{display:flex;gap:5px;margin:18px 0}.steps i{height:4px;flex:1;background:#ffffff30;border-radius:4px}.steps i.done{background:#ff6574}
       .slide{min-height:220px;display:flex;flex-direction:column;justify-content:center;animation:wrapped-in .24s ease-out}.slide h2{margin:0 0 16px;font-size:clamp(19px,4vw,32px);line-height:1.2}.big{font-size:clamp(42px,8vw,76px);line-height:1;color:#ff6574;font-variant-numeric:tabular-nums}.slide p{margin:8px 0;color:#e0edf0;line-height:1.5}.track{font-weight:600;font-size:20px}.item,.day{padding:9px 0;border-bottom:1px solid #ffffff25}.song-list{max-height:320px;overflow:auto;scrollbar-width:thin}.distribution{margin-bottom:10px}.distribution .item{border:0;padding:4px 0}.distribution .bar{height:5px}.item b{text-align:right;flex-shrink:0}.item small{display:block;color:#b4cbd0}.bar{height:10px;flex:1;background:#ffffff16;border-radius:10px;overflow:hidden}.bar i{display:block;height:100%;background:#ff6574}.day b{min-width:32px;text-align:right}
       button{font:inherit;background:#183c46;color:#fff;border:1px solid #ffffff40;border-radius:9px;padding:9px 14px;cursor:pointer}button:disabled{opacity:.45;cursor:default}button:focus-visible{outline:2px solid #fff;outline-offset:3px}#wrapped-next{background:#be1020}.actions{margin-top:20px}.note{font-size:12px;color:#b4cbd0;line-height:1.5;margin:16px 0 0}
+      .story-tools{display:flex;gap:8px;flex-wrap:wrap}.story{container-type:inline-size}.track-feature{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:clamp(12px,4cqw,35px);align-items:center;margin:15px 0}.track-feature img{width:100%;max-width:320px;aspect-ratio:1;object-fit:cover;border-radius:14px;box-shadow:0 12px 30px #0005}.track-feature p{font-size:clamp(16px,3cqw,30px)}.track-feature .big{font-size:clamp(36px,8cqw,80px)}.summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;margin-top:12px}.summary-item{background:#ffffff10;border:1px solid #ffffff20;border-radius:12px;padding:12px;min-width:0}.summary-item small{display:block;color:#b4cbd0;margin-bottom:7px}.summary-item strong{display:block;line-height:1.35}.story[data-scene="cover"]{background:radial-gradient(ellipse at 0% 40%,#a41b2d,transparent 65%),#0b202a}.story[data-scene="distribution"]{background:radial-gradient(ellipse at 100% 100%,#1d6773,transparent 65%),#102c35}.story[data-scene="summary"]{background:linear-gradient(145deg,#172e3b,#311a29)}button{min-height:44px}.story-head,.actions{gap:8px}.big{font-size:clamp(32px,9cqw,76px)}.story-tools button{min-width:0}
+      ${this.fullscreenRoot?":host{min-height:100%;margin:0;display:grid;place-items:center;box-sizing:border-box;padding:clamp(8px,2vw,24px)}.story{width:100%;max-width:1150px;margin:auto;box-sizing:border-box}.slide{min-height:min(42vh,420px)}":""}
+      @container(max-width:420px){.track-feature{grid-template-columns:1fr}.track-feature img{max-width:190px;margin:auto}.summary-grid{grid-template-columns:1fr}.story-tools{width:100%}.story-tools button{flex:1}.slide h2{font-size:22px}}
       @keyframes wrapped-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.slide{animation:none}}
-      </style><section class="story" data-scene="${this.slide%3}" aria-label="Wrapped"><div class="story-head"><strong>Wrapped ${esc(d.year)}</strong><button id="wrapped-close">${t("Terug naar overzicht","Back to overview")}</button></div>
+      </style><section class="story" data-scene="${current[1].includes("summary-grid")?"summary":current[1].includes("track-feature")?"cover":current[1].includes("distribution")?"distribution":this.slide%3}" aria-label="Wrapped"><div class="story-head"><strong>Wrapped ${esc(d.year)}</strong><div class="story-tools"><button id="wrapped-fullscreen">${this.fullscreenRoot?t("Fullscreen verlaten","Exit fullscreen"):t("Fullscreen","Fullscreen")}</button><button id="wrapped-close">${t("Terug naar overzicht","Back to overview")}</button></div></div>
       ${demo?'<div class="demo" role="status">'+t("DEMO · Fictieve gegevens, niet opgeslagen","DEMO · Fictional data, not saved")+'</div>':""}
       <div class="steps" aria-hidden="true">${slides.map((_,i)=>'<i class="'+(i<=this.slide?"done":"")+'"></i>').join("")}</div>
       <div class="slide" aria-live="polite"><h2>${esc(current[0])}</h2>${current[1]}</div>
       <div class="actions"><button id="wrapped-prev" ${this.slide===0?"disabled":""}>${t("Vorige","Previous")}</button><span>${this.slide+1} / ${slides.length}</span><button id="wrapped-next">${this.slide===slides.length-1?t("Afronden","Finish"):t("Volgende","Next")}</button></div>
-      ${this.slide===slides.length-1?'<div class="actions"><button id="wrapped-share">'+t("Download deelkaart (PNG)","Download share card (PNG)")+'</button><small id="wrapped-share-status" role="status">'+t("Zonder stemlijstnaam of accountgegevens.","Without voting-list name or account details.")+'</small></div>':""}
+      ${this.slide===slides.length-1?'<div class="actions"><button id="wrapped-share">'+t("Download Story (PNG)","Download Story (PNG)")+'</button><small id="wrapped-share-status" role="status">'+t("Zonder stemlijstnaam of accountgegevens.","Without voting-list name or account details.")+'</small></div>':""}
       <p class="note">${demo?t("Dit is alleen een voorbeeld van de presentatie.","This is only a presentation sample."):t("Gebaseerd op de officiële ranglijst en de gekozen stemlijst, niet op luistergedrag.","Based on the official chart and selected voting list, not listening behaviour.")}</p></section>`;
-    const share=this.shadowRoot.getElementById("wrapped-share");
+    const share=root.getElementById("wrapped-share");
     if(share)share.onclick=()=>this.downloadShare(t);
-    this.shadowRoot.getElementById("wrapped-close").onclick=()=>this.closePresentation();
-    this.shadowRoot.getElementById("wrapped-prev").onclick=()=>{if(this.slide>0){this.slide--;this.render();this.shadowRoot.getElementById(this.slide?"wrapped-prev":"wrapped-next")?.focus?.();}};
-    this.shadowRoot.getElementById("wrapped-next").onclick=()=>{if(this.slide===slides.length-1)this.closePresentation();else{this.slide++;this.render();this.shadowRoot.getElementById("wrapped-next")?.focus?.();}};
+    root.getElementById("wrapped-fullscreen").onclick=()=>this.fullscreenSurface?this.exitFullscreen():this.enterFullscreen();
+    root.getElementById("wrapped-close").onclick=()=>this.closePresentation();
+    root.getElementById("wrapped-prev").onclick=()=>{if(this.slide>0){this.slide--;this.render();root.getElementById(this.slide?"wrapped-prev":"wrapped-next")?.focus?.();}};
+    root.getElementById("wrapped-next").onclick=()=>{if(this.slide===slides.length-1)this.closePresentation();else{this.slide++;this.render();root.getElementById("wrapped-next")?.focus?.();}};
+    this.loadArtwork(root);
   }
   render(){
     const en=String(this._hass?.language||"nl").startsWith("en"), t=(nl,enText)=>en?enText:nl;

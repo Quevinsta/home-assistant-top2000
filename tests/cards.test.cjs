@@ -1333,7 +1333,7 @@ test("Wrapped demo is fictional on every slide and does not request or change re
     assert.equal(c.view,"demo");
     assert.equal(c.data,data);
     assert.equal(calls.length,1);
-    if(i===10){assert.match(c.shadowRoot.innerHTML,/Download deelkaart/);assert.equal(c.shareContent((nl,en)=>nl).demo,true);}
+    if(i===10){assert.match(c.shadowRoot.innerHTML,/Download Story/);assert.equal(c.shareContent((nl,en)=>nl).demo,true);}
     c.nodes["wrapped-next"].onclick();
   }
   assert.equal(c.view,"overview");
@@ -1436,7 +1436,7 @@ test("Wrapped PNG export draws locally and excludes private list label",()=>{
   const C=classes.get("top2000-wrapped"),c=new C(),drawn=[],clicks=[];
   const old=cardDocument.createElement;
   const ctx={createLinearGradient:()=>({addColorStop(){}}),fillRect(){},measureText:s=>({width:s.length*10}),fillText:s=>drawn.push(s)};
-  cardDocument.createElement=tag=>tag==="canvas"?{getContext:()=>ctx,toDataURL:type=>{assert.equal(type,"image/png");return "data:image/png;base64,example";}}:tag==="a"?{click(){clicks.push([this.download,this.href]);}}:old(tag);
+  cardDocument.createElement=tag=>tag==="canvas"?{getContext:()=>ctx,toDataURL(type){assert.equal(type,"image/png");assert.equal(this.width,1080);assert.equal(this.height,1920);return "data:image/png;base64,example";}}:tag==="a"?{click(){clicks.push([this.download,this.href]);}}:old(tag);
   try{
     c.view="presentation";c.presentationMode="personal";c.presentationVote=0;
     c.presentationData={year:2026,personal:[{label:"secret account name",total:35,matched:28,top100:6,best:{position:12,artist:"Artist",title:"Song"}}]};
@@ -1449,4 +1449,54 @@ test("Wrapped PNG export draws locally and excludes private list label",()=>{
     assert.equal(clicks[1][0],"top2000-wrapped-2026-demo.png");
     assert.ok(drawn.includes("DEMO · FICTIEVE GEGEVENS"));
   }finally{cardDocument.createElement=old;}
+});
+
+test("Wrapped Story highlights contain all available personal metrics and exclude list name",()=>{
+  const c=new (classes.get("top2000-wrapped"))();
+  c.startPresentation(true);
+  const highlights=c.highlights((nl,en)=>nl);
+  assert.equal(highlights.length,8);
+  assert.match(JSON.stringify(highlights),/613/);
+  assert.match(JSON.stringify(highlights),/172/);
+  assert.match(JSON.stringify(highlights),/1980s/);
+  c.slide=10;c.render();
+  assert.match(c.shadowRoot.innerHTML,/summary-grid/);
+  assert.match(c.shadowRoot.innerHTML,/Grootste daler/);
+  assert.match(c.shadowRoot.innerHTML,/Download Story/);
+});
+
+test("Wrapped artwork identity is fixed to edition and rank, demo never requests artwork",async()=>{
+  const c=new (classes.get("top2000-wrapped"))();
+  let resolve, calls=[];
+  const image={dataset:{wrappedRank:"12"},isConnected:true,src:"fallback"};
+  const root={querySelectorAll:()=>[image]};
+  c._hass={callWS:req=>{calls.push(req);return new Promise(r=>resolve=r);}};
+  c.entity="sensor.live";
+  c.startPresentation(true);c.loadArtwork(root);assert.equal(calls.length,0);
+  c.view="presentation";c.loadArtwork(root);
+  assert.equal(calls[0].year,2026);assert.equal(calls[0].position,12);
+  c.artworkSession++;
+  resolve({year:2026,position:12,cover_url:"https://i.scdn.co/image/test"});
+  await new Promise(r=>setImmediate(r));
+  assert.equal(image.src,"fallback");
+});
+
+test("Wrapped fullscreen portal returns to the same slide",()=>{
+  const c=new (classes.get("top2000-wrapped"))();
+  const old={...cardDocument},listeners={};
+  let removed=false;
+  const surface=new Element();
+  surface.style={};surface.setAttribute=()=>{};surface.remove=()=>{removed=true;};
+  cardDocument.createElement=()=>surface;
+  cardDocument.body={appendChild(){}};
+  cardDocument.addEventListener=(type,fn)=>listeners[type]=fn;
+  cardDocument.removeEventListener=type=>delete listeners[type];
+  try{
+    c.startPresentation(true);c.slide=2;c.render();c.enterFullscreen();
+    assert.equal(c.fullscreenSurface,surface);
+    assert.match(surface.shadowRoot.innerHTML,/Fullscreen verlaten/);
+    listeners.keydown({key:"Escape",preventDefault(){}});
+    assert.equal(c.fullscreenSurface,null);assert.equal(c.slide,2);assert.equal(removed,true);
+    assert.match(c.shadowRoot.innerHTML,/Hoogst|hoogst/);
+  }finally{Object.keys(cardDocument).forEach(k=>delete cardDocument[k]);Object.assign(cardDocument,old);}
 });

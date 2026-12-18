@@ -1,3 +1,8 @@
+## 2.0.0-beta.4
+
+- Wrapped: artwork for standout tracks, varied slides, fullscreen presentation, responsive layout and a recap of available highlights.
+- Local Story-size PNG (1080 × 1920), without voting-list names or account details.
+
 ## 2.0.0-beta.3
 
 - Wrapped now focuses on voting-list results: ranks, top 100, artists, decades, movements, new entries and earlier saved lists where available.

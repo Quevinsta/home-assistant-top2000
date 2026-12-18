@@ -1,5 +1,6 @@
 """Validatie en begrenzing van Top 2000 API-antwoorden."""
 import json
+from urllib.parse import urlsplit
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -7,6 +8,7 @@ VELDEN = {
     "day-planning": {"year": int, "days": list, "day": int, "status": str, "total": int, "offset": int, "page_size": int, "tracks": list},
     "artist-insights": {"artist": str, "years": list, "total": int, "unique_tracks": int, "tracks": list},
     "insights": {"years": list},
+    "wrapped-artwork": {"year": int, "position": int},
     "wrapped-summary": {"year": int, "years": list, "lists": list},
     "ranking": {"official": bool, "total": int, "offset": int, "tracks": list},
     "votes": {"year": int, "ready": bool, "lists": list},
@@ -63,6 +65,17 @@ def valideer(pad, gegevens):
             timestamp = airtime(track)
             if timestamp is None or timestamp.date().isoformat() != days[day]:
                 raise ValueError("Ongeldige tijdschatting")
+    if pad == "wrapped-artwork":
+        if type(gegevens["year"]) is not int or not 1999 <= gegevens["year"] <= 2100 or type(gegevens["position"]) is not int or not 1 <= gegevens["position"] <= 2000:
+            raise ValueError("Ongeldige Wrapped-hoes")
+        url = gegevens.get("cover_url")
+        if url is not None:
+            if not isinstance(url, str) or len(url) > 2048:
+                raise ValueError("Ongeldige hoes-URL")
+            parts = urlsplit(url)
+            if (parts.scheme != "https" or not parts.hostname or parts.username or parts.password or parts.port not in (None, 443)
+                    or not (parts.hostname.endswith(".mzstatic.com") or parts.hostname in {"npo-artistdb.b-cdn.net", "i.scdn.co"})):
+                raise ValueError("Ongeldige hoes-URL")
     if pad == "wrapped-summary":
         def number(value, low=0, high=2000):
             return type(value) is int and low <= value <= high

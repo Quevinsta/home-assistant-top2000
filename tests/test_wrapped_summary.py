@@ -81,3 +81,17 @@ class WrappedSummaryTests(unittest.TestCase):
         v=data["lists"][0]
         self.assertEqual(v["ambiguous"],1)
         self.assertEqual(v["matched"],3)
+
+    def test_artwork_uses_exact_edition_and_position(self):
+        with patch.object(server,"insight_tracks",self.editions), patch.object(server,"cover_url", return_value="https://i.scdn.co/image/test") as cover:
+            client=server.app.test_client()
+            result=client.get("/wrapped-artwork?year=2026&position=12")
+            self.assertEqual(result.status_code,200)
+            self.assertEqual(api.valideer("wrapped-artwork",result.json), {"year":2026,"position":12,"cover_url":"https://i.scdn.co/image/test"})
+            cover.assert_called_once_with("ABBA","A",priority=2)
+            self.assertEqual(client.get("/wrapped-artwork?year=2024&position=12").status_code,404)
+            self.assertEqual(client.get("/wrapped-artwork?year=2026&position=0").status_code,400)
+
+    def test_artwork_rejects_untrusted_url(self):
+        with self.assertRaises(ValueError):
+            api.valideer("wrapped-artwork",{"year":2026,"position":12,"cover_url":"https://unknown.example/image"})

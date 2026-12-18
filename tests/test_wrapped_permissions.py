@@ -67,3 +67,17 @@ class WrappedPermissionTests(IsolatedAsyncioTestCase):
         self.summary.side_effect = ClientError("old app")
         await self.endpoint(self.hass, self.connection, self.msg)
         self.connection.send_result.assert_called_once_with(1, {"year":2026,"years":[2026]})
+
+    async def test_artwork_does_not_read_votes_or_history(self):
+        self.connection.user.permissions.check_entity.return_value = True
+        self.summary.return_value={"year":2026,"position":12,"cover_url":None}
+        await self.endpoint(self.hass,self.connection,{**self.msg,"position":12})
+        self.report.assert_not_called()
+        self.assertEqual(self.summary.call_args.kwargs["params"],{"year":2026,"position":12})
+        self.connection.send_result.assert_called_once_with(1,self.summary.return_value)
+
+    async def test_artwork_invalid_identity_rejected(self):
+        self.connection.user.permissions.check_entity.return_value = True
+        self.summary.return_value={"year":2026,"position":13,"cover_url":None}
+        await self.endpoint(self.hass,self.connection,{**self.msg,"position":12})
+        self.connection.send_error.assert_called_once()

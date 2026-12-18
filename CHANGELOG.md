@@ -1,3 +1,8 @@
+## 2.0.0-beta.4
+
+- Wrapped: albumhoezen bij de belangrijkste nummers, gevarieerde dia’s, fullscreenpresentatie, mobiel passende indeling en compleet overzicht van beschikbare hoogtepunten.
+- Lokale PNG-deelkaart in Story-formaat (1080 × 1920), zonder stemlijstnaam of accountgegevens.
+
 ## 2.0.0-beta.3
 
 - Wrapped draait nu om de stemlijst: noteringen, top 100, artiesten, decennia, stijgers/dalers, nieuwkomers en eerdere stemlijsten indien beschikbaar.
