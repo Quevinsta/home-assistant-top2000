@@ -1511,6 +1511,35 @@ def artist_lookup():
     return jsonify(artist_insights(artist, insight_tracks))
 
 
+@app.route("/companion-schedule")
+@database_lezer
+def companion_schedule():
+    """Only public ranking data; personal selection stays in Home Assistant."""
+    now = datetime.now(TZ)
+    anchor = estimate_anchor()
+    ready = list_year == YEAR and len(positions) == 2000
+    rows = [dict(position=position, artist=track["artist"], title=track["title"],
+                 **airtime_fields(position, anchor))
+            for position, track in sorted(positions.items(), reverse=True)] if ready else []
+    return jsonify(year=YEAR, phase=phase_at(now, START, END), as_of=now.isoformat(),
+                   ready=ready, tracks=rows)
+
+
+@app.route("/companion-artwork")
+@database_lezer
+def companion_artwork():
+    try:
+        year = int(request.args["year"])
+        position = int(request.args["position"])
+    except (ValueError, KeyError):
+        return jsonify(error="Ongeldige notering"), 400
+    if year != YEAR or list_year != year or not 1 <= position <= 2000 or position not in positions:
+        return jsonify(error="Notering niet beschikbaar"), 404
+    track = positions[position]
+    url = cover_url(track["artist"], track["title"], priority=2)
+    return jsonify(year=year, position=position, cover_url=url if artwork_id(url) else None)
+
+
 @app.route("/day-planning")
 @database_lezer
 def day_planning():

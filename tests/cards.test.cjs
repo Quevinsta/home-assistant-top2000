@@ -1278,3 +1278,47 @@ test("desktop artwork classes apply only to desktop and have responsive tile-wid
   panel._tvMode=true;panel.render();
   assert.match(panel.shadowRoot.innerHTML,/<main class="tv-mode ">/);
 });
+
+function companionClass(){
+  let Companion;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8"),{
+    HTMLElement:Element,customElements:{get:()=>undefined,define:(n,c)=>{if(n==="top2000-companion")Companion=c;}}
+  });
+  return Companion;
+}
+function companionFixture(){
+  return {year:2026,phase:"countdown",ready:true,day:"2026-12-25",vote_lists:[{id:"v",label:"Mijn lijst"}],
+    favorite_lists:[{id:"f",label:"Favorite"}],selected_vote:"v",selected_favorite:null,
+    progress:{total:3,matched:2,observed:0},day_count:2,
+    upcoming:[{position:2000,artist:"<Artist>",title:"Song",voted:true,favorite:true,airtime_source:"official",
+      broadcast_start:"2026-12-25T00:00:00+01:00",broadcast_end:"2026-12-25T01:00:00+01:00"}]};
+}
+test("Companion renders escaped personal tracks, official windows and observed progress",async()=>{
+  const C=companionClass(),c=new C(),calls=[];
+  const hass={user:{id:"u"},states:{},callWS:async r=>{calls.push(r);return r.position?{year:2026,position:2000,cover_url:null}:companionFixture();}};
+  c.configure(hass,"sensor.first",{year:2026},"countdown",false);
+  assert.equal(calls.length,0);
+  c.configure(hass,"sensor.first",{year:2026},"countdown",true);
+  await new Promise(r=>setImmediate(r));
+  assert.match(c.shadowRoot.innerHTML,/&lt;Artist&gt;/);
+  assert.match(c.shadowRoot.innerHTML,/00:00–01:00/);
+  assert.match(c.shadowRoot.innerHTML,/0 \/ 3/);
+  assert.match(c.shadowRoot.innerHTML,/Stemlijst · Favoriet/);
+  assert.match(c.shadowRoot.innerHTML,/geen persoonlijke luistertijd/);
+  const count=calls.length;
+  c.configure(hass,"sensor.first",{year:2026},"countdown",true);
+  assert.equal(calls.length,count);
+  c.configure(hass,"sensor.first",{year:2026},"countdown",false);
+  assert.equal(c.shadowRoot.innerHTML,"");
+});
+test("Companion ignores a delayed personal result after a user change",async()=>{
+  const C=companionClass(),c=new C();
+  let resolve;
+  const old={user:{id:"old"},states:{},callWS:()=>new Promise(r=>{resolve=r;})};
+  const next={user:{id:"new"},states:{},callWS:async()=>({...companionFixture(),upcoming:[],vote_lists:[],favorite_lists:[]})};
+  c.configure(old,"sensor.first",{year:2026},"countdown",true);
+  c.configure(next,"sensor.first",{year:2026},"countdown",true);
+  resolve(companionFixture());await new Promise(r=>setImmediate(r));
+  assert.doesNotMatch(c.shadowRoot.innerHTML,/&lt;Artist&gt;/);
+  assert.match(c.shadowRoot.innerHTML,/Importeer je stemlijst/);
+});

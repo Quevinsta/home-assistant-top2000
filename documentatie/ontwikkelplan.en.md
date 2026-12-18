@@ -2,27 +2,13 @@
 
 # Development plan
 
-Stable version 1.8.0 remains available while new features are developed in beta first. The actual 2026 Top 2000 broadcast has not yet been tested in practice.
+Stable version 1.9.9 remains available. The 2026 live broadcast has not yet been tested in practice.
 
-## 1.9.0 – Live Experience (planned)
+## 2.0.0 – Top 2000 Companion
 
-| Beta | Feature |
-| --- | --- |
-| 1 | Live simulation and recovery checks |
-| 2 | Live Timeline |
-| 3 | Standalone Timeline dashboard card |
-| 4 | Spoiler-free mode |
-| 5 | Daily schedule |
-| 6 | Diagnostics without personal data |
-| 7 | Optimizations and final checks |
+- Beta 1: personal schedule with next track, voting-list and favorite-list selection, official hourly windows and progress based on server observations.
+- Next: user testing, small improvements and stability. No Wrapped or invented listening statistics.
 
-Before release: automated tests, Home Assistant field testing and privacy review. Preserve existing entities and data.
-
-## Later (provisional)
-
-- 1.10.0 – Smart Home Experience: automations and blueprints.
-- 1.11.0 – Personal Experience: voting-list comparisons, playlists and personal statistics.
-- 1.12.0 – Top 2000 Records: historical statistics.
-- 2.0.0 – Top 2000 Wrapped: after the broadcast.
+Before stable release: automated tests, a Home Assistant practical test and privacy checks. Preserve existing entities and data.
 
 Historical data: [Top 2000 Database – Erwin Groenhof](https://top2000database.wordpress.com/).

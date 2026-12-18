@@ -16,6 +16,7 @@ from .const import DOMAIN, CONF_SHOW_CONTROL_CENTER, CONF_ALLOW_NON_ADMIN, CONF_
 from .api import lees_api
 from .favorites import clean_lists, events as favorite_events
 from .recent import RecentHistory, listening_summary
+from .companion import companion_summary
 
 _LOGGER = logging.getLogger(__name__)
 VERSION = json.loads(Path(__file__).with_name("manifest.json").read_text(encoding="utf-8"))["version"]
@@ -39,6 +40,9 @@ async def async_setup_entry(hass, entry):
     if not hass.data.get("top2000_timeline_ws"):
         websocket_api.async_register_command(hass, websocket_timeline)
         hass.data["top2000_timeline_ws"] = True
+    if not hass.data.get("top2000_companion_ws"):
+        websocket_api.async_register_command(hass, websocket_companion)
+        hass.data["top2000_companion_ws"] = True
     sessie = async_get_clientsession(hass)
     url = entry.data["url"].rstrip("/")
 
@@ -294,6 +298,56 @@ async def websocket_ranking(hass, connection, msg):
 
 
 
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "top2000/companion",
+    vol.Required("entity_id"): str,
+    vol.Optional("vote_id"): vol.All(str, vol.Length(max=64)),
+    vol.Optional("favorite_id"): vol.All(str, vol.Length(max=64)),
+    vol.Optional("year"): vol.All(int, vol.Range(min=1999, max=2100)),
+    vol.Optional("position"): vol.All(int, vol.Range(min=1, max=2000)),
+})
+@websocket_api.async_response
+async def websocket_companion(hass, connection, msg):
+    entity_id = msg["entity_id"]
+    registry = entity_registry.async_get(hass)
+    entity = registry.async_get(entity_id)
+    if (entity is None or entity.platform != DOMAIN or not entity.unique_id.endswith("_nowplaying")
+            or not connection.user.permissions.check_entity(entity_id, POLICY_READ)):
+        connection.send_error(msg["id"], "unauthorized", "Geen toegang")
+        return
+    entry = hass.config_entries.async_get_entry(entity.config_entry_id)
+    coordinator = hass.data.get(DOMAIN, {}).get(entity.config_entry_id)
+    if entry is None or coordinator is None:
+        connection.send_error(msg["id"], "not_found", "Integratie niet geladen")
+        return
+    try:
+        url = entry.data["url"].rstrip("/")
+        session = async_get_clientsession(hass)
+        if "position" in msg:
+            cover = await lees_api(session, url, "companion-artwork", params={"year":msg["year"], "position":msg["position"]})
+            if cover["year"] != msg["year"] or cover["position"] != msg["position"]:
+                raise ValueError("Ongeldige hoes")
+            if not connection.user.permissions.check_entity(entity_id, POLICY_READ):
+                raise ValueError("Geen toegang")
+            connection.send_result(msg["id"], cover)
+            return
+        schedule = await lees_api(session, url, "companion-schedule", limiet=2*1024*1024)
+        if not connection.user.permissions.check_entity(entity_id, POLICY_READ):
+            raise ValueError("Geen toegang")
+        data = coordinator.data or {}
+        vote_entity = next((e for e in entity_registry.async_entries_for_config_entry(registry, entity.config_entry_id)
+                            if e.platform == DOMAIN and e.unique_id.endswith("_votes")), None)
+        votes = data.get("votes") if vote_entity and connection.user.permissions.check_entity(vote_entity.entity_id, POLICY_READ) else None
+        favorite_state = hass.data.get("top2000_favorites", {}).get(entity.config_entry_id)
+        favorites = favorite_state["data"]["lists"] if favorite_state else []
+        history = hass.data.get("top2000_timeline", {}).get(entity.config_entry_id)
+        result = companion_summary(schedule, votes, favorites, history.state if history else {}, data.get("nowplaying", {}),
+                                   msg.get("vote_id"), msg.get("favorite_id"))
+        connection.send_result(msg["id"], result)
+    except (ClientError, asyncio.TimeoutError, ValueError, TypeError, KeyError):
+        connection.send_error(msg["id"], "companion_unavailable", "Companion niet beschikbaar")
 
 
 @websocket_api.websocket_command({

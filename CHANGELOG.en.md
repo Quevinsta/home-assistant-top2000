@@ -1,3 +1,9 @@
+## 2.0.0-beta.1 – Top 2000 Companion
+
+- Personal Control Center planning: next voting-list or favorite track, artwork, rank and official hourly window where available.
+- Daily count without duplicate ranks and progress based on observed completed tracks; no invented listening time.
+- Optional desktop/mobile tile, hidden in spoiler-free and fullscreen modes.
+
 ## 1.9.9
 
 - Fullscreen countdown digits and labels fit the available tile width, including narrow tiles in the long playlist layout.

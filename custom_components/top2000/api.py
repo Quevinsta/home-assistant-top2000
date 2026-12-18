@@ -1,9 +1,12 @@
 """Validatie en begrenzing van Top 2000 API-antwoorden."""
 import json
+from urllib.parse import urlsplit
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 VELDEN = {
+    "companion-schedule": {"year": int, "phase": str, "as_of": str, "ready": bool, "tracks": list},
+    "companion-artwork": {"year": int, "position": int},
     "day-planning": {"year": int, "days": list, "day": int, "status": str, "total": int, "offset": int, "page_size": int, "tracks": list},
     "artist-insights": {"artist": str, "years": list, "total": int, "unique_tracks": int, "tracks": list},
     "insights": {"years": list},
@@ -48,6 +51,35 @@ def valideer(pad, gegevens):
     for veld, soort in VELDEN[pad].items():
         if not isinstance(gegevens.get(veld), soort):
             raise ValueError("Ongeldig API-veld: " + veld)
+    if pad == "companion-schedule":
+        year = gegevens["year"]
+        now = datetime.fromisoformat(gegevens["as_of"])
+        rows = gegevens["tracks"]
+        if (type(year) is not int or not 1999 <= year <= 2100 or now.tzinfo is None
+                or gegevens["phase"] not in ("countdown", "live", "finished")
+                or len(rows) != (2000 if gegevens["ready"] else 0)):
+            raise ValueError("Ongeldige Companion-planning")
+        seen = set()
+        for row in rows:
+            if (not isinstance(row, dict) or type(row.get("position")) is not int
+                    or not 1 <= row["position"] <= 2000 or row["position"] in seen
+                    or not all(isinstance(row.get(k), str) and 0 < len(row[k]) <= 1000 for k in ("artist", "title"))):
+                raise ValueError("Ongeldige Companion-notering")
+            seen.add(row["position"])
+            stamp = airtime(row)
+            if stamp is not None and not datetime(year, 12, 25).date() <= stamp.date() <= datetime(year, 12, 31).date():
+                raise ValueError("Ongeldige uitzenddatum")
+    if pad == "companion-artwork":
+        if type(gegevens["year"]) is not int or not 1999 <= gegevens["year"] <= 2100 or type(gegevens["position"]) is not int or not 1 <= gegevens["position"] <= 2000:
+            raise ValueError("Ongeldige Companion-hoes")
+        url = gegevens.get("cover_url")
+        if url is not None:
+            if not isinstance(url, str) or len(url) > 2048:
+                raise ValueError("Ongeldige hoes")
+            parts = urlsplit(url)
+            if (parts.scheme != "https" or not parts.hostname or parts.username or parts.password or parts.port not in (None, 443)
+                    or not (parts.hostname.endswith(".mzstatic.com") or parts.hostname in {"npo-artistdb.b-cdn.net", "i.scdn.co"})):
+                raise ValueError("Ongeldige hoes")
     if pad == "day-planning":
         days, tracks = gegevens["days"], gegevens["tracks"]
         day, total, offset = gegevens["day"], gegevens["total"], gegevens["offset"]

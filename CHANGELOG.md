@@ -1,3 +1,9 @@
+## 2.0.0-beta.1 – Top 2000 Companion
+
+- Persoonlijke planning in het Control Center: eerstvolgend stemlijst- of favorietnummer, albumhoes, notering en officieel uurblok waar beschikbaar.
+- Dagoverzicht zonder dubbele noteringen en voortgang op basis van herkende, afgeronde nummers; geen fictieve luistertijd.
+- Afzonderlijk instelbare tegel voor desktop en mobiel; verborgen in spoilervrij en fullscreen.
+
 ## 1.9.9
 
 - Countdown in fullscreen schaalt cijfers en labels naar de beschikbare tegelbreedte, ook bij een smalle tegel in de lange speellijst.

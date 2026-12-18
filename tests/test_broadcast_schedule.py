@@ -60,6 +60,31 @@ class ScheduleTests(unittest.TestCase):
                 self.assertIsNone(track["broadcast_start"])
                 self.assertIsNone(track["estimated_time"])
 
+    def test_companion_schedule_and_artwork(self):
+        positions = {i: dict(position=i, artist="Example", title="Song") for i in range(1, 2001)}
+        positions[330].update(artist="Lee Towers", title="Mijn Feyenoord")
+        client = server.app.test_client()
+        with patch.object(server, "positions", positions), patch.object(server, "list_year", server.YEAR), patch.object(server, "estimate_anchor", return_value=(server.START, 2000)):
+            with patch.object(server, "datetime", wraps=datetime) as clock:
+                clock.now.return_value = server.START - timedelta(days=1)
+                result = client.get("/companion-schedule").json
+            self.assertEqual(result["phase"], "countdown")
+            self.assertTrue(result["ready"])
+            self.assertEqual(len(result["tracks"]), 2000)
+            track = next(t for t in result["tracks"] if t["position"] == 330)
+            self.assertEqual(track["broadcast_start"], "2026-12-30T16:00:00+01:00")
+            self.assertEqual(result["year"], server.YEAR)
+            with patch.object(server, "cover_url", return_value="https://is1-ssl.mzstatic.com/image.jpg") as cover:
+                result = client.get(f"/companion-artwork?year={server.YEAR}&position=330").json
+                self.assertEqual(result["position"], 330)
+                self.assertTrue(result["cover_url"].startswith("https://"))
+                cover.assert_called_once_with("Lee Towers", "Mijn Feyenoord", priority=2)
+            self.assertEqual(client.get("/companion-artwork?year=1900&position=330").status_code, 404)
+            with patch.object(server, "list_year", 2025):
+                result = client.get("/companion-schedule").json
+                self.assertFalse(result["ready"])
+                self.assertEqual(result["tracks"], [])
+
     def test_pdf_structure(self):
         starts = OFFICIAL_HOURS[2026]
         lines = []
