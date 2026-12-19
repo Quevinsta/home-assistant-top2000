@@ -13,13 +13,11 @@
 
 [![Privacycontrole](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
 
-[Nieuw in v1.9.9](#nieuw-in-v199) · [Installatie](#installatie) · [Functies](#functies) · [Screenshots](#screenshots) · [Veelgestelde vragen](#veelgestelde-vragen)
+[Nieuw in v2.0.0](#nieuw-in-v200) · [Installatie](#installatie) · [Functies](#functies) · [Screenshots](#screenshots) · [Veelgestelde vragen](#veelgestelde-vragen)
 
 </div>
 
-> Onafhankelijk communityproject van Quevinsta. Huidige stabiele versie: [**v1.9.9**](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.9) voor zowel de app als de integratie. De officiële ranglijst en uurplanning van 2026 zijn beschikbaar. De live-uitzending van 2026 is nog niet in de praktijk getest.
-
-> **Bèta v2.0.0-beta.8 – Companion:** een optionele persoonlijke tegel in het Control Center voor je stemlijst en favorieten. Toont eerstvolgende nummers, uitzendplanning, dagtelling en herkende afgeronde stemlijstnummers. Vervolgnummers en instellingen zijn uitklapbaar. Companion is ook optioneel beschikbaar in de fullscreen-editor (standaard uit). Vereist zowel de beta-app als de beta-integratie. Geen registratie van persoonlijke luistertijd. Live-labels herken je bij stemlijstnummers en favorieten, met een waarschuwing binnen vijf noteringen voor een favoriet. Filter de dagplanning en kies 0–10 extra persoonlijke vervolgnummers (standaard 3).
+> Onafhankelijk communityproject van Quevinsta. Huidige stabiele versie: [**v2.0.0**](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v2.0.0) voor zowel de app als de integratie. De officiële ranglijst en uurplanning van 2026 zijn beschikbaar. De live-uitzending van 2026 is nog niet in de praktijk getest.
 
 
 ## Functies
@@ -30,6 +28,7 @@
 - Dagplanning met officiële NPO-uurblokken (2026), herkenbare schattingen voor edities zonder planning en testmodus.
 
 **Persoonlijk dashboard**
+- Top 2000 Companion voor persoonlijke planning, voortgang en live-labels.
 - Aanpasbaar Control Center met afzonderlijke desktop-, mobiele en fullscreenindeling en compacte weergave.
 - Zestien losse dashboardkaarten, optionele zijbalk en Home-knop, toegang voor gewone gebruikers.
 - Live radio via Home Assistant-mediaspelers, feestdagenthema’s, AWTRIX en automatiseringsblueprints.
@@ -42,10 +41,15 @@
 **Beheer en betrouwbaarheid**
 - Servermonitoring, live-simulatie zonder echte meldingen en privacyvriendelijke diagnostiek.
 
-## Nieuw in v1.9.9
+## Nieuw in v2.0.0
 
-- De countdown schaalt in fullscreen automatisch mee met de beschikbare tegelbreedte, ook bij de lange speellijst.
-- Kies via **Bewerken → Desktop** de albumhoesgrootte Normaal, Groot of Extra groot. De mobiele en fullscreenprofielen blijven onafhankelijk.
+- **Top 2000 Companion:** persoonlijke planning met eerstvolgend stemlijst- of favorietnummer, albumhoes, notering en officieel uurblok waar beschikbaar. Compacte tegel met uitklapbare vervolgnummers en instellingen.
+- Kies je stemlijst en favorietenlijst, stel 0–10 extra vervolgnummers in (standaard 3) en bekijk de dagtelling, gekoppelde stemmen en herkende afgeronde nummers. Dubbele noteringen tellen niet dubbel; er wordt geen persoonlijke luistertijd geregistreerd.
+- Live-labels bij nummers uit je stemlijst en favorieten, met een waarschuwing binnen vijf noteringen voor een favoriet. Filter de dagplanning op stemlijst, favorieten of beide.
+- Companion is optioneel in fullscreen (standaard uit). Desktop behoudt onafhankelijke kolommen met vrij instelbare tegelvolgorde; fullscreen schaalt radioprogramma, Companion, countdown en ranglijstvoortgang binnen de beschikbare ruimte.
+- Kies per schermprofiel Normaal of Compact voor het radioprogramma, met dezelfde inhoud. De oorspronkelijke weergave blijft standaard.
+- Compacte pictogramknoppen met toegankelijke labels op desktop, mobiel en fullscreen. Servermonitoring opent standaard via een gekleurde statusknop een live bijgewerkt detailvenster; de oorspronkelijke tegel en verbergen blijven per profiel beschikbaar.
+- De kerstmuts schaalt mee met het logo en blijft op dezelfde relatieve positie in alle weergaven. Indelingsinstellingen blijven per schermprofiel opgeslagen en exporteerbaar.
 
 ### Fullscreenfuncties sinds v1.9.8
 
@@ -65,7 +69,7 @@ Via **Bewerken → Fullscreen** kun je drie optionele functies afzonderlijk insc
 
 Werk zowel de app als de integratie bij en herstart Home Assistant na de integratie-update. De officiële ranglijst en uurplanning van 2026 blijven behouden; opnieuw importeren is niet nodig.
 
-[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.9) · [Volledig wijzigingsoverzicht](CHANGELOG.md) · [Alle releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
+[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v2.0.0) · [Volledig wijzigingsoverzicht](CHANGELOG.md) · [Alle releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
 
 **Historische database:** met dank aan **Erwin Groenhof**, maker en beheerder van de [Top 2000 Database](https://top2000database.wordpress.com/). Zijn onafhankelijke archief vormt de bron voor de historische edities vanaf 1999.
 
@@ -161,6 +165,8 @@ Maak eerst een back-up. Werk de server-app bij via Apps en de integratie via Mar
 
 Open Serverbeheer → Live-simulatie, nadat een volledige ranglijst is geïmporteerd. Start een veilige oefening met acht scenario’s, zonder echte meldingen of wijzigingen in de radiostatus. De oefening is geen praktijktest van de live-uitzending.
 
+Als je via de bèta hebt getest, werk dan de **stabiele** Top 2000-app bij en configureer de bestaande integratie zo nodig opnieuw naar de stabiele server. De bèta- en stabiele app bewaren ranglijsten en stemlijsten afzonderlijk; gegevens uit de bèta worden niet automatisch overgezet.
+
 ### Bètaversies testen (optioneel)
 
 Voeg `https://github.com/Quevinsta/home-assistant-top2000#beta` toe in de appwinkel om **Top 2000 (Beta)** afzonderlijk te installeren wanneer een bèta beschikbaar is. De beta gebruikt `/share/top2000_beta`; de stabiele app gebruikt `/share/top2000`. Laat de hostpoorten uitgeschakeld. Configureer de bestaande integratie opnieuw met de hostnaam van de beta-app en poort 5060; verwijder de integratie of entiteiten niet. De integratie zelf kan niet dubbel worden geïnstalleerd. Importeer ranglijsten en stemlijsten afzonderlijk. Kies bijpassende bètaversies van app en integratie.
@@ -207,9 +213,10 @@ Open **Favorieten** in het Control Center of voeg de losse kaart toe (`custom:to
 ### Persoonlijke indeling en planning
 Bewerk het Control Center om segmenten te verbergen of te verplaatsen. De indeling wordt per gebruiker in de browser opgeslagen. Importeer stemlijsten als nieuwe of bestaande favorietenlijst. De planning toont officiële NPO-uurblokken (2026) indien beschikbaar en anders geschatte tijden en wordt elke vijf minuten vernieuwd zolang deze geopend is. Schakel de standaard uitgeschakelde kalenderentiteit Top 2000 Favorieten in via Instellingen → Apparaten en diensten → Entiteiten. Kalenderitems beslaan het officiële uurblok als dit bekend is; anders zijn ze gemarkeerd als schatting.
 
+- **Companion:** kies de tegel via Bewerken en kies een stemlijst en favorietenlijst onder Meer nummers & instellingen. Tijdens de countdown toont de dagtelling 25 december; tijdens het evenement de actuele dag. Voortgang telt uitsluitend herkende afgeronde stemlijstnummers. In spoilervrij is de tegel verborgen; in fullscreen is hij standaard uit.
 - **Servermonitoring:** standaard via de compacte statusknop bovenin (groen, oranje of rood). Per weergave kun je via Bewerken kiezen voor Statusknop, Dashboardtegel of Verbergen.
 - **Indeling:** afzonderlijk voor desktop, mobiel en fullscreen, met compacte weergave en export/import van instellingen.
-- **Desktop:** kies per hoofdtegel links, midden of rechts en wijzig de volgorde binnen elke kolom. Tegels groeien onafhankelijk in hoogte; de uitklapbare onderdelen blijven onder de drie kolommen.
+- **Desktop:** kies per hoofdtegel links, midden of rechts en wijzig de volgorde binnen elke kolom. Tegels groeien onafhankelijk in hoogte; de uitklapbare onderdelen blijven onder de drie kolommen. Kies via Bewerken → Desktop de albumhoesgrootte Normaal, Groot of Extra groot.
 - **Radioprogramma:** kies via **Bewerken → Formaat radioprogramma** per schermprofiel Normaal (origineel) of Compact. Beide tonen dezelfde informatie; de oorspronkelijke weergave is standaard.
 - **Spoilervrij:** verbergt toekomstige nummers, ranglijstzoeken, stemlijsten, favorieten en statistieken in het Control Center. Live-nummers, recente nummers en de tijdlijn blijven zichtbaar. De browser onthoudt de keuze; losse kaarten, sensoren en meldingen veranderen niet.
 - **Live tijdlijn:** registreert uitsluitend herkende live-noteringen, ook zonder geopend dashboard (25 per pagina). Testmodus en simulatie vullen de tijdlijn niet.

@@ -1,40 +1,12 @@
-## 2.0.0-beta.8 – Compact controls and server status
+## 2.0.0 – Top 2000 Companion and a more compact Control Center
 
-- Compact icon controls with accessible labels on desktop, mobile and fullscreen.
-- Server monitoring uses a colored status button with a live-updating dialog by default. Choose status button, original tile or hidden monitoring independently for each profile.
-- Settings are saved and included in export/import.
-- The Christmas hat keeps the same relative position on the logo across screen layouts.
-
-## 2.0.0-beta.7 – Compact radio programme
-
-- Smaller DJ image, tighter typography, progress and broadcast time on one line and a more compact next-programme section. All existing information remains available.
-- Choose Normal (original, default) or Compact for each desktop, mobile and fullscreen profile. Preferences are saved and included in layout export/import.
-
-## 2.0.0-beta.6 – Adaptive fullscreen and desktop layout
-
-- More space for smaller tiles in three-row fullscreen layouts.
-- Radio programme, Companion, countdown and ranking progress scale to fit their tiles; expanded Companion settings remain scrollable.
-- Desktop retains three independent columns in custom layouts. Choose left, middle or right for each main tile; expandable sections remain separate below.
-
-## 2.0.0-beta.5 – Fullscreen Companion
-
-- Optional Companion tile in fullscreen, hidden by default; existing layouts are preserved.
-- Tile order, live preview and spoiler-free mode remain supported.
-
-- Live badges for voting-list tracks and favorites, plus a warning when a favorite is within the next five ranks.
-- Daily schedule filters for voting lists, favorites or both; matching happens before pagination.
-- Choose 0–10 additional personal upcoming tracks (default 3); preference stored per user and integration in the browser.
-- Progress uses uniquely matched votes, with observed completions and remaining planned tracks reported separately.
-
-## 2.0.0-beta.2 – Compact Companion
-
-- Compact default layout; upcoming tracks and settings are expandable.
-
-## 2.0.0-beta.1 – Top 2000 Companion
-
-- Personal Control Center planning: next voting-list or favorite track, artwork, rank and official hourly window where available.
-- Daily count without duplicate ranks and progress based on observed completed tracks; no invented listening time.
-- Optional desktop/mobile tile, hidden in spoiler-free and fullscreen modes.
+- **Top 2000 Companion:** personal planning with your next voting-list or favorite track, artwork, rank and official hourly window where available. Compact tile with expandable upcoming tracks and settings.
+- Select a voting list and favorites list, choose 0–10 additional upcoming tracks (default 3), and view daily counts, matched votes and observed completed tracks. Ranks are deduplicated; personal listening time is not tracked.
+- Live badges for voting-list tracks and favorites, with a warning within five ranks of a favorite. Filter the daily schedule by voting lists, favorites or both.
+- Companion is optional in fullscreen (off by default). Desktop retains independent columns and configurable tile order; fullscreen scales the programme, Companion, countdown and ranking progress to fit.
+- Select Normal or Compact radio programme size per screen profile, with the same information. The original size remains the default.
+- Compact icon controls with accessible labels on desktop, mobile and fullscreen. Server monitoring defaults to a colored status button opening a live-updating dialog; the original tile and hidden mode remain available per profile.
+- The Christmas hat scales with the logo and retains its relative position across views. Layout preferences remain stored separately per screen profile and can be exported.
 
 ## 1.9.9
 

@@ -1,40 +1,12 @@
-## 2.0.0-beta.8 – Compacte bediening en serverstatus
+## 2.0.0 – Top 2000 Companion en een compacter Control Center
 
-- Compacte pictogramknoppen met toegankelijke labels in desktop-, mobiele en fullscreenweergave.
-- Servermonitoring standaard via een gekleurde statusknop met live bijgewerkt detailvenster. Kies per profiel voor statusknop, oorspronkelijke tegel of verborgen monitoring.
-- De instellingen worden opgeslagen en meegenomen bij export/import.
-- Kerstmuts blijft bij het logo op dezelfde relatieve positie in alle schermindelingen.
-
-## 2.0.0-beta.7 – Compacter radioprogramma
-
-- Kleinere DJ-afbeelding, compactere typografie, voortgang en uitzendtijd op één regel en een minder hoge volgende-programmaweergave. Alle bestaande informatie blijft beschikbaar.
-- Kies per desktop-, mobiel- en fullscreenprofiel tussen Normaal (origineel, standaard) en Compact. De instellingen worden bewaard en meegenomen bij export/import.
-
-## 2.0.0-beta.6 – Fullscreen en desktop op maat
-
-- Meer hoogte voor kleine tegels in fullscreenindelingen met drie rijen.
-- Radioprogramma, Companion, countdown en ranglijstvoortgang schalen automatisch binnen de tegel; uitklapbare Companion-instellingen blijven scrollbaar.
-- Desktop behoudt drie onafhankelijke kolommen, ook bij een eigen indeling. Kies per hoofdtegel links, midden of rechts; uitklapbare onderdelen blijven apart onderaan.
-
-## 2.0.0-beta.5 – Companion in fullscreen
-
-- Companion optioneel in fullscreen, standaard verborgen; bestaande indelingen blijven behouden.
-- Tegelvolgorde, live preview en spoilervrije modus blijven werken.
-
-- Live-labels voor stemlijstnummers en favorieten, met een waarschuwing binnen vijf noteringen voor een favoriet.
-- Dagplanning filteren op stemlijst, favorieten of beide; filteren gebeurt vóór paginering.
-- Kies 0–10 extra persoonlijke vervolgnummers (standaard 3); keuze wordt per gebruiker en integratie in de browser bewaard.
-- Voortgang op basis van uniek gekoppelde stemmen, met herkende afgeronde en nog geplande nummers afzonderlijk.
-
-## 2.0.0-beta.2 – Compacte Companion
-
-- Compacte standaardweergave; vervolgnummers en instellingen zijn uitklapbaar.
-
-## 2.0.0-beta.1 – Top 2000 Companion
-
-- Persoonlijke planning in het Control Center: eerstvolgend stemlijst- of favorietnummer, albumhoes, notering en officieel uurblok waar beschikbaar.
-- Dagoverzicht zonder dubbele noteringen en voortgang op basis van herkende, afgeronde nummers; geen fictieve luistertijd.
-- Afzonderlijk instelbare tegel voor desktop en mobiel; verborgen in spoilervrij en fullscreen.
+- **Top 2000 Companion:** persoonlijke planning met eerstvolgend stemlijst- of favorietnummer, albumhoes, notering en officieel uurblok waar beschikbaar. Compacte tegel met uitklapbare vervolgnummers en instellingen.
+- Kies je stemlijst en favorietenlijst, stel 0–10 extra vervolgnummers in (standaard 3) en bekijk de dagtelling, gekoppelde stemmen en herkende afgeronde nummers. Dubbele noteringen tellen niet dubbel; er wordt geen persoonlijke luistertijd geregistreerd.
+- Live-labels bij nummers uit je stemlijst en favorieten, met een waarschuwing binnen vijf noteringen voor een favoriet. Filter de dagplanning op stemlijst, favorieten of beide.
+- Companion is optioneel in fullscreen (standaard uit). Desktop behoudt onafhankelijke kolommen met vrij instelbare tegelvolgorde; fullscreen schaalt radioprogramma, Companion, countdown en ranglijstvoortgang binnen de beschikbare ruimte.
+- Kies per schermprofiel Normaal of Compact voor het radioprogramma, met dezelfde inhoud. De oorspronkelijke weergave blijft standaard.
+- Compacte pictogramknoppen met toegankelijke labels op desktop, mobiel en fullscreen. Servermonitoring opent standaard via een gekleurde statusknop een live bijgewerkt detailvenster; de oorspronkelijke tegel en verbergen blijven per profiel beschikbaar.
+- De kerstmuts schaalt mee met het logo en blijft op dezelfde relatieve positie in alle weergaven. Indelingsinstellingen blijven per schermprofiel opgeslagen en exporteerbaar.
 
 ## 1.9.9
 

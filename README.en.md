@@ -12,13 +12,11 @@
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacy checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
 
-[New in v1.9.9](#new-in-v199) · [Installation](#installation) · [Features](#features) · [Screenshots](#screenshots) · [FAQ](#faq)
+[New in v2.0.0](#new-in-v200) · [Installation](#installation) · [Features](#features) · [Screenshots](#screenshots) · [FAQ](#faq)
 
 </div>
 
-> Independent community project by Quevinsta. Current stable version: [**v1.9.9**](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.9) for both the app and integration. The official 2026 ranking and hourly schedule are available. The 2026 live broadcast has not yet been tested in practice.
-
-> **Beta v2.0.0-beta.8 – Companion:** an optional Control Center tile for your voting list and favorites. Shows upcoming tracks, broadcast planning, daily count and observed completed voting-list tracks. Additional tracks and settings are expandable. Companion is also optional in the fullscreen editor (off by default). Requires both the beta app and integration; no personal listening-time tracking. Live badges identify voting-list tracks and favorites, including a warning within five ranks of a favorite. Filter the daily schedule and select 0–10 additional personal upcoming tracks (default 3).
+> Independent community project by Quevinsta. Current stable version: [**v2.0.0**](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v2.0.0) for both the app and integration. The official 2026 ranking and hourly schedule are available. The 2026 live broadcast has not yet been tested in practice.
 
 
 ## Features
@@ -29,6 +27,7 @@
 - Daily schedule with official hourly windows (2026) or estimated airtimes, and test mode.
 
 **Personal dashboard**
+- Top 2000 Companion for personal planning, progress and live badges.
 - Customizable Control Center with separate desktop, mobile and fullscreen layouts and compact view.
 - Sixteen standalone dashboard cards, optional sidebar and Home button, non-admin access.
 - Live radio on Home Assistant media players, holiday themes, AWTRIX and automation blueprints.
@@ -41,10 +40,15 @@
 **Management and reliability**
 - Server monitoring, live simulation without real notifications and privacy-conscious diagnostics.
 
-## New in v1.9.9
+## New in v2.0.0
 
-- The fullscreen countdown automatically fits the available tile width, including the long playlist layout.
-- Under **Edit → Desktop**, choose Normal, Large or Extra large artwork. Mobile and fullscreen profiles remain independent.
+- **Top 2000 Companion:** personal planning with your next voting-list or favorite track, artwork, rank and official hourly window where available. Compact tile with expandable upcoming tracks and settings.
+- Select a voting list and favorites list, choose 0–10 additional upcoming tracks (default 3), and view daily counts, matched votes and observed completed tracks. Ranks are deduplicated; personal listening time is not tracked.
+- Live badges for voting-list tracks and favorites, with a warning within five ranks of a favorite. Filter the daily schedule by voting lists, favorites or both.
+- Companion is optional in fullscreen (off by default). Desktop retains independent columns and configurable tile order; fullscreen scales the programme, Companion, countdown and ranking progress to fit.
+- Select Normal or Compact radio programme size per screen profile, with the same information. The original size remains the default.
+- Compact icon controls with accessible labels on desktop, mobile and fullscreen. Server monitoring defaults to a colored status button opening a live-updating dialog; the original tile and hidden mode remain available per profile.
+- The Christmas hat scales with the logo and retains its relative position across views. Layout preferences remain stored separately per screen profile and can be exported.
 
 ### Fullscreen features since v1.9.8
 
@@ -64,7 +68,7 @@ Under **Edit → Fullscreen**, enable three independent optional features: curre
 
 Update both the app and integration and restart Home Assistant after updating the integration. The official 2026 ranking and hourly schedule are retained; reimporting is unnecessary.
 
-[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.9) · [Full changelog](CHANGELOG.en.md) · [All releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
+[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v2.0.0) · [Full changelog](CHANGELOG.en.md) · [All releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
 
 **Historical database:** special thanks to **Erwin Groenhof**, creator and maintainer of the [Top 2000 Database](https://top2000database.wordpress.com/). His independent archive provides historical editions from 1999 onward.
 
@@ -160,6 +164,8 @@ Back up first. Update the server app via Apps and the integration via Marketplac
 
 Open server management → Live simulation after importing a complete ranking. Start a safe eight-scenario preview without actual alerts or changes to radio state. The preview is not a real broadcast field test.
 
+If you tested the beta, update the **stable** Top 2000 app and reconfigure the existing integration to use the stable server if necessary. Beta and stable apps store rankings and voting lists separately; beta data is not transferred automatically.
+
 ### Testing beta versions (optional)
 
 Add `https://github.com/Quevinsta/home-assistant-top2000#beta` to the app store to install **Top 2000 (Beta)** separately when a beta is available. The beta uses `/share/top2000_beta`; stable uses `/share/top2000`. Keep host ports disabled. Reconfigure the existing integration to use the beta server hostname and port 5060; do not remove your integration or entities. The integration itself cannot be installed twice. Imports and voting lists must be configured separately. Choose matching beta releases of the app and integration.
@@ -206,9 +212,10 @@ Open **Favorites** in the Control Center or add the standalone card (`custom:top
 ### Personal layout and schedule
 Edit the Control Center to hide or reorder segments. Layout preferences are stored per user in the browser. Import voting lists into new or existing favorites lists. The schedule shows official NPO hourly windows (2026) where available, or estimated airtimes and refreshes every five minutes while open. Enable the disabled-by-default Top 2000 Favorites calendar entity in Settings → Devices & services → Entities. Calendar entries cover the official hourly window where available, otherwise they are marked as estimates.
 
+- **Companion:** enable the tile under Edit and select a voting list and favorites list in More tracks & settings. During the countdown the daily count refers to December 25; during the event it refers to the current day. Progress counts observed completed voting-list tracks only. The tile is hidden in spoiler-free mode and off by default in fullscreen.
 - **Server monitoring:** compact status button by default (green, amber or red). Choose Status button, Dashboard tile or Hide independently for each view under Edit.
 - **Layout:** separate desktop, mobile and fullscreen settings, compact view and settings export/import.
-- **Desktop:** choose left, middle or right for each main tile and reorder within each column. Tiles grow independently; expandable sections remain below the three columns.
+- **Desktop:** choose left, middle or right for each main tile and reorder within each column. Tiles grow independently; expandable sections remain below the three columns. Choose Normal, Large or Extra large artwork under Edit → Desktop.
 - **Radio programme:** choose Normal (original) or Compact under **Edit → Radio programme size**, independently per screen profile. Both display the same information; the original size is the default.
 - **Spoiler-free:** hides upcoming tracks, ranking search, voting lists, favorites and statistics in the Control Center. Current and recent tracks and the live timeline remain visible. The browser remembers the preference; standalone cards, sensors and notifications are unaffected.
 - **Live timeline:** records recognized live rankings only, even when the dashboard is closed (25 per page). Test mode and simulation do not populate it.
