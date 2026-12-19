@@ -68,7 +68,7 @@ class Top2000Panel extends HTMLElement {
     document.addEventListener?.("webkitfullscreenchange",this._fullscreenChange);
     this._tvEscape=e=>{if(e.key==="Escape"&&this._tvMode){e.preventDefault?.();if(this._historyDialog)this.closeFullscreenHistory();else if(this._fullscreenEditor)this.dismissFullscreenEditor();else this.closeTV();}};
     document.addEventListener?.("keydown",this._tvEscape);
-    this._tvResize=()=>{if(this._tvMode){this.resizeFullscreenPreview(this.shadowRoot);this.fitFullscreenTracks(this.shadowRoot);}};
+    this._tvResize=()=>{if(this._tvMode){this.resizeFullscreenPreview(this.shadowRoot);this.fitFullscreenTiles(this.shadowRoot);this.fitFullscreenTracks(this.shadowRoot);}};
     globalThis.addEventListener?.("resize",this._tvResize);
     this.render(); this._timer = setInterval(() => this.tick(), 1000);
   }
@@ -137,7 +137,7 @@ class Top2000Panel extends HTMLElement {
     const t = Math.max(0, Math.floor((Date.parse(d.start)-Date.now())/1000));
     if (!Number.isFinite(t)) return;
     const values = [Math.floor(t/86400),Math.floor(t/3600)%24,Math.floor(t/60)%60,t%60];
-    this.shadowRoot?.querySelectorAll(".countdown-card > .clock strong").forEach((el,i)=>{const value=String(values[i]).padStart(2,"0");el.textContent=value;el.toggleAttribute("data-wide",value.length>2);});
+    this.shadowRoot?.querySelectorAll(".countdown-card .clock strong").forEach((el,i)=>{const value=String(values[i]).padStart(2,"0");el.textContent=value;el.toggleAttribute("data-wide",value.length>2);});
   }
   radioPref(key, value) {
     try {
@@ -267,6 +267,14 @@ class Top2000Panel extends HTMLElement {
     const validate=profile==="fullscreen"?this.validateFullscreen.bind(this):saved=>this.validateLayout(saved,profile);
     try{return validate(saved);}catch{return validate({});}
   }
+  defaultDesktopColumns() {
+    return {"music-card":0,"program-card":0,"countdown-card":1,"tracks-card":1,"recent-panel":1,"monitor-card":2,"progress-card":2,"companion-card":2};
+  }
+  desktopGroups(layout) {
+    const groups=[[],[],[],[]];
+    for(const id of layout.order)groups[layout.columns[id]??3].push(id);
+    return groups;
+  }
   validateLayout(saved,profile="desktop") {
     if(!saved || typeof saved!=="object" || Array.isArray(saved)) throw new Error("Invalid layout");
     const ids=this.layoutSegments().map(([id])=>id);
@@ -277,7 +285,21 @@ class Top2000Panel extends HTMLElement {
       if(previous)order.splice(order.indexOf(previous)+1,0,id);
       else order.unshift(id);
     }
-    return {order,hidden:Array.isArray(saved.hidden)?saved.hidden.filter(id=>ids.includes(id)):[],custom:saved.custom===true,compact:saved.compact===true,nextCount:this.trackCount(saved.nextCount,5),recentCount:this.trackCount(saved.recentCount,3),...(profile==="desktop"?{cover:["normal","large","xl"].includes(saved.cover)?saved.cover:"normal"}:{})};
+    const layout={order,hidden:Array.isArray(saved.hidden)?saved.hidden.filter(id=>ids.includes(id)):[],custom:saved.custom===true,compact:saved.compact===true,nextCount:this.trackCount(saved.nextCount,5),recentCount:this.trackCount(saved.recentCount,3)};
+    if(profile==="desktop"){
+      const columns=this.defaultDesktopColumns(),main=order.filter(id=>Object.hasOwn(columns,id));
+      // Older custom profiles used a row-major grid. Retain the former
+      // left/middle/right positions, but prevent cards from sharing row heights.
+      if(saved.columns&&typeof saved.columns==="object"&&!Array.isArray(saved.columns)){
+        for(const id of Object.keys(columns))if([0,1,2].includes(saved.columns[id]))columns[id]=saved.columns[id];
+      }else if(layout.custom&&main.some((id,i)=>id!==Object.keys(columns)[i])){
+        main.forEach((id,i)=>{columns[id]=i%3;});
+      }
+      layout.columns=columns;
+      layout.order=this.desktopGroups(layout).flat();
+      layout.cover=["normal","large","xl"].includes(saved.cover)?saved.cover:"normal";
+    }
+    return layout;
   }
   fullscreenPlacement(layout, visible) {
     const placement={};
@@ -338,10 +360,25 @@ class Top2000Panel extends HTMLElement {
     }
     this._tvObserver?.disconnect();
     this.resizeFullscreenPreview(root);
+    // Give fixed-content tiles a measurable inner box. Grid dimensions stay
+    // unchanged, even when the Companion loads its data asynchronously.
+    for(const id of ["program-card","companion-card","countdown-card","progress-card"]){
+      const card=root.querySelector("."+id);
+      if(!card||card.hidden||card.querySelector(".tv-fit-content"))continue;
+      const content=document.createElement("div");content.className="tv-fit-content";
+      content.append(...card.childNodes);card.append(content);
+    }
+    this.fitFullscreenTiles(root);
     this.fitFullscreenTracks(root);
-    if(layout.nextCount==="auto"&&globalThis.ResizeObserver){
-      this._tvObserver=new ResizeObserver(()=>this.fitFullscreenTracks(root));
+    if(globalThis.ResizeObserver){
+      this._tvObserver=new ResizeObserver(()=>{
+        this.fitFullscreenTiles(root);this.fitFullscreenTracks(root);
+      });
       this._tvObserver.observe(grid);
+      for(const content of root.querySelectorAll(".tv-fit-content")){
+        this._tvObserver.observe(content);
+        this._tvObserver.observe(content.parentElement);
+      }
     }
   }
   resizeFullscreenPreview(root) {
@@ -365,6 +402,34 @@ class Top2000Panel extends HTMLElement {
     this._fullscreenEditor=null;this._fullscreenDraft=null;this._fullscreenEditorUser=null;this._fullscreenPreviewScale=1;
     this._layoutEditing=false;this._html=null;
     if(redraw){this.render();this.shadowRoot?.querySelector(".dashboard-edit")?.focus?.();}
+  }
+  fitFullscreenTiles(root) {
+    if(!root||!this._tvMode)return;
+    const portrait=globalThis.matchMedia?.("(max-width:850px) and (orientation:portrait)")?.matches;
+    for(const content of root.querySelectorAll(".tv-fit-content")){
+      const card=content.parentElement;
+      if(!card||card.hidden||!card.clientHeight||!card.clientWidth)continue;
+      const expanded=content.querySelector("top2000-companion")?.shadowRoot?.getElementById("companion-more")?.open;
+      // Expanded settings are intentionally scrollable. Keep controls readable
+      // rather than shrinking an arbitrary number of personal tracks.
+      const scroll=card.scrollTop;
+      content.style.zoom="1";
+      if(!portrait&&!expanded){
+        const fits=()=>card.scrollHeight<=card.clientHeight+1&&card.scrollWidth<=card.clientWidth+1;
+        if(!fits()){
+          let low=.72,high=1;
+          content.style.zoom=String(low);
+          if(fits()){
+            for(let step=0;step<7;step++){
+              const mid=(low+high)/2;content.style.zoom=String(mid);
+              if(fits())low=mid;else high=mid;
+            }
+          }
+          content.style.zoom=String(low);
+        }
+      }
+      card.scrollTop=expanded?scroll:0;
+    }
   }
   fitFullscreenTracks(root) {
     if(!root||!this._tvMode||this.readLayout("fullscreen").nextCount!=="auto")return;
@@ -454,7 +519,14 @@ class Top2000Panel extends HTMLElement {
     root.querySelector("main")?.classList.toggle("compact-layout",layout.compact&&!this._tvMode);
     const nodes=new Map(this.layoutSegments().map(([id])=>[id,root.getElementById(id)||root.querySelector("."+id)]));
     const order=layout.order;
-    if(layout.custom||this._tvMode){
+    if(this.activeLayoutProfile()==="desktop"){
+      const columns=Array.from(grid.querySelectorAll(".column"));
+      const utility=root.querySelector(".utility-grid");
+      this.desktopGroups(layout).forEach((group,i)=>{
+        const target=i===3?utility:columns[i];
+        if(target)for(const id of group){const node=nodes.get(id);if(node)target.append(node);}
+      });
+    }else if(layout.custom||this._tvMode){
       for(const id of order){const node=nodes.get(id);if(node)grid.append(node);}
       grid.querySelectorAll(".column").forEach(node=>{if(!node.children.length)node.remove();});
     }
@@ -492,7 +564,7 @@ class Top2000Panel extends HTMLElement {
     const preview=()=>{if(livePreview){this._fullscreenDraft=draft;this._html=null;this.render();}};
     const close=()=>{if(livePreview){this.dismissFullscreenEditor();return;}this._layoutEditing=false;editor.remove();this._html=null;this.render();};
     const draw=()=>{
-      const scroll=editor.scrollTop;
+      const scroll=editor.scrollTop, rowsScroll=editor.querySelector?.(".layout-rows")?.scrollTop||0;
       editor.replaceChildren();
       const heading=document.createElement("h2");heading.textContent=livePreview?this.layoutText("Fullscreen bewerken","Edit fullscreen"):this.layoutText("Dashboard bewerken","Edit dashboard");editor.append(heading);
       if(!livePreview){
@@ -501,7 +573,7 @@ class Top2000Panel extends HTMLElement {
       selector.value=profile;selector.onchange=()=>{profile=selector.value;draft=drafts.get(profile)||this.readLayout(profile);drafts.set(profile,draft);draw();};editor.append(selector);
       }
       const addButton=(parent,label,fn,disabled=false)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.disabled=disabled;b.onclick=fn;parent.append(b);return b;};
-      const hint=document.createElement("p");hint.className="layout-hint";hint.textContent=livePreview?this.layoutText("Bekijk je wijzigingen direct. Sla op om ze te bewaren, of annuleer om de oude indeling terug te krijgen.","Preview your changes instantly. Save to keep them, or cancel to restore the previous layout."):profile==="fullscreen"?this.layoutText("Kies een indeling en sleep de tegels naar de gewenste volgorde. Dit verandert je gewone dashboard niet.","Choose a layout and drag the tiles into the desired order. Your regular dashboard is unchanged."):this.layoutText("Sleep om te verplaatsen. Vink aan wat je wilt zien.","Drag to reorder. Select what you want to see.");editor.append(hint);
+      const hint=document.createElement("p");hint.className="layout-hint";hint.textContent=livePreview?this.layoutText("Bekijk je wijzigingen direct. Sla op om ze te bewaren, of annuleer om de oude indeling terug te krijgen.","Preview your changes instantly. Save to keep them, or cancel to restore the previous layout."):profile==="fullscreen"?this.layoutText("Kies een indeling en sleep de tegels naar de gewenste volgorde. Dit verandert je gewone dashboard niet.","Choose a layout and drag the tiles into the desired order. Your regular dashboard is unchanged."):profile==="desktop"?this.layoutText("Kies per tegel een kolom. Sleep of gebruik de pijlen binnen een kolom. Vink aan wat je wilt zien.","Choose a column for each tile. Drag or use arrows within a column. Select what you want to see."):this.layoutText("Sleep om te verplaatsen. Vink aan wat je wilt zien.","Drag to reorder. Select what you want to see.");editor.append(hint);
       if(profile==="fullscreen"){
         const fields=document.createElement("div");fields.className="fullscreen-fields";editor.append(fields);
         const select=(key,label,options,change)=>{
@@ -541,8 +613,19 @@ class Top2000Panel extends HTMLElement {
       }
       const rows=document.createElement("div");rows.className="layout-rows";editor.append(rows);
 
-      const move=(from,to)=>{if(from<0||to<0||to>=draft.order.length||from===to)return;draft.order.splice(to,0,draft.order.splice(from,1)[0]);if(profile!=="fullscreen")draft.custom=true;draw();};
+      const desktop=profile==="desktop";
+      const groupOf=id=>desktop?(draft.columns[id]??3):0;
+      const columnLabels=[this.layoutText("Links","Left"),this.layoutText("Midden","Middle"),this.layoutText("Rechts","Right")];
+      const sameGroup=(a,b)=>a!==undefined&&b!==undefined&&groupOf(a)===groupOf(b);
+      const move=(from,to)=>{
+        if(from<0||to<0||to>=draft.order.length||from===to||!sameGroup(draft.order[from],draft.order[to]))return;
+        draft.order.splice(to,0,draft.order.splice(from,1)[0]);if(profile!=="fullscreen")draft.custom=true;draw();
+      };
       draft.order.forEach((id,i)=>{
+        if(desktop&&!sameGroup(id,draft.order[i-1])){
+          const groupHeading=document.createElement("h3");groupHeading.className="layout-group-title";
+          groupHeading.textContent=columnLabels[groupOf(id)]??this.layoutText("Uitklapbare onderdelen","Expandable sections");rows.append(groupHeading);
+        }
         const row=document.createElement("div");row.className="layout-row";
         const handle=document.createElement("span");handle.textContent="⠿";handle.draggable=true;handle.className="layout-handle";handle.style.cursor="grab";
         handle.style.touchAction="none";
@@ -556,7 +639,18 @@ class Top2000Panel extends HTMLElement {
         check.disabled=profile==="fullscreen"&&id==="music-card";
         check.onchange=()=>{if(check.disabled)return;draft.hidden=draft.hidden.filter(x=>x!==id);if(!check.checked)draft.hidden.push(id);preview();};
         label.append(check,document.createTextNode(" "+labels.get(id)));label.style.flex="1";
-        row.append(handle,label);addButton(row,"↑",()=>move(i,i-1),i===0).setAttribute("aria-label",this.layoutText("Omhoog","Move up"));addButton(row,"↓",()=>move(i,i+1),i===draft.order.length-1).setAttribute("aria-label",this.layoutText("Omlaag","Move down"));rows.append(row);
+        row.append(handle,label);
+        if(desktop&&groupOf(id)<3){
+          const column=document.createElement("select");column.className="layout-column-picker";column.setAttribute("aria-label",this.layoutText("Kolom: ","Column: ")+labels.get(id));
+          columnLabels.forEach((name,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=name;column.append(option);});
+          column.value=String(groupOf(id));column.onchange=()=>{
+            const destination=Number(column.value);
+            if(![0,1,2].includes(destination)||destination===groupOf(id))return;
+            draft.columns[id]=destination;draft.order=draft.order.filter(x=>x!==id);draft.order.push(id);
+            draft.order=this.desktopGroups(draft).flat();draft.custom=true;draw();
+          };row.append(column);
+        }
+        addButton(row,"↑",()=>move(i,i-1),!sameGroup(id,draft.order[i-1])).setAttribute("aria-label",this.layoutText("Omhoog","Move up"));addButton(row,"↓",()=>move(i,i+1),!sameGroup(id,draft.order[i+1])).setAttribute("aria-label",this.layoutText("Omlaag","Move down"));rows.append(row);
       });
       if(profile!=="fullscreen"){
       for(const [key,labelText,base] of [["nextCount",this.layoutText("Aantal volgende nummers","Upcoming track count"),5],["recentCount",this.layoutText("Aantal recent afgespeeld","Recently played count"),3]]){
@@ -592,7 +686,7 @@ class Top2000Panel extends HTMLElement {
         for(const [p,v] of values)drafts.set(p,v);draft=drafts.get(profile)||draft;draw();
       }catch{const p=document.createElement("p");p.textContent=this.layoutText("Ongeldig indelingsbestand. Instellingen niet gewijzigd.","Invalid layout file. Settings unchanged.");editor.append(p);}};
       }
-      editor.scrollTop=scroll||0;
+      editor.scrollTop=scroll||0;rows.scrollTop=rowsScroll;
       preview();
     };
     draw();
@@ -718,6 +812,8 @@ class Top2000Panel extends HTMLElement {
     const finale = newyear && !test && live.ranking_active && Number.isInteger(activeRank) && activeRank>=1 && activeRank<=10;
     const html = `<style>
     :host{display:block;color:#fff;background:#04131f;min-height:100vh;font:15px system-ui}*{box-sizing:border-box}main{max-width:1280px;margin:auto;padding:20px}header{background:linear-gradient(125deg,#901c20,#e50914 43%,#06434b 44%,#04131f);padding:16px 22px;border-radius:20px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px}h1,h2,p{margin:0}h1{font-size:30px;font-weight:900;letter-spacing:-1px}h2{font-size:22px;overflow-wrap:anywhere}p{margin-top:7px;overflow-wrap:anywhere}small,.muted{color:#b4cbd0;font-size:12px}.eyebrow{font-size:11px;font-weight:800;letter-spacing:1.6px;color:#b4cbd0;margin-bottom:14px}.grid{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:14px;align-items:stretch}.column{display:grid;grid-template-rows:auto 1fr;gap:14px;min-width:0}.brand{display:flex;align-items:center;gap:0;min-width:0}.mark{display:grid;place-items:center;width:48px;height:48px;border:2px solid white;border-radius:12px;font-size:19px;font-weight:900;transform:rotate(-5deg)}footer{text-align:right;color:#b4cbd0;font-size:11px;padding:12px 2px}.status b{text-align:right;overflow-wrap:anywhere}section{background:linear-gradient(145deg,#102c35,#071923 75%);border:1px solid #ffffff12;border-radius:18px;padding:18px;min-width:0;box-shadow:0 6px 20px #0002}.music{display:flex;align-items:center;gap:16px;min-height:150px}.copy{flex:1;min-width:0}.art{position:relative;width:140px;height:140px;flex-shrink:0;background:#ffffff0b;border-radius:12px;display:grid;place-items:center;font-size:48px}.art img{width:100%;height:100%;object-fit:cover;border-radius:12px}.art img.station-logo{object-fit:contain;padding:12px}.rank{position:absolute;right:2px;bottom:5px;transform:rotate(-5deg);background:linear-gradient(145deg,#f00032,#c90025);padding:5px 9px;border-radius:5px;font-size:26px;font-weight:900;box-shadow:0 4px 14px #0008}.program{display:flex;gap:12px;align-items:center}.program img{width:84px;height:84px;object-fit:cover;border-radius:10px}.bar{height:6px;border-radius:9px;background:#ffffff16;overflow:hidden;margin:12px 0 6px}.bar i{display:block;height:100%;background:#e50914;border-radius:9px}.clock{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}.clock div{background:#ffffff09;border-radius:10px;padding:12px 2px}.clock strong{display:block;font-size:clamp(20px,2.5vw,32px);color:#ff5261;font-variant-numeric:tabular-nums}.clock small{font-size:10px}.mode{font-size:12px;font-weight:800;letter-spacing:1px;background:#04131fbb;border:1px solid #ffffff33;border-radius:20px;padding:8px 12px}.track{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #ffffff12}.track:last-child{border:0}.track b{color:#ff5261;min-width:52px;font-size:17px}.track span{min-width:0;overflow-wrap:anywhere}.track small{display:block;margin-top:3px}.status{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #ffffff12}.status:last-child{border:0}.ok{color:#70e4a4}.warn{color:#ffc56b}button{width:100%;margin-top:14px;background:#c90920;color:white;border:0;border-radius:10px;padding:12px;cursor:pointer;font:inherit;font-weight:700}button:disabled{opacity:.5;cursor:default}button:focus-visible{outline:2px solid white;outline-offset:3px}@media(max-width:1000px){.grid{grid-template-columns:1fr 1fr}.column:first-child{grid-row:span 2}}@media(max-width:650px){main{padding:12px}.grid{grid-template-columns:1fr}.column:first-child{grid-row:auto}.art{width:120px;height:120px}header{padding:16px}h1{font-size:25px}}
+    @media(min-width:1000.01px){main:not(.tv-mode) .grid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr);align-items:start}main:not(.tv-mode) .column{display:flex;flex-direction:column;align-self:start}}
+    .layout-group-title{margin:12px 2px 4px;color:#b4cbd0;font-size:12px;font-weight:700}.layout-column-picker{min-width:0;max-width:90px;padding:5px;border:1px solid #ffffff30;border-radius:6px;background:#14343e;color:white;font:inherit;font-size:12px}
     .brand-logo{width:240px;height:96px;object-fit:contain;flex-shrink:0}.brand-title{font-size:22px;font-weight:800;margin:0}.brand-logo[hidden],.brand-fallback[hidden]{display:none}@media(max-width:650px){.brand-logo{width:130px;height:52px}.brand-title{font-size:16px}.brand{gap:8px}.mode{font-size:10px;padding:6px 8px}} .next-program{margin-top:20px;padding:14px;background:#ffffff06;border:1px solid #ffffff12;border-radius:12px}.next-program .eyebrow{margin-bottom:8px}.next-program h3{margin:0;font-size:17px}.counts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}.counts div{background:#ffffff08;padding:12px;border-radius:10px}.counts strong{display:block;font-size:24px;font-variant-numeric:tabular-nums}.counts small{display:block;margin-top:4px}@media(max-width:400px){.brand-logo{width:100px;height:40px}.brand-title{font-size:14px}header{padding:12px;gap:6px}.brand{gap:2px}.mode{letter-spacing:0}} @media(max-width:650px){
 main{padding:10px 12px max(16px,env(safe-area-inset-bottom));}
 header{padding:8px 10px;gap:6px;border-radius:16px;margin-bottom:12px}
@@ -768,8 +864,9 @@ section{padding:14px;border-radius:16px}.eyebrow{margin-bottom:10px}.music{min-h
 .tv-mode .grid[data-tv-rows="1"]{grid-template-rows:minmax(0,1fr)}
 .tv-mode[data-tv-preset=compact] .grid[data-tv-rows="2"]{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
 .tv-mode[data-tv-preset=artwork] .grid[data-tv-rows="2"]{grid-template-rows:minmax(0,2fr) minmax(0,1fr)}
-.tv-mode .grid[data-tv-rows="3"]{grid-template-rows:minmax(0,1.25fr) repeat(2,minmax(0,1fr))}
+.tv-mode .grid[data-tv-rows="3"]{grid-template-rows:minmax(0,1.05fr) repeat(2,minmax(0,1fr))}
 .tv-mode .grid>section{min-height:0;min-width:0;overflow:auto;padding:var(--tv-pad);border-radius:clamp(8px,1.5vmin,18px)}
+.tv-mode .tv-fit-content{display:flow-root;min-width:0;max-width:100%}
 .tv-mode .music-card{display:flex;flex-direction:column}
 .tv-mode .eyebrow{margin-bottom:clamp(4px,.9vmin,14px)}
 .tv-mode .music{flex:1;min-height:0;gap:var(--tv-gap);container-type:size}
@@ -826,6 +923,7 @@ section{padding:14px;border-radius:16px}.eyebrow{margin-bottom:10px}.music{min-h
     const previousRanking=root.getElementById("ranking-card");
     const rankingOpen=oldRanking?.open===true;
     const previousCompanion=root.getElementById("companion-content");
+    const previousCompanionScroll=this._tvMode?(root.querySelector?.(".companion-card")?.scrollTop||0):0;
     const previousPlanning = root.getElementById("day-planning-card");
     const planningOpen = root.getElementById("day-planning-panel")?.open === true;
     const previousTimeline = root.getElementById("timeline-card");
@@ -900,6 +998,7 @@ section{padding:14px;border-radius:16px}.eyebrow{margin-bottom:10px}.music{min-h
     if(previousCompanion&&!spoiler&&root.getElementById("companion-content"))root.getElementById("companion-content").replaceWith(previousCompanion);
     const companion=root.getElementById("companion-content");
     if(companion?.configure)companion.configure(this._hass,ids.nowplaying,live,d.phase,!layout.hidden.includes("companion-card"),ids.votes);
+    if(this._tvMode){this.fitFullscreenTiles(root);const card=root.querySelector(".companion-card");if(card&&companion?.detailsOpen)card.scrollTop=previousCompanionScroll;}
     const planningPanel=root.getElementById("day-planning-panel");
     if(previousPlanning && root.getElementById("day-planning-card"))root.getElementById("day-planning-card").replaceWith(previousPlanning);
     const planningCard=root.getElementById("day-planning-card");

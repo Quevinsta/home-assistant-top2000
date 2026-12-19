@@ -1,3 +1,9 @@
+## 2.0.0-beta.6 – Fullscreen en desktop op maat
+
+- Meer hoogte voor kleine tegels in fullscreenindelingen met drie rijen.
+- Radioprogramma, Companion, countdown en ranglijstvoortgang schalen automatisch binnen de tegel; uitklapbare Companion-instellingen blijven scrollbaar.
+- Desktop behoudt drie onafhankelijke kolommen, ook bij een eigen indeling. Kies per hoofdtegel links, midden of rechts; uitklapbare onderdelen blijven apart onderaan.
+
 ## 2.0.0-beta.5 – Companion in fullscreen
 
 - Companion optioneel in fullscreen, standaard verborgen; bestaande indelingen blijven behouden.

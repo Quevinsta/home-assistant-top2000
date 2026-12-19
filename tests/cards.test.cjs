@@ -597,7 +597,7 @@ test("Control Center layout order applies to every card including recent tracks 
     HTMLElement:class{},customElements:{get:()=>undefined,define:(n,c)=>{if(n==="top2000-panel")Panel=c;}},
     localStorage:{getItem:()=>saved},document:{createElement:element}
   });
-  const panel=new Panel();panel._hass={user:{id:"mobile"}};
+  const panel=new Panel();panel._hass={user:{id:"mobile"}};panel._screenQuery={matches:true};
   const ids=panel.layoutSegments().map(([id])=>id);
   const nodes=Object.fromEntries(ids.map(id=>[id,element()]));
   const appended=[];
@@ -1218,6 +1218,56 @@ test("fullscreen countdown handles three-digit days on render and during ticking
   assert(counters.slice(1).every(counter=>counter.wide===false));
 });
 
+test("desktop layout keeps independent columns and migrates legacy preferences",()=>{
+  const panel=fullscreenPanelForTest(new Map());
+  const plain=value=>JSON.parse(JSON.stringify(value));
+  const baseline=panel.validateLayout({},"desktop");
+  const groups=plain(panel.desktopGroups(baseline));
+  assert.deepEqual(groups.slice(0,3),[
+    ["music-card","program-card"],["countdown-card","tracks-card","recent-panel"],["monitor-card","progress-card","companion-card"]
+  ]);
+  assert.equal(groups[3].length,6);
+  const oldOrder=["music-card","program-card","countdown-card","companion-card","tracks-card","recent-panel","monitor-card","progress-card",...groups[3]];
+  const migrated=panel.validateLayout({order:oldOrder,custom:true,hidden:["tracks-card"],nextCount:15},"desktop");
+  assert.deepEqual(plain(panel.desktopGroups(migrated)).slice(0,3),[
+    ["music-card","companion-card","monitor-card"],["program-card","tracks-card","progress-card"],["countdown-card","recent-panel"]
+  ]);
+  assert.deepEqual(plain(migrated.hidden),["tracks-card"]);
+  assert.equal(migrated.nextCount,15);
+  assert.deepEqual(plain(panel.validateLayout(migrated,"desktop")),plain(migrated));
+  const invalid=panel.validateLayout({columns:{"music-card":2,"program-card":3,"votes-panel":0}},"desktop");
+  assert.equal(invalid.columns["music-card"],2);
+  assert.equal(invalid.columns["program-card"],0);
+  assert.equal(invalid.columns["votes-panel"],undefined);
+  assert.equal(panel.validateLayout(migrated,"mobile").columns,undefined);
+  assert.deepEqual(plain(panel.desktopGroups(panel.validateLayout({custom:true,order:baseline.order},"desktop"))),groups);
+});
+
+test("desktop rendering places main tiles in their chosen columns and utilities below",()=>{
+  const storage=new Map();
+  const element=()=>({children:[],style:{},setAttribute(){},append(node){
+    if(node.parent){node.parent.children=node.parent.children.filter(x=>x!==node);}
+    this.children.push(node);node.parent=this;
+  }});
+  const panel=fullscreenPanelForTest(storage,{document:{createElement:element}});
+  panel._screenQuery={matches:false};
+  const ids=panel.layoutSegments().map(([id])=>id);
+  const nodes=Object.fromEntries(ids.map(id=>[id,element()]));
+  const columns=[element(),element(),element()],utility=element(),grid=element();
+  grid.querySelectorAll=()=>columns;
+  for(const column of columns)grid.append(column);
+  const root={getElementById:id=>nodes[id],querySelector:s=>s===".grid"?grid:s===".utility-grid"?utility:null};
+  storage.set(panel.layoutKey("desktop"),JSON.stringify({columns:{"companion-card":0,"program-card":2},hidden:["program-card"]}));
+  panel.applyLayout(root);
+  assert.deepEqual(grid.children,columns);
+  assert.deepEqual(columns[0].children,[nodes["music-card"],nodes["companion-card"]]);
+  assert.deepEqual(columns[1].children,[nodes["countdown-card"],nodes["tracks-card"],nodes["recent-panel"]]);
+  assert.deepEqual(columns[2].children,[nodes["program-card"],nodes["monitor-card"],nodes["progress-card"]]);
+  assert.equal(nodes["program-card"].hidden,true);
+  assert.deepEqual(utility.children,Array.from(ids.slice(8),id=>nodes[id]));
+  assert.match(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8"),/main:not\(\.tv-mode\) \.column\{display:flex;flex-direction:column;align-self:start\}/);
+});
+
 test("desktop artwork choice is validated independently of mobile and fullscreen profiles",()=>{
   const storage=new Map(),panel=fullscreenPanelForTest(storage);
   assert.equal(panel.readLayout("desktop").cover,"normal");
@@ -1256,12 +1306,23 @@ test("desktop artwork editor saves, cancels and resets without changing other pr
   panel.editLayout(root);
   assert.deepEqual(field("Albumhoes").children.map(e=>e.value),["normal","large","xl"]);
   select("xl");click("Annuleren");assert.equal(panel.readLayout("desktop").cover,"normal");
-  panel.editLayout(root);select("large");click("Opslaan");assert.equal(panel.readLayout("desktop").cover,"large");
+  panel.editLayout(root);select("large");
+  const column=field("Kolom: Top 2000 Companion");
+  assert.equal(column.value,"2");column.value="0";column.onchange();
+  const companionRow=editor.find(e=>e.dataset?.layoutId==="companion-card");
+  assert.equal(companionRow.children.at(-1).disabled,true);
+  companionRow.children.at(-2).onclick();
+  click("Opslaan");
+  const desktop=panel.readLayout("desktop");
+  assert.equal(desktop.cover,"large");
+  assert.equal(desktop.columns["companion-card"],0);
+  assert.equal(desktop.columns["program-card"],0);
+  assert.deepEqual(Array.from(panel.desktopGroups(desktop)[0]),["music-card","companion-card","program-card"]);
   assert.equal(storage.get(panel.layoutKey("mobile")),mobile);assert.equal(storage.get(panel.layoutKey("fullscreen")),fullscreen);
   panel.editLayout(root);
   let profile=field("Schermindeling");profile.value="mobile";profile.onchange();assert.equal(field("Albumhoes"),null);
   profile=field("Schermindeling");profile.value="desktop";profile.onchange();assert.equal(field("Albumhoes").value,"large");
-  click("Standaard herstellen");click("Opslaan");assert.equal(panel.readLayout("desktop").cover,"normal");
+  click("Standaard herstellen");click("Opslaan");assert.equal(panel.readLayout("desktop").cover,"normal");assert.equal(panel.readLayout("desktop").columns["companion-card"],2);
 });
 
 test("desktop artwork classes apply only to desktop and have responsive tile-width rules",()=>{
@@ -1467,4 +1528,46 @@ test("Companion additional track count is configurable and user-specific",async(
   c2.configure({...hass,user:{id:"other"}},"sensor.first",{year:2026},"countdown",true);
   await new Promise(r=>setImmediate(r));
   assert.doesNotMatch(c2.shadowRoot.innerHTML,/Extra 3/);
+});
+
+test("fullscreen fixed-content tiles scale to their own height and recover when more space is available",()=>{
+  const panel=fullscreenPanelForTest();
+  panel._tvMode=true;
+  const details={open:false};
+  const content={style:{zoom:"1"},querySelector:()=>({shadowRoot:{getElementById:()=>details}})};
+  const card={clientHeight:250,clientWidth:320,scrollTop:0,hidden:false,
+    get scrollHeight(){return Math.max(this.clientHeight,Math.ceil(330*Number(content.style.zoom)));},
+    get scrollWidth(){return Math.max(this.clientWidth,Math.ceil(390*Number(content.style.zoom)));}};
+  content.parentElement=card;
+  const root={querySelectorAll:()=>[content]};
+  panel.fitFullscreenTiles(root);
+  assert(Number(content.style.zoom)<1);
+  assert(Number(content.style.zoom)>=.72);
+  assert(card.scrollHeight<=card.clientHeight+1);
+  assert(card.scrollWidth<=card.clientWidth+1);
+  card.clientHeight=450;card.clientWidth=480;
+  panel.fitFullscreenTiles(root);
+  assert.equal(content.style.zoom,"1");
+  card.clientHeight=100;card.clientWidth=200;
+  panel.fitFullscreenTiles(root);
+  assert.equal(content.style.zoom,"0.72","very small tiles retain readable scrolling fallback");
+  details.open=true;card.scrollTop=42;
+  panel.fitFullscreenTiles(root);
+  assert.equal(content.style.zoom,"1","expanded controls are not squeezed");
+  assert.equal(card.scrollTop,42);
+  details.open=false;
+  card.clientHeight=250;card.clientWidth=320;
+  panel.fitFullscreenTiles(root);
+  assert(card.scrollHeight<=card.clientHeight+1);
+  assert.equal(card.scrollTop,0);
+});
+
+test("fullscreen card fitting stays out of normal and portrait layouts",()=>{
+  const panel=fullscreenPanelForTest(new Map(),{matchMedia:()=>({matches:true})});
+  const content={style:{zoom:".8"},parentElement:{clientHeight:200,clientWidth:300,scrollTop:0},querySelector:()=>null};
+  const root={querySelectorAll:()=>[content]};
+  panel._tvMode=false;panel.fitFullscreenTiles(root);
+  assert.equal(content.style.zoom,".8");
+  panel._tvMode=true;panel.fitFullscreenTiles(root);
+  assert.equal(content.style.zoom,"1");
 });

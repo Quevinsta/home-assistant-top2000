@@ -1,3 +1,9 @@
+## 2.0.0-beta.6 – Adaptive fullscreen and desktop layout
+
+- More space for smaller tiles in three-row fullscreen layouts.
+- Radio programme, Companion, countdown and ranking progress scale to fit their tiles; expanded Companion settings remain scrollable.
+- Desktop retains three independent columns in custom layouts. Choose left, middle or right for each main tile; expandable sections remain separate below.
+
 ## 2.0.0-beta.5 – Fullscreen Companion
 
 - Optional Companion tile in fullscreen, hidden by default; existing layouts are preserved.
