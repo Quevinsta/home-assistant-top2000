@@ -1322,3 +1322,36 @@ test("Companion ignores a delayed personal result after a user change",async()=>
   assert.doesNotMatch(c.shadowRoot.innerHTML,/&lt;Artist&gt;/);
   assert.match(c.shadowRoot.innerHTML,/Importeer je stemlijst/);
 });
+
+test("Companion compact layout keeps essentials outside collapsed details and remembers expansion",async()=>{
+  const C=companionClass(),c=new C();
+  const data=companionFixture();
+  data.upcoming.push({...data.upcoming[0],position:1999,artist:"Next artist",title:"Next song"});
+  const hass={user:{id:"u"},states:{},callWS:async r=>r.position?{year:2026,position:r.position,cover_url:null}:data};
+  c.configure(hass,"sensor.first",{year:2026},"countdown",true);
+  await new Promise(r=>setImmediate(r));
+  const html=c.shadowRoot.innerHTML;
+  const boundary=html.indexOf('<details class="more" id="companion-more">');
+  assert.ok(boundary>0,"details are closed by default");
+  const compact=html.slice(0,boundary),expanded=html.slice(boundary);
+  assert.match(compact,/&lt;Artist&gt;/);
+  assert.match(compact,/0 \/ 3/);
+  assert.match(compact,/Nog gepland op/);
+  assert.match(compact,/00:00–01:00/);
+  assert.doesNotMatch(compact,/Next song|Alle favorieten|id="companion-refresh"/);
+  assert.match(expanded,/Meer nummers &amp; instellingen/);
+  assert.match(expanded,/Next song/);
+  assert.match(expanded,/Alle favorieten/);
+  assert.match(expanded,/id="companion-refresh"/);
+  const more=c.shadowRoot.getElementById("companion-more");
+  more.open=true;more.ontoggle();
+  await c.load();
+  assert.match(c.shadowRoot.innerHTML,/<details class="more" id="companion-more" open>/);
+  more.open=false;more.ontoggle();
+  await c.load();
+  assert.match(c.shadowRoot.innerHTML,/<details class="more" id="companion-more">/);
+  more.open=true;more.ontoggle();
+  c.configure({...hass,user:{id:"other"}},"sensor.first",{year:2026},"countdown",true);
+  await new Promise(r=>setImmediate(r));
+  assert.match(c.shadowRoot.innerHTML,/<details class="more" id="companion-more">/);
+});

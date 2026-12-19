@@ -1125,7 +1125,7 @@ if(!customElements.get("top2000-day-planning"))customElements.define("top2000-da
 
 // Live personal planning, distinct from inferred or simulated listening.
 class Top2000Companion extends HTMLElement {
-  constructor(){super();this.attachShadow({mode:"open"});this.seq=0;this.artwork=new Map();}
+  constructor(){super();this.attachShadow({mode:"open"});this.seq=0;this.artwork=new Map();this.detailsOpen=false;}
   connectedCallback(){
     this.timer=setInterval(()=>{if(this.visible&&!this.loading&&!this.shadowRoot.activeElement)this.load();},60000);
   }
@@ -1141,6 +1141,7 @@ class Top2000Companion extends HTMLElement {
     const changed=context!==this.context;
     if(changed||!visible){this.seq++;this.data=null;this.loading=false;this.error=false;this.artwork.clear();}
     if(changed){this.voteId=undefined;this.favoriteId=undefined;}
+    if(changed||!visible)this.detailsOpen=false;
     const refresh=changed||!this.visible||signature!==this.signature;
     this.context=context;this.signature=signature;this._hass=hass;this.entity=entity;this.visible=visible;
     if(visible&&refresh){this.seq++;this.loading=false;this.data=null;this.load();}
@@ -1195,28 +1196,39 @@ class Top2000Companion extends HTMLElement {
       : row?.estimated_time?t("Ca. ","Approx. ")+day(row.estimated_time)+" · "+time(row.estimated_time):t("Tijd nog niet bekend","Time not yet known");
     const markers=row=>[row.voted?t("Stemlijst","Voting list"):"",row.favorite?t("Favoriet","Favorite"):""].filter(Boolean).join(" · ");
     const select=(id,label,rows,selected,all)=>rows.length>1||all&&rows.length?'<label>'+esc(label)+'<select id="'+id+'">'+(all?'<option value="">'+t("Alle favorieten","All favorites")+'</option>':"")+rows.map(r=>'<option value="'+esc(r.id)+'" '+(r.id===selected?"selected":"")+'>'+esc(r.label)+'</option>').join("")+'</select></label>':rows.length===1?'<span class="list-label">'+esc(label)+': '+esc(rows[0].label)+'</span>':"";
-    const style='<style>:host{display:block;min-width:0;font:inherit;color:inherit}.hero{display:grid;grid-template-columns:clamp(72px,24%,112px) minmax(0,1fr);align-items:center;gap:12px;padding:12px 0}.hero img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}.hero strong{display:block;font-size:clamp(16px,2vw,22px);line-height:1.2}.hero span,.upcoming span{display:block;overflow-wrap:anywhere}.rank{color:#ff6574;font-weight:800}.muted,small{color:#b4cbd0;font-size:12px;line-height:1.45}small{display:block}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.stat{min-width:0;border-radius:10px;background:#ffffff09;padding:10px}.stat strong{display:block;font-size:clamp(20px,3vw,30px);margin:7px 0;color:#ff6574;line-height:1}.bar{height:5px;border-radius:5px;background:#ffffff19;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:#ff455d}.upcoming{display:grid;grid-template-columns:42px minmax(0,1fr);gap:8px;padding:9px 0;border-top:1px solid #ffffff15}.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:8px 0}.controls label{color:#b4cbd0;font-size:12px;flex:1;min-width:110px}.controls select{display:block;width:100%;margin-top:4px;box-sizing:border-box}.controls button,.controls select{font:inherit;background:#14343e;color:#fff;border:1px solid #ffffff30;border-radius:8px;padding:7px 10px;min-height:36px}.list-label{font-size:12px;color:#b4cbd0}.controls button:disabled{opacity:.5}.note{margin:8px 0 0}.label{margin-top:12px;font-size:12px;color:#b4cbd0;font-weight:600}.upcoming:last-child{padding-bottom:0}</style>';
-    let body="";
-    if(this.error)body='<p role="alert">'+t("Companion niet beschikbaar. Controleer of de app is bijgewerkt.","Companion unavailable. Check that the app is updated.")+'</p>';
+    const style='<style>'+
+      ':host{display:block;min-width:0;font:inherit;color:inherit}*{box-sizing:border-box}p{margin:8px 0}'+
+      '.hero{display:grid;grid-template-columns:56px minmax(0,1fr);align-items:start;gap:10px;padding:4px 0}.hero img{width:56px;aspect-ratio:1;object-fit:cover;border-radius:8px}.hero strong{font-size:15px;line-height:1.3}.hero .title{display:block;font-size:14px;line-height:1.3}.hero .copy,.upcoming span{min-width:0;overflow-wrap:anywhere}.rank{color:#ff6574;font-weight:800;white-space:nowrap;font-size:12px}.muted,small{color:#b4cbd0;font-size:12px;line-height:1.35}small{display:block}'+
+      '.label{font-size:12px;line-height:1.35;color:#b4cbd0;font-weight:600;margin-bottom:3px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0}.stat{min-width:0;border-radius:8px;background:#ffffff09;padding:7px 8px;display:flex;flex-direction:column;justify-content:space-between;gap:3px}.stat strong{font-size:19px;color:#ff6574;line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.stat small{font-size:11px}.bar{height:3px;border-radius:3px;background:#ffffff19;overflow:hidden}.bar i{display:block;height:100%;background:#ff455d}'+
+      '.more{border-top:1px solid #ffffff20;margin-top:8px}.more summary{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;list-style:none;padding:9px 0 0;font-size:13px;font-weight:600;color:#d9e8eb}.more summary::-webkit-details-marker{display:none}.more summary::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 3px 4px;flex-shrink:0}.more[open] summary::after{transform:rotate(225deg);margin-bottom:0}.more summary:focus-visible{outline:2px solid #b4cbd0;outline-offset:3px;border-radius:3px}.more-content{padding-top:12px}'+
+      '.upcoming{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px;padding:7px 0;border-top:1px solid #ffffff15;font-size:13px}.upcoming:last-child{padding-bottom:0}.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:8px 0}.controls label{color:#b4cbd0;font-size:12px;flex:1;min-width:110px}.controls select{display:block;width:100%;margin-top:4px}.controls button,.controls select,.retry{font:inherit;background:#14343e;color:#fff;border:1px solid #ffffff30;border-radius:8px;padding:7px 10px;min-height:36px}.list-label{font-size:12px;color:#b4cbd0;overflow-wrap:anywhere}.controls button:disabled,.retry:disabled{opacity:.5}.note{margin:8px 0 0}.status-note{margin-top:5px}'+
+      '@media(max-width:320px){.hero{grid-template-columns:48px minmax(0,1fr);gap:8px}.hero img{width:48px}}'+
+      '</style>';
+    let body="",extra="";
+    const refresh='<button id="companion-refresh" class="retry" '+(this.loading?"disabled":"")+'>'+t("Vernieuwen","Refresh")+'</button>';
+    if(this.error)body='<p role="alert">'+t("Companion niet beschikbaar. Controleer of de app is bijgewerkt.","Companion unavailable. Check that the app is updated.")+'</p>'+refresh;
     else if(!d)body='<p role="status">'+t("Persoonlijke planning ophalen…","Loading personal schedule…")+'</p>';
     else{
       const controls=select("vote",t("Stemlijst","Voting list"),d.vote_lists,d.selected_vote,false)+select("favorite",t("Favorieten","Favorites"),d.favorite_lists,d.selected_favorite,true);
-      body='<div class="controls">'+controls+'</div>';
       if(!d.ready)body+='<p>'+t("Wachten op de volledige officiële ranglijst.","Waiting for the complete official ranking.")+'</p>';
       else if(!d.vote_lists.length&&!d.favorite_lists.length)body+='<p>'+t("Importeer je stemlijst in de app of voeg favorieten toe via het Control Center.","Import your voting list in the app or add favorites in Control Center.")+'</p>';
       else{
-        if(first)body+='<div class="label">'+t("Eerstvolgende persoonlijke nummer","Next personal track")+'</div><div class="hero"><img id="companion-cover" src="'+esc(cover||"/top2000-artwork-fallback.png")+'" alt="" referrerpolicy="no-referrer"><div><small class="rank">#'+esc(first.position)+'</small><strong>'+esc(first.artist)+'</strong><span>'+esc(first.title)+'</span><small>'+esc(airtime(first))+'</small><small>'+esc(markers(first))+'</small></div></div>';
+        if(first)body+='<div class="label">'+t("Eerstvolgende voor jou","Next for you")+'</div><div class="hero"><img id="companion-cover" src="'+esc(cover||"/top2000-artwork-fallback.png")+'" alt="" referrerpolicy="no-referrer"><div class="copy"><strong><span class="rank">#'+esc(first.position)+'</span> '+esc(first.artist)+'</strong><span class="title">'+esc(first.title)+'</span><small>'+esc(airtime(first))+'</small><small>'+esc(markers(first))+'</small></div></div>';
         else body+='<p>'+ (d.phase==="finished"?t("De Top 2000 is afgelopen.","The Top 2000 has ended."):d.schedule_only?t("Geen komend persoonlijk nummer in de beschikbare planning.","No upcoming personal track in the available schedule."):t("Geen komende nummers uit jouw selectie.","No upcoming tracks from your selection."))+'</p>';
-        body+='<div class="grid"><div class="stat"><small>'+t("Stemlijst · herkend afgespeeld","Votes · observed completed")+'</small><strong>'+(p?esc(p.observed)+" / "+esc(p.total):"–")+'</strong><small>'+(p?esc(p.matched)+" "+t("genoteerd","charted"):t("Geen beschikbare stemlijst","No available voting list"))+'</small>'+(p?'<div class="bar" role="progressbar" aria-valuenow="'+esc(p.observed)+'" aria-valuemin="0" aria-valuemax="'+esc(p.total)+'"><i style="width:'+Math.min(100,100*p.observed/Math.max(1,p.total))+'%"></i></div>':"")+'</div><div class="stat"><small>'+esc(day(d.day))+' · '+t("nog gepland","still scheduled")+'</small><strong>'+esc(d.day_count??"–")+'</strong><small>'+t("Persoonlijke nummers","Personal tracks")+'</small></div></div>';
-        if(d.upcoming.length>1)body+='<div class="label">'+t("Daarna","After that")+'</div>'+d.upcoming.slice(1).map(row=>'<div class="upcoming"><b class="rank">#'+esc(row.position)+'</b><span>'+esc(row.artist)+'<small>'+esc(row.title)+'</small><small>'+esc(airtime(row))+' · '+esc(markers(row))+'</small></span></div>').join("");
-        body+='<p class="muted note">'+t("Officiële uurblokken waar beschikbaar. Tijden kunnen verschuiven. Herkende nummers zijn serverwaarnemingen, geen persoonlijke luistertijd.","Official hourly windows where available. Times may change. Observed tracks are server observations, not personal listening time.")+'</p>';
-        if(d.schedule_only)body+='<small>'+t("Geen betrouwbare actuele notering; alleen planning en laatst bekende positie.","No reliable current rank; schedule and last known position only.")+'</small>';
-        if(d.planning_unavailable)body+='<small>'+t("Niet alle persoonlijke nummers hebben een bekende uitzendtijd.","Not all personal tracks have a known broadcast time.")+'</small>';
+        body+='<div class="grid"><div class="stat"><strong>'+(p?esc(p.observed)+" / "+esc(p.total):"–")+'</strong><small>'+t("Herkend afgespeeld","Observed completed")+(p?' · '+esc(p.matched)+' '+t("genoteerd","charted"):"")+'</small>'+(p?'<div class="bar" role="progressbar" aria-label="'+t("Voortgang stemlijst","Voting list progress")+'" aria-valuenow="'+esc(p.observed)+'" aria-valuemin="0" aria-valuemax="'+esc(p.total)+'"><i style="width:'+Math.min(100,100*p.observed/Math.max(1,p.total))+'%"></i></div>':"")+'</div><div class="stat"><strong>'+esc(d.day_count??"–")+'</strong><small>'+t("Nog gepland op","Still scheduled on")+' '+esc(day(d.day))+'</small></div></div>';
+        if(d.schedule_only)body+='<small class="status-note">'+t("Alleen planning; actuele notering onbekend.","Schedule only; live rank unknown.")+'</small>';
+        if(d.planning_unavailable)body+='<small class="status-note">'+t("Niet alle uitzendtijden zijn bekend.","Not all broadcast times are known.")+'</small>';
+        if(d.upcoming.length>1)extra+='<div class="label">'+t("Daarna","After that")+'</div>'+d.upcoming.slice(1).map(row=>'<div class="upcoming"><b class="rank">#'+esc(row.position)+'</b><span>'+esc(row.artist)+'<small>'+esc(row.title)+'</small><small>'+esc(airtime(row))+' · '+esc(markers(row))+'</small></span></div>').join("");
+        extra+='<p class="muted note">'+t("Officiële uurblokken waar beschikbaar. Tijden kunnen verschuiven. Herkende nummers zijn serverwaarnemingen, geen persoonlijke luistertijd.","Official hourly windows where available. Times may change. Observed tracks are server observations, not personal listening time.")+'</p>';
       }
+      const summary=d.upcoming.length>1?t("Meer nummers & instellingen","More tracks & settings"):t("Details & instellingen","Details & settings");
+      body+='<details class="more" id="companion-more"'+(this.detailsOpen?' open':'')+'><summary>'+esc(summary)+'</summary><div class="more-content">'+extra+'<div class="controls">'+controls+refresh+'</div></div></details>';
     }
-    this.shadowRoot.innerHTML=style+body+'<div class="controls"><button id="companion-refresh" '+(this.loading?"disabled":"")+'>'+t("Vernieuwen","Refresh")+'</button></div>';
+    this.shadowRoot.innerHTML=style+body;
     const get=id=>this.shadowRoot.getElementById(id);
-    get("companion-refresh").onclick=()=>this.load();
+    const more=get("companion-more");
+    if(more)more.ontoggle=()=>{if(get("companion-more")===more&&typeof more.open==="boolean")this.detailsOpen=more.open;};
+    if(get("companion-refresh"))get("companion-refresh").onclick=()=>this.load();
     if(get("vote"))get("vote").onchange=e=>{this.voteId=e.target.value;this.seq++;this.loading=false;this.data=null;this.load();};
     if(get("favorite"))get("favorite").onchange=e=>{this.favoriteId=e.target.value||undefined;this.seq++;this.loading=false;this.data=null;this.load();};
     if(first)this.loadCover(first,get("companion-cover"),this.seq);

@@ -1,3 +1,7 @@
+## 2.0.0-beta.2 – Compact Companion
+
+- Compact default layout; upcoming tracks and settings are expandable.
+
 ## 2.0.0-beta.1 – Top 2000 Companion
 
 - Personal Control Center planning: next voting-list or favorite track, artwork, rank and official hourly window where available.

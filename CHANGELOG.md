@@ -1,3 +1,7 @@
+## 2.0.0-beta.2 – Compacte Companion
+
+- Compacte standaardweergave; vervolgnummers en instellingen zijn uitklapbaar.
+
 ## 2.0.0-beta.1 – Top 2000 Companion
 
 - Persoonlijke planning in het Control Center: eerstvolgend stemlijst- of favorietnummer, albumhoes, notering en officieel uurblok waar beschikbaar.
