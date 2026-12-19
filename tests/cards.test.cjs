@@ -1136,6 +1136,8 @@ test("live fullscreen editor previews without saving, restores on cancel, and sa
   assert.equal(field("Schermindeling"),null);
   const cover=field("Albumhoes");cover.value="xl";cover.onchange();
   assert.equal(renders.at(-1).cover,"xl");
+  let programme=field("Formaat radioprogramma");assert.equal(programme.value,"normal");programme.value="compact";programme.onchange();
+  assert.equal(renders.at(-1).programSize,"compact");
   const row=editor.find(e=>e.dataset?.layoutId==="program-card");
   row.find(e=>e.attrs?.["aria-label"]==="Omhoog").onclick();
   assert.equal(renders.at(-1).order[1],"program-card");
@@ -1148,16 +1150,19 @@ test("live fullscreen editor previews without saving, restores on cancel, and sa
   assert.equal(storage.get(panel.layoutKey("fullscreen")),original);
   click("Annuleren");
   assert.equal(panel.readLayout().cover,"normal");
+  assert.equal(panel.readLayout().programSize,"normal");
   assert.equal(panel._tvMode,true);
   assert.equal(panel._layoutEditing,false);
   panel.editLayout(root);
   const preset=field("Indeling");preset.value="queue";preset.onchange();
   assert.equal(renders.at(-1).preset,"queue");
+  programme=field("Formaat radioprogramma");programme.value="compact";programme.onchange();
   click("Opslaan");
+  assert.equal(panel.readLayout().programSize,"compact");
   assert.equal(panel.readLayout().preset,"queue");
   assert.equal(storage.get(panel.layoutKey("desktop")),desktop);
   panel.editLayout(root);
-  click("Standaard herstellen");assert.equal(panel.readLayout().preset,"standard");
+  click("Standaard herstellen");assert.equal(panel.readLayout().preset,"standard");assert.equal(panel.readLayout().programSize,"normal");
   panel.dismissFullscreenEditor(false);
   assert.equal(panel.readLayout().preset,"queue");
 });
@@ -1216,6 +1221,42 @@ test("fullscreen countdown handles three-digit days on render and during ticking
   panel.tick();
   assert.equal(counters[0].textContent,"09");assert.equal(counters[0].wide,false);
   assert(counters.slice(1).every(counter=>counter.wide===false));
+});
+
+test("compact Control Center radio programme preserves every programme detail",()=>{
+  class Element {
+    attachShadow(){return this.shadowRoot={innerHTML:"",getElementById:id=>id==="radio-toggle"?{}:null,querySelector:s=>s===".brand-logo"?{addEventListener(){}}:null,querySelectorAll:()=>[]};}
+  }
+  const storage=new Map(),panel=fullscreenPanelForTest(storage,{HTMLElement:Element,window:{}});
+  panel._panel={config:{entities:{nowplaying:"sensor.now",program:"sensor.program"},festive_theme:false}};
+  const attributes={
+    dj_name:"Jorien Renkema",program_name:"Dit is Jorien!",program_image:"https://example.com/dj.png",
+    program_progress:52,program_start:"2026-12-19T13:00:00Z",program_end:"2026-12-19T15:00:00Z",
+    next_dj:"Carolien Borgers",next_program:"Muziekcafé",next_program_start:"2026-12-19T15:00:00Z"
+  };
+  const display=()=>{panel.hass={states:{"sensor.program":{entity_id:"sensor.program",state:"ok",attributes}}};return panel.shadowRoot.innerHTML.match(/<section class="program-card(?: program-compact)?">[\s\S]*?<\/section>/)[0];};
+  for(const mode of ["desktop","mobile","fullscreen"]){
+    panel._screenQuery={matches:mode==="mobile"};panel._tvMode=mode==="fullscreen";
+    assert.equal(panel.readLayout(mode).programSize,"normal");
+    const original=display();
+    assert.match(original,/<section class="program-card">/);
+    assert.doesNotMatch(original,/program-meta/);
+    assert.match(original,/<small>52% verstreken<\/small><p class="muted">14:00 – 16:00<\/p>/);
+    storage.set(panel.layoutKey(mode),JSON.stringify({programSize:"compact"}));
+    const tile=display();
+    assert.match(tile,/<section class="program-card program-compact">/);
+    for(const value of ["Jorien Renkema","Dit is Jorien!","https://example.com/dj.png","width:52%","52% verstreken","14:00 – 16:00","Carolien Borgers","Muziekcafé","Vanaf 16:00 uur"])assert.ok(tile.includes(value)&&original.includes(value),mode+": "+value);
+    assert.match(tile,/<div class="program-meta"><small>52% verstreken<\/small><span class="muted">14:00 – 16:00<\/span><\/div>/);
+  }
+  assert.equal(panel.validateLayout({programSize:"invalid"},"desktop").programSize,"normal");
+  assert.equal(panel.validateFullscreen({programSize:"invalid"}).programSize,"normal");
+  delete attributes.program_progress;delete attributes.next_dj;delete attributes.next_program;delete attributes.next_program_start;
+  const tile=display();
+  assert.doesNotMatch(tile,/% verstreken/);
+  assert.match(tile,/14:00 – 16:00/);
+  assert.match(tile,/Nog niet bekend/);
+  assert.match(tile,/Wachten op de volgende programmering/);
+  assert.match(panel.shadowRoot.innerHTML,/\.program-card\.program-compact \.program-meta\{display:flex;flex-wrap:wrap/);
 });
 
 test("desktop layout keeps independent columns and migrates legacy preferences",()=>{
@@ -1307,6 +1348,9 @@ test("desktop artwork editor saves, cancels and resets without changing other pr
   assert.deepEqual(field("Albumhoes").children.map(e=>e.value),["normal","large","xl"]);
   select("xl");click("Annuleren");assert.equal(panel.readLayout("desktop").cover,"normal");
   panel.editLayout(root);select("large");
+  let programme=field("Formaat radioprogramma");
+  assert.deepEqual(programme.children.map(e=>e.value),["normal","compact"]);
+  programme.value="compact";programme.onchange();
   const column=field("Kolom: Top 2000 Companion");
   assert.equal(column.value,"2");column.value="0";column.onchange();
   const companionRow=editor.find(e=>e.dataset?.layoutId==="companion-card");
@@ -1315,14 +1359,17 @@ test("desktop artwork editor saves, cancels and resets without changing other pr
   click("Opslaan");
   const desktop=panel.readLayout("desktop");
   assert.equal(desktop.cover,"large");
+  assert.equal(desktop.programSize,"compact");
   assert.equal(desktop.columns["companion-card"],0);
   assert.equal(desktop.columns["program-card"],0);
   assert.deepEqual(Array.from(panel.desktopGroups(desktop)[0]),["music-card","companion-card","program-card"]);
   assert.equal(storage.get(panel.layoutKey("mobile")),mobile);assert.equal(storage.get(panel.layoutKey("fullscreen")),fullscreen);
   panel.editLayout(root);
   let profile=field("Schermindeling");profile.value="mobile";profile.onchange();assert.equal(field("Albumhoes"),null);
+  programme=field("Formaat radioprogramma");assert.equal(programme.value,"normal");programme.value="compact";programme.onchange();
   profile=field("Schermindeling");profile.value="desktop";profile.onchange();assert.equal(field("Albumhoes").value,"large");
-  click("Standaard herstellen");click("Opslaan");assert.equal(panel.readLayout("desktop").cover,"normal");assert.equal(panel.readLayout("desktop").columns["companion-card"],2);
+  assert.equal(field("Formaat radioprogramma").value,"compact");
+  click("Standaard herstellen");click("Opslaan");assert.equal(panel.readLayout("desktop").cover,"normal");assert.equal(panel.readLayout("desktop").columns["companion-card"],2);assert.equal(panel.readLayout("desktop").programSize,"normal");assert.equal(panel.readLayout("mobile").programSize,"compact");
 });
 
 test("desktop artwork classes apply only to desktop and have responsive tile-width rules",()=>{

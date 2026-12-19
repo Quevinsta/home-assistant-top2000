@@ -1,12 +1,10 @@
-# v2.0.0-beta.6
-**Fullscreen en desktop – Passende tegels**
+# v2.0.0-beta.7
+**Compacter radioprogramma**
 
-- Meer hoogte voor kleine tegels in een fullscreenindeling met drie rijen.
-- Radioprogramma, Companion, countdown en ranglijstvoortgang passen hun inhoud automatisch aan de beschikbare ruimte aan.
-- De Companion-instellingen blijven leesbaar en scrollbaar wanneer je ze openklapt.
-- Desktop behoudt drie onafhankelijke kolommen, ook met een eigen indeling. Kies per hoofdtegel de kolom en volgorde; uitklapbare onderdelen blijven onderaan.
-- Bestaande desktopinstellingen worden overgenomen; het mobiele profiel blijft ongewijzigd.
+- Optioneel neemt de tegel Radioprogramma minder verticale ruimte in dankzij een kleinere DJ-afbeelding, compactere marges en een subtiele scheidingslijn voor het volgende programma.
+- Voortgangspercentage en uitzendtijd staan waar mogelijk naast elkaar. Alle informatie blijft zichtbaar, ook bij lange namen of een smalle tegel.
+- Kies Normaal (origineel) of Compact per desktop-, mobiel- en fullscreenprofiel via Dashboard bewerken. Normaal blijft de standaard; andere indelingsinstellingen blijven behouden.
 
 ## English
 
-Adaptive content fitting for fullscreen programme, Companion, countdown and progress tiles. Balanced three-row layouts and scrollable expanded settings. Custom desktop layouts now retain three independent columns with a column picker for each main tile. Expandable sections stay below the main dashboard. Existing desktop preferences migrate automatically; mobile layouts are unchanged.
+The optional compact radio programme tile uses less vertical space with smaller imagery, tighter spacing, a shared progress/time row and a compact next-programme section. All programme information remains visible, including in narrow tiles. Select the original (default) or compact size independently for desktop, mobile and fullscreen; the preference is saved with each profile.

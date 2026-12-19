@@ -1,3 +1,8 @@
+## 2.0.0-beta.7 – Compact radio programme
+
+- Smaller DJ image, tighter typography, progress and broadcast time on one line and a more compact next-programme section. All existing information remains available.
+- Choose Normal (original, default) or Compact for each desktop, mobile and fullscreen profile. Preferences are saved and included in layout export/import.
+
 ## 2.0.0-beta.6 – Adaptive fullscreen and desktop layout
 
 - More space for smaller tiles in three-row fullscreen layouts.

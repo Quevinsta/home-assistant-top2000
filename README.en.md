@@ -18,7 +18,7 @@
 
 > Independent community project by Quevinsta. Current stable version: [**v1.9.9**](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.9) for both the app and integration. The official 2026 ranking and hourly schedule are available. The 2026 live broadcast has not yet been tested in practice.
 
-> **Beta v2.0.0-beta.6 – Companion:** an optional Control Center tile for your voting list and favorites. Shows upcoming tracks, broadcast planning, daily count and observed completed voting-list tracks. Additional tracks and settings are expandable. Companion is also optional in the fullscreen editor (off by default). Requires both the beta app and integration; no personal listening-time tracking. Live badges identify voting-list tracks and favorites, including a warning within five ranks of a favorite. Filter the daily schedule and select 0–10 additional personal upcoming tracks (default 3).
+> **Beta v2.0.0-beta.7 – Companion:** an optional Control Center tile for your voting list and favorites. Shows upcoming tracks, broadcast planning, daily count and observed completed voting-list tracks. Additional tracks and settings are expandable. Companion is also optional in the fullscreen editor (off by default). Requires both the beta app and integration; no personal listening-time tracking. Live badges identify voting-list tracks and favorites, including a warning within five ranks of a favorite. Filter the daily schedule and select 0–10 additional personal upcoming tracks (default 3).
 
 
 ## Features
@@ -208,6 +208,7 @@ Edit the Control Center to hide or reorder segments. Layout preferences are stor
 
 - **Layout:** separate desktop, mobile and fullscreen settings, compact view and settings export/import.
 - **Desktop:** choose left, middle or right for each main tile and reorder within each column. Tiles grow independently; expandable sections remain below the three columns.
+- **Radio programme:** choose Normal (original) or Compact under **Edit → Radio programme size**, independently per screen profile. Both display the same information; the original size is the default.
 - **Spoiler-free:** hides upcoming tracks, ranking search, voting lists, favorites and statistics in the Control Center. Current and recent tracks and the live timeline remain visible. The browser remembers the preference; standalone cards, sensors and notifications are unaffected.
 - **Live timeline:** records recognized live rankings only, even when the dashboard is closed (25 per page). Test mode and simulation do not populate it.
 - **Daily schedule:** December 25–31, 50 tracks per page. Official Dutch local hourly windows for 2026 load automatically with the server app. The official NPO PDF is checked every six hours; the last valid schedule remains available if a check fails. If no official schedule exists for an edition, estimates are recalculated on a live match and refreshed every five minutes while open. Exact minutes are not known. A complete official ranking is required; alerts remain based on live rank.

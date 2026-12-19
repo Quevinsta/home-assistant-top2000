@@ -19,7 +19,7 @@
 
 > Onafhankelijk communityproject van Quevinsta. Huidige stabiele versie: [**v1.9.9**](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.9) voor zowel de app als de integratie. De officiële ranglijst en uurplanning van 2026 zijn beschikbaar. De live-uitzending van 2026 is nog niet in de praktijk getest.
 
-> **Bèta v2.0.0-beta.6 – Companion:** een optionele persoonlijke tegel in het Control Center voor je stemlijst en favorieten. Toont eerstvolgende nummers, uitzendplanning, dagtelling en herkende afgeronde stemlijstnummers. Vervolgnummers en instellingen zijn uitklapbaar. Companion is ook optioneel beschikbaar in de fullscreen-editor (standaard uit). Vereist zowel de beta-app als de beta-integratie. Geen registratie van persoonlijke luistertijd. Live-labels herken je bij stemlijstnummers en favorieten, met een waarschuwing binnen vijf noteringen voor een favoriet. Filter de dagplanning en kies 0–10 extra persoonlijke vervolgnummers (standaard 3).
+> **Bèta v2.0.0-beta.7 – Companion:** een optionele persoonlijke tegel in het Control Center voor je stemlijst en favorieten. Toont eerstvolgende nummers, uitzendplanning, dagtelling en herkende afgeronde stemlijstnummers. Vervolgnummers en instellingen zijn uitklapbaar. Companion is ook optioneel beschikbaar in de fullscreen-editor (standaard uit). Vereist zowel de beta-app als de beta-integratie. Geen registratie van persoonlijke luistertijd. Live-labels herken je bij stemlijstnummers en favorieten, met een waarschuwing binnen vijf noteringen voor een favoriet. Filter de dagplanning en kies 0–10 extra persoonlijke vervolgnummers (standaard 3).
 
 
 ## Functies
@@ -209,6 +209,7 @@ Bewerk het Control Center om segmenten te verbergen of te verplaatsen. De indeli
 
 - **Indeling:** afzonderlijk voor desktop, mobiel en fullscreen, met compacte weergave en export/import van instellingen.
 - **Desktop:** kies per hoofdtegel links, midden of rechts en wijzig de volgorde binnen elke kolom. Tegels groeien onafhankelijk in hoogte; de uitklapbare onderdelen blijven onder de drie kolommen.
+- **Radioprogramma:** kies via **Bewerken → Formaat radioprogramma** per schermprofiel Normaal (origineel) of Compact. Beide tonen dezelfde informatie; de oorspronkelijke weergave is standaard.
 - **Spoilervrij:** verbergt toekomstige nummers, ranglijstzoeken, stemlijsten, favorieten en statistieken in het Control Center. Live-nummers, recente nummers en de tijdlijn blijven zichtbaar. De browser onthoudt de keuze; losse kaarten, sensoren en meldingen veranderen niet.
 - **Live tijdlijn:** registreert uitsluitend herkende live-noteringen, ook zonder geopend dashboard (25 per pagina). Testmodus en simulatie vullen de tijdlijn niet.
 - **Dagplanning:** 25–31 december, 50 nummers per pagina. Officiële Nederlandse uurblokken voor 2026 worden automatisch geladen met de server-app. De officiële NPO-PDF wordt om de zes uur gecontroleerd; bij een storing blijft de laatst geldige planning beschikbaar. Als er geen officiële planning voor de editie beschikbaar is, worden tijden bij een live-match geschat en elke vijf minuten ververst zolang de planning open is. Exacte minuten zijn niet bekend. Een volledige officiële ranglijst is vereist; meldingen blijven gebaseerd op de livepositie.

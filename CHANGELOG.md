@@ -1,3 +1,8 @@
+## 2.0.0-beta.7 – Compacter radioprogramma
+
+- Kleinere DJ-afbeelding, compactere typografie, voortgang en uitzendtijd op één regel en een minder hoge volgende-programmaweergave. Alle bestaande informatie blijft beschikbaar.
+- Kies per desktop-, mobiel- en fullscreenprofiel tussen Normaal (origineel, standaard) en Compact. De instellingen worden bewaard en meegenomen bij export/import.
+
 ## 2.0.0-beta.6 – Fullscreen en desktop op maat
 
 - Meer hoogte voor kleine tegels in fullscreenindelingen met drie rijen.
