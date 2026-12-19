@@ -19,7 +19,7 @@
 
 > Onafhankelijk communityproject van Quevinsta. Huidige stabiele versie: [**v1.9.9**](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.9) voor zowel de app als de integratie. De officiële ranglijst en uurplanning van 2026 zijn beschikbaar. De live-uitzending van 2026 is nog niet in de praktijk getest.
 
-> **Bèta v2.0.0-beta.7 – Companion:** een optionele persoonlijke tegel in het Control Center voor je stemlijst en favorieten. Toont eerstvolgende nummers, uitzendplanning, dagtelling en herkende afgeronde stemlijstnummers. Vervolgnummers en instellingen zijn uitklapbaar. Companion is ook optioneel beschikbaar in de fullscreen-editor (standaard uit). Vereist zowel de beta-app als de beta-integratie. Geen registratie van persoonlijke luistertijd. Live-labels herken je bij stemlijstnummers en favorieten, met een waarschuwing binnen vijf noteringen voor een favoriet. Filter de dagplanning en kies 0–10 extra persoonlijke vervolgnummers (standaard 3).
+> **Bèta v2.0.0-beta.8 – Companion:** een optionele persoonlijke tegel in het Control Center voor je stemlijst en favorieten. Toont eerstvolgende nummers, uitzendplanning, dagtelling en herkende afgeronde stemlijstnummers. Vervolgnummers en instellingen zijn uitklapbaar. Companion is ook optioneel beschikbaar in de fullscreen-editor (standaard uit). Vereist zowel de beta-app als de beta-integratie. Geen registratie van persoonlijke luistertijd. Live-labels herken je bij stemlijstnummers en favorieten, met een waarschuwing binnen vijf noteringen voor een favoriet. Filter de dagplanning en kies 0–10 extra persoonlijke vervolgnummers (standaard 3).
 
 
 ## Functies
@@ -207,6 +207,7 @@ Open **Favorieten** in het Control Center of voeg de losse kaart toe (`custom:to
 ### Persoonlijke indeling en planning
 Bewerk het Control Center om segmenten te verbergen of te verplaatsen. De indeling wordt per gebruiker in de browser opgeslagen. Importeer stemlijsten als nieuwe of bestaande favorietenlijst. De planning toont officiële NPO-uurblokken (2026) indien beschikbaar en anders geschatte tijden en wordt elke vijf minuten vernieuwd zolang deze geopend is. Schakel de standaard uitgeschakelde kalenderentiteit Top 2000 Favorieten in via Instellingen → Apparaten en diensten → Entiteiten. Kalenderitems beslaan het officiële uurblok als dit bekend is; anders zijn ze gemarkeerd als schatting.
 
+- **Servermonitoring:** standaard via de compacte statusknop bovenin (groen, oranje of rood). Per weergave kun je via Bewerken kiezen voor Statusknop, Dashboardtegel of Verbergen.
 - **Indeling:** afzonderlijk voor desktop, mobiel en fullscreen, met compacte weergave en export/import van instellingen.
 - **Desktop:** kies per hoofdtegel links, midden of rechts en wijzig de volgorde binnen elke kolom. Tegels groeien onafhankelijk in hoogte; de uitklapbare onderdelen blijven onder de drie kolommen.
 - **Radioprogramma:** kies via **Bewerken → Formaat radioprogramma** per schermprofiel Normaal (origineel) of Compact. Beide tonen dezelfde informatie; de oorspronkelijke weergave is standaard.

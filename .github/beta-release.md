@@ -1,10 +1,12 @@
-# v2.0.0-beta.7
-**Compacter radioprogramma**
+# v2.0.0-beta.8
+**Compacte bediening en serverstatus**
 
-- Optioneel neemt de tegel Radioprogramma minder verticale ruimte in dankzij een kleinere DJ-afbeelding, compactere marges en een subtiele scheidingslijn voor het volgende programma.
-- Voortgangspercentage en uitzendtijd staan waar mogelijk naast elkaar. Alle informatie blijft zichtbaar, ook bij lange namen of een smalle tegel.
-- Kies Normaal (origineel) of Compact per desktop-, mobiel- en fullscreenprofiel via Dashboard bewerken. Normaal blijft de standaard; andere indelingsinstellingen blijven behouden.
+- Strakkere knoppenbalk met pictogrammen op desktop, mobiel en fullscreen.
+- Servermonitoring neemt standaard geen dashboardtegel meer in. De statusknop toont groen, oranje of rood en opent de bestaande monitoringgegevens in een live bijgewerkt venster.
+- Kies per profiel via Bewerken tussen Statusknop, Dashboardtegel en Verbergen. Instellingen blijven bewaard bij export/import.
+
+- De kerstmuts schaalt mee met het logo op desktop, mobiel en fullscreen.
 
 ## English
 
-The optional compact radio programme tile uses less vertical space with smaller imagery, tighter spacing, a shared progress/time row and a compact next-programme section. All programme information remains visible, including in narrow tiles. Select the original (default) or compact size independently for desktop, mobile and fullscreen; the preference is saved with each profile.
+Compact icon controls across desktop, mobile and fullscreen. Server monitoring is available in a color-coded status button with a live-updating dialog, keeping the dashboard clear. Choose the button, the original tile or hidden monitoring independently for each layout. The Christmas hat now scales and stays anchored to the logo in every layout.

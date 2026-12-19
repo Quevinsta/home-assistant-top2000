@@ -620,6 +620,9 @@ test("Control Center layout order applies to every card including recent tracks 
   assert.equal(nodes["day-planning-panel"].hidden,true);
   panel._tvMode=false;panel.applyLayout(root);
   assert.equal(nodes["recent-panel"].hidden,true);
+  assert.equal(nodes["monitor-card"].hidden,true);
+  saved=JSON.stringify({order,hidden:["recent-panel"],custom:true,monitorMode:"tile"});
+  panel.applyLayout(root);
   assert.equal(nodes["monitor-card"].hidden,false);
 });
 
@@ -1617,4 +1620,106 @@ test("fullscreen card fitting stays out of normal and portrait layouts",()=>{
   assert.equal(content.style.zoom,".8");
   panel._tvMode=true;panel.fitFullscreenTiles(root);
   assert.equal(content.style.zoom,"1");
+});
+
+test("monitoring mode is independent per screen and migrates legacy preferences",()=>{
+  const storage=new Map(),panel=fullscreenPanelForTest(storage);
+  for(const mode of ["desktop","mobile","fullscreen"])assert.equal(panel.readLayout(mode).monitorMode,"status");
+  storage.set(panel.layoutKey("desktop"),JSON.stringify({monitorMode:"tile"}));
+  storage.set(panel.layoutKey("mobile"),JSON.stringify({hidden:["monitor-card"]}));
+  assert.equal(panel.readLayout("desktop").monitorMode,"tile");
+  assert.equal(panel.readLayout("mobile").monitorMode,"hidden");
+  assert.equal(panel.readLayout("fullscreen").monitorMode,"status");
+  assert.equal(panel.validateLayout({monitorMode:"invalid"}).monitorMode,"status");
+  for(const preset of ["standard","queue","artwork","compact"]){
+    const original=panel.fullscreenPreset(preset);
+    const layout=panel.validateFullscreen({...original,monitorMode:"tile"});
+    assert.equal(layout.order.filter(id=>id==="monitor-card").length,1);
+    assert.equal(layout.customOrder,false);
+    const visible=layout.order.filter(id=>!layout.hidden.includes(id));
+    const {placement,rows}=panel.fullscreenPlacement(layout,visible);
+    const cells=new Set();
+    assert.equal(Object.keys(placement).length,visible.length);
+    for(const {column:[c1,c2],row:[r1,r2]} of Object.values(placement)){
+      assert(c1>=1&&c2<=13&&c1<c2&&r1>=1&&r2<=rows+1&&r1<r2);
+      for(let r=r1;r<r2;r++)for(let c=c1;c<c2;c++){
+        const key=r+":"+c;assert(!cells.has(key));cells.add(key);
+      }
+    }
+    assert.equal(cells.size,rows*12);
+    assert.deepEqual([...panel.validateFullscreen({...layout,monitorMode:"hidden"}).order],[...original.order]);
+  }
+});
+
+test("monitoring reports unknown or stale data conservatively and opens and closes in each profile",()=>{
+  const storage=new Map(),closeButton={},body={innerHTML:""};
+  const dialog={events:{},setAttribute(){},addEventListener(key,fn){this.events[key]=fn;},querySelector(s){return s===".tv-history-close"?closeButton:body;},showModal(){this.open=true;},close(){this.open=false;},remove(){this.removed=true;}};
+  const panel=fullscreenPanelForTest(storage,{document:{createElement:()=>dialog}});
+  let focused=0;
+  panel.shadowRoot={append(){},getElementById:()=>({focus(){focused++;}})};
+  const live={connected:true,list_year:2026,total:2000},program={program_available:true};
+  assert.equal(panel.serverHealth(live,program).level,"ok");
+  assert.equal(panel.serverHealth({...live,connected:false},program).level,"offline");
+  assert.equal(panel.serverHealth({...live,connected:undefined},program).level,"warning");
+  assert.equal(panel.serverHealth(live,{...program,program_stale:true}).level,"warning");
+  assert.equal(panel.serverHealth({...live,total:1999},program).level,"warning");
+  for(const mode of ["desktop","mobile","fullscreen"]){
+    panel._screenQuery={matches:mode==="mobile"};panel._tvMode=mode==="fullscreen";
+    panel._monitorRows="<p>Radiostream</p>";
+    panel.openMonitor();assert.equal(dialog.open,true);assert.match(dialog.innerHTML,/Radiostream/);
+    closeButton.onclick();assert.equal(panel._monitorDialog,null);assert.equal(dialog.open,false);
+    storage.set(panel.layoutKey(mode),JSON.stringify({monitorMode:"hidden"}));
+    panel.openMonitor();assert.equal(panel._monitorDialog,null);
+  }
+  assert.equal(focused,3);
+});
+
+test("every Control Center profile renders the compact status control only in status mode",()=>{
+  class Element {
+    attachShadow(){return this.shadowRoot={innerHTML:"",getElementById:id=>id==="radio-toggle"?{}:null,querySelector:s=>s===".brand-logo"?{addEventListener(){}}:null,querySelectorAll:()=>[]};}
+  }
+  const storage=new Map(),panel=fullscreenPanelForTest(storage,{HTMLElement:Element,window:{}});
+  panel._panel={config:{entities:{nowplaying:"sensor.now",program:"sensor.program"},home_dashboard_path:"/dashboard/home",festive_theme:false}};
+  const display=(connected,stale=false)=>{
+    panel.hass={user:{id:"test"},states:{
+      "sensor.now":{entity_id:"sensor.now",state:"ok",attributes:{connected,list_year:2026,total:2000}},
+      "sensor.program":{entity_id:"sensor.program",state:"ok",attributes:{program_available:true,program_stale:stale}}
+    }};
+    return panel.shadowRoot.innerHTML.match(/<div class="header-actions">[\s\S]*?<\/header>/)[0];
+  };
+  for(const mode of ["desktop","mobile","fullscreen"]){
+    panel._screenQuery={matches:mode==="mobile"};panel._tvMode=mode==="fullscreen";
+    const header=display(true);
+    assert.match(header,/id="monitor-toggle".*data-health="ok"/);
+    assert.match(header,/aria-haspopup="dialog"/);
+    assert.match(header,/title="Home"/);
+    assert.doesNotMatch(header,/<span>Spoilervrij<\/span>/);
+    assert.match(display(false),/data-health="offline"/);
+    assert.match(display(true,true),/data-health="warning"/);
+    for(const monitorMode of ["tile","hidden"]){
+      storage.set(panel.layoutKey(mode),JSON.stringify({monitorMode}));
+      assert.doesNotMatch(display(true),/id="monitor-toggle"/);
+    }
+  }
+});
+
+test("Christmas hat shares the same proportional logo frame in every layout",()=>{
+  class Element {
+    attachShadow(){return this.shadowRoot={innerHTML:"",getElementById:id=>id==="radio-toggle"?{}:null,querySelector:s=>s===".brand-logo"?{addEventListener(){}}:null,querySelectorAll:()=>[]};}
+  }
+  const panel=fullscreenPanelForTest(new Map(),{HTMLElement:Element,window:{}});
+  panel._panel={config:{entities:{nowplaying:"sensor.now"},festive_preview:"christmas",festive_animations:false}};
+  for(const mode of ["desktop","mobile","fullscreen"]){
+    panel._screenQuery={matches:mode==="mobile"};panel._tvMode=mode==="fullscreen";
+    panel.hass={user:{id:"test"},states:{"sensor.now":{entity_id:"sensor.now",state:"ok",attributes:{}}}};
+    const html=panel.shadowRoot.innerHTML;
+    assert.match(html,/<span class="brand-mark"><img class="brand-logo"[^>]+><svg class="festive-hat"[^]*?<\/svg><\/span><div><h1 class="brand-fallback"/);
+    assert.match(html,/\.brand-mark\{position:relative;display:block;width:240px;aspect-ratio:5\/2;flex-shrink:0\}/);
+    assert.match(html,/\.brand-logo\{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain\}/);
+    assert.match(html,/\.brand-mark \.festive-hat\{position:absolute;width:19\.2%;height:auto;left:23%;top:-6\.25%/);
+    assert.match(html,/\.tv-mode \.brand-mark\{width:clamp\(100px,20vmin,240px\)\}/);
+    assert.equal((html.match(/\.festive-hat\{/g)||[]).length,1);
+  }
+  panel.panel={config:{entities:{nowplaying:"sensor.now"},festive_theme:false}};
+  assert.doesNotMatch(panel.shadowRoot.innerHTML,/<svg class="festive-hat"/);
 });

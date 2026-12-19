@@ -1,3 +1,10 @@
+## 2.0.0-beta.8 – Compacte bediening en serverstatus
+
+- Compacte pictogramknoppen met toegankelijke labels in desktop-, mobiele en fullscreenweergave.
+- Servermonitoring standaard via een gekleurde statusknop met live bijgewerkt detailvenster. Kies per profiel voor statusknop, oorspronkelijke tegel of verborgen monitoring.
+- De instellingen worden opgeslagen en meegenomen bij export/import.
+- Kerstmuts blijft bij het logo op dezelfde relatieve positie in alle schermindelingen.
+
 ## 2.0.0-beta.7 – Compacter radioprogramma
 
 - Kleinere DJ-afbeelding, compactere typografie, voortgang en uitzendtijd op één regel en een minder hoge volgende-programmaweergave. Alle bestaande informatie blijft beschikbaar.

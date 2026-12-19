@@ -1,3 +1,10 @@
+## 2.0.0-beta.8 – Compact controls and server status
+
+- Compact icon controls with accessible labels on desktop, mobile and fullscreen.
+- Server monitoring uses a colored status button with a live-updating dialog by default. Choose status button, original tile or hidden monitoring independently for each profile.
+- Settings are saved and included in export/import.
+- The Christmas hat keeps the same relative position on the logo across screen layouts.
+
 ## 2.0.0-beta.7 – Compact radio programme
 
 - Smaller DJ image, tighter typography, progress and broadcast time on one line and a more compact next-programme section. All existing information remains available.
