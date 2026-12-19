@@ -9,7 +9,8 @@ import unittest
 package = types.ModuleType("companion_test_package")
 package.__path__ = [str(Path(__file__).resolve().parents[1] / "custom_components/top2000")]
 sys.modules[package.__name__] = package
-summary = importlib.import_module(package.__name__ + ".companion").companion_summary
+companion = importlib.import_module(package.__name__ + ".companion")
+summary = companion.companion_summary
 advance = importlib.import_module(package.__name__ + ".recent").advance
 
 
@@ -89,6 +90,38 @@ class CompanionTests(unittest.TestCase):
         self.assertIsNone(result["progress"])
         self.assertEqual(result["vote_lists"], [])
 
+    def test_upcoming_limit_and_progress(self):
+        self.schedule["tracks"] = [track(rank) for rank in range(2000, 1980, -1)]
+        result = self.get()
+        self.assertEqual(len(result["upcoming"]), 11)
+        self.assertEqual(result["upcoming_count"], 20)
+        self.assertEqual(result["vote_upcoming_count"], 2)
+
+    def test_personal_day_filters_before_pagination(self):
+        self.schedule["tracks"] = [track(rank, artist="Other", title="Song") for rank in range(2000, 1900, -1)]
+        self.schedule["tracks"].append(track(1800, artist="Other", date="2026-12-26"))
+        result = companion.personal_day(self.schedule, self.votes, self.favorites, {}, {}, "favorites", 0, 50)
+        self.assertEqual(result["total"], 100)
+        self.assertEqual(result["tracks"][0]["position"], 1950)
+        self.assertEqual(len(result["tracks"]), 50)
+        votes = companion.personal_day(self.schedule, self.votes, self.favorites, {}, {}, "votes", 0)
+        self.assertEqual([t["position"] for t in votes["tracks"]], [2000,1998])
+        self.assertTrue(all(t["favorite"] for t in votes["tracks"]))
+        denied = companion.personal_day(self.schedule, None, self.favorites, {}, {}, "votes", 0)
+        self.assertFalse(denied["votes_ready"])
+        self.assertEqual(denied["tracks"], [])
+
+    def test_live_personal_badges_ignore_unverified_metadata(self):
+        current = live(2000)
+        current["next_tracks_extended"] = [track(1994), track(1998), track(1999)]
+        result = companion.personal_status(self.votes, self.favorites, current)
+        self.assertTrue(result["voted"] and result["favorite"])
+        self.assertEqual(result["next_favorite"]["distance"], 1)
+        self.assertFalse(companion.personal_status(None, self.favorites, current)["voted"])
+        for update in (dict(mode="test"), dict(connected=False), dict(matched=False),
+                       dict(playing_music=False), dict(metadata_status="transition"), dict(list_year=2025)):
+            self.assertIsNone(companion.personal_status(self.votes, self.favorites, {**current, **update}))
+
     def test_wait_for_edition(self):
         self.schedule.update(ready=False, tracks=[])
         self.assertIsNone(self.get()["day_count"])
@@ -128,7 +161,8 @@ class CompanionPermissionTests(unittest.IsolatedAsyncioTestCase):
         api = AsyncMock(return_value=data)
         scope = {"entity_registry":registry,"DOMAIN":"top2000","POLICY_READ":"read",
                  "async_get_clientsession":lambda hass: None,"lees_api":api,
-                 "companion_summary":summary,"ClientError":OSError,"asyncio":asyncio}
+                 "companion_summary":summary,"personal_day":companion.personal_day,"personal_status":companion.personal_status,
+                 "ClientError":OSError,"asyncio":asyncio}
         exec(compile(ast.Module(body=[fn],type_ignores=[]),str(target),"exec"),scope)
         hass = types.SimpleNamespace(config_entries=types.SimpleNamespace(async_get_entry=lambda _:types.SimpleNamespace(data={"url":"http://example.test"})),
             data={"top2000":{"entry":types.SimpleNamespace(data={"votes":{"year":2026,"ready":True,"lists":[{"id":"private","label":"Private","tracks":[]}]}})}})
@@ -143,3 +177,17 @@ class CompanionPermissionTests(unittest.IsolatedAsyncioTestCase):
         await scope["websocket_companion"](hass,conn,msg)
         self.assertEqual(conn.send_result.call_args.args[1]["vote_lists"],[])
         self.assertFalse(conn.send_result.call_args.args[1]["vote_available"])
+
+        hass.data["top2000"]["entry"].data["nowplaying"] = live(2000)
+        hass.data["top2000"]["entry"].data["votes"]["lists"][0]["tracks"] = [{"position":2000}]
+        api.reset_mock()
+        await scope["websocket_companion"](hass,conn,{**msg,"status_only":True})
+        self.assertFalse(conn.send_result.call_args.args[1]["voted"])
+        api.assert_not_awaited()
+        await scope["websocket_companion"](hass,conn,{**msg,"planning_filter":"votes","day":0})
+        self.assertFalse(conn.send_result.call_args.args[1]["votes_ready"])
+        self.assertEqual(conn.send_result.call_args.args[1]["tracks"],[])
+        conn.user.permissions.check_entity.side_effect = None
+        conn.user.permissions.check_entity.return_value = True
+        await scope["websocket_companion"](hass,conn,{**msg,"status_only":True})
+        self.assertTrue(conn.send_result.call_args.args[1]["voted"])

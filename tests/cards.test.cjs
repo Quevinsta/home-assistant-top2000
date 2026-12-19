@@ -879,7 +879,7 @@ test("fullscreen profile defaults and presets are independent of legacy, mobile 
   storage.set(panel.layoutKey("desktop"),JSON.stringify({nextCount:8,hidden:["tracks-card"]}));
   const desktop=panel.readLayout("desktop"),mobile=panel.readLayout("mobile");
   assert.equal(panel.readLayout("fullscreen").nextCount,5);
-  assert.deepEqual([...panel.readLayout("fullscreen").hidden],["recent-panel"]);
+  assert.deepEqual([...panel.readLayout("fullscreen").hidden],["recent-panel","companion-card"]);
   const queue=panel.fullscreenPreset("queue");
   assert.equal(queue.nextCount,"auto");
   assert.equal(panel.fullscreenPreset("artwork").cover,"xl");
@@ -899,7 +899,7 @@ test("fullscreen validates imported options and never hides the current song",()
   assert.equal(result.preset,"standard");assert.equal(result.cover,"large");
   assert.equal(result.font,"auto");assert.equal(result.header,true);
   assert.equal(result.nextCount,50);assert.equal(result.recentCount,3);
-  assert.deepEqual([...result.hidden],["tracks-card"]);
+  assert.deepEqual([...result.hidden],["tracks-card","companion-card"]);
   assert.throws(()=>panel.validateFullscreen([]));
 });
 test("all fullscreen presets allocate non-overlapping cells and long playlist spans the right column",()=>{
@@ -945,7 +945,7 @@ test("fullscreen order migrates from beta 3 and rejects duplicate or unknown til
   assert.equal(legacy.customOrder,false);
   assert.equal(legacy.nextCount,15);
   const customized=panel.validateFullscreen({preset:"queue",order:["tracks-card","music-card","tracks-card","bad"]});
-  assert.deepEqual([...customized.order],["tracks-card","music-card","program-card","recent-panel","progress-card","countdown-card"]);
+  assert.deepEqual([...customized.order],["tracks-card","music-card","program-card","recent-panel","progress-card","companion-card","countdown-card"]);
   assert.equal(customized.customOrder,true);
   assert.equal(panel.validateFullscreen({...customized,order:original.order}).customOrder,false);
 });
@@ -956,10 +956,10 @@ test("custom fullscreen ordering places every visible tile in the requested sequ
   const segments=[...panel.fullscreenSegments()];
   let verified=0;
   for(const preset of ["standard","queue","artwork","compact"]){
-    for(const order of permutations(segments)){
+    for(const order of permutations(segments.filter(id=>id!=="companion-card")).flatMap(order=>[[...order,"companion-card"],["companion-card",...order],[...order.slice(0,3),"companion-card",...order.slice(3)]])){
       const layout=panel.validateFullscreen({preset,order});
       if(!layout.customOrder)continue;
-      const masks=order[0]==="progress-card"?Array.from({length:32},(_,i)=>i):[31];
+      const masks=order[0]==="progress-card"?Array.from({length:64},(_,i)=>i):[31,63];
       for(const mask of masks){
         const visible=segments.filter((id,i)=>i===0||(mask&(1<<(i-1))));
         const expected=order.filter(id=>visible.includes(id));
@@ -1006,6 +1006,7 @@ test("fullscreen editor reorders using arrows and drag/drop, keeps now playing v
   const up=id=>row(id).find(e=>e.attrs?.["aria-label"]==="Omhoog");
   const button=text=>editor.find(e=>e.tagName==="button"&&e.textContent===text);
   assert.equal(row("music-card").find(e=>e.type==="checkbox").disabled,true);
+  assert.equal(row("companion-card").find(e=>e.type==="checkbox").checked,false);
   up("program-card").onclick();
   const trackHandle=row("tracks-card").find(e=>e.draggable===true);
   let dragged=null;
@@ -1141,6 +1142,9 @@ test("live fullscreen editor previews without saving, restores on cancel, and sa
   const check=editor.find(e=>e.dataset?.layoutId==="recent-panel").find(e=>e.type==="checkbox");
   check.checked=true;check.onchange();
   assert(!renders.at(-1).hidden.includes("recent-panel"));
+  const companionCheck=editor.find(e=>e.dataset?.layoutId==="companion-card").find(e=>e.type==="checkbox");
+  assert.equal(companionCheck.checked,false);companionCheck.checked=true;companionCheck.onchange();
+  assert(!renders.at(-1).hidden.includes("companion-card"));
   assert.equal(storage.get(panel.layoutKey("fullscreen")),original);
   click("Annuleren");
   assert.equal(panel.readLayout().cover,"normal");
@@ -1279,10 +1283,10 @@ test("desktop artwork classes apply only to desktop and have responsive tile-wid
   assert.match(panel.shadowRoot.innerHTML,/<main class="tv-mode ">/);
 });
 
-function companionClass(){
+function companionClass(storage=new Map()){
   let Companion;
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8"),{
-    HTMLElement:Element,customElements:{get:()=>undefined,define:(n,c)=>{if(n==="top2000-companion")Companion=c;}}
+    HTMLElement:Element,customElements:{get:()=>undefined,define:(n,c)=>{if(n==="top2000-companion")Companion=c;}},localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)}
   });
   return Companion;
 }
@@ -1302,7 +1306,7 @@ test("Companion renders escaped personal tracks, official windows and observed p
   await new Promise(r=>setImmediate(r));
   assert.match(c.shadowRoot.innerHTML,/&lt;Artist&gt;/);
   assert.match(c.shadowRoot.innerHTML,/00:00–01:00/);
-  assert.match(c.shadowRoot.innerHTML,/0 \/ 3/);
+  assert.match(c.shadowRoot.innerHTML,/0 \/ 2/);
   assert.match(c.shadowRoot.innerHTML,/Stemlijst · Favoriet/);
   assert.match(c.shadowRoot.innerHTML,/geen persoonlijke luistertijd/);
   const count=calls.length;
@@ -1335,7 +1339,7 @@ test("Companion compact layout keeps essentials outside collapsed details and re
   assert.ok(boundary>0,"details are closed by default");
   const compact=html.slice(0,boundary),expanded=html.slice(boundary);
   assert.match(compact,/&lt;Artist&gt;/);
-  assert.match(compact,/0 \/ 3/);
+  assert.match(compact,/0 \/ 2/);
   assert.match(compact,/Nog gepland op/);
   assert.match(compact,/00:00–01:00/);
   assert.doesNotMatch(compact,/Next song|Alle favorieten|id="companion-refresh"/);
@@ -1354,4 +1358,113 @@ test("Companion compact layout keeps essentials outside collapsed details and re
   c.configure({...hass,user:{id:"other"}},"sensor.first",{year:2026},"countdown",true);
   await new Promise(r=>setImmediate(r));
   assert.match(c.shadowRoot.innerHTML,/<details class="more" id="companion-more">/);
+});
+
+test("fullscreen Companion is opt-in in every preset and legacy profile; saved opt-in survives reload",()=>{
+  const storage=new Map(),panel=fullscreenPanelForTest(storage);
+  for(const preset of ["standard","queue","artwork","compact"]){
+    const defaults=panel.fullscreenPreset(preset);
+    assert(defaults.hidden.includes("companion-card"));
+    const oldOrder=[...defaults.order].filter(id=>id!=="companion-card").reverse();
+    const old=panel.validateFullscreen({preset,order:oldOrder,hidden:[]});
+    assert(old.hidden.includes("companion-card"));
+    assert.deepEqual([...old.order].filter(id=>id!=="companion-card"),oldOrder);
+    if(preset==="queue")assert.equal(old.order.at(-1),oldOrder.at(-1));
+    const selected={...old,hidden:[]};
+    storage.set(panel.layoutKey("fullscreen"),JSON.stringify(selected));
+    assert(!panel.readLayout("fullscreen").hidden.includes("companion-card"));
+    assert(!panel.readLayout("desktop").hidden.includes("companion-card"));
+  }
+});
+
+test("fullscreen only renders Companion when enabled and never in spoiler-free mode",()=>{
+  const storage=new Map();
+  class Element{
+    attachShadow(){return this.shadowRoot={innerHTML:"",getElementById:id=>id==="radio-toggle"?{}:null,querySelector:s=>s===".brand-logo"?{addEventListener(){}}:null,querySelectorAll:()=>[]};}
+  }
+  const panel=fullscreenPanelForTest(storage,{HTMLElement:Element,window:{}});
+  panel._panel={config:{entities:{nowplaying:"sensor.now"},festive_theme:false}};
+  panel.hass={states:{}};
+  const markup=/<top2000-companion id="companion-content">/;
+  assert.match(panel.shadowRoot.innerHTML,markup);
+  panel._tvMode=true;panel.render();
+  assert.doesNotMatch(panel.shadowRoot.innerHTML,markup);
+  const preset=panel.fullscreenPreset();
+  storage.set(panel.layoutKey("fullscreen"),JSON.stringify({...preset,hidden:[]}));
+  panel.render();assert.match(panel.shadowRoot.innerHTML,markup);
+  panel.toggleSpoilers();assert.doesNotMatch(panel.shadowRoot.innerHTML,markup);
+  panel.toggleSpoilers();assert.match(panel.shadowRoot.innerHTML,markup);
+  storage.set(panel.layoutKey("fullscreen"),JSON.stringify(preset));
+  panel.render();assert.doesNotMatch(panel.shadowRoot.innerHTML,markup);
+  panel._tvMode=false;panel.render();assert.match(panel.shadowRoot.innerHTML,markup);
+});
+
+test("live personal badges reject stale responses and hide spoilers, offline and test data",async()=>{
+  const panel=fullscreenPanelForTest(), pending=[];
+  panel.render=()=>{};
+  panel._hass.callWS=r=>new Promise(resolve=>pending.push(resolve));
+  const live={phase:"live",mode:"live",year:2026,list_year:2026,position:2000,artist:"Artist",title:"Song",connected:true,matched:true,playing_music:true,ranking_active:true};
+  const ids={nowplaying:"sensor.first"};
+  const esc=v=>String(v).replace(/</g,"&lt;");
+  assert.equal(panel.personalLiveMarkup(live,ids,true,esc),"");
+  await Promise.resolve();
+  const next={...live,position:1999,title:"Next"};
+  panel.personalLiveMarkup(next,ids,true,esc);
+  await Promise.resolve();
+  pending[0]({...live,voted:true,favorite:true});
+  await new Promise(r=>setImmediate(r));
+  assert.equal(panel.personalLiveMarkup(next,ids,true,esc),"");
+  pending[1]({...next,voted:true,favorite:true,next_favorite:{position:1997,distance:2,artist:"<Next>",title:"Song"}});
+  await new Promise(r=>setImmediate(r));
+  const result=panel.personalLiveMarkup(next,ids,true,esc);
+  assert.match(result,/Jouw stemlijst/);
+  assert.match(result,/Favoriet over 2 noteringen/);
+  assert.match(result,/&lt;Next>/);
+  assert.equal(panel.personalLiveMarkup(next,ids,false,esc),"");
+  assert.equal(panel.personalLiveMarkup({...next,connected:false},ids,true,esc),"");
+  assert.equal(panel.personalLiveMarkup({...next,mode:"test"},ids,true,esc),"");
+});
+
+test("personal day filter requests full filtered schedule and resets pagination",async()=>{
+  let Planning;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8"),{
+    HTMLElement:Element,customElements:{get:()=>undefined,define:(n,c)=>{if(n==="top2000-day-planning")Planning=c;}}
+  });
+  const c=new Planning(),calls=[];
+  const hass={user:{id:"u"},callWS:async r=>{
+    calls.push(r);
+    return {days:["2026-12-25"],day:0,offset:r.offset,page_size:50,total:60,status:"ready",
+      personal_filter:r.planning_filter,votes_ready:true,tracks:[{position:2000,artist:"Example",title:"Song",estimated_time:"2026-12-25T00:00:00+01:00",voted:true}]};
+  }};
+  c.configure(hass,"sensor.first",true);
+  await new Promise(r=>setImmediate(r));
+  await c.nodes.next.onclick();
+  await c.nodes["personal-filter"].onchange({target:{value:"votes"}});
+  assert.equal(calls.at(-1).type,"top2000/companion");
+  assert.equal(calls.at(-1).planning_filter,"votes");
+  assert.equal(calls.at(-1).offset,0);
+  assert.match(c.shadowRoot.innerHTML,/✓ Stemlijst/);
+  await c.nodes.next.onclick();
+  assert.equal(calls.at(-1).offset,50);
+  await c.nodes["personal-filter"].onchange({target:{value:"all"}});
+  assert(calls.some(r=>r.day_planning&&r.offset===0));
+});
+
+test("Companion additional track count is configurable and user-specific",async()=>{
+  const storage=new Map(),C=companionClass(storage),c=new C();
+  const data=companionFixture();
+  data.upcoming.push(...Array.from({length:10},(_,i)=>({...data.upcoming[0],position:1999-i,title:"Extra "+i})));
+  const hass={user:{id:"u"},states:{},callWS:async r=>r.position?{year:2026,position:r.position,cover_url:null}:data};
+  c.configure(hass,"sensor.first",{year:2026},"countdown",true);
+  await new Promise(r=>setImmediate(r));
+  assert.match(c.shadowRoot.innerHTML,/Extra 2/);
+  assert.doesNotMatch(c.shadowRoot.innerHTML,/Extra 3/);
+  c.nodes["personal-count"].onchange({target:{value:"10"}});
+  assert.match(c.shadowRoot.innerHTML,/Extra 9/);
+  const c2=new C();c2.configure(hass,"sensor.first",{year:2026},"countdown",true);
+  await new Promise(r=>setImmediate(r));
+  assert.match(c2.shadowRoot.innerHTML,/Extra 9/);
+  c2.configure({...hass,user:{id:"other"}},"sensor.first",{year:2026},"countdown",true);
+  await new Promise(r=>setImmediate(r));
+  assert.doesNotMatch(c2.shadowRoot.innerHTML,/Extra 3/);
 });

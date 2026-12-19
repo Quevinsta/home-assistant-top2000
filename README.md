@@ -19,7 +19,7 @@
 
 > Onafhankelijk communityproject van Quevinsta. Huidige stabiele versie: [**v1.9.9**](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.9) voor zowel de app als de integratie. De officiële ranglijst en uurplanning van 2026 zijn beschikbaar. De live-uitzending van 2026 is nog niet in de praktijk getest.
 
-> **Bèta v2.0.0-beta.2 – Companion:** een optionele persoonlijke tegel in het Control Center voor je stemlijst en favorieten. Toont eerstvolgende nummers, uitzendplanning, dagtelling en herkende afgeronde stemlijstnummers. Vervolgnummers en instellingen zijn uitklapbaar. Vereist zowel de beta-app als de beta-integratie. Geen registratie van persoonlijke luistertijd.
+> **Bèta v2.0.0-beta.5 – Companion:** een optionele persoonlijke tegel in het Control Center voor je stemlijst en favorieten. Toont eerstvolgende nummers, uitzendplanning, dagtelling en herkende afgeronde stemlijstnummers. Vervolgnummers en instellingen zijn uitklapbaar. Companion is ook optioneel beschikbaar in de fullscreen-editor (standaard uit). Vereist zowel de beta-app als de beta-integratie. Geen registratie van persoonlijke luistertijd. Live-labels herken je bij stemlijstnummers en favorieten, met een waarschuwing binnen vijf noteringen voor een favoriet. Filter de dagplanning en kies 0–10 extra persoonlijke vervolgnummers (standaard 3).
 
 
 ## Functies

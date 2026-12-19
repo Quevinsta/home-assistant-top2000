@@ -1,3 +1,13 @@
+## 2.0.0-beta.5 – Fullscreen Companion
+
+- Optional Companion tile in fullscreen, hidden by default; existing layouts are preserved.
+- Tile order, live preview and spoiler-free mode remain supported.
+
+- Live badges for voting-list tracks and favorites, plus a warning when a favorite is within the next five ranks.
+- Daily schedule filters for voting lists, favorites or both; matching happens before pagination.
+- Choose 0–10 additional personal upcoming tracks (default 3); preference stored per user and integration in the browser.
+- Progress uses uniquely matched votes, with observed completions and remaining planned tracks reported separately.
+
 ## 2.0.0-beta.2 – Compact Companion
 
 - Compact default layout; upcoming tracks and settings are expandable.

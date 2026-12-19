@@ -1,10 +1,110 @@
 """Personal planning from the official ranking; no listening-time tracking."""
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from .favorites import key
 from .recent import listening_summary, track_from_live, migrate
 
 TZ = ZoneInfo("Europe/Amsterdam")
+UPCOMING_LIMIT = 11  # First personal track plus up to ten additional tracks.
+FAVORITE_DISTANCE = 5
+
+
+def vote_ranks(votes, year, vote_id=None):
+    if not votes or not votes.get("ready") or votes.get("year") != year:
+        return set()
+    return {t["position"] for v in votes.get("lists", []) if vote_id is None or v["id"] == vote_id
+            for t in v["tracks"] if type(t.get("position")) is int
+            and 1 <= t["position"] <= 2000 and not t.get("ambiguous")}
+
+
+def favorite_matcher(favorites):
+    pairs = {(key(i["artist"]), key(i["title"])) for f in favorites for i in f["items"]}
+    artists = {a for a, title in pairs if not title}
+    def matches(track):
+        artist, title = key(track["artist"]), key(track["title"])
+        return artist in artists or (artist, title) in pairs
+    return matches
+
+
+def personal_status(votes, favorites, live):
+    """Report only verified live metadata, independent of Companion visibility."""
+    current = track_from_live(live)
+    if not current or live.get("metadata_status") in {"transition", "unknown", "program", "news", "advertisement"}:
+        return None
+    rank, year = current["position"], current["year"]
+    ranks = vote_ranks(votes, year)
+    matches = favorite_matcher(favorites)
+    next_favorite = None
+    for track in live.get("next_tracks_extended") or live.get("next_tracks") or []:
+        if not isinstance(track, dict) or type(track.get("position")) is not int:
+            continue
+        distance = rank - track["position"]
+        if not 1 <= distance <= FAVORITE_DISTANCE or not 1 <= track["position"] <= 2000:
+            continue
+        if not all(isinstance(track.get(k), str) and track[k].strip() for k in ("artist", "title")):
+            continue
+        if matches(track) and (next_favorite is None or distance < next_favorite["distance"]):
+            next_favorite = {k: track[k] for k in ("position", "artist", "title")} | {"distance": distance}
+    return {**{k: current[k] for k in ("year", "position", "artist", "title")},
+            "voted": rank in ranks, "favorite": matches(current), "next_favorite": next_favorite}
+
+
+def planned_personal_tracks(schedule, history, live, rank_set, matches, kind="personal"):
+    """One shared filter for Companion and the complete personal day planning."""
+    year, phase = schedule["year"], schedule["phase"]
+    now = datetime.fromisoformat(schedule["as_of"]).astimezone(TZ)
+    history = migrate(history)
+    current = track_from_live(live)
+    if live.get("metadata_status") in {"transition", "unknown", "program", "news", "advertisement"}:
+        current = None
+    last = history["current"]
+    ranks = [t["position"] for t in (current, last) if t and t["year"] == year]
+    upper = min(ranks) if ranks and phase == "live" else None
+    schedule_only = phase == "live" and not (current and current["year"] == year)
+    upcoming, unavailable = [], False
+    if schedule["ready"] and phase != "finished":
+        for track in sorted(schedule["tracks"], key=lambda t: -t["position"]):
+            rank = track["position"]
+            if upper is not None and rank >= upper:
+                continue
+            voted, favorite = rank in rank_set, matches(track)
+            if not (voted or favorite) or (kind == "votes" and not voted) or (kind == "favorites" and not favorite):
+                continue
+            end = track.get("broadcast_end")
+            if schedule_only:
+                if end and datetime.fromisoformat(end) <= now:
+                    continue
+                if not end and upper is None:
+                    unavailable = True
+                    continue
+            upcoming.append({**track, "voted": voted, "favorite": favorite})
+    return upcoming, schedule_only, unavailable
+
+
+def planned_date(track):
+    start = track.get("broadcast_start") or track.get("estimated_time")
+    return datetime.fromisoformat(start).astimezone(TZ).date() if start else None
+
+
+def personal_day(schedule, votes, favorites, history, live, kind="personal", day=None, offset=0):
+    """Filter before pagination, across all accessible voting/favorite lists."""
+    year, phase = schedule["year"], schedule["phase"]
+    start = datetime(year, 12, 25, tzinfo=TZ).date()
+    days = [(start + timedelta(days=i)).isoformat() for i in range(7)]
+    if day is None:
+        now = datetime.fromisoformat(schedule["as_of"]).astimezone(TZ).date()
+        day = max(0, min(6, (now-start).days))
+    tracks, schedule_only, unavailable = planned_personal_tracks(
+        schedule, history, live, vote_ranks(votes, year), favorite_matcher(favorites), kind)
+    untimed = any(planned_date(t) is None for t in tracks)
+    rows = [t for t in tracks if planned_date(t) is not None and planned_date(t).isoformat() == days[day]]
+    status = "waiting" if not schedule["ready"] else "finished" if phase == "finished" else "ready"
+    offset = min((offset//50)*50, max(0, ((len(rows)-1)//50)*50))
+    return {"year": year, "days": days, "day": day, "status": status, "total": len(rows),
+            "offset": offset, "page_size": 50, "tracks": rows[offset:offset+50],
+            "personal_filter": kind, "planning_unavailable": unavailable or untimed,
+            "schedule_only": schedule_only, "votes_ready": bool(votes and votes.get("ready") and votes.get("year")==year)}
+
 
 
 def companion_summary(schedule, votes, favorites, history, live, vote_id=None, favorite_id=None):
@@ -21,47 +121,14 @@ def companion_summary(schedule, votes, favorites, history, live, vote_id=None, f
     if not selected_favorites:
         favorite_id = None
         selected_favorites = favorites
-    entries = selected_vote["tracks"] if selected_vote and votes_known else []
-    rank_set = {t["position"] for t in entries if type(t.get("position")) is int and 1 <= t["position"] <= 2000 and not t.get("ambiguous")}
-    favorite_pairs = {(key(i["artist"]), key(i["title"])) for f in selected_favorites for i in f["items"]}
-    favorite_artists = {a for a, title in favorite_pairs if not title}
-    history = migrate(history)
-    current = track_from_live(live)
-    last = history["current"]
-    ranks = [t["position"] for t in (current, last) if t and t["year"] == year]
-    upper = min(ranks) if ranks and phase == "live" else None
+    rank_set = vote_ranks(votes, year, selected_vote["id"]) if selected_vote else set()
     observed = listening_summary(history, [{"id": selected_vote["id"], "tracks": [{"position": rank} for rank in rank_set]}], year) if selected_vote and votes_known else {}
     progress = {"total": len(selected_vote["tracks"]), "matched": len(rank_set),
                 "observed": observed.get(selected_vote["id"], 0)} if selected_vote and votes_known else None
-    schedule_only = phase == "live" and not (current and current["year"] == year)
-    upcoming, today, untimed = [], 0, 0
-    planning_unavailable = False
-    if schedule["ready"] and phase != "finished":
-        for track in sorted(schedule["tracks"], key=lambda t: -t["position"]):
-            rank = track["position"]
-            if upper is not None and rank >= upper:
-                continue
-            artist, title = key(track["artist"]), key(track["title"])
-            voted = rank in rank_set
-            favorite = artist in favorite_artists or (artist, title) in favorite_pairs
-            if not (voted or favorite):
-                continue
-            start = track.get("broadcast_start") or track.get("estimated_time")
-            end = track.get("broadcast_end")
-            when = datetime.fromisoformat(start).astimezone(TZ) if start else None
-            # Without a verified live rank, only use the published planning;
-            # elapsed windows are not counted as actually played.
-            if schedule_only:
-                if end and datetime.fromisoformat(end) <= now:
-                    continue
-                if not end and upper is None:
-                    planning_unavailable = True
-                    continue
-            if when and when.date() == day:
-                today += 1
-            if when is None:
-                untimed += 1
-            upcoming.append({**track, "voted": voted, "favorite": favorite})
+    upcoming, schedule_only, planning_unavailable = planned_personal_tracks(
+        schedule, history, live, rank_set, favorite_matcher(selected_favorites))
+    today = sum(planned_date(t) == day for t in upcoming)
+    untimed = any(planned_date(t) is None for t in upcoming)
     return {"year": year, "phase": phase, "ready": schedule["ready"], "day": day.isoformat(),
             "as_of": schedule["as_of"], "schedule_only": schedule_only, "planning_unavailable": planning_unavailable,
             "vote_available": votes is not None, "votes_ready": votes_known,
@@ -70,4 +137,5 @@ def companion_summary(schedule, votes, favorites, history, live, vote_id=None, f
             "selected_vote": selected_vote["id"] if selected_vote else None,
             "selected_favorite": favorite_id, "progress": progress,
             "day_count": today if schedule["ready"] and not untimed and not planning_unavailable else None,
-            "upcoming_count": len(upcoming), "upcoming": upcoming[:4]}
+            "vote_upcoming_count": sum(t["voted"] for t in upcoming) if votes_known and schedule["ready"] and not planning_unavailable else None,
+            "upcoming_count": len(upcoming), "upcoming": upcoming[:UPCOMING_LIMIT]}

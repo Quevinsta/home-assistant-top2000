@@ -1,3 +1,13 @@
+## 2.0.0-beta.5 – Companion in fullscreen
+
+- Companion optioneel in fullscreen, standaard verborgen; bestaande indelingen blijven behouden.
+- Tegelvolgorde, live preview en spoilervrije modus blijven werken.
+
+- Live-labels voor stemlijstnummers en favorieten, met een waarschuwing binnen vijf noteringen voor een favoriet.
+- Dagplanning filteren op stemlijst, favorieten of beide; filteren gebeurt vóór paginering.
+- Kies 0–10 extra persoonlijke vervolgnummers (standaard 3); keuze wordt per gebruiker en integratie in de browser bewaard.
+- Voortgang op basis van uniek gekoppelde stemmen, met herkende afgeronde en nog geplande nummers afzonderlijk.
+
 ## 2.0.0-beta.2 – Compacte Companion
 
 - Compacte standaardweergave; vervolgnummers en instellingen zijn uitklapbaar.

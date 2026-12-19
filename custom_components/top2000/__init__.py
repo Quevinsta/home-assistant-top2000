@@ -16,7 +16,7 @@ from .const import DOMAIN, CONF_SHOW_CONTROL_CENTER, CONF_ALLOW_NON_ADMIN, CONF_
 from .api import lees_api
 from .favorites import clean_lists, events as favorite_events
 from .recent import RecentHistory, listening_summary
-from .companion import companion_summary
+from .companion import companion_summary, personal_day, personal_status
 
 _LOGGER = logging.getLogger(__name__)
 VERSION = json.loads(Path(__file__).with_name("manifest.json").read_text(encoding="utf-8"))["version"]
@@ -307,6 +307,10 @@ async def websocket_ranking(hass, connection, msg):
     vol.Optional("favorite_id"): vol.All(str, vol.Length(max=64)),
     vol.Optional("year"): vol.All(int, vol.Range(min=1999, max=2100)),
     vol.Optional("position"): vol.All(int, vol.Range(min=1, max=2000)),
+    vol.Optional("status_only", default=False): bool,
+    vol.Optional("planning_filter"): vol.In(["personal", "votes", "favorites"]),
+    vol.Optional("day"): vol.All(int, vol.Range(min=0, max=6)),
+    vol.Optional("offset", default=0): vol.All(int, vol.Range(min=0, max=2000)),
 })
 @websocket_api.async_response
 async def websocket_companion(hass, connection, msg):
@@ -333,7 +337,8 @@ async def websocket_companion(hass, connection, msg):
                 raise ValueError("Geen toegang")
             connection.send_result(msg["id"], cover)
             return
-        schedule = await lees_api(session, url, "companion-schedule", limiet=2*1024*1024)
+        status_only = msg.get("status_only", False)
+        schedule = None if status_only else await lees_api(session, url, "companion-schedule", limiet=2*1024*1024)
         if not connection.user.permissions.check_entity(entity_id, POLICY_READ):
             raise ValueError("Geen toegang")
         data = coordinator.data or {}
@@ -343,8 +348,15 @@ async def websocket_companion(hass, connection, msg):
         favorite_state = hass.data.get("top2000_favorites", {}).get(entity.config_entry_id)
         favorites = favorite_state["data"]["lists"] if favorite_state else []
         history = hass.data.get("top2000_timeline", {}).get(entity.config_entry_id)
-        result = companion_summary(schedule, votes, favorites, history.state if history else {}, data.get("nowplaying", {}),
-                                   msg.get("vote_id"), msg.get("favorite_id"))
+        live = data.get("nowplaying", {})
+        observed = history.state if history else {}
+        if status_only:
+            result = personal_status(votes, favorites, live)
+        elif "planning_filter" in msg:
+            result = personal_day(schedule, votes, favorites, observed, live, msg["planning_filter"], msg.get("day"), msg.get("offset", 0))
+        else:
+            result = companion_summary(schedule, votes, favorites, observed, live,
+                                       msg.get("vote_id"), msg.get("favorite_id"))
         connection.send_result(msg["id"], result)
     except (ClientError, asyncio.TimeoutError, ValueError, TypeError, KeyError):
         connection.send_error(msg["id"], "companion_unavailable", "Companion niet beschikbaar")

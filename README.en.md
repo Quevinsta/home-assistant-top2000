@@ -18,7 +18,7 @@
 
 > Independent community project by Quevinsta. Current stable version: [**v1.9.9**](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v1.9.9) for both the app and integration. The official 2026 ranking and hourly schedule are available. The 2026 live broadcast has not yet been tested in practice.
 
-> **Beta v2.0.0-beta.2 – Companion:** an optional Control Center tile for your voting list and favorites. Shows upcoming tracks, broadcast planning, daily count and observed completed voting-list tracks. Additional tracks and settings are expandable. Requires both the beta app and integration; no personal listening-time tracking.
+> **Beta v2.0.0-beta.5 – Companion:** an optional Control Center tile for your voting list and favorites. Shows upcoming tracks, broadcast planning, daily count and observed completed voting-list tracks. Additional tracks and settings are expandable. Companion is also optional in the fullscreen editor (off by default). Requires both the beta app and integration; no personal listening-time tracking. Live badges identify voting-list tracks and favorites, including a warning within five ranks of a favorite. Filter the daily schedule and select 0–10 additional personal upcoming tracks (default 3).
 
 
 ## Features
