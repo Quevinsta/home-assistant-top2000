@@ -1,4 +1,6 @@
 {
   "name": "Top 2000",
-  "render_readme": true
+  "render_readme": true,
+  "zip_release": true,
+  "filename": "top2000.zip"
 }
