@@ -71,4 +71,5 @@ jobs:
           test -s /tmp/release-notes.md
           subtitle=$(sed -n 's/^\*\*\(.*\)\*\*$/\1/p' /tmp/release-notes.md | sed -n '1p')
           title="$tag${subtitle:+ – $subtitle}"
-          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$title" --notes-file /tmp/release-notes.md --prerelease
+          python3 .github/scripts/package-integration.py top2000
+          gh release create "$tag" top2000.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$title" --notes-file /tmp/release-notes.md --prerelease

@@ -10,6 +10,7 @@
 
 [![Stabiele release – app en integratie](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=app%20%2B%20integratie&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
+[![Integratie-ZIP-downloads](https://img.shields.io/github/downloads/Quevinsta/home-assistant-top2000/total?label=Integratie-ZIP-downloads&cacheSeconds=3600)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/download-stats.yml)
 
 [![Privacycontrole](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
 
@@ -341,3 +342,7 @@ Vragen of problemen? Gebruik [GitHub Issues](https://github.com/Quevinsta/home-a
 - [Ontwikkelplan](documentatie/ontwikkelplan.md)
 - [Testplan](documentatie/testplan.md)
 - [App-documentatie](top2000/DOCS.md)
+
+## Downloadstatistieken
+
+De GitHub-badge telt downloads van releasebestanden, niet unieke of actieve installaties. Nieuwe HACS-releases gebruiken `top2000.zip`; oudere releases zonder ZIP zijn niet meetbaar. Ook updates en herhaalde downloads tellen mee. De aparte Top 2000-server-app telt hierin niet mee. De [Download statistics-workflow](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/download-stats.yml) registreert dagelijkse totalen en aantallen per versie, maakt onderscheid tussen stabiel en bèta en toont verschillen over 1, 7 en 30 dagen zodra eerdere snapshots beschikbaar zijn. JSON-snapshots blijven 90 dagen beschikbaar. Er wordt geen tracking toegevoegd aan Home Assistant.
