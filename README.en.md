@@ -11,6 +11,7 @@
 [![Stable release – app and integration](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=app%20%2B%20integration&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacy checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
+[![Integration ZIP downloads](https://img.shields.io/github/downloads/Quevinsta/home-assistant-top2000/total?label=Integration%20ZIP%20downloads&cacheSeconds=3600)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/download-stats.yml)
 
 [New in v1.9.9](#new-in-v199) · [Installation](#installation) · [Features](#features) · [Screenshots](#screenshots) · [FAQ](#faq)
 
@@ -340,3 +341,7 @@ Questions or problems? Use [GitHub Issues](https://github.com/Quevinsta/home-ass
 - [Development plan](documentatie/ontwikkelplan.en.md)
 - [Test plan](documentatie/testplan.en.md)
 - [App documentation](top2000/DOCS.en.md)
+
+## Download statistics
+
+The GitHub badge counts release-asset downloads, not unique or active installations. New HACS releases use `top2000.zip`; older releases without the ZIP cannot be measured. Repeat downloads and updates count. The Top 2000 server app is installed separately and is not included in this count. The [Download statistics workflow](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/download-stats.yml) records daily totals and per-version counts, distinguishes stable and prerelease versions, and shows 1-, 7- and 30-day changes when snapshots exist. JSON snapshots are retained for 90 days. No tracking is added to Home Assistant.
