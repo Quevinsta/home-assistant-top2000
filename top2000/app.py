@@ -971,6 +971,7 @@ def radio_monitor():
                 last_diagnostic = 0
                 mismatch_since = None
                 mismatch_pair = None
+                mismatch_reported = False
 
                 while True:
 
@@ -983,21 +984,26 @@ def radio_monitor():
                         last_contact=timestamp()
                     )
 
-                    # Empty ICY blocks are normal. Reconnect only on sustained,
-                    # independent playlist disagreement while ICY reports music.
+                    # Empty ICY blocks are normal. The web playlist and the ICY
+                    # stream can differ in timing or naming, even for long tracks.
+                    # Disagreement is diagnostic, not a transport failure.
                     snapshot = get_radio()
                     active = active_track(playlist_snapshot()[0], datetime.now(TZ))
                     mismatch = (active and snapshot.get("playing_music") and
+                                snapshot.get("metadata_status") == "music" and
                                 (normalize_artist(active["artist"]), normalize(active["title"])) !=
                                 (normalize_artist(snapshot.get("artist")), normalize(snapshot.get("title"))))
                     if mismatch:
                         pair = (snapshot["artist"], snapshot["title"], active["artist"], active["title"])
                         if pair != mismatch_pair:
                             mismatch_since, mismatch_pair = time.monotonic(), pair
-                        if time.monotonic() - mismatch_since >= 90:
-                            raise ConnectionError("Radiometadata blijft achter bij playlist")
+                            mismatch_reported = False
+                        if not mismatch_reported and time.monotonic() - mismatch_since >= 90:
+                            print("[METADATA] ICY en playlist wijken af; radiostream blijft verbonden", flush=True)
+                            mismatch_reported = True
                     else:
                         mismatch_since, mismatch_pair = None, None
+                        mismatch_reported = False
 
                     if metadata_length == 0:
                         if time.monotonic() - last_diagnostic >= 60:

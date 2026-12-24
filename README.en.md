@@ -12,11 +12,11 @@
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacy checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
 
-[New in v2.0.1](#new-in-v201) · [Installation](#installation) · [Features](#features) · [Screenshots](#screenshots) · [FAQ](#faq)
+[New in v2.0.2](#new-in-v202) · [Installation](#installation) · [Features](#features) · [Screenshots](#screenshots) · [FAQ](#faq)
 
 </div>
 
-> Independent community project by Quevinsta. Current stable version: [**v2.0.1**](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v2.0.1) for both the app and integration. The official 2026 ranking and hourly schedule are available. The 2026 live broadcast has begun.
+> Independent community project by Quevinsta. Current stable version: [**v2.0.2**](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v2.0.2) for both the app and integration. The official 2026 ranking and hourly schedule are available. The 2026 live broadcast has begun.
 
 
 ## Features
@@ -40,7 +40,12 @@
 **Management and reliability**
 - Server monitoring, live simulation without real notifications and privacy-conscious diagnostics.
 
-## New in v2.0.1
+## New in v2.0.2
+
+- A sustained discrepancy between ICY radio metadata and the NPO playlist no longer forces a reconnection. Actual stream or network failures still trigger automatic reconnection.
+- The configurable Home button is now available in fullscreen. It exits fullscreen and opens the selected Home Assistant dashboard. The button remains hidden when no dashboard path is configured.
+
+### New in v2.0.1
 
 - The Control Center and standalone cards retain the last confirmed ranking position and upcoming tracks during interruptions, including after a restart.
 - Radio programme, advertising or news segments move the last observed track into recently played. Unknown metadata or disconnection does not imply completion.
@@ -74,7 +79,7 @@ Under **Edit → Fullscreen**, enable three independent optional features: curre
 
 Update both the app and integration and restart Home Assistant after updating the integration. The official 2026 ranking and hourly schedule are retained; reimporting is unnecessary.
 
-[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v2.0.1) · [Full changelog](CHANGELOG.en.md) · [All releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
+[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v2.0.2) · [Full changelog](CHANGELOG.en.md) · [All releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
 
 **Historical database:** special thanks to **Erwin Groenhof**, creator and maintainer of the [Top 2000 Database](https://top2000database.wordpress.com/). His independent archive provides historical editions from 1999 onward.
 

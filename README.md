@@ -13,11 +13,11 @@
 
 [![Privacycontrole](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
 
-[Nieuw in v2.0.1](#nieuw-in-v201) · [Installatie](#installatie) · [Functies](#functies) · [Screenshots](#screenshots) · [Veelgestelde vragen](#veelgestelde-vragen)
+[Nieuw in v2.0.2](#nieuw-in-v202) · [Installatie](#installatie) · [Functies](#functies) · [Screenshots](#screenshots) · [Veelgestelde vragen](#veelgestelde-vragen)
 
 </div>
 
-> Onafhankelijk communityproject van Quevinsta. Huidige stabiele versie: [**v2.0.1**](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v2.0.1) voor zowel de app als de integratie. De officiële ranglijst en uurplanning van 2026 zijn beschikbaar. De live-uitzending van 2026 is begonnen.
+> Onafhankelijk communityproject van Quevinsta. Huidige stabiele versie: [**v2.0.2**](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v2.0.2) voor zowel de app als de integratie. De officiële ranglijst en uurplanning van 2026 zijn beschikbaar. De live-uitzending van 2026 is begonnen.
 
 
 ## Functies
@@ -41,7 +41,12 @@
 **Beheer en betrouwbaarheid**
 - Servermonitoring, live-simulatie zonder echte meldingen en privacyvriendelijke diagnostiek.
 
-## Nieuw in v2.0.1
+## Nieuw in v2.0.2
+
+- Een langdurig verschil tussen ICY-radiometadata en de NPO-playlist veroorzaakt niet langer een geforceerde herverbinding. Bij een echte stream- of netwerkfout herstelt de app de verbinding automatisch.
+- De instelbare Home-knop is ook in fullscreen beschikbaar. Bij aanklikken wordt fullscreen afgesloten en opent het gekozen Home Assistant-dashboard. Zonder ingesteld dashboardpad blijft de knop verborgen.
+
+### Nieuw in v2.0.1
 
 - Het Control Center en de losse dashboardkaarten bewaren de laatst bevestigde ranglijstpositie en de volgende nummers tijdens tijdelijke onderbrekingen, ook na een herstart.
 - Bij radioprogramma, reclame of NOS Journaal wordt het laatst herkende nummer opgenomen in recent afgespeeld. Bij onbekende metadata of verbindingsverlies wordt geen afspeelstatus verzonnen.
@@ -75,7 +80,7 @@ Via **Bewerken → Fullscreen** kun je drie optionele functies afzonderlijk insc
 
 Werk zowel de app als de integratie bij en herstart Home Assistant na de integratie-update. De officiële ranglijst en uurplanning van 2026 blijven behouden; opnieuw importeren is niet nodig.
 
-[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v2.0.1) · [Volledig wijzigingsoverzicht](CHANGELOG.md) · [Alle releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
+[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v2.0.2) · [Volledig wijzigingsoverzicht](CHANGELOG.md) · [Alle releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
 
 **Historische database:** met dank aan **Erwin Groenhof**, maker en beheerder van de [Top 2000 Database](https://top2000database.wordpress.com/). Zijn onafhankelijke archief vormt de bron voor de historische edities vanaf 1999.
 

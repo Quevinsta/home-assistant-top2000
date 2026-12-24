@@ -1,3 +1,8 @@
+## 2.0.2 – Stabielere radiostream en Home in fullscreen
+
+- Een langdurig verschil tussen ICY-radiometadata en de NPO-playlist veroorzaakt niet langer een geforceerde herverbinding. Bij een echte stream- of netwerkfout herstelt de app de verbinding automatisch.
+- De instelbare Home-knop is ook in fullscreen beschikbaar. Bij aanklikken wordt fullscreen afgesloten en opent het gekozen Home Assistant-dashboard. Zonder ingesteld dashboardpad blijft de knop verborgen.
+
 ## 2.0.1 – Live ranglijst blijft zichtbaar
 
 - Het Control Center en de losse dashboardkaarten bewaren de laatst bevestigde ranglijstpositie en de volgende nummers tijdens tijdelijke onderbrekingen, ook na een herstart.

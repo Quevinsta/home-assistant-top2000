@@ -1,3 +1,8 @@
+## 2.0.2 – More stable radio connection and fullscreen Home
+
+- A sustained discrepancy between ICY radio metadata and the NPO playlist no longer forces a reconnection. Actual stream or network failures still trigger automatic reconnection.
+- The configurable Home button is now available in fullscreen. It exits fullscreen and opens the selected Home Assistant dashboard. The button remains hidden when no dashboard path is configured.
+
 ## 2.0.1 – Live ranking continuity
 
 - The Control Center and standalone cards retain the last confirmed ranking position and upcoming tracks during interruptions, including after a restart.

@@ -173,6 +173,13 @@ test("Control Center vote section starts closed and preserves user choice across
   assert.doesNotMatch(p.shadowRoot.innerHTML, /<a class="home-link"/);
   p.panel={config:{entities:{votes:voteId,nowplaying:nowId},home_dashboard_path:"/dashboard-tablet/home"}};
   assert.match(p.shadowRoot.innerHTML, /href="\/dashboard-tablet\/home"/);
+  p._tvMode=true;
+  p._html=null;
+  p.hass={states:data};
+  assert.match(p.shadowRoot.innerHTML, /<a class="home-link" href="\/dashboard-tablet\/home"/);
+  assert.doesNotMatch(p.shadowRoot.innerHTML, /\.tv-mode a\.home-link[^{}]*\{[^}]*display:none/);
+  p._tvMode=false;
+
   p.panel={config:{entities:{nowplaying:nowId},home_dashboard_path:"//example.com"}};
   assert.doesNotMatch(p.shadowRoot.innerHTML, /<a class="home-link"/);
   assert.match(p.shadowRoot.innerHTML,/Stemlijstsensor niet beschikbaar/);
@@ -1744,4 +1751,22 @@ test("live radio intermission preserves progress and queue without showing a cur
     assert.match(html,/Next Artist/);
     assert.doesNotMatch(html,/<span class="rank">#1990/);
   }
+});
+
+test("configured fullscreen Home exits native fullscreen before local navigation",async()=>{
+  const order=[],doc={fullscreenElement:null,exitFullscreen:async()=>{order.push("exit");doc.fullscreenElement=null;}};
+  const panel=fullscreenPanelForTest(new Map(),{document:doc,window:{location:{assign:path=>order.push(path)}}});
+  panel._tvMode=true;panel._tvNative=true;doc.fullscreenElement=panel;
+  const event={button:0,preventDefault:()=>order.push("prevent")};
+  await panel.navigateFullscreenHome(event,"/dashboard-tablet/home");
+  assert.deepEqual(order,["prevent","exit","/dashboard-tablet/home"]);
+  assert.equal(panel._tvMode,false);
+  assert.equal(panel._tvNative,false);
+  panel._tvMode=true;
+  await panel.navigateFullscreenHome(event,"//example.com");
+  await panel.navigateFullscreenHome({...event,ctrlKey:true},"/dashboard-tablet/home");
+  assert.equal(order.length,3);
+  assert.equal(panel._tvMode,true);
+  await panel.navigateFullscreenHome(event,"/dashboard-tablet/home");
+  assert.deepEqual(order.slice(3),["prevent","/dashboard-tablet/home"]);
 });
