@@ -122,8 +122,16 @@ class BlueprintsTest(unittest.TestCase):
         self.assertEqual(regions[0]["text"], "TOP2000 #2")
         self.assertEqual(regions[1]["text"], "NEW ARTIST - NEW SONG")
         attrs["np"]["matched"] = False
-        self.assertEqual(render(), "")
-        self.assertEqual(render("ng"), "")
+        self.assertEqual(json.loads(render())["text"], "TOP 2000 NEW ARTIST - NEW SONG")
+        for status, label in (("program", "RADIOPROGRAMMA"), ("news", "NOS JOURNAAL"),
+                              ("advertisement", "RECLAME"), ("unknown", "NUMMERINFORMATIE ONBEKEND")):
+            attrs["np"].update(playing_music=False, artist=None, title=None, position=None, metadata_status=status)
+            self.assertEqual(json.loads(render())["text"], "TOP 2000 " + label)
+            regions = json.loads(render("ng", True))["layout"]["regions"]
+            self.assertEqual(regions[0]["text"], "TOP2000")
+            self.assertEqual(regions[1]["text"], label)
+        attrs["np"]["connected"] = False
+        self.assertEqual(json.loads(render("ng"))["layout"]["regions"][1]["text"], "GEEN VERBINDING")
         attrs["cd"]["phase"] = "finished"
         self.assertEqual(render(), "")
         self.assertEqual(render("ng"), "")

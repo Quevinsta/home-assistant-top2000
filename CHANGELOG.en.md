@@ -1,3 +1,9 @@
+## 2.0.1 – Live ranking continuity
+
+- The Control Center and standalone cards retain the last confirmed ranking position and upcoming tracks during interruptions, including after a restart.
+- Radio programme, advertising or news segments move the last observed track into recently played. Unknown metadata or disconnection does not imply completion.
+- AWTRIX 3 and AWTRIX NG show a status instead of a blank screen during the live broadcast. Re-import the updated AWTRIX display blueprint and reload automations.
+
 ## 2.0.0 – Top 2000 Companion and a more compact Control Center
 
 - **Top 2000 Companion:** personal planning with your next voting-list or favorite track, artwork, rank and official hourly window where available. Compact tile with expandable upcoming tracks and settings.

@@ -28,6 +28,19 @@ def track_from_live(live):
     return {"year": year, "position": rank, "artist": live["artist"], "title": live["title"], **movement_fields(live)}
 
 
+def upcoming_from_live(live, rank):
+    rows = live.get("next_tracks_extended", live.get("next_tracks", []))
+    return [t for t in rows if isinstance(t, dict)
+            and type(t.get("position")) is int and 1 <= t["position"] < rank
+            and all(isinstance(t.get(k), str) and t[k].strip() for k in ("artist", "title"))][:50] if isinstance(rows, list) else []
+
+
+def same_live_edition(live, current):
+    return bool(current and live.get("phase") == "live" and live.get("mode") == "live"
+                and live.get("ranking_active") is True
+                and live.get("year") == live.get("list_year") == current["year"])
+
+
 def migrate(state):
     """Keep the three previously recorded tracks without inventing timestamps."""
     def valid(t):
@@ -46,7 +59,9 @@ def migrate(state):
     tracks = valid_rows(state.get("tracks"), 3)
     timeline = (valid_rows(state["timeline"], 2000) if "timeline" in state
                 else [{**t, "observed_at": None} for t in [current] + tracks])
-    return {"current": current, "tracks": tracks, "timeline": timeline}
+    return {"current": current, "tracks": tracks, "timeline": timeline,
+            "upcoming": upcoming_from_live({"next_tracks": state.get("upcoming", [])}, current["position"]),
+            "intermission": state.get("intermission") is True}
 
 
 def advance(state, live, observed_at=None):
@@ -56,7 +71,16 @@ def advance(state, live, observed_at=None):
     tracks = state.get("tracks", [])
     track = track_from_live(live)
     if track is None:
+        # Only an explicitly identified non-music segment ends the observed track.
+        # Unknown metadata and disconnected streams cannot prove completion.
+        if (same_live_edition(live, current) and live.get("connected") is True
+                and live.get("playing_music") is False
+                and live.get("metadata_status") in {"program", "news", "advertisement"}):
+            return {**state, "intermission": True}
         return state
+    if current and (track["year"], track["position"]) == (current["year"], current["position"]):
+        upcoming = upcoming_from_live(live, track["position"])
+        return {**state, "intermission": False, "upcoming": upcoming or state.get("upcoming", [])}
     new_edition = not current or track["year"] > current["year"]
     if not new_edition and (track["year"] != current["year"]
                             or track["position"] >= current["position"]):
@@ -67,6 +91,8 @@ def advance(state, live, observed_at=None):
         observed["cover_url"] = cover
     return {
         "current": track,
+        "upcoming": upcoming_from_live(live, track["position"]),
+        "intermission": False,
         "tracks": [] if new_edition else [current] + [
             t for t in tracks if t["year"] == current["year"]
             and t["position"] != current["position"]][:2],
@@ -83,7 +109,7 @@ def listening_summary(state, lists, year, *, favorites=False):
     current = state.get("current") or {}
     completed = {t["position"]: t for t in state["timeline"]
                  if t["year"] == year and current.get("year") == year
-                 and t["position"] > current["position"]}
+                 and (t["position"] > current["position"] or (state.get("intermission") and t["position"] == current["position"]))}
     result = {}
     for row in lists:
         if favorites:
@@ -116,13 +142,32 @@ class RecentHistory:
             self.state = updated
         return self.state.get("tracks", [])
 
+    def ranking_snapshot(self, live):
+        """Keep the verified ranking cursor separate from the current broadcast."""
+        current = self.state.get("current")
+        if not same_live_edition(live, current):
+            return {}
+        rank = current["position"]
+        played = 2000 - rank + int(self.state.get("intermission", False))
+        upcoming = self.state.get("upcoming", [])
+        result = {"last_position": rank, "ranking_played": played,
+                  "ranking_progress": round(played / 2000 * 100, 2),
+                  "ranking_intermission": self.state.get("intermission", False)}
+        if not track_from_live(live) or live.get("position") != rank:
+            first = upcoming[0] if upcoming else {}
+            result.update(next_tracks=upcoming[:5], next_tracks_extended=upcoming,
+                          next_position=first.get("position"), next_artist=first.get("artist"),
+                          next_title=first.get("title"))
+        return result
+
     def completed(self, limit=50):
         current = self.state.get("current")
         if not current:
             return []
         rows = {}
         for track in self.state["timeline"] + self.state["tracks"]:
-            if track["year"] == current["year"] and track["position"] > current["position"]:
+            if track["year"] == current["year"] and (track["position"] > current["position"]
+                    or (self.state.get("intermission") and track["position"] == current["position"])):
                 rows.setdefault(track["position"], track)
         return [dict({k: rows[rank][k] for k in ("year", "position", "artist", "title")}, **movement_fields(rows[rank]))
                 for rank in sorted(rows)[:max(0, min(50, limit))]]

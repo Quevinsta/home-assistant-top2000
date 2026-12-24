@@ -17,6 +17,17 @@ async def async_setup_entry(hass, entry, async_add_entities):
     async_add_entities([VoteDetail(coordinator, entry, key, name) for key, name in (("volgende", "Volgende nummer"), ("gepasseerd", "Gepasseerd"), ("resterend", "Resterend"))])
     async_add_entities([Top2000Detail(coordinator, entry, *spec) for spec in DETAILS])
 
+def planning_rank(live, year):
+    if live.get("ranking_active") is not True or year != live.get("list_year"):
+        return None
+    if type(live.get("last_position")) is int:
+        rank = live["last_position"]
+        return rank if 1 <= rank <= 2000 else None
+    if all(live.get(k) is True for k in ("connected", "playing_music", "matched")):
+        return live.get("position")
+    return None
+
+
 class Top2000Sensor(CoordinatorEntity, SensorEntity):
     def __init__(self, coordinator, entry, pad, naam, entiteit):
         super().__init__(coordinator)
@@ -52,17 +63,19 @@ class Top2000Sensor(CoordinatorEntity, SensorEntity):
         attrs = dict(data.get(self.pad, {}))
         if self.pad == "votes":
             live = data.get("nowplaying", {})
-            active = attrs.get("ready") and live.get("ranking_active") and live.get("connected") and live.get("playing_music") and live.get("matched") and attrs.get("year") == live.get("list_year")
-            rank = live.get("position") if active else None
+            rank = planning_rank(live, attrs.get("year")) if attrs.get("ready") else None
             rank = rank if type(rank) is int and 1 <= rank <= 2000 else None
             attrs["current_position"] = rank
+            attrs["current_position_live"] = bool(rank is not None and live.get("position") == rank
+                and all(live.get(k) is True for k in ("connected", "playing_music", "matched")))
+            attrs["ranking_intermission"] = live.get("ranking_intermission") is True
             phase = live.get("phase")
             known = bool(attrs.get("ready"))
             summaries = []
             for vote in attrs.get("lists", []):
                 entries = vote.get("tracks", [])
                 matched = [t for t in entries if type(t.get("position")) is int and 1 <= t["position"] <= 2000] if known else []
-                passed = sum(t["position"] > rank for t in matched) if rank is not None else 0 if phase == "countdown" and known else None
+                passed = sum((t["position"] > rank or (live.get("ranking_intermission") and t["position"] == rank)) for t in matched) if rank is not None else 0 if phase == "countdown" and known else None
                 upcoming = sorted((t for t in matched if rank is not None and t["position"] < rank or rank is None and phase == "countdown"), key=lambda t: -t["position"])
                 summaries.append({
                     "id": vote["id"], "label": vote["label"], "total": len(entries),
@@ -99,7 +112,10 @@ class Top2000Detail(CoordinatorEntity, SensorEntity):
 
     @property
     def native_value(self):
-        value = (self.coordinator.data or {}).get(self.source, {}).get(self.field)
+        data = (self.coordinator.data or {}).get(self.source, {})
+        value = data.get(self.field)
+        if self.field == "progress" and data.get("ranking_progress") is not None:
+            value = data["ranking_progress"]
         if self.field == "last_contact":
             parsed = dt_util.parse_datetime(value) if isinstance(value, str) else None
             return parsed if parsed is not None and parsed.tzinfo is not None else None
@@ -141,7 +157,7 @@ class VoteDetail(CoordinatorEntity, SensorEntity):
         live = data.get("nowplaying", {})
         if not v.get("ready"):
             return None
-        rank = live.get("position") if live.get("ranking_active") and live.get("connected") and live.get("playing_music") and live.get("matched") and v.get("year") == live.get("list_year") else None
+        rank = planning_rank(live, v.get("year"))
         entries = [t for l in v.get("lists", []) for t in l["tracks"] if type(t.get("position")) is int]
         if type(rank) is not int:
             if live.get("phase") != "countdown":
@@ -150,4 +166,4 @@ class VoteDetail(CoordinatorEntity, SensorEntity):
         upcoming = sorted((t for t in entries if t["position"] < rank), key=lambda t: -t["position"])
         if self.key == "volgende":
             return (upcoming[0]["artist"] + " - " + upcoming[0]["title"])[:255] if upcoming else None
-        return len(upcoming) if self.key == "resterend" else sum(t["position"] > rank for t in entries)
+        return len(upcoming) if self.key == "resterend" else sum(t["position"] > rank or (live.get("ranking_intermission") and t["position"] == rank) for t in entries)

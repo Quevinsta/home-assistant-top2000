@@ -1723,3 +1723,25 @@ test("Christmas hat shares the same proportional logo frame in every layout",()=
   panel.panel={config:{entities:{nowplaying:"sensor.now"},festive_theme:false}};
   assert.doesNotMatch(panel.shadowRoot.innerHTML,/<svg class="festive-hat"/);
 });
+
+
+test("live radio intermission preserves progress and queue without showing a current rank",()=>{
+  class Element {
+    attachShadow(){return this.shadowRoot={innerHTML:"",getElementById:id=>id==="radio-toggle"?{}:null,querySelector:s=>s===".brand-logo"?{addEventListener(){}}:null,querySelectorAll:()=>[]};}
+  }
+  const panel=fullscreenPanelForTest(new Map(),{HTMLElement:Element,window:{}});
+  panel._panel={config:{entities:{nowplaying:"sensor.now"}}};
+  const attrs={phase:"live",mode:"live",connected:true,playing_music:false,metadata_status:"program",ranking_active:true,
+    list_year:2026,position:null,progress:null,last_position:1990,ranking_intermission:true,ranking_played:11,ranking_progress:0.55,
+    next_tracks:[{position:1989,artist:"Next Artist",title:"Next Song"}]};
+  for(const mode of ["desktop","mobile","fullscreen"]){
+    panel._screenQuery={matches:mode==="mobile"};panel._tvMode=mode==="fullscreen";
+    panel.hass={states:{"sensor.now":{entity_id:"sensor.now",state:"Radioprogramma",attributes:attrs}}};
+    const html=panel.shadowRoot.innerHTML;
+    assert.match(html,/<h2>Radioprogramma<\/h2>/);
+    assert.match(html,/<h2>0.55%<\/h2>/);
+    assert.match(html,/<strong>11<\/strong><small>Afgespeeld/);
+    assert.match(html,/Next Artist/);
+    assert.doesNotMatch(html,/<span class="rank">#1990/);
+  }
+});
