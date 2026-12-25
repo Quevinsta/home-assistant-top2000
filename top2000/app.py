@@ -245,6 +245,20 @@ def artist_case_key(value):
 ARTIST_CREDIT_SEPARATOR = re.compile(r"(\s+(?:&|feat\.?|ft\.?|featuring)\s+)", re.IGNORECASE)
 
 
+def unsort_artist(value):
+    """Expand explicit trailing articles in catalog-style artist credits.
+
+    Do not strip articles, reverse personal names, or reorder collaborators.
+    """
+    if not isinstance(value, str):
+        return value
+    def unsort_part(part):
+        match = re.fullmatch(r"\s*([^,]+?),\s*(the|de|het)\s*", part, re.IGNORECASE)
+        return f"{match.group(2).capitalize()} {match.group(1).strip()}" if match else part
+    return "".join(unsort_part(part) if i % 2 == 0 else part
+                   for i, part in enumerate(ARTIST_CREDIT_SEPARATOR.split(value)))
+
+
 def display_artist(value):
     if not isinstance(value, str):
         return value
@@ -275,7 +289,7 @@ def build_artist_spellings(editions):
 
 
 def radio_artist(value):
-    value = display_artist(value)
+    value = display_artist(unsort_artist(value))
     if not isinstance(value, str):
         return value
     key = artist_case_key(value)
@@ -293,12 +307,12 @@ def normalize_artist(value):
         return normalize(value)
     # Normalize explicit aliases for each member without dropping any credit
     # or changing its order. Keep the existing separator normalization.
-    parts = ARTIST_CREDIT_SEPARATOR.split(value)
+    parts = ARTIST_CREDIT_SEPARATOR.split(unsort_artist(value))
     if len(parts) > 1:
         return "".join(ARTIST_ALIASES.get(normalize(part), normalize(part))
                        if i % 2 == 0 else normalize(part)
                        for i, part in enumerate(parts))
-    key = normalize(value)
+    key = normalize(parts[0])
     return ARTIST_ALIASES.get(key, key)
 
 

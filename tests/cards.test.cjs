@@ -1770,3 +1770,30 @@ test("configured fullscreen Home exits native fullscreen before local navigation
   await panel.navigateFullscreenHome(event,"/dashboard-tablet/home");
   assert.deepEqual(order.slice(3),["prevent","/dashboard-tablet/home"]);
 });
+
+test("Control Center and radio card volume scroll is confined to the slider and bounded", async()=>{
+  const panel=fullscreenPanelForTest(), card=new (classes.get("top2000-radio-card"))();
+  for(const component of [panel,card]){
+    const calls=[], listeners={}, label={}, slider={value:"50",addEventListener(name,fn,options){listeners[name]=fn;assert.equal(options.passive,false);}};
+    const player={entity_id:"media_player.example"};
+    panel.radioAction=async(service,data)=>calls.push([service,data]);
+    card.action=async(domain,service,data)=>{assert.equal(domain,"media_player");calls.push([service,data]);};
+    component.bindRadioVolume(slider,player,label);
+    const wheel=async(deltaY,extra={})=>{
+      let prevented=false;
+      await listeners.wheel({deltaY,preventDefault(){prevented=true;},...extra});
+      return prevented;
+    };
+    assert.equal(await wheel(-120),true);
+    assert.equal(slider.value,"51");assert.equal(label.textContent,"Volume 51%");
+    assert.equal(calls.at(-1)[0],"volume_set");assert.equal(calls.at(-1)[1].entity_id,player.entity_id);assert.equal(calls.at(-1)[1].volume_level,.51);
+    assert.equal(await wheel(120),true);assert.equal(slider.value,"50");
+    assert.equal(await wheel(-120,{ctrlKey:true}),false);
+    assert.equal(await wheel(1,{deltaX:20}),false);
+    slider.disabled=true;assert.equal(await wheel(-120),false);slider.disabled=false;
+    assert.equal(calls.length,2);
+    slider.value="100";assert.equal(await wheel(-120),true);assert.equal(calls.length,2);
+    slider.value="0";assert.equal(await wheel(120),true);assert.equal(calls.length,2);
+    slider.value="35";await slider.onchange();assert.equal(calls.at(-1)[1].volume_level,.35);
+  }
+});

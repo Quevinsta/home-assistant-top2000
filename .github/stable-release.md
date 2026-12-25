@@ -1,17 +1,17 @@
-# v2.0.2
+# v2.0.3
 
-**Stabielere radiostream en Home in fullscreen**
+**Betere herkenning en volumebediening**
 
 ## Nederlands
 
-- Een langdurig verschil tussen ICY-radiometadata en de NPO-playlist veroorzaakt niet langer een geforceerde herverbinding. Bij een echte stream- of netwerkfout herstelt de app de verbinding automatisch.
-- De instelbare Home-knop is ook in fullscreen beschikbaar. Bij aanklikken wordt fullscreen afgesloten en opent het gekozen Home Assistant-dashboard. Zonder ingesteld dashboardpad blijft de knop verborgen.
+- Artiesten met een achteraan geplaatst lidwoord (zoals Script, The) worden ook herkend als The Script. De correctie geldt voor ranglijst-, playlist- en albumhoesmatching, met behoud van de controle op unieke matches.
+- De volumeregelaar van het Control Center en de losse radiokaart is bedienbaar met het muiswiel (suggestie #20). Scroll boven de schuifregelaar om het volume in stappen van één procentpunt aan te passen; buiten de regelaar blijft scrollen normaal werken.
 
-Werk de app en integratie bij en herstart Home Assistant na de integratie-update. Een nieuwe AWTRIX-blueprint is niet nodig.
+Werk de app en integratie bij en herstart Home Assistant na de integratie-update.
 
 ## English
 
-- A sustained discrepancy between ICY radio metadata and the NPO playlist no longer forces a reconnection. Actual stream or network failures still trigger automatic reconnection.
-- The configurable Home button is now available in fullscreen. It exits fullscreen and opens the selected Home Assistant dashboard. The button remains hidden when no dashboard path is configured.
+- Artists with an inverted trailing article (such as Script, The) are also recognized as The Script. The correction applies to ranking, playlist and artwork matching while retaining unique-match checks.
+- The Control Center and standalone radio card support mouse-wheel volume adjustment (suggestion #20). Scroll over the slider to change volume by one percentage point per wheel event; scrolling elsewhere remains unchanged.
 
-Update the app and integration and restart Home Assistant after updating the integration. No new AWTRIX blueprint is required.
+Update the app and integration and restart Home Assistant after updating the integration.

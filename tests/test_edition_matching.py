@@ -9,7 +9,7 @@ from top2000.reveal import comparison_key, edition_changes
 
 
 tree = ast.parse((Path(__file__).resolve().parents[1] / "top2000/app.py").read_text())
-functions = {"normalize", "normalize_artist", "ranking_index", "history_for", "edition_insights", "artist_insights", "upcoming_rankings"}
+functions = {"normalize", "unsort_artist", "normalize_artist", "ranking_index", "history_for", "edition_insights", "artist_insights", "upcoming_rankings"}
 constants = {"ARTIST_ALIASES", "ARTIST_CREDIT_SEPARATOR"}
 nodes = [n for n in tree.body if
          isinstance(n, ast.FunctionDef) and n.name in functions or

@@ -1,3 +1,8 @@
+## 2.0.3 – Improved artist recognition and volume control
+
+- Artists with an inverted trailing article (such as Script, The) are also recognized as The Script. The correction applies to ranking, playlist and artwork matching while retaining unique-match checks.
+- The Control Center and standalone radio card support mouse-wheel volume adjustment (suggestion #20). Scroll over the slider to change volume by one percentage point per wheel event; scrolling elsewhere remains unchanged.
+
 ## 2.0.2 – More stable radio connection and fullscreen Home
 
 - A sustained discrepancy between ICY radio metadata and the NPO playlist no longer forces a reconnection. Actual stream or network failures still trigger automatic reconnection.

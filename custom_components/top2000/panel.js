@@ -195,6 +195,27 @@ class Top2000Panel extends HTMLElement {
     const platform = hass.entities?.[e?.entity_id]?.platform;
     return !!e && (platform ? platform === "browser_mod" : typeof e.attributes?.audio_interaction_required === "boolean");
   })(this._hass, e); }
+  bindRadioVolume(volume, player, label) {
+    if (!volume || !player) return;
+    const set = () => {
+      const percent = Number(volume.value);
+      if (!Number.isFinite(percent) || percent < 0 || percent > 100) return;
+      if (label) label.textContent = "Volume " + percent + "%";
+      return this.radioAction("volume_set",{entity_id:player.entity_id,volume_level:percent/100});
+    };
+    volume.onchange = set;
+    volume.addEventListener("wheel", event => {
+      if (volume.disabled || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ||
+          !Number.isFinite(event.deltaY) || !event.deltaY || Math.abs(event.deltaX || 0) > Math.abs(event.deltaY)) return;
+      const current = Number(volume.value);
+      if (!Number.isFinite(current)) return;
+      event.preventDefault();
+      const next = Math.max(0, Math.min(100, current + (event.deltaY < 0 ? 1 : -1)));
+      if (next === current) return;
+      volume.value = String(next);
+      return set();
+    }, {passive:false});
+  }
   async radioAction(service, data) {
     let success = false;
     try {
@@ -875,7 +896,7 @@ class Top2000Panel extends HTMLElement {
     const canStop = player?.state === "playing" && !!(features & 4097);
     const radioVolume = Number(player?.attributes.volume_level);
     const radioStates = {playing:"Speelt af",paused:"Gepauzeerd",idle:"Inactief",off:"Uit",on:"Aan",standby:"Stand-by",buffering:"Bufferen"};
-    const radio = radioEnabled ? '<div class="radio-controls"><label for="radio-speaker">Afspelen op</label><select id="radio-speaker"><option value="">Kies een speaker</option>'+players.map(e=>'<option value="'+esc(e.entity_id)+'" '+(e.entity_id===selected?"selected":"")+'>'+esc(speakerLabel(e))+'</option>').join("")+'</select><button id="radio-settings" aria-expanded="'+!!this._radioSettings+'">Speakers instellen</button>'+settings+'<div class="radio-buttons"><button id="radio-play" '+(!player?"disabled":"")+'>▶ Luisteren</button><button id="radio-stop" '+(!canStop?"disabled":"")+'>■ Stop</button></div><p class="muted">'+esc(player ? (radioPlaying?"NPO Radio 2 speelt": "Speakerstatus: "+(radioStates[player.state] || player.state)) : "Selecteer een beschikbare mediaspeler")+'</p>'+(needsAudio?'<button id="radio-unmute">Geluid inschakelen</button><p class="muted">Tik zo nodig op het scherm van de speler.</p>':"")+((features & 4) && Number.isFinite(radioVolume)?'<label for="radio-volume">Volume '+Math.round(radioVolume*100)+'%</label><input id="radio-volume" type="range" min="0" max="100" value="'+Math.round(radioVolume*100)+'">':"")+'<p class="warn" role="status">'+esc(this._radioError || "")+'</p></div>' : "";
+    const radio = radioEnabled ? '<div class="radio-controls"><label for="radio-speaker">Afspelen op</label><select id="radio-speaker"><option value="">Kies een speaker</option>'+players.map(e=>'<option value="'+esc(e.entity_id)+'" '+(e.entity_id===selected?"selected":"")+'>'+esc(speakerLabel(e))+'</option>').join("")+'</select><button id="radio-settings" aria-expanded="'+!!this._radioSettings+'">Speakers instellen</button>'+settings+'<div class="radio-buttons"><button id="radio-play" '+(!player?"disabled":"")+'>▶ Luisteren</button><button id="radio-stop" '+(!canStop?"disabled":"")+'>■ Stop</button></div><p class="muted">'+esc(player ? (radioPlaying?"NPO Radio 2 speelt": "Speakerstatus: "+(radioStates[player.state] || player.state)) : "Selecteer een beschikbare mediaspeler")+'</p>'+(needsAudio?'<button id="radio-unmute">Geluid inschakelen</button><p class="muted">Tik zo nodig op het scherm van de speler.</p>':"")+((features & 4) && Number.isFinite(radioVolume)?'<label for="radio-volume">Volume '+Math.round(radioVolume*100)+'%</label><input id="radio-volume" title="Scroll omhoog of omlaag om het volume te wijzigen" type="range" min="0" max="100" step="1" value="'+Math.round(radioVolume*100)+'">':"")+'<p class="warn" role="status">'+esc(this._radioError || "")+'</p></div>' : "";
     const festive = festiveState(this._panel.config);
     const previousFestiveTheme = this._festiveTheme;
     this._festiveTheme = festive.theme;
@@ -1216,7 +1237,7 @@ const artwork=root.querySelector?.(".art img:not(.station-logo)");
       }
     };
     const volume = root.getElementById("radio-volume");
-    if (volume && player) volume.onchange = () => this.radioAction("volume_set",{entity_id:player.entity_id,volume_level:Number(volume.value)/100});
+    this.bindRadioVolume(volume,player,root.querySelector('label[for="radio-volume"]'));
     this.tick();
     if (canManageTest && root.getElementById("test")) root.getElementById("test").onclick = () => this._hass.callService("switch", this._hass.states[ids.testmodus]?.state === "on" ? "turn_off":"turn_on", {entity_id:ids.testmodus});
   }

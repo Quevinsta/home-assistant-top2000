@@ -169,3 +169,45 @@ class RankingTests(unittest.TestCase):
             self.assertNotEqual(server.normalize_artist("ABBA & BLØF"), server.normalize_artist("BLØF"))
             self.assertNotEqual(server.normalize_artist("ABBA & BLØF"), server.normalize_artist("BLØF & ABBA"))
             self.assertNotEqual(server.normalize_artist("ABBA Tribute"), server.normalize_artist("ABBA"))
+
+    def test_inverted_artist_articles_and_live_ranking(self):
+        track = dict(artist="The Script", title="Breakeven", position=1955,
+                     _artist=server.normalize_artist("The Script"), _title=server.normalize("Breakeven"))
+        following = dict(artist="Example Artist", title="Next Song", position=1954)
+        spellings = server.build_artist_spellings({2026: [track]})
+        with patch.object(server, "tracks", [track]), patch.object(server, "positions", {1955: track, 1954: following}), \
+                patch.object(server, "artist_spellings", spellings), patch.object(server, "list_year", server.YEAR), \
+                patch.object(server, "phase", return_value="live"), patch.object(server, "history_for", return_value={}):
+            self.assertEqual(server.repair_metadata("Script, The", "Breakeven"), ("The Script", "Breakeven"))
+            self.assertEqual(server.find_track("Script, The", "Breakeven"), (track, 100.0, "exact"))
+            result = server.ranking_data("Script, The", "Breakeven")
+            self.assertTrue(result["matched"])
+            self.assertEqual(result["position"], 1955)
+            self.assertEqual(result["next_tracks"][0]["position"], 1954)
+            self.assertIsNone(server.find_track("Script, The", "Different Song")[0])
+            self.assertIsNone(server.find_track("Script", "Breakeven")[0])
+        with patch.object(server, "tracks", [track, {**track, "position": 100}]):
+            self.assertEqual(server.find_track("Script, The", "Breakeven"), (None, None, "ambiguous"))
+
+    def test_inverted_artist_articles_preserve_other_credits(self):
+        for raw, expected in (
+            ("Script, The", "The Script"),
+            ("BEATLES, THE", "The Beatles"),
+            ("Dijk, De", "De Dijk"),
+            ("Goede Doel, Het", "Het Goede Doel"),
+            ("Script,  the & BLØF", "The Script & BLØF"),
+            ("BLØF feat. Script, The", "BLØF feat. The Script"),
+        ):
+            with self.subTest(raw=raw):
+                self.assertEqual(server.normalize_artist(raw), server.normalize_artist(expected))
+        for raw in ("Crosby, Stills & Nash", "Smith, John", "The The", "Script The", "Script, The Tribute"):
+            self.assertEqual(server.unsort_artist(raw), raw)
+        self.assertNotEqual(server.normalize_artist("Script, The"), server.normalize_artist("Script"))
+        self.assertNotEqual(server.normalize_artist("Smith, John"), server.normalize_artist("John Smith"))
+        self.assertNotEqual(server.normalize_artist("Script, The & BLØF"), server.normalize_artist("BLØF & The Script"))
+
+    def test_inverted_artist_article_official_artwork(self):
+        playlist = [{"artist": "Script, The", "title": "Breakeven", "image": "https://i.scdn.co/image/example"}]
+        with patch.object(server, "playlist_snapshot", return_value=(playlist, None)):
+            self.assertEqual(server.npo_cover("The Script", "Breakeven"), playlist[0]["image"])
+            self.assertIsNone(server.npo_cover("The Script", "Different Song"))

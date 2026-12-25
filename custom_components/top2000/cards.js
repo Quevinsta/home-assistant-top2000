@@ -155,6 +155,27 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
     getCardSize() { return specs[this.kind][2]; }
     connectedCallback() { this.render(); if (this.kind === "countdown") this.timer = setInterval(() => this.render(), 1000); }
     disconnectedCallback() { clearInterval(this.timer); }
+    bindRadioVolume(volume, player, label) {
+      if (!volume || !player) return;
+      const set = () => {
+        const percent = Number(volume.value);
+        if (!Number.isFinite(percent) || percent < 0 || percent > 100) return;
+        if (label) label.textContent = "Volume " + percent + "%";
+        return this.action("media_player","volume_set",{entity_id:player.entity_id,volume_level:percent/100});
+      };
+      volume.onchange = set;
+      volume.addEventListener("wheel", event => {
+        if (volume.disabled || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ||
+            !Number.isFinite(event.deltaY) || !event.deltaY || Math.abs(event.deltaX || 0) > Math.abs(event.deltaY)) return;
+        const current = Number(volume.value);
+        if (!Number.isFinite(current)) return;
+        event.preventDefault();
+        const next = Math.max(0, Math.min(100, current + (event.deltaY < 0 ? 1 : -1)));
+        if (next === current) return;
+        volume.value = String(next);
+        return set();
+      }, {passive:false});
+    }
     async action(domain, service, data) {
       let success = false;
       try { await this._hass.callService(domain, service, data); this.error = ""; success = true; }
@@ -311,7 +332,7 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
           player = players.find(e=>e.entity_id===(this.selected??c.speaker));
           const features = Number(player?.attributes.supported_features)||0;
           canStop = player?.state==="playing" && !!(features&4097);
-          body = '<label for="speaker">Afspelen op</label><select id="speaker"><option value="">Kies een speaker</option>'+players.map(e=>'<option value="'+esc(e.entity_id)+'" '+(e===player?"selected":"")+'>'+esc((e.attributes.friendly_name||e.entity_id)+" ("+e.entity_id+")")+'</option>').join("")+'</select><div class="buttons"><button id="play" '+(!player?"disabled":"")+'>▶ Luisteren</button><button id="stop" '+(!canStop?"disabled":"")+'>■ Stop</button></div><small>'+esc(player?.state==="playing"&&isRadio(player)?"NPO Radio 2 speelt":player?"Speakerstatus: "+player.state:"Selecteer een speaker")+'</small>'+(isBrowserMod(hass,player)&&(player.attributes.is_volume_muted===true||player.attributes.audio_interaction_required===true)?'<button id="unmute">Geluid inschakelen</button><small>Tik zo nodig op het scherm van de speler.</small>':"")+((features&4)&&Number.isFinite(player.attributes.volume_level)?'<label for="volume">Volume '+Math.round(player.attributes.volume_level*100)+'%</label><input id="volume" type="range" min="0" max="100" value="'+Math.round(player.attributes.volume_level*100)+'">':""); break;
+          body = '<label for="speaker">Afspelen op</label><select id="speaker"><option value="">Kies een speaker</option>'+players.map(e=>'<option value="'+esc(e.entity_id)+'" '+(e===player?"selected":"")+'>'+esc((e.attributes.friendly_name||e.entity_id)+" ("+e.entity_id+")")+'</option>').join("")+'</select><div class="buttons"><button id="play" '+(!player?"disabled":"")+'>▶ Luisteren</button><button id="stop" '+(!canStop?"disabled":"")+'>■ Stop</button></div><small>'+esc(player?.state==="playing"&&isRadio(player)?"NPO Radio 2 speelt":player?"Speakerstatus: "+player.state:"Selecteer een speaker")+'</small>'+(isBrowserMod(hass,player)&&(player.attributes.is_volume_muted===true||player.attributes.audio_interaction_required===true)?'<button id="unmute">Geluid inschakelen</button><small>Tik zo nodig op het scherm van de speler.</small>':"")+((features&4)&&Number.isFinite(player.attributes.volume_level)?'<label for="volume">Volume '+Math.round(player.attributes.volume_level*100)+'%</label><input id="volume" title="Scroll omhoog of omlaag om het volume te wijzigen" type="range" min="0" max="100" step="1" value="'+Math.round(player.attributes.volume_level*100)+'">':""); break;
         }
       }
       const branded = c.style !== "theme";
@@ -387,7 +408,7 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
       on("play","onclick",async()=>{if(!player)return; let url=streamUrl,browserMod=isBrowserMod(this._hass,player);try{const r=await this._hass.callWS({type:"config/entity_registry/get",entity_id:player.entity_id});if(r.platform)browserMod=r.platform==="browser_mod";if(r.platform==="sonos")url="x-rincon-mp3radio://icecast.omroep.nl/radio2-bb-mp3";}catch{if(String(player.attributes.media_content_id||"").startsWith("x-rincon-"))url="x-rincon-mp3radio://icecast.omroep.nl/radio2-bb-mp3";}const started=await this.action("media_player","play_media",{entity_id:player.entity_id,media_content_id:url,media_content_type:"music"});const current=this._hass.states[player.entity_id];if(started&&browserMod&&(current?.attributes?.is_volume_muted===true||current?.attributes?.audio_interaction_required===true))await this.action("media_player","volume_mute",{entity_id:player.entity_id,is_volume_muted:false});});
       on("unmute","onclick",()=>{if(isBrowserMod(this._hass,player))this.action("media_player","volume_mute",{entity_id:player.entity_id,is_volume_muted:false});});
       on("stop","onclick",()=>{if(!player)return;const e=this._hass.states[player.entity_id],f=Number(e?.attributes?.supported_features)||0;if(e?.state==="playing"&&(f&4097)&&(isRadio(e)||window.confirm("De actieve radiostream kan niet worden herkend. Wil je de huidige weergave stoppen?")))this.action("media_player",f&4096?"media_stop":"media_pause",{entity_id:player.entity_id});});
-      on("volume","onchange",e=>{if(player)this.action("media_player","volume_set",{entity_id:player.entity_id,volume_level:Number(e.target.value)/100});});
+      if(kind==="radio")this.bindRadioVolume(root.getElementById("volume"),player,root.querySelector?.('label[for="volume"]'));
     }
   }
   // HA calls getConfigElement without hass, then assigns hass and config to the editor.
