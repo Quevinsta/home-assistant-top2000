@@ -1815,3 +1815,65 @@ test("Control Center and radio card volume scroll is confined to the slider and 
     slider.value="35";await slider.onchange();assert.equal(calls.at(-1)[1].volume_level,.35);
   }
 });
+
+test("mobile panel preserves an anchor inside the Home Assistant shadow scroll container",()=>{
+  const page={scrollTop:0}, container={scrollTop:780,scrollHeight:2400,clientHeight:600,clientTop:0,
+    getBoundingClientRect:()=>({top:50}),getRootNode:()=>({})};
+  const context={HTMLElement:class{},customElements:{get:()=>undefined,define:()=>{}},
+    document:{scrollingElement:page},getComputedStyle:node=>({overflowY:node===container?"auto":"visible"})};
+  const {capture,restore}=vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8")+
+    "\n({capture:capturePanelScroll,restore:restorePanelScroll})",context);
+  let progressTop=800;
+  const panel={screenProfile:()=>"mobile",getRootNode:()=>({host:container}),shadowRoot:{
+    querySelector:selector=>selector===".progress-card"?{getBoundingClientRect:()=>({top:progressTop-container.scrollTop+50,bottom:progressTop-container.scrollTop+250,height:200})}:null
+  }};
+  const snapshot=capture(panel);
+  assert.equal(snapshot.scroller,container);
+  assert.equal(snapshot.anchor.offset,20);
+  // A metadata refresh replaces the DOM and an earlier tile shrinks by 60px.
+  progressTop-=60;container.scrollTop=0;
+  restore(panel,snapshot);
+  assert.equal(container.scrollTop,720);
+  assert.equal(page.scrollTop,0);
+  // No automatic jump when reading from the top.
+  container.scrollTop=0;
+  const atTop=capture(panel);
+  progressTop+=100;
+  restore(panel,atTop);
+  assert.equal(container.scrollTop,0);
+  panel._tvMode=true;
+  assert.equal(capture(panel),null);
+});
+
+test("Companion keeps its previous content during automatic mobile refresh",async()=>{
+  const C=companionClass(),c=new C();
+  let resolve;
+  const data=companionFixture();
+  const hass={user:{id:"u"},states:{},callWS:async r=>{
+    if(r.position)return {year:2026,position:r.position,cover_url:null};
+    return data;
+  }};
+  c.configure(hass,"sensor.first",{year:2026,position:1999,ranking_active:true},"live",true);
+  await new Promise(r=>setImmediate(r));
+  const html=c.shadowRoot.innerHTML;
+  const next={...hass,callWS:()=>new Promise(r=>{resolve=r;})};
+  c.configure(next,"sensor.first",{year:2026,position:1998,ranking_active:true},"live",true);
+  assert.equal(c.shadowRoot.innerHTML,html);
+  resolve({...data,progress:{...data.progress,played:1}});
+  await new Promise(r=>setImmediate(r));
+  assert.match(c.shadowRoot.innerHTML,/1 \/ 2/);
+});
+
+test("recent tracks card distinguishes ranking-derived entries from recognized tracks",()=>{
+  const id="sensor.example_nowplaying_2";
+  const attrs=states[id].attributes;
+  try {
+    states[id].attributes={...attrs,recent_tracks:[
+      {position:1858,artist:"The Doobie Brothers",title:"Long Train Runnin'"},
+      {position:1859,artist:"Taylor Swift",title:"Blank Space (Taylor's Version)",inferred:true}
+    ]};
+    const html=card("recent-tracks");
+    assert.match(html,/#1859[\s\S]*Blank Space[\s\S]*Volgens ranglijst/);
+    assert.equal((html.match(/Volgens ranglijst/g)||[]).length,1);
+  } finally {states[id].attributes=attrs;}
+});

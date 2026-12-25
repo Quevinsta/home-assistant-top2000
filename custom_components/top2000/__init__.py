@@ -76,8 +76,9 @@ async def async_setup_entry(hass, entry):
             except OSError:
                 _LOGGER.warning("Recente nummers konden niet worden opgeslagen")
             live.update(recent.ranking_snapshot(live))
-            live["recent_tracks"] = recent.completed(3)
-            live["recent_tracks_extended"] = recent.completed()
+            live.pop("preceding_rankings", None)  # Internal display input; avoid duplicating recorder attributes.
+            live["recent_tracks"] = recent.completed_display(3)
+            live["recent_tracks_extended"] = recent.completed_display()
             live["timeline_count"] = len(recent.state["timeline"])
             live["timeline_year"] = (recent.state.get("current") or {}).get("year")
         votes = gegevens.get("votes")

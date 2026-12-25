@@ -120,6 +120,32 @@ class RankingTests(unittest.TestCase):
             self.assertTrue(all("history" in row for row in rows[:5]))
             self.assertTrue(all("history" not in row for row in rows[5:]))
 
+    def test_preceding_rankings_only_for_current_live_edition(self):
+        rows = {p: dict(position=p, artist="Example", title=str(p)) for p in range(1,2001)}
+        with patch.object(server, "positions", rows), patch.object(server, "list_year", server.YEAR), patch.object(server, "phase", return_value="live"), patch.object(server, "find_track", return_value=(rows[1856],100,"exact")), patch.object(server, "history_for", return_value={"previous_position":1900, "history":[]}):
+            live = server.ranking_data("Example", "1856")
+            self.assertEqual([r["position"] for r in live["preceding_rankings"]], list(range(1857,1907)))
+            self.assertNotIn("history", live["preceding_rankings"][0])
+            self.assertEqual(server.ranking_data("Example","1856",test=True)["preceding_rankings"],[])
+            with patch.object(server,"phase",return_value="countdown"):
+                self.assertEqual(server.ranking_data("Example","1856")["preceding_rankings"],[])
+
+    def test_taylor_version_credit_unique_title_match(self):
+        def row(title, rank):
+            return dict(artist="Taylor Swift", title=title, position=rank,
+                        _artist=server.normalize_artist("Taylor Swift"), _title=server.normalize(title))
+        version = row("Blank Space (Taylor's Version)",1859)
+        with patch.object(server, "tracks", [version]):
+            self.assertEqual(server.find_track("Taylor Swift","Blank Space"), (version,100.0,"title_variant"))
+            self.assertEqual(server.find_track("Taylor Swift","Blank Space (Taylor’s Version)")[0],version)
+            self.assertIsNone(server.find_track("Taylor Swift","Blank Space (Live)")[0])
+            self.assertIsNone(server.find_track("Other","Blank Space")[0])
+        original = row("Blank Space",2000)
+        with patch.object(server,"tracks",[version,original]):
+            self.assertEqual(server.find_track("Taylor Swift","Blank Space")[0],original)
+        with patch.object(server,"tracks",[version,row("Blank Space [Taylor's Version]",1900)]):
+            self.assertEqual(server.find_track("Taylor Swift","Blank Space"),(None,None,"ambiguous"))
+
     def test_recording_year_variant(self):
         def row(title, rank=439):
             return dict(artist="André Hazes", title=title, position=rank,

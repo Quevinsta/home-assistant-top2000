@@ -1,3 +1,9 @@
+## 2.0.5 – Volledige recente noteringen en stabiel mobiel scrollen
+
+- 'Recent afgespeeld' vult ontbrekende posities aan vanuit de officiële ranglijst zodra de live voortgang ze heeft gepasseerd. Aanvullingen krijgen het label 'Volgens ranglijst'; de waargenomen live-tijdlijn en herkenningstellers blijven ongewijzigd.
+- Taylor Swift-nummers met een ontbrekende Taylor’s Version-vermelding worden herkend als de basistitel eenduidig overeenkomt. Exacte matches houden voorrang.
+- Het mobiele Control Center bewaart de zichtbare scrollpositie bij automatische updates. De Companion behoudt de bestaande inhoud terwijl een nieuwe update wordt opgehaald.
+
 ## 2.0.4 – Companion: juiste voortgang stemlijst
 
 - De Companion telt stemlijstnummers als afgespeeld zodra de bevestigde ranglijstvoortgang hun positie gepasseerd is, ook wanneer die nummers niet afzonderlijk zijn herkend. Het huidige nummer telt pas mee na bevestigde afronding. De teller blijft beschikbaar bij tijdelijke onderbrekingen; testgegevens en verstreken geplande uitzendtijden tellen niet mee. De afzonderlijke telling van herkende nummers blijft zichtbaar in de details.

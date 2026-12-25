@@ -255,7 +255,7 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
         case "recent-tracks": {
           const recent=live.recent_tracks_extended??live.recent_tracks;
           const history=Array.isArray(recent)?recent.slice(0,countLimit(c.count,3)):[];
-          body=history.map(t=>'<div class="track"><b>#'+esc(t.position)+'</b><span>'+esc(t.artist)+'<small>'+esc(t.title)+'</small></span></div>').join("")||'<p class="muted">Beschikbaar tijdens de Top 2000</p>';break;
+          body=history.map(t=>'<div class="track"><b>#'+esc(t.position)+'</b><span>'+esc(t.artist)+'<small>'+esc(t.title)+'</small>'+(t.inferred===true?'<small>Volgens ranglijst</small>':'')+'</span></div>').join("")||'<p class="muted">Beschikbaar tijdens de Top 2000</p>';break;
         }
         case "vote-statistics": {
           const lists=attrs("votes").lists;

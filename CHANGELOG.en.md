@@ -1,3 +1,9 @@
+## 2.0.5 – Complete recent ranks and stable mobile scrolling
+
+- Recently played fills missing ranks from the official list once confirmed live progress has passed them. Added rows are labelled 'According to ranking'; observed timeline and recognition counts are unchanged.
+- Taylor Swift tracks with an omitted Taylor’s Version credit are matched when the base title is unambiguous. Exact matches take precedence.
+- The mobile Control Center preserves the visible scroll position on automatic updates. Companion retains existing content while refreshing.
+
 ## 2.0.4 – Companion: accurate voting-list progress
 
 - Companion counts voting-list tracks as played when confirmed ranking progress has passed their positions, even if they were not individually observed. The current track counts only after confirmed completion. Progress survives temporary interruptions; test data and elapsed scheduled airtimes do not count. The separate observed count remains available in the details.

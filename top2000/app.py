@@ -784,6 +784,28 @@ def year_variant_matches(artist, title):
     return matches
 
 
+def taylor_version_matches(artist, title):
+    """Bridge the omitted Taylor's Version credit for a unique Taylor Swift song."""
+    artist_key = normalize_artist(artist)
+    if artist_key != normalize_artist("Taylor Swift"):
+        return []
+    def variant(value):
+        value = str(value or "").strip()
+        match = re.search(r"\s*(?:\(Taylor['’]s Version\)|\[Taylor['’]s Version\])$", value, re.IGNORECASE)
+        return (normalize(value[:match.start()]), True) if match else (normalize(value), False)
+    base, tagged = variant(title)
+    if not base:
+        return []
+    candidates = []
+    for track in tracks:
+        if track["_artist"] != artist_key:
+            continue
+        other_base, other_tagged = variant(track["title"])
+        if base == other_base and (tagged or other_tagged):
+            candidates.append(track)
+    return candidates
+
+
 @database_lezer
 def find_track(artist, title):
 
@@ -814,6 +836,10 @@ def find_track(artist, title):
         if len(variants) == 1 and (not year or not variants[0][1] or year == variants[0][1]):
             return variants[0][0], 100.0, "year_variant"
         return None, None, "ambiguous"
+
+    versions = taylor_version_matches(artist, title)
+    if versions:
+        return (versions[0], 100.0, "title_variant") if len(versions) == 1 else (None, None, "ambiguous")
 
     candidates = []
 
@@ -1117,6 +1143,19 @@ def upcoming_rankings(position):
     return rows
 
 
+def preceding_rankings(position):
+    """Official rows already passed by a confirmed live ranking cursor."""
+    rows = []
+    for rank in range(position + 1, min(2001, position + 51)):
+        row = positions.get(rank)
+        if row is None:
+            continue
+        history = history_for(row)
+        rows.append(dict({k: row[k] for k in ("position", "artist", "title")},
+                         **{k: history[k] for k in ("previous_position", "position_change", "new_since_previous") if k in history}))
+    return rows
+
+
 @database_lezer
 def ranking_data(artist, title, test=False):
 
@@ -1146,6 +1185,7 @@ def ranking_data(artist, title, test=False):
         "next_position": None,
         "next_tracks": [],
         "next_tracks_extended": [],
+        "preceding_rankings": [],
         "ranking_active": active
     }
 
@@ -1159,6 +1199,8 @@ def ranking_data(artist, title, test=False):
     result["next_tracks_extended"] = upcoming_rankings(position)
 
     result["next_tracks"] = result["next_tracks_extended"][:5]
+    if active:
+        result["preceding_rankings"] = preceding_rankings(position)
 
     if not active and not test:
         result["historical_position"] = position

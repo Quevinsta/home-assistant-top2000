@@ -139,6 +139,39 @@ class RecentTest(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(page["tracks"][0]["observed_at"].endswith("+00:00"))
         self.assertEqual(page["tracks"][-1]["cover_url"], "https://example.invalid/cover.jpg")
 
+    async def test_recent_display_fills_missed_1859_without_faking_timeline(self):
+        for rank in [1860, 1858, 1857]:
+            await self.history.update(live(rank))
+        prior = [{"position": p, "artist": "Artist", "title": str(p)}
+                 for p in (1857, 1858, 1859, 1860)]
+        prior[2].update(artist="Taylor Swift", title="Blank Space (Taylor's Version)",
+                        previous_position=1900)
+        await self.history.update(live(1856, preceding_rankings=prior))
+        rows = self.history.completed_display(3)
+        self.assertEqual([r["position"] for r in rows], [1857, 1858, 1859])
+        self.assertTrue(rows[2]["inferred"])
+        self.assertEqual(rows[2]["position_change"], 41)
+        self.assertNotIn("inferred", rows[0])
+        self.assertNotIn(1859, [r["position"] for r in self.history.page()["tracks"]])
+        self.assertNotIn(1859, [r["position"] for r in self.history.completed()])
+        votes = [{"id":"v","tracks":[{"position":1859}]}]
+        self.assertEqual(recent.listening_summary(self.history.state,votes,2026), {"v":0})
+        self.store.async_load.return_value = self.history.state
+        await self.history.load()
+        self.assertEqual(self.history.completed_display(3), rows)
+        gap = live(None, playing_music=False, matched=False, metadata_status="program")
+        await self.history.update(gap)
+        self.assertEqual([r["position"] for r in self.history.completed_display(4)], [1856,1857,1858,1859])
+        await self.history.update(live(2000,2027))
+        self.assertEqual(self.history.completed_display(), [])
+
+    async def test_recent_display_rejects_future_test_and_invalid_rows(self):
+        rows = [{"position": p, "artist": "Artist", "title": str(p)} for p in (98,99,100,101,151)]
+        await self.history.update(live(100, preceding_rankings=rows))
+        self.assertEqual([x["position"] for x in self.history.completed_display()], [101])
+        await self.history.update(live(90, mode="test", preceding_rankings=rows))
+        self.assertEqual([x["position"] for x in self.history.completed_display()], [101])
+
     async def test_paging_restart_and_new_edition(self):
         for rank in range(2000, 1970, -1):
             await self.history.update(live(rank))

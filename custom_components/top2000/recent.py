@@ -35,6 +35,21 @@ def upcoming_from_live(live, rank):
             and all(isinstance(t.get(k), str) and t[k].strip() for k in ("artist", "title"))][:50] if isinstance(rows, list) else []
 
 
+def preceding_from_live(live, rank):
+    """Validate official rows on the completed side of the cursor."""
+    rows = live.get("preceding_rankings", [])
+    if not isinstance(rows, list):
+        return []
+    valid = {}
+    for row in rows[:50]:
+        if (isinstance(row, dict) and type(row.get("position")) is int
+                and rank < row["position"] <= min(2000, rank + 50)
+                and all(isinstance(row.get(k), str) and row[k].strip()
+                        for k in ("artist", "title"))):
+            valid[row["position"]] = {k: row[k] for k in ("position", "artist", "title")} | movement_fields(row)
+    return list(valid.values())
+
+
 def same_live_edition(live, current):
     return bool(current and live.get("phase") == "live" and live.get("mode") == "live"
                 and live.get("ranking_active") is True
@@ -61,11 +76,12 @@ def migrate(state):
                 else [{**t, "observed_at": None} for t in [current] + tracks])
     return {"current": current, "tracks": tracks, "timeline": timeline,
             "upcoming": upcoming_from_live({"next_tracks": state.get("upcoming", [])}, current["position"]),
-            "intermission": state.get("intermission") is True}
+            "intermission": state.get("intermission") is True,
+            "preceding": preceding_from_live({"preceding_rankings": state.get("preceding", [])}, current["position"])}
 
 
 def advance(state, live, observed_at=None):
-    """Return a new snapshot; never infer unobserved tracks."""
+    """Record observations and keep official preceding rows separately."""
     state = migrate(state)
     current = state.get("current")
     tracks = state.get("tracks", [])
@@ -80,7 +96,8 @@ def advance(state, live, observed_at=None):
         return state
     if current and (track["year"], track["position"]) == (current["year"], current["position"]):
         upcoming = upcoming_from_live(live, track["position"])
-        return {**state, "intermission": False, "upcoming": upcoming or state.get("upcoming", [])}
+        return {**state, "intermission": False, "upcoming": upcoming or state.get("upcoming", []),
+                "preceding": preceding_from_live(live, track["position"]) or state.get("preceding", [])}
     new_edition = not current or track["year"] > current["year"]
     if not new_edition and (track["year"] != current["year"]
                             or track["position"] >= current["position"]):
@@ -92,6 +109,7 @@ def advance(state, live, observed_at=None):
     return {
         "current": track,
         "upcoming": upcoming_from_live(live, track["position"]),
+        "preceding": preceding_from_live(live, track["position"]),
         "intermission": False,
         "tracks": [] if new_edition else [current] + [
             t for t in tracks if t["year"] == current["year"]
@@ -171,6 +189,16 @@ class RecentHistory:
                 rows.setdefault(track["position"], track)
         return [dict({k: rows[rank][k] for k in ("year", "position", "artist", "title")}, **movement_fields(rows[rank]))
                 for rank in sorted(rows)[:max(0, min(50, limit))]]
+
+    def completed_display(self, limit=50):
+        """Fill recent ranks from the official list without claiming observation."""
+        current = self.state.get("current")
+        if not current:
+            return []
+        rows = {t["position"]: t for t in self.completed()}
+        for row in self.state.get("preceding", []):
+            rows.setdefault(row["position"], {**row, "year": current["year"], "inferred": True})
+        return [rows[rank] for rank in sorted(rows)[:max(0, min(50, limit))]]
 
     def page(self, offset=0):
         timeline = self.state["timeline"]
