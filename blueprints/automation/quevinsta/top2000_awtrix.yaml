@@ -60,12 +60,26 @@ blueprint:
       selector:
         text:
     color:
-      name: Tekstkleur / Text color
+      name: Kleur bovenste regel / Top row color
+      description: Ook de tekstkleur op AWTRIX 3 / Also the text color on AWTRIX 3
       default: [209, 5, 5]
+      selector:
+        color_rgb:
+    separate_track_color:
+      name: Aparte kleur onderste regel (NG) / Separate bottom row color (NG)
+      description: Uit behoudt dezelfde kleur op beide regels, inclusief stijgers en dalers / Off keeps both rows the same color, including rank movement
+      default: false
+      selector:
+        boolean:
+    track_color:
+      name: Kleur onderste regel (NG) / Bottom row color (NG)
+      description: Artiest, titel, countdown en status / Artist, title, countdown and status
+      default: [255, 255, 255]
       selector:
         color_rgb:
     movement:
       name: Stijgers en dalers kleuren / Color rises and falls
+      description: Bij aparte kleuren alleen de bovenste regel / With separate colors, applies only to the top row
       default: true
       selector:
         boolean:
@@ -104,6 +118,8 @@ variables:
   show_icon: !input show_icon
   icon: !input icon
   color: !input color
+  separate_track_color: !input separate_track_color
+  track_color: !input track_color
   movement: !input movement
   track_font: !input track_font
   scroll: !input scroll
@@ -168,10 +184,11 @@ actions:
           {%- set detail = ('TEST ' if testing else '') ~ artist ~ ' - ' ~ title if valid else live_detail if live_visible else countdown_text -%}
           {%- set heading_color = selected_color if valid else color -%}
           {%- if firmware == 'ng' -%}
+            {%- set detail_color = track_color if separate_track_color else heading_color -%}
             {%- set x = 16 if active_icon else 0 -%}
             {%- set regions = [
               dict(id='heading', box=[x, 0, 52-x, 6], text=('TOP#' ~ rank if valid and active_icon else heading) | upper, font='small', color=heading_color, textCase='upper', scroll='static'),
-              dict(id='track', box=[x, 6, 52-x, 10], text=(detail if valid or live_visible or not active_icon else detail | replace(' ', '')) | upper, font=(track_font if valid or live_visible else 'large'), color=heading_color, textCase='upper', scroll=dict(mode='wrap', speed=scroll | int, whenFits='static'))
+              dict(id='track', box=[x, 6, 52-x, 10], text=(detail if valid or live_visible or not active_icon else detail | replace(' ', '')) | upper, font=(track_font if valid or live_visible else 'large'), color=detail_color, textCase='upper', scroll=dict(mode='wrap', speed=scroll | int, whenFits='static'))
             ] -%}
             {%- if active_icon -%}
               {%- set regions = regions + [dict(id='logo', box=[0, 0, 16, 16], icon=active_icon)] -%}

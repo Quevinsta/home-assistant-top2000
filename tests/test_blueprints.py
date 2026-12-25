@@ -58,9 +58,11 @@ class BlueprintsTest(unittest.TestCase):
                            has_value=lambda entity: states[entity] not in ("unknown", "unavailable"),
                            is_state=lambda entity, state: states[entity] == state)
         template = env.from_string(doc["actions"][1]["data"]["payload"])
-        def render(firmware='awtrix3', show_icon=False):
+        def render(firmware='awtrix3', show_icon=False, separate=False, track_color=None, movement=True, color=None):
             return template.render(firmware=firmware, show_icon=show_icon, np="np", cd="cd", ts="ts", sw="sw", icon="nporadio2",
-                                   track_font="matrix-chunky8x", scroll=80, color=[209, 5, 5], movement=True, show_countdown=True)
+                                   track_font="matrix-chunky8x", scroll=80, color=color if color is not None else [209, 5, 5],
+                                   separate_track_color=separate, track_color=track_color if track_color is not None else [255, 255, 255],
+                                   movement=movement, show_countdown=True)
         self.assertIn("17D 22U 07M", json.loads(render())["text"])
         self.assertEqual(json.loads(render("ng"))["lifetimeMs"], 90000)
         regions = json.loads(render("ng"))["layout"]["regions"]
@@ -68,6 +70,12 @@ class BlueprintsTest(unittest.TestCase):
         self.assertEqual(regions[0]["text"], "TOP2000")
         self.assertEqual(regions[1]["text"], "17D 22U 07M")
         self.assertEqual(regions[1]["font"], "large")
+        self.assertFalse(doc["blueprint"]["input"]["separate_track_color"]["default"])
+        self.assertEqual(doc["blueprint"]["input"]["track_color"]["default"], [255, 255, 255])
+        self.assertEqual([r["color"] for r in regions], [[209, 5, 5], [209, 5, 5]])
+        colors = lambda **kw: [r["color"] for r in json.loads(render("ng", **kw))["layout"]["regions"] if r["id"] != "logo"]
+        self.assertEqual(colors(separate=True, color=[1, 2, 3], track_color=[4, 5, 6]), [[1, 2, 3], [4, 5, 6]])
+        self.assertEqual(colors(separate=True, show_icon=True), [[209, 5, 5], [255, 255, 255]])
         self.assertLessEqual(sum(2 if c == " " else 4 for c in "TOP2000 #2000"), 52)
         attrs["cd"]["minutes"] = 6
         self.assertEqual(json.loads(render("ng"))["layout"]["regions"][1]["text"], "17D 22U 06M")
@@ -108,8 +116,13 @@ class BlueprintsTest(unittest.TestCase):
         self.assertEqual(regions[1]["font"], "matrix-chunky8x")
         self.assertEqual(json.loads(render("ng", True))["layout"]["regions"][0]["text"], "TOP#42")
         self.assertEqual(regions[1]["text"], 'TEST TEST - SONG "QUOTED"')
+        self.assertEqual(colors(separate=True), [[209, 5, 5], [255, 255, 255]])
         attrs["cd"]["phase"] = "live"
         self.assertEqual(json.loads(render())["color"], [60, 220, 125])
+        self.assertEqual(colors(), [[60, 220, 125], [60, 220, 125]])
+        self.assertEqual(colors(separate=True), [[60, 220, 125], [255, 255, 255]])
+        self.assertEqual(colors(separate=True, movement=False), [[209, 5, 5], [255, 255, 255]])
+        self.assertEqual(json.loads(render(separate=True, track_color=[4, 5, 6]))["color"], [60, 220, 125])
         self.assertEqual(json.loads(render())["lifetime"], 90)
         attrs["np"]["position_change"] = -2
         self.assertEqual(json.loads(render())["color"], [255, 90, 100])
@@ -117,6 +130,8 @@ class BlueprintsTest(unittest.TestCase):
         self.assertEqual(regions[0]["text"], "TOP2000 #1")
         self.assertEqual(regions[1]["text"], "QUEEN - BOHEMIAN RHAPSODY")
         self.assertEqual(regions[0]["color"], [255, 90, 100])
+        self.assertEqual(colors(), [[255, 90, 100], [255, 90, 100]])
+        self.assertEqual(colors(separate=True), [[255, 90, 100], [255, 255, 255]])
         attrs["np"].update(position=2, artist="New artist", title="New song")
         regions = json.loads(render("ng"))["layout"]["regions"]
         self.assertEqual(regions[0]["text"], "TOP2000 #2")
@@ -130,8 +145,10 @@ class BlueprintsTest(unittest.TestCase):
             regions = json.loads(render("ng", True))["layout"]["regions"]
             self.assertEqual(regions[0]["text"], "TOP2000")
             self.assertEqual(regions[1]["text"], label)
+            self.assertEqual(colors(separate=True), [[209, 5, 5], [255, 255, 255]])
         attrs["np"]["connected"] = False
         self.assertEqual(json.loads(render("ng"))["layout"]["regions"][1]["text"], "GEEN VERBINDING")
+        self.assertEqual(colors(separate=True), [[209, 5, 5], [255, 255, 255]])
         attrs["cd"]["phase"] = "finished"
         self.assertEqual(render(), "")
         self.assertEqual(render("ng"), "")
