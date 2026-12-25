@@ -1,3 +1,7 @@
+## 2.0.4 – Companion: juiste voortgang stemlijst
+
+- De Companion telt stemlijstnummers als afgespeeld zodra de bevestigde ranglijstvoortgang hun positie gepasseerd is, ook wanneer die nummers niet afzonderlijk zijn herkend. Het huidige nummer telt pas mee na bevestigde afronding. De teller blijft beschikbaar bij tijdelijke onderbrekingen; testgegevens en verstreken geplande uitzendtijden tellen niet mee. De afzonderlijke telling van herkende nummers blijft zichtbaar in de details.
+
 ## 2.0.3 – Betere herkenning en volumebediening
 
 - Artiesten met een achteraan geplaatst lidwoord (zoals Script, The) worden ook herkend als The Script. De correctie geldt voor ranglijst-, playlist- en albumhoesmatching, met behoud van de controle op unieke matches.

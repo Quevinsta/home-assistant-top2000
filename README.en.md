@@ -12,11 +12,11 @@
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacy checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
 
-[New in v2.0.3](#new-in-v203) · [Installation](#installation) · [Features](#features) · [Screenshots](#screenshots) · [FAQ](#faq)
+[New in v2.0.4](#new-in-v204) · [Installation](#installation) · [Features](#features) · [Screenshots](#screenshots) · [FAQ](#faq)
 
 </div>
 
-> Independent community project by Quevinsta. Current stable version: [**v2.0.3**](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v2.0.3) for both the app and integration. The official 2026 ranking and hourly schedule are available. The 2026 live broadcast has begun.
+> Independent community project by Quevinsta. Current stable version: [**v2.0.4**](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v2.0.4) for both the app and integration. The official 2026 ranking and hourly schedule are available. The 2026 live broadcast has begun.
 
 
 ## Features
@@ -40,7 +40,11 @@
 **Management and reliability**
 - Server monitoring, live simulation without real notifications and privacy-conscious diagnostics.
 
-## New in v2.0.3
+## New in v2.0.4
+
+- Companion counts voting-list tracks as played when confirmed ranking progress has passed their positions, even if they were not individually observed. The current track counts only after confirmed completion. Progress survives temporary interruptions; test data and elapsed scheduled airtimes do not count. The separate observed count remains available in the details.
+
+### New in v2.0.3
 
 - Artists with an inverted trailing article (such as Script, The) are also recognized as The Script. The correction applies to ranking, playlist and artwork matching while retaining unique-match checks.
 
@@ -85,7 +89,7 @@ Under **Edit → Fullscreen**, enable three independent optional features: curre
 
 Update both the app and integration and restart Home Assistant after updating the integration. The official 2026 ranking and hourly schedule are retained; reimporting is unnecessary.
 
-[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v2.0.3) · [Full changelog](CHANGELOG.en.md) · [All releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
+[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v2.0.4) · [Full changelog](CHANGELOG.en.md) · [All releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
 
 **Historical database:** special thanks to **Erwin Groenhof**, creator and maintainer of the [Top 2000 Database](https://top2000database.wordpress.com/). His independent archive provides historical editions from 1999 onward.
 

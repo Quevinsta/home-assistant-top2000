@@ -1,17 +1,15 @@
-# v2.0.3
+# v2.0.4
 
-**Betere herkenning en volumebediening**
+**Companion: juiste voortgang stemlijst**
 
 ## Nederlands
 
-- Artiesten met een achteraan geplaatst lidwoord (zoals Script, The) worden ook herkend als The Script. De correctie geldt voor ranglijst-, playlist- en albumhoesmatching, met behoud van de controle op unieke matches.
-- De volumeregelaar van het Control Center en de losse radiokaart is bedienbaar met het muiswiel (suggestie #20). Scroll boven de schuifregelaar om het volume in stappen van één procentpunt aan te passen; buiten de regelaar blijft scrollen normaal werken.
+- De Companion telt stemlijstnummers als afgespeeld zodra de bevestigde ranglijstvoortgang hun positie gepasseerd is, ook wanneer die nummers niet afzonderlijk zijn herkend. Het huidige nummer telt pas mee na bevestigde afronding. De teller blijft beschikbaar bij tijdelijke onderbrekingen; testgegevens en verstreken geplande uitzendtijden tellen niet mee. De afzonderlijke telling van herkende nummers blijft zichtbaar in de details.
 
 Werk de app en integratie bij en herstart Home Assistant na de integratie-update.
 
 ## English
 
-- Artists with an inverted trailing article (such as Script, The) are also recognized as The Script. The correction applies to ranking, playlist and artwork matching while retaining unique-match checks.
-- The Control Center and standalone radio card support mouse-wheel volume adjustment (suggestion #20). Scroll over the slider to change volume by one percentage point per wheel event; scrolling elsewhere remains unchanged.
+- Companion counts voting-list tracks as played when confirmed ranking progress has passed their positions, even if they were not individually observed. The current track counts only after confirmed completion. Progress survives temporary interruptions; test data and elapsed scheduled airtimes do not count. The separate observed count remains available in the details.
 
 Update the app and integration and restart Home Assistant after updating the integration.

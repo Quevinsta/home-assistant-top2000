@@ -1,3 +1,7 @@
+## 2.0.4 – Companion: accurate voting-list progress
+
+- Companion counts voting-list tracks as played when confirmed ranking progress has passed their positions, even if they were not individually observed. The current track counts only after confirmed completion. Progress survives temporary interruptions; test data and elapsed scheduled airtimes do not count. The separate observed count remains available in the details.
+
 ## 2.0.3 – Improved artist recognition and volume control
 
 - Artists with an inverted trailing article (such as Script, The) are also recognized as The Script. The correction applies to ranking, playlist and artwork matching while retaining unique-match checks.

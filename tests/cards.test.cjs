@@ -1433,6 +1433,24 @@ test("Companion renders escaped personal tracks, official windows and observed p
   c.configure(hass,"sensor.first",{year:2026},"countdown",false);
   assert.equal(c.shadowRoot.innerHTML,"");
 });
+test("Companion shows passed ranking votes separately from observations and refreshes on intermission",async()=>{
+  const C=companionClass(),c=new C();
+  const data={...companionFixture(),phase:"live",upcoming:[],progress:{total:35,matched:27,observed:0,played:1}};
+  let calls=0;
+  const hass={user:{id:"u"},states:{},callWS:async()=>{calls++;return data;}};
+  const live={year:2026,list_year:2026,phase:"live",ranking_active:true,position:null,timeline_count:4,ranking_played:46};
+  c.configure(hass,"sensor.first",live,"live",true);
+  await new Promise(r=>setImmediate(r));
+  assert.match(c.shadowRoot.innerHTML,/1 \/ 27/);
+  assert.match(c.shadowRoot.innerHTML,/Afgespeeld in de lijst · 26 resterend/);
+  assert.match(c.shadowRoot.innerHTML,/aria-valuenow="1"/);
+  assert.match(c.shadowRoot.innerHTML,/Zelf herkend: 0/);
+  data.progress.played=2;
+  c.configure(hass,"sensor.first",{...live,ranking_played:47,ranking_intermission:true},"live",true);
+  await new Promise(r=>setImmediate(r));
+  assert.equal(calls,2);
+  assert.match(c.shadowRoot.innerHTML,/2 \/ 27/);
+});
 test("Companion ignores a delayed personal result after a user change",async()=>{
   const C=companionClass(),c=new C();
   let resolve;
