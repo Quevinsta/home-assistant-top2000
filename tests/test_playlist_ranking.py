@@ -1,0 +1,107 @@
+"""Use explicit positions from NPO's playlist without guessing ranks."""
+from datetime import timedelta
+import unittest
+from unittest.mock import patch, Mock
+from top2000 import app as server
+
+
+class PlaylistRankingTests(unittest.TestCase):
+    def setUp(self):
+        self.now = server.START + timedelta(hours=11, minutes=42)
+        self.positions = {}
+        for rank in range(1, 2001):
+            artist, title = f"Artist {rank}", f"Track {rank}"
+            if rank == 1842:
+                artist, title = "The Kinks", "Waterloo Sunset"
+            if rank == 1848:
+                artist, title = "Prince & The Revolution", "I Would Die 4 U"
+            self.positions[rank] = dict(position=rank, artist=artist, title=title,
+                                        _artist=server.normalize_artist(artist),
+                                        _title=server.normalize(title))
+        for key, value in (("positions", self.positions), ("tracks", list(self.positions.values())),
+                           ("list_year", server.YEAR), ("artist_spellings", {})):
+            self.enterContext(patch.object(server, key, value))
+        self.enterContext(patch.object(server, "phase", return_value="live"))
+        self.radio = dict(connected=True, playing_music=True, artist="Unmatched artist",
+                          title="Unmatched title", metadata_status="music")
+        self.image = "https://i.scdn.co/image/example"
+
+    def playlist(self, rank=1842, artist="The Kinks", title="Waterloo Sunset"):
+        return server.parse_playlist({"success": True, "data": [
+            {"artist": artist, "title": f"#{rank}: {title}",
+             "startdatetime": (self.now-timedelta(minutes=1)).isoformat(),
+             "enddatetime": (self.now+timedelta(minutes=1)).isoformat(),
+             "image_url_400x400": self.image}
+        ]}, server.TZ)
+
+    def test_explicit_rank_without_any_name_match(self):
+        for rank in (2000, 1848, 1842, 1000, 1):
+            with self.subTest(rank=rank):
+                rows = self.playlist(rank, "Different credit", "Different title")
+                current, row, artwork = server.resolve_live_metadata(self.radio, rows, None, self.now)
+                self.assertIs(row, self.positions[rank])
+                self.assertEqual(current["title"], row["title"])
+                self.assertEqual(current["artist"], row["artist"])
+                self.assertEqual(current["metadata_source"], "npo_position")
+                self.assertEqual(artwork, self.image)
+                result = server.ranking_data(current["artist"], current["title"], official_track=row)
+                self.assertEqual(result["position"], rank)
+                self.assertEqual(result["match_method"], "npo_position")
+                self.assertEqual(result["next_position"], rank-1 if rank > 1 else None)
+
+    def test_stream_and_playlist_conflicts_are_not_overridden(self):
+        radio = dict(self.radio, artist="Prince", title="I Would Die For You")
+        current, row, _ = server.resolve_live_metadata(radio, self.playlist(), None, self.now)
+        self.assertIsNone(row)
+        self.assertEqual(current["title"], radio["title"])
+        self.assertEqual(server.ranking_data(current["artist"], current["title"])["position"], 1848)
+        bad_rows = self.playlist(1848)  # Known Kinks title, contradictory prefix
+        self.assertIsNone(server.resolve_live_metadata(self.radio, bad_rows, None, self.now)[1])
+
+    def test_no_stale_ambiguous_offline_or_nonmusic_override(self):
+        rows = self.playlist()
+        cases = [
+            (dict(self.radio, connected=False), rows, None, self.now),
+            (dict(self.radio, metadata_status="news"), rows, None, self.now),
+            (dict(self.radio, metadata_status="advertisement"), rows, None, self.now),
+            (dict(self.radio, metadata_status="transition"), rows, None, self.now),
+            (self.radio, rows, "Timeout", self.now),
+            (self.radio, rows * 2, None, self.now),
+            (self.radio, rows, None, self.now+timedelta(minutes=2)),
+            (self.radio, self.playlist(2001), None, self.now),
+        ]
+        for radio, playlist, failure, now in cases:
+            with self.subTest(radio=radio, failure=failure, now=now):
+                current, row, _ = server.resolve_live_metadata(radio, playlist, failure, now)
+                self.assertIsNone(row)
+                self.assertNotEqual(current["metadata_source"], "npo_position")
+        with patch.object(server, "list_year", server.YEAR - 1):
+            self.assertIsNone(server.resolve_live_metadata(self.radio, rows, None, self.now)[1])
+        with patch.object(server, "phase", return_value="countdown"):
+            self.assertIsNone(server.resolve_live_metadata(self.radio, rows, None, self.now)[1])
+        with patch.object(server, "positions", {1842: self.positions[1842]}):
+            self.assertIsNone(server.resolve_live_metadata(self.radio, rows, None, self.now)[1])
+
+    def test_program_metadata_can_use_active_numbered_playlist(self):
+        radio = dict(self.radio, playing_music=False, metadata_status="program",
+                     artist=None, title=None)
+        current, row, _ = server.resolve_live_metadata(radio, self.playlist(), None, self.now)
+        self.assertTrue(current["playing_music"])
+        self.assertEqual(row["position"], 1842)
+
+    def test_nowplaying_endpoint_and_planning_use_same_position(self):
+        clock = Mock()
+        clock.now.return_value = self.now
+        with patch.object(server, "datetime", clock), \
+                patch.object(server, "get_radio", return_value=self.radio), \
+                patch.object(server, "playlist_snapshot", return_value=(self.playlist(), None)), \
+                patch.object(server, "prefetch_covers"), \
+                patch.object(server, "live_cover_url", return_value=self.image), \
+                patch.object(server, "local_cover_id", return_value=None), \
+                patch.object(server, "program_data", return_value={}):
+            payload = server.app.test_client().get("/nowplaying").get_json()
+            self.assertEqual(payload["position"], 1842)
+            self.assertEqual(payload["next_position"], 1841)
+            self.assertEqual(payload["title"], "Waterloo Sunset")
+            self.assertEqual(payload["match_method"], "npo_position")
+            self.assertEqual(server.estimate_anchor(), (self.now, 1842))

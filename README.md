@@ -13,11 +13,11 @@
 
 [![Privacycontrole](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
 
-[Nieuw in v2.0.5](#nieuw-in-v205) · [Installatie](#installatie) · [Functies](#functies) · [Screenshots](#screenshots) · [Veelgestelde vragen](#veelgestelde-vragen)
+[Nieuw in v2.0.6](#nieuw-in-v206) · [Installatie](#installatie) · [Functies](#functies) · [Screenshots](#screenshots) · [Veelgestelde vragen](#veelgestelde-vragen)
 
 </div>
 
-> Onafhankelijk communityproject van Quevinsta. Huidige stabiele versie: [**v2.0.5**](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v2.0.5) voor zowel de app als de integratie. De officiële ranglijst en uurplanning van 2026 zijn beschikbaar. De live-uitzending van 2026 is begonnen.
+> Onafhankelijk communityproject van Quevinsta. Huidige stabiele versie: [**v2.0.6**](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v2.0.6) voor zowel de app als de integratie. De officiële ranglijst en uurplanning van 2026 zijn beschikbaar. De live-uitzending van 2026 is begonnen.
 
 
 ## Functies
@@ -41,7 +41,12 @@
 **Beheer en betrouwbaarheid**
 - Servermonitoring, live-simulatie zonder echte meldingen en privacyvriendelijke diagnostiek.
 
-## Nieuw in v2.0.5
+## Nieuw in v2.0.6
+
+- De officiële NPO Radio 2-playlist levert tijdens de Top 2000 ook de positie in de titel (bijvoorbeeld #1842: Waterloo Sunset). De app gebruikt die expliciete positie voor alle 2.000 nummers bij een actueel, uniek playlistitem en een volledig geladen huidige editie. Nieuws, reclame, tegenstrijdige bevestigde matches en verouderde playlistgegevens krijgen geen nieuwe positie; zonder bruikbare notering blijft de bestaande herkenning beschikbaar. De positie wordt los van de titel verwerkt, ook voor albumhoezen.
+- Prince – I Would Die For You wordt gekoppeld aan Prince & The Revolution – I Would Die 4 U wanneer de officiële ranglijst één eenduidige overeenkomst bevat. Exacte matches houden voorrang; verschillende uitvoeringen worden niet automatisch samengevoegd.
+
+### Nieuw in v2.0.5
 
 - 'Recent afgespeeld' vult ontbrekende posities aan vanuit de officiële ranglijst zodra de live voortgang ze heeft gepasseerd. Aanvullingen krijgen het label 'Volgens ranglijst'; de waargenomen live-tijdlijn en herkenningstellers blijven ongewijzigd.
 - Taylor Swift-nummers met een ontbrekende Taylor’s Version-vermelding worden herkend als de basistitel eenduidig overeenkomt. Exacte matches houden voorrang.
@@ -96,7 +101,7 @@ Via **Bewerken → Fullscreen** kun je drie optionele functies afzonderlijk insc
 
 Werk zowel de app als de integratie bij en herstart Home Assistant na de integratie-update. De officiële ranglijst en uurplanning van 2026 blijven behouden; opnieuw importeren is niet nodig.
 
-[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v2.0.5) · [Volledig wijzigingsoverzicht](CHANGELOG.md) · [Alle releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
+[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v2.0.6) · [Volledig wijzigingsoverzicht](CHANGELOG.md) · [Alle releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
 
 **Historische database:** met dank aan **Erwin Groenhof**, maker en beheerder van de [Top 2000 Database](https://top2000database.wordpress.com/). Zijn onafhankelijke archief vormt de bron voor de historische edities vanaf 1999.
 

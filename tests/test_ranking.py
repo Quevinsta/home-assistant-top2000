@@ -146,6 +146,44 @@ class RankingTests(unittest.TestCase):
         with patch.object(server,"tracks",[version,row("Blank Space [Taylor's Version]",1900)]):
             self.assertEqual(server.find_track("Taylor Swift","Blank Space"),(None,None,"ambiguous"))
 
+    def test_prince_track_alias_live_ranking(self):
+        def row(artist, title, rank):
+            return dict(artist=artist, title=title, position=rank,
+                        _artist=server.normalize_artist(artist),
+                        _title=server.normalize(title))
+        official = row("Prince & The Revolution", "I Would Die 4 U", 1848)
+        following = row("Example", "Next song", 1847)
+        with patch.object(server, "tracks", [official, following]), \
+                patch.object(server, "positions", {1848: official, 1847: following}), \
+                patch.object(server, "list_year", server.YEAR), \
+                patch.object(server, "phase", return_value="live"), \
+                patch.object(server, "history_for", return_value={}):
+            for artist, title in (
+                ("Prince", "I Would Die For You"),
+                ("Prince", "I Would Die 4 U"),
+                ("Prince and The Revolution", "I Would Die For You"),
+            ):
+                with self.subTest(artist=artist, title=title):
+                    self.assertEqual(server.find_track(artist, title), (official, 100.0, "track_alias"))
+                    result = server.ranking_data(artist, title)
+                    self.assertEqual(result["position"], 1848)
+                    self.assertEqual(result["next_tracks"][0]["position"], 1847)
+                    self.assertTrue(result["ranking_active"])
+            self.assertIsNone(server.find_track("Prince Tribute", "I Would Die For You")[0])
+            self.assertIsNone(server.find_track("Prince", "I Would Die For You (Live)")[0])
+            self.assertIsNone(server.find_track("Prince", "Purple Rain")[0])
+        alternate = row("Prince", "I Would Die For You", 1900)
+        with patch.object(server, "tracks", [alternate]):
+            self.assertEqual(server.find_track(official["artist"], official["title"]),
+                             (alternate, 100.0, "track_alias"))
+        with patch.object(server, "tracks", [official, alternate]):
+            self.assertEqual(server.find_track("Prince", "I Would Die For You"),
+                             (alternate, 100.0, "exact"))
+            self.assertEqual(server.find_track("Prince", "I Would Die 4 U"),
+                             (None, None, "ambiguous"))
+        with patch.object(server, "tracks", [row("Prince", "I Would Die For You (Live)", 100)]):
+            self.assertEqual(server.find_track("Prince", "I Would Die For You"), (None, None, None))
+
     def test_recording_year_variant(self):
         def row(title, rank=439):
             return dict(artist="André Hazes", title=title, position=rank,

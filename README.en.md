@@ -12,11 +12,11 @@
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacy checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
 
-[New in v2.0.5](#new-in-v205) · [Installation](#installation) · [Features](#features) · [Screenshots](#screenshots) · [FAQ](#faq)
+[New in v2.0.6](#new-in-v206) · [Installation](#installation) · [Features](#features) · [Screenshots](#screenshots) · [FAQ](#faq)
 
 </div>
 
-> Independent community project by Quevinsta. Current stable version: [**v2.0.5**](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v2.0.5) for both the app and integration. The official 2026 ranking and hourly schedule are available. The 2026 live broadcast has begun.
+> Independent community project by Quevinsta. Current stable version: [**v2.0.6**](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v2.0.6) for both the app and integration. The official 2026 ranking and hourly schedule are available. The 2026 live broadcast has begun.
 
 
 ## Features
@@ -40,7 +40,12 @@
 **Management and reliability**
 - Server monitoring, live simulation without real notifications and privacy-conscious diagnostics.
 
-## New in v2.0.5
+## New in v2.0.6
+
+- During the Top 2000, the official NPO Radio 2 playlist also supplies the position in the title (for example #1842: Waterloo Sunset). The app uses that explicit position for all 2,000 tracks when the playlist item is current and unique and the complete current edition is loaded. News, advertisements, conflicting confirmed matches and stale playlist data do not supply a new position; existing recognition remains available without a usable rank. The rank is separated from the title, including for artwork.
+- Prince – I Would Die For You is matched to Prince & The Revolution – I Would Die 4 U when the official ranking contains a unique equivalent. Exact matches take precedence; distinct recordings are not automatically merged.
+
+### New in v2.0.5
 
 - Recently played fills missing ranks from the official list once confirmed live progress has passed them. Added rows are labelled 'According to ranking'; observed timeline and recognition counts are unchanged.
 - Taylor Swift tracks with an omitted Taylor’s Version credit are matched when the base title is unambiguous. Exact matches take precedence.
@@ -95,7 +100,7 @@ Under **Edit → Fullscreen**, enable three independent optional features: curre
 
 Update both the app and integration and restart Home Assistant after updating the integration. The official 2026 ranking and hourly schedule are retained; reimporting is unnecessary.
 
-[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v2.0.5) · [Full changelog](CHANGELOG.en.md) · [All releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
+[Release notes](https://github.com/Quevinsta/home-assistant-top2000/releases/tag/v2.0.6) · [Full changelog](CHANGELOG.en.md) · [All releases](https://github.com/Quevinsta/home-assistant-top2000/releases)
 
 **Historical database:** special thanks to **Erwin Groenhof**, creator and maintainer of the [Top 2000 Database](https://top2000database.wordpress.com/). His independent archive provides historical editions from 1999 onward.
 

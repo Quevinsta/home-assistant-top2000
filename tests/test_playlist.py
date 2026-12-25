@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime
 from zoneinfo import ZoneInfo
-from top2000.playlist import parse_playlist, matching_track, active_track, broadcast_type, trusted_image
+from top2000.playlist import parse_playlist, matching_track, active_track, broadcast_type, trusted_image, split_ranked_title
 
 TZ = ZoneInfo("Europe/Amsterdam")
 IMAGE = "https://i.scdn.co/image/ab67616d0000b273c3b518e9ba87b573edab8994"
@@ -16,6 +16,19 @@ class PlaylistTests(unittest.TestCase):
             {"artist": "Other", "title": "Whoomp", "startdatetime": "2026-12-12T21:20:00",
              "enddatetime": "2026-12-12T21:23:00", "image_url_400x400": "https://evil.example/x"},
         ]}, TZ)
+    def test_npo_rank_prefix(self):
+        self.assertEqual(split_ranked_title("#1842: Waterloo Sunset"), (1842, "Waterloo Sunset"))
+        self.assertEqual(split_ranked_title("#1: 1999"), (1, "1999"))
+        self.assertEqual(split_ranked_title("#2000: 2 Become 1"), (2000, "2 Become 1"))
+        for title in ("1999", "2 Become 1", "1842: Song", "#2001: Song", "#0: Song", "#42"):
+            self.assertEqual(split_ranked_title(title), (None, title))
+        data = {"success": True, "data": [{"artist": "The Kinks", "title": "#1842: Waterloo Sunset",
+            "startdatetime": "2026-12-25T11:40:00", "enddatetime": "2026-12-25T11:44:00",
+            "image_url_400x400": IMAGE}]}
+        rows = parse_playlist(data, TZ)
+        self.assertEqual(rows[0]["position"], 1842)
+        self.assertEqual(matching_track(rows, "The Kinks", "Waterloo Sunset", norm, norm)["image"], IMAGE)
+
     def test_exact_artwork(self):
         self.assertEqual(matching_track(self.rows, "Tag Team", "Whoomp", norm, norm)["image"], IMAGE)
         self.assertIsNone(matching_track(self.rows, "Unknown", "Whoomp", norm, norm))
