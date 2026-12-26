@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 if __package__:
     from .broadcast_schedule import schedule_for, build_schedule, download_schedule, OFFICIAL_PDF_URLS
     from .cover_matching import LOOKUP_VERSION, select_artwork, title_words
-    from .playlist import URL as PLAYLIST_URL, trusted_image, parse_playlist, matching_track, active_track, broadcast_type, playlist_status, fresh_icy_during_outage, PLAYLIST_GAP_GRACE
+    from .playlist import URL as PLAYLIST_URL, trusted_image, parse_playlist, matching_track, active_track, broadcast_type, playlist_status, fresh_icy_during_outage, LIVE_PLAYLIST_GAP_GRACE, PLAYLIST_OUTAGE_GRACE
     from .reveal import reveal_status, import_due, excel_links, edition_changes, comparison_key
     from .live_checks import phase_at, radio_snapshot, simulation_steps, classify_stream_title, metadata_transition, settle_metadata
     from .music_facts import background
@@ -29,7 +29,7 @@ if __package__:
 elif __name__ == "__main__":
     from broadcast_schedule import schedule_for, build_schedule, download_schedule, OFFICIAL_PDF_URLS
     from cover_matching import LOOKUP_VERSION, select_artwork, title_words
-    from playlist import URL as PLAYLIST_URL, trusted_image, parse_playlist, matching_track, active_track, broadcast_type, playlist_status, fresh_icy_during_outage, PLAYLIST_GAP_GRACE
+    from playlist import URL as PLAYLIST_URL, trusted_image, parse_playlist, matching_track, active_track, broadcast_type, playlist_status, fresh_icy_during_outage, LIVE_PLAYLIST_GAP_GRACE, PLAYLIST_OUTAGE_GRACE
     from reveal import reveal_status, import_due, excel_links, edition_changes, comparison_key
     from live_checks import phase_at, radio_snapshot, simulation_steps, classify_stream_title, metadata_transition, settle_metadata
     from music_facts import background
@@ -37,7 +37,7 @@ elif __name__ == "__main__":
 else:
     from top2000.broadcast_schedule import schedule_for, build_schedule, download_schedule, OFFICIAL_PDF_URLS
     from top2000.cover_matching import LOOKUP_VERSION, select_artwork, title_words
-    from top2000.playlist import URL as PLAYLIST_URL, trusted_image, parse_playlist, matching_track, active_track, broadcast_type, playlist_status, fresh_icy_during_outage, PLAYLIST_GAP_GRACE
+    from top2000.playlist import URL as PLAYLIST_URL, trusted_image, parse_playlist, matching_track, active_track, broadcast_type, playlist_status, fresh_icy_during_outage, LIVE_PLAYLIST_GAP_GRACE, PLAYLIST_OUTAGE_GRACE
     from top2000.reveal import reveal_status, import_due, excel_links, edition_changes, comparison_key
     from top2000.live_checks import phase_at, radio_snapshot, simulation_steps, classify_stream_title, metadata_transition, settle_metadata
     from top2000.music_facts import background
@@ -1375,18 +1375,43 @@ def home():
     })
 
 
+def live_playlist_status(rows, failure, now):
+    # Source health is independent of audio transport and ICY recognition.
+    # An expected long track stays current until its published end.
+    delayed, latest = playlist_status(rows, failure, now, live=START <= now < END)
+    active = not delayed and active_track(rows, now) is not None
+    if latest is None:
+        state = "unknown"
+    elif now >= latest["end"] + PLAYLIST_OUTAGE_GRACE:
+        state = "outage"
+    elif delayed:
+        state = "delayed"
+    elif active:
+        state = "current"
+    elif now >= latest["end"]:
+        state = "program"
+    else:
+        state = "unknown"  # Ambiguous overlapping rows.
+    return {
+        "playlist_state": state,
+        "playlist_delayed": delayed,
+        "playlist_active": active,
+        "playlist_last_track_start": latest["start"].isoformat() if latest else None,
+        "playlist_last_track_end": latest["end"].isoformat() if latest else None,
+    }, latest
+
+
 @app.route("/health")
 @database_lezer
 def health():
 
     current = get_radio()
     rows, failure = playlist_snapshot()
-    delayed, latest = playlist_status(rows, failure, datetime.now(TZ))
+    playlist, _ = live_playlist_status(rows, failure, datetime.now(TZ))
 
     return jsonify({
         "status": "healthy",
-        "playlist_delayed": delayed,
-        "playlist_last_track_end": latest["end"].isoformat() if latest else None,
+        **playlist,
         "app_version": APP_VERSION,
         "ranking_search": True,
         "radio_connected": current["connected"],
@@ -1412,15 +1437,15 @@ def resolve_live_metadata(current, rows, playlist_failure, now):
     """
     current = dict(current)
     current.setdefault("metadata_source", "icy")
-    delayed, latest = playlist_status(rows, playlist_failure, now)
-    current["playlist_delayed"] = delayed
-    current["playlist_last_track_end"] = latest["end"].isoformat() if latest else None
+    playlist, latest = live_playlist_status(rows, playlist_failure, now)
+    current.update(playlist)
+    delayed = playlist["playlist_delayed"]
     active = active_track(rows, now) if not delayed else None
     # In a live edition, generic programme markers during an outage cannot
     # establish that a song ended. An unchanged ICY title cannot either.
     if delayed and START <= now < END and current.get("connected"):
         stale = not fresh_icy_during_outage(current, now)
-        if latest and current.get("playing_music") and now >= latest["end"] + PLAYLIST_GAP_GRACE:
+        if latest and current.get("playing_music") and now >= latest["end"] + LIVE_PLAYLIST_GAP_GRACE:
             # Reconnecting may re-deliver the old title with a new timestamp.
             stale = stale or (normalize_artist(current.get("artist")) == normalize_artist(latest["artist"])
                               and normalize(current.get("title")) == normalize(latest["title"]))
@@ -1433,7 +1458,7 @@ def resolve_live_metadata(current, rows, playlist_failure, now):
         stale = bool(current.get("last_updated")) and not fresh_icy_during_outage(current, now)
         if current.get("playing_music"):
             old_row = matching_track(rows, current.get("artist"), current.get("title"), normalize_artist, normalize)
-            stale = stale or (old_row is not None and now >= old_row["end"] + PLAYLIST_GAP_GRACE)
+            stale = stale or (old_row is not None and now >= old_row["end"] + LIVE_PLAYLIST_GAP_GRACE)
         if stale:
             current.update(artist=None, title=None, playing_music=False,
                            metadata_status="unknown", metadata_source="unavailable")

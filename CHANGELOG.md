@@ -1,3 +1,7 @@
+## 2.1.4 – Snellere waarschuwing bij ontbrekende NPO-metadata
+
+- Servermonitoring onderscheidt actuele NPO-metadata, radioprogramma, vertraagd (7 minuten) en vermoedelijk uitgevallen (15 minuten), gerekend vanaf de gepubliceerde eindtijd van het laatste nummer tijdens de Top 2000. Lange nummers tellen dus niet als storing. De laatste NPO-starttijd is zichtbaar; API-fouten worden direct gemeld en zonder gegevens blijft de status onbekend. De radiostreamstatus en laatst bevestigde ranglijstpositie blijven onafhankelijk. Automatisch herstel bij nieuwe metadata.
+
 ## 2.1.3 – Bestand tegen NPO-metadatastoringen
 
 - Bij een mislukte playlist-opvraag of wanneer het laatste nummer meer dan tien minuten geleden eindigde, toont het Control Center een waarschuwing. Tijdens de live-editie blijft verse, eenduidig herkenbare ICY-streammetadata bruikbaar; een vastgelopen titel of onzekere match telt niet mee. De laatst bevestigde notering, recente nummers en volgende noteringen blijven behouden. Zodra de playlist weer actueel is wordt automatisch teruggeschakeld.

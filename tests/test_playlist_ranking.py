@@ -144,6 +144,59 @@ class PlaylistRankingTests(unittest.TestCase):
             dict(old, last_updated=frozen_now.isoformat()), fresh_rows+rows, None, frozen_now)
         self.assertEqual(official["position"], 1841)
 
+    def test_npo_monitoring_states_and_long_tracks(self):
+        # Last reported song starts at 22:34 and has a simulated end at 22:38.
+        start = server.START + timedelta(days=1, hours=22, minutes=34)
+        end = start + timedelta(minutes=4)
+        rows = [dict(self.playlist()[0], start=start, end=end)]
+        marker = dict(self.radio, playing_music=False, metadata_status="program",
+                      artist=None, title=None, last_updated=end.isoformat(),
+                      last_contact=(end+timedelta(minutes=15)).isoformat())
+        for seconds, state, delayed in ((-1,"current",False),(0,"program",False),
+                                        (419,"program",False),(420,"delayed",True),
+                                        (899,"delayed",True),(900,"outage",True)):
+            with self.subTest(seconds=seconds):
+                current, official, _ = server.resolve_live_metadata(marker, rows, None, end+timedelta(seconds=seconds))
+                self.assertEqual(current["playlist_state"], state)
+                self.assertEqual(current["playlist_delayed"], delayed)
+                self.assertEqual(current["playlist_last_track_start"], start.isoformat())
+                self.assertEqual(current["playlist_active"], seconds<0)
+                self.assertTrue(current["connected"])
+                if delayed:
+                    self.assertEqual(current["metadata_status"], "unknown")
+                    self.assertIsNone(official)
+        # News and ads are ordinary programme breaks, not a reason to ignore a long outage.
+        for kind in ("news", "advertisement"):
+            interrupt = dict(marker, metadata_status=kind)
+            current, _, _ = server.resolve_live_metadata(interrupt, rows, None, end+timedelta(minutes=6))
+            self.assertEqual(current["playlist_state"], "program")
+            self.assertEqual(current["metadata_status"], kind)
+            current, _, _ = server.resolve_live_metadata(interrupt, rows, None, end+timedelta(minutes=15))
+            self.assertEqual(current["playlist_state"], "outage")
+            self.assertTrue(current["connected"])
+        # A long track remains current for its full published duration.
+        long_rows = [dict(rows[0], end=start+timedelta(minutes=22))]
+        current, _, _ = server.resolve_live_metadata(marker, long_rows, None, start+timedelta(minutes=21))
+        self.assertEqual(current["playlist_state"], "current")
+        self.assertTrue(current["playlist_active"])
+        # New playlist data recovers automatically even after a prolonged gap.
+        recovered = end+timedelta(minutes=16)
+        fresh_rows = [dict(rows[0], start=recovered, end=recovered+timedelta(minutes=4))]
+        current, _, _ = server.resolve_live_metadata(marker, fresh_rows, None, recovered)
+        self.assertEqual(current["playlist_state"], "current")
+        # No usable rows is unknown; a known fetch error cannot be green.
+        self.assertEqual(server.resolve_live_metadata(marker, [], None, recovered)[0]["playlist_state"], "unknown")
+        self.assertEqual(server.resolve_live_metadata(marker, rows, "Timeout", end)[0]["playlist_state"], "delayed")
+        # Health and nowplaying use exactly the same freshness logic.
+        clock = Mock()
+        clock.now.return_value = end+timedelta(minutes=15)
+        with patch.object(server, "datetime", clock), patch.object(server, "get_radio", return_value=dict(marker, error=None)), \
+                patch.object(server, "playlist_snapshot", return_value=(rows, None)), patch.object(server, "auto_settings", return_value={}):
+            payload = server.app.test_client().get("/health").get_json()
+        self.assertTrue(payload["playlist_delayed"])
+        self.assertEqual(payload["playlist_state"], "outage")
+        self.assertEqual(payload["playlist_last_track_start"], start.isoformat())
+
     def test_no_fuzzy_rank_during_outage(self):
         with patch.object(server, "find_track", return_value=(self.positions[1842], 96, "fuzzy")):
             result = server.ranking_data("Artist", "Song", require_confirmed=True)

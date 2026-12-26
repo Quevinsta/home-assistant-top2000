@@ -1682,11 +1682,21 @@ test("monitoring reports unknown or stale data conservatively and opens and clos
   const panel=fullscreenPanelForTest(storage,{document:{createElement:()=>dialog}});
   let focused=0;
   panel.shadowRoot={append(){},getElementById:()=>({focus(){focused++;}})};
-  const live={connected:true,list_year:2026,total:2000},program={program_available:true};
+  const live={connected:true,list_year:2026,total:2000,playlist_delayed:false,playlist_active:true,playing_music:true},program={program_available:true};
   assert.equal(panel.serverHealth(live,program).level,"ok");
   assert.equal(panel.serverHealth({...live,playlist_delayed:true},program).level,"warning");
   assert.match(panel.serverHealth({...live,playlist_delayed:true},program).label,/NPO/);
   assert.equal(panel.serverHealth({...live,playlist_delayed:false},program).level,"ok");
+  assert.equal(panel.playlistHealth(live).level,"ok");
+  assert.equal(panel.playlistHealth({...live,playlist_state:"program",playlist_active:false,playing_music:false}).label,"Radioprogramma");
+  assert.equal(panel.playlistHealth({...live,playlist_state:"current",playlist_active:true,playing_music:false}).level,"unknown");
+  assert.equal(panel.playlistHealth({...live,playlist_delayed:undefined}).level,"unknown");
+  assert.equal(panel.serverHealth({...live,playlist_state:"unknown"},program).level,"warning");
+  assert.equal(panel.serverHealth({...live,playlist_state:"program",playlist_active:false,playing_music:false,metadata_status:"news"},program).level,"ok");
+  assert.equal(panel.playlistHealth({...live,playlist_state:"outage",playlist_delayed:true}).label,"Vermoedelijk uitgevallen");
+  assert.equal(panel.serverHealth({...live,playlist_state:"outage",playlist_delayed:true},program).level,"metadata-outage");
+  assert.match(panel.serverHealth({...live,playlist_state:"outage",playlist_delayed:true},program).label,/NPO/);
+
   assert.equal(panel.serverHealth({...live,connected:false,playlist_delayed:true},program).level,"offline");
   assert.equal(panel.serverHealth({...live,connected:false},program).level,"offline");
   assert.equal(panel.serverHealth({...live,connected:undefined},program).level,"warning");
@@ -1711,7 +1721,7 @@ test("every Control Center profile renders the compact status control only in st
   panel._panel={config:{entities:{nowplaying:"sensor.now",program:"sensor.program"},home_dashboard_path:"/dashboard/home",festive_theme:false}};
   const display=(connected,stale=false)=>{
     panel.hass={user:{id:"test"},states:{
-      "sensor.now":{entity_id:"sensor.now",state:"ok",attributes:{connected,list_year:2026,total:2000}},
+      "sensor.now":{entity_id:"sensor.now",state:"ok",attributes:{connected,list_year:2026,total:2000,playlist_delayed:false,playlist_active:true,playing_music:true,playlist_last_track_start:"2026-12-26T22:34:00+01:00"}},
       "sensor.program":{entity_id:"sensor.program",state:"ok",attributes:{program_available:true,program_stale:stale}}
     }};
     return panel.shadowRoot.innerHTML.match(/<div class="header-actions">[\s\S]*?<\/header>/)[0];

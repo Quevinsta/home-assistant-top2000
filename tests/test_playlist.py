@@ -56,6 +56,9 @@ class PlaylistTests(unittest.TestCase):
         self.assertTrue(playlist_status([], None, now)[0])
         self.assertTrue(playlist_status(self.rows, None, self.rows[-1]["start"] - timedelta(minutes=1))[0])
         self.assertFalse(playlist_status(self.rows, None, now - timedelta(minutes=1))[0])
+        self.assertFalse(playlist_status(self.rows, None, now + timedelta(minutes=6, seconds=59), live=True)[0])
+        self.assertTrue(playlist_status(self.rows, None, now + timedelta(minutes=7), live=True)[0])
+
 
     def test_icy_freshness_ignores_heartbeats(self):
         from datetime import timedelta

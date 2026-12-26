@@ -1,25 +1,21 @@
-# v2.1.3
+# v2.1.4
 
-**Bestand tegen NPO-metadatastoringen**
+**Betere NPO-metadatamonitoring**
 
 ## Nederlands
 
-- Het Control Center geeft een oranje waarschuwing wanneer de NPO-playlist niet meer actueel is of niet kan worden opgehaald.
-- Verse streammetadata blijft bruikbaar tijdens de live-editie; een oude titel, generieke programmamelding of onzekere match wordt niet als bevestigde notering verwerkt.
-- De laatst bevestigde ranglijstpositie, recente nummers en volgende noteringen blijven behouden totdat nieuwe gegevens beschikbaar zijn.
-- Automatisch herstel zodra de officiële playlist weer actueel is. De radiostream wordt niet onnodig als offline gemarkeerd.
+- Servermonitoring toont **Actueel**, **Radioprogramma**, **Vertraagd**, **Vermoedelijk uitgevallen** of **Onbekend**.
+- Tijdens de Top 2000 verschijnt na zeven minuten zonder nieuwe playlistgegevens een waarschuwing en na vijftien minuten een vermoedelijke uitval. De tijd gaat pas in na de gepubliceerde eindtijd van het laatste nummer; lange nummers blijven gewoon actueel.
+- De starttijd van het laatste NPO-nummer is zichtbaar. API-fouten worden direct gemeld.
+- Radiostream en NPO-metadata worden onafhankelijk bewaakt. De laatst bevestigde ranglijstpositie blijft behouden, met automatisch herstel zodra nieuwe metadata beschikbaar is.
 
-- Volumeregeling via het muiswiel (suggestie #20) is een optionele instelling en staat standaard uit. De gewone schuifregelaar blijft werken.
-
-Werk de app en integratie bij naar 2.1.3.
+Werk de app en integratie bij naar 2.1.4.
 
 ## English
 
-- The Control Center displays an amber warning when the NPO playlist is delayed or unavailable.
-- Fresh stream metadata remains usable during the live edition; frozen titles, generic programme markers and uncertain matches do not advance the confirmed ranking.
-- The last confirmed position, recent tracks and upcoming rankings are retained until new confirmed data arrives.
-- Automatic recovery when the official playlist is current again, without incorrectly marking the radio stream offline.
+- Server monitoring distinguishes **Current**, **Radio programme**, **Delayed**, **Likely unavailable** and **Unknown**.
+- During the Top 2000, a seven-minute gap triggers a warning and a fifteen-minute gap signals a likely outage, measured from the published end of the last track. Long tracks remain current.
+- The most recent NPO track's start time is visible. API errors are reported immediately.
+- Radio stream and NPO metadata are monitored independently. The last confirmed chart position is retained, with automatic recovery when fresh metadata arrives.
 
-- Mouse-wheel volume adjustment (suggestion #20) is optional and off by default. The regular slider continues to work.
-
-Update the app and integration to 2.1.3.
+Update the app and integration to 2.1.4.

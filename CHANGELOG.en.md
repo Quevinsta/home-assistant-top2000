@@ -1,3 +1,7 @@
+## 2.1.4 – Earlier warning for missing NPO metadata
+
+- Server monitoring distinguishes current NPO metadata, radio programme, delayed (7 minutes) and likely unavailable (15 minutes), measured from the published end of the last track during the Top 2000. Long tracks therefore do not count as outages. The latest NPO start time is visible; API errors are reported immediately and missing data remains unknown. The radio stream status and last confirmed chart position remain independent, with automatic recovery on new metadata.
+
 ## 2.1.3 – Resilience to NPO metadata outages
 
 - The Control Center warns when playlist retrieval fails or the last track ended over ten minutes ago. During the live edition, fresh, uniquely matched ICY metadata remains usable; a frozen title or uncertain match does not advance the ranking. The last confirmed position, recent tracks and upcoming rankings remain available. Recovery is automatic when the playlist becomes current again.
