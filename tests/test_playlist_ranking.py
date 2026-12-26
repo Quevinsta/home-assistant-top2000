@@ -105,3 +105,59 @@ class PlaylistRankingTests(unittest.TestCase):
             self.assertEqual(payload["title"], "Waterloo Sunset")
             self.assertEqual(payload["match_method"], "npo_position")
             self.assertEqual(server.estimate_anchor(), (self.now, 1842))
+
+    def test_outage_and_recovery(self):
+        rows = self.playlist()
+        frozen_now = self.now + timedelta(hours=1)
+        old = dict(self.radio, artist="The Kinks", title="Waterloo Sunset",
+                   last_updated=self.now.isoformat(), last_contact=frozen_now.isoformat())
+        current, official, _ = server.resolve_live_metadata(old, rows, None, frozen_now)
+        self.assertTrue(current["playlist_delayed"])
+        self.assertTrue(current["connected"])
+        self.assertFalse(current["playing_music"])
+        self.assertEqual(current["metadata_status"], "unknown")
+        self.assertIsNone(official)
+        # Reconnection must not promote the same already expired song.
+        current, _, _ = server.resolve_live_metadata(dict(old, last_updated=frozen_now.isoformat()), rows, None, frozen_now)
+        self.assertFalse(current["playing_music"])
+        # A fresh unique ICY match can still confirm a real song.
+        fresh = dict(old, artist="Artist 1841", title="Track 1841", last_updated=frozen_now.isoformat())
+        current, official, _ = server.resolve_live_metadata(fresh, rows, None, frozen_now)
+        self.assertTrue(current["playlist_delayed"])
+        self.assertTrue(current["playing_music"])
+        self.assertEqual(current["metadata_source"], "icy")
+        self.assertIsNone(official)
+        self.assertEqual(server.ranking_data(current["artist"], current["title"], require_confirmed=True)["position"], 1841)
+        # A generic programme marker does not establish completion.
+        marker = dict(fresh, playing_music=False, metadata_status="program")
+        current, _, _ = server.resolve_live_metadata(marker, rows, None, frozen_now)
+        self.assertEqual(current["metadata_status"], "unknown")
+        # A valid current playlist entry recovers despite a frozen ICY title.
+        fresh_rows = [dict(rows[0], artist="Artist 1841", title="Track 1841", position=1841,
+                           start=frozen_now-timedelta(minutes=1), end=frozen_now+timedelta(minutes=1))]
+        current, official, _ = server.resolve_live_metadata(old, fresh_rows, None, frozen_now)
+        self.assertFalse(current["playlist_delayed"])
+        self.assertEqual(official["position"], 1841)
+        self.assertEqual(current["metadata_source"], "npo_position")
+        # A stale ICY title resent on reconnect must not prevent recovery either.
+        current, official, _ = server.resolve_live_metadata(
+            dict(old, last_updated=frozen_now.isoformat()), fresh_rows+rows, None, frozen_now)
+        self.assertEqual(official["position"], 1841)
+
+    def test_no_fuzzy_rank_during_outage(self):
+        with patch.object(server, "find_track", return_value=(self.positions[1842], 96, "fuzzy")):
+            result = server.ranking_data("Artist", "Song", require_confirmed=True)
+            self.assertTrue(result["ranking_active"])
+            self.assertFalse(result["matched"])
+            self.assertIsNone(result["position"])
+
+
+    def test_expired_fetch_retains_rows_for_stale_title_detection(self):
+        rows = self.playlist()
+        with patch.object(server, "playlist_rows", rows), patch.object(server, "playlist_updated", 1), patch.object(server, "playlist_error", None), patch.object(server.time, "time", return_value=100):
+            cached, error = server.playlist_snapshot()
+            self.assertEqual(cached, rows)
+            self.assertEqual(error, "StaleFetch")
+            current, official, _ = server.resolve_live_metadata(self.radio, cached, error, self.now)
+            self.assertTrue(current["playlist_delayed"])
+            self.assertIsNone(official)

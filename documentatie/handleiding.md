@@ -83,7 +83,7 @@ Open Dashboard bewerken → Kaart toevoegen en zoek op **Top 2000**. Kies een va
 
 ### Live radio gebruiken
 
-Zet **Live radio** aan in het Control Center, kies een beschikbare speaker en druk op **Luisteren**. Via **Speakers instellen** kun je dubbele of ongewenste entiteiten verbergen. **Stop** stopt de gekozen speler (of pauzeert wanneer stoppen niet wordt ondersteund); bij onbekende media wordt om bevestiging gevraagd. Volumeregeling verschijnt alleen wanneer de speler dit ondersteunt. Gebruik het muiswiel boven de volumeschuifregelaar om het volume te wijzigen. De stream wordt rechtstreeks door de mediaspeler afgespeeld; de integratie levert geen video of eigen audioproxy.
+Zet **Live radio** aan in het Control Center, kies een beschikbare speaker en druk op **Luisteren**. Via **Speakers instellen** kun je dubbele of ongewenste entiteiten verbergen. **Stop** stopt de gekozen speler (of pauzeert wanneer stoppen niet wordt ondersteund); bij onbekende media wordt om bevestiging gevraagd. Volumeregeling verschijnt alleen wanneer de speler dit ondersteunt. De gewone volumeschuifregelaar blijft altijd bruikbaar. Wil je ook het muiswiel gebruiken, zet dan **Volume aanpassen met muiswiel** aan. Deze optie staat standaard uit en wordt per gebruiker en browser onthouden, ook in de losse radiokaart. De stream wordt rechtstreeks door de mediaspeler afgespeeld; de integratie levert geen video of eigen audioproxy.
 
 ## Ondersteunde installaties
 

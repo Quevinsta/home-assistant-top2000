@@ -83,7 +83,7 @@ Open Edit dashboard → Add card and search for **Top 2000**. Choose one of the 
 
 ### Using live radio
 
-Enable Live radio in the Control Center, choose an available speaker and press **Luisteren** (Listen). Use **Speakers instellen** (Configure speakers) to hide duplicate or unwanted entities. **Stop** stops the selected player (or pauses it when stopping is unsupported); unrecognized media requires confirmation. Volume controls appear only when supported by the player. Scroll over the volume slider to adjust it with the mouse wheel. The player streams directly; the integration does not provide video or an audio proxy.
+Enable Live radio in the Control Center, choose an available speaker and press **Luisteren** (Listen). Use **Speakers instellen** (Configure speakers) to hide duplicate or unwanted entities. **Stop** stops the selected player (or pauses it when stopping is unsupported); unrecognized media requires confirmation. Volume controls appear only when supported by the player. The regular volume slider always works. To adjust it with the mouse wheel, enable **Volume aanpassen met muiswiel** (Adjust volume with mouse wheel). This option is off by default and is remembered per user and browser, including the standalone radio card. The player streams directly; the integration does not provide video or an audio proxy.
 
 ## Supported installations
 

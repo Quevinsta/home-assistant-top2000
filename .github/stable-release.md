@@ -1,19 +1,25 @@
-# v2.1.2
+# v2.1.3
 
-**Correcte Top 2000-dj’s**
+**Bestand tegen NPO-metadatastoringen**
 
 ## Nederlands
 
-- De dj’s bij alle twaalf vaste uitzendblokken van de Top 2000 2026 komen overeen met het officiële NPO-presentatieschema, ook wanneer de programmagids afwijkt.
-- De correctie geldt voor de huidige en volgende dj in alle weergaven, losse kaarten en Home Assistant-sensoren.
-- Reguliere programma’s en andere edities blijven de programma-API gebruiken.
+- Het Control Center geeft een oranje waarschuwing wanneer de NPO-playlist niet meer actueel is of niet kan worden opgehaald.
+- Verse streammetadata blijft bruikbaar tijdens de live-editie; een oude titel, generieke programmamelding of onzekere match wordt niet als bevestigde notering verwerkt.
+- De laatst bevestigde ranglijstpositie, recente nummers en volgende noteringen blijven behouden totdat nieuwe gegevens beschikbaar zijn.
+- Automatisch herstel zodra de officiële playlist weer actueel is. De radiostream wordt niet onnodig als offline gemarkeerd.
 
-Werk de app en integratie bij naar 2.1.2.
+- Volumeregeling via het muiswiel (suggestie #20) is een optionele instelling en staat standaard uit. De gewone schuifregelaar blijft werken.
+
+Werk de app en integratie bij naar 2.1.3.
 
 ## English
 
-- Presenters for all twelve daily Top 2000 2026 slots follow the official NPO presenter schedule, even when the programme guide disagrees.
-- Both current and upcoming presenters are corrected across layouts, standalone cards and Home Assistant sensors.
-- Regular programmes and other editions continue to use the programme API.
+- The Control Center displays an amber warning when the NPO playlist is delayed or unavailable.
+- Fresh stream metadata remains usable during the live edition; frozen titles, generic programme markers and uncertain matches do not advance the confirmed ranking.
+- The last confirmed position, recent tracks and upcoming rankings are retained until new confirmed data arrives.
+- Automatic recovery when the official playlist is current again, without incorrectly marking the radio stream offline.
 
-Update the app and integration to 2.1.2.
+- Mouse-wheel volume adjustment (suggestion #20) is optional and off by default. The regular slider continues to work.
+
+Update the app and integration to 2.1.3.

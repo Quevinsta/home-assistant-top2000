@@ -45,3 +45,23 @@ class PlaylistTests(unittest.TestCase):
             self.assertEqual(broadcast_type({"connected":True,"metadata_status":kind}), kind)
         self.assertEqual(broadcast_type({"connected": False,"metadata_status":"news"}), "unknown")
         self.assertEqual(broadcast_type({"connected": True,"metadata_status":"transition"}), "unknown")
+
+    def test_playlist_data_age_not_http_age(self):
+        from datetime import timedelta
+        from top2000.playlist import playlist_status
+        now = self.rows[0]["end"]
+        self.assertFalse(playlist_status(self.rows, None, now + timedelta(minutes=9))[0])
+        self.assertTrue(playlist_status(self.rows, None, now + timedelta(minutes=10))[0])
+        self.assertTrue(playlist_status(self.rows, "Timeout", now)[0])
+        self.assertTrue(playlist_status([], None, now)[0])
+        self.assertTrue(playlist_status(self.rows, None, self.rows[-1]["start"] - timedelta(minutes=1))[0])
+        self.assertFalse(playlist_status(self.rows, None, now - timedelta(minutes=1))[0])
+
+    def test_icy_freshness_ignores_heartbeats(self):
+        from datetime import timedelta
+        from top2000.playlist import fresh_icy_during_outage
+        now = self.rows[0]["end"]
+        for age, expected in ((1, True), (15, True), (16, False)):
+            self.assertEqual(fresh_icy_during_outage({"last_updated": (now-timedelta(minutes=age)).isoformat(),
+                "last_contact": now.isoformat()}, now), expected)
+        self.assertFalse(fresh_icy_during_outage({"last_contact": now.isoformat()}, now))

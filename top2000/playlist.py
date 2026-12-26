@@ -58,3 +58,28 @@ def broadcast_type(current):
     if kind in {"news", "advertisement", "program", "music"}:
         return kind
     return "unknown"
+
+
+# Long gaps between songs (news, ads, presenter links) are normal. A successful
+# HTTP response can nevertheless contain only old tracks.
+PLAYLIST_GAP_GRACE = timedelta(minutes=10)
+ICY_OUTAGE_MAX_AGE = timedelta(minutes=15)
+
+
+def playlist_status(rows, failure, now):
+    """Report source-data freshness, not the age of the HTTP response."""
+    started = [row for row in rows if row["start"] <= now]
+    latest = max(started, key=lambda row: row["start"], default=None)
+    delayed = bool(failure) or latest is None or now >= latest["end"] + PLAYLIST_GAP_GRACE
+    return delayed, latest
+
+
+def fresh_icy_during_outage(current, now):
+    """A stream heartbeat does not prove that the song metadata has changed."""
+    try:
+        updated = datetime.fromisoformat(current.get("last_updated"))
+        if updated.tzinfo is None:
+            return False
+        return -timedelta(seconds=5) <= now - updated <= ICY_OUTAGE_MAX_AGE
+    except (TypeError, ValueError, OverflowError):
+        return False

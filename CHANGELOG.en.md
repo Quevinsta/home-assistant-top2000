@@ -1,3 +1,8 @@
+## 2.1.3 – Resilience to NPO metadata outages
+
+- The Control Center warns when playlist retrieval fails or the last track ended over ten minutes ago. During the live edition, fresh, uniquely matched ICY metadata remains usable; a frozen title or uncertain match does not advance the ranking. The last confirmed position, recent tracks and upcoming rankings remain available. Recovery is automatic when the playlist becomes current again.
+- Mouse-wheel volume control (suggestion #20) is optional and disabled by default. The preference is remembered per user and browser for the Control Center and standalone radio card; dragging the slider still works.
+
 ## 2.1.2 – Correct Top 2000 presenters
 
 - For the twelve daily slots of 25–31 December 2026, the app uses the official NPO presenter schedule if the programme guide disagrees. This also applies to the next presenter, standalone cards and Home Assistant sensors. Outside the confirmed slots the regular programme API remains authoritative.

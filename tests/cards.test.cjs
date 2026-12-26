@@ -1684,6 +1684,10 @@ test("monitoring reports unknown or stale data conservatively and opens and clos
   panel.shadowRoot={append(){},getElementById:()=>({focus(){focused++;}})};
   const live={connected:true,list_year:2026,total:2000},program={program_available:true};
   assert.equal(panel.serverHealth(live,program).level,"ok");
+  assert.equal(panel.serverHealth({...live,playlist_delayed:true},program).level,"warning");
+  assert.match(panel.serverHealth({...live,playlist_delayed:true},program).label,/NPO/);
+  assert.equal(panel.serverHealth({...live,playlist_delayed:false},program).level,"ok");
+  assert.equal(panel.serverHealth({...live,connected:false,playlist_delayed:true},program).level,"offline");
   assert.equal(panel.serverHealth({...live,connected:false},program).level,"offline");
   assert.equal(panel.serverHealth({...live,connected:undefined},program).level,"warning");
   assert.equal(panel.serverHealth(live,{...program,program_stale:true}).level,"warning");
@@ -1789,19 +1793,28 @@ test("configured fullscreen Home exits native fullscreen before local navigation
   assert.deepEqual(order.slice(3),["prevent","/dashboard-tablet/home"]);
 });
 
-test("Control Center and radio card volume scroll is confined to the slider and bounded", async()=>{
+test("Control Center and radio card volume scroll is opt-in, confined to the slider and bounded", async()=>{
   const panel=fullscreenPanelForTest(), card=new (classes.get("top2000-radio-card"))();
   for(const component of [panel,card]){
-    const calls=[], listeners={}, label={}, slider={value:"50",addEventListener(name,fn,options){listeners[name]=fn;assert.equal(options.passive,false);}};
+    const calls=[], listeners={}, label={}, toggle={}, slider={value:"50",addEventListener(name,fn,options){listeners[name]=fn;assert.equal(options.passive,false);}};
     const player={entity_id:"media_player.example"};
     panel.radioAction=async(service,data)=>calls.push([service,data]);
     card.action=async(domain,service,data)=>{assert.equal(domain,"media_player");calls.push([service,data]);};
-    component.bindRadioVolume(slider,player,label);
+    component.bindRadioVolume(slider,player,label,toggle);
     const wheel=async(deltaY,extra={})=>{
       let prevented=false;
       await listeners.wheel({deltaY,preventDefault(){prevented=true;},...extra});
       return prevented;
     };
+    assert.equal(toggle.checked,false);
+    assert.equal(await wheel(-120),false);
+    assert.equal(await wheel(120),false);
+    assert.equal(slider.value,"50");
+    assert.equal(calls.length,0);
+    // Without wheel opt-in, ordinary slider changes continue to work.
+    slider.value="35";await slider.onchange();assert.equal(calls.at(-1)[1].volume_level,.35);
+    slider.value="50";await slider.onchange();calls.length=0;
+    toggle.checked=true;toggle.onchange();
     assert.equal(await wheel(-120),true);
     assert.equal(slider.value,"51");assert.equal(label.textContent,"Volume 51%");
     assert.equal(calls.at(-1)[0],"volume_set");assert.equal(calls.at(-1)[1].entity_id,player.entity_id);assert.equal(calls.at(-1)[1].volume_level,.51);
@@ -1813,7 +1826,27 @@ test("Control Center and radio card volume scroll is confined to the slider and 
     slider.value="100";assert.equal(await wheel(-120),true);assert.equal(calls.length,2);
     slider.value="0";assert.equal(await wheel(120),true);assert.equal(calls.length,2);
     slider.value="35";await slider.onchange();assert.equal(calls.at(-1)[1].volume_level,.35);
+    toggle.checked=false;toggle.onchange();
+    const before=calls.length;
+    assert.equal(await wheel(-120),false);assert.equal(calls.length,before);
+    assert.equal(slider.value,"35");
   }
+});
+
+test("Wheel preference is remembered by browser and user and defaults off on new installs",()=>{
+  const storage=new Map(), first=fullscreenPanelForTest(storage);
+  assert.equal(first.radioWheelEnabled(),false);
+  first.radioWheelEnabled(true);
+  const reopened=fullscreenPanelForTest(storage);
+  assert.equal(reopened.radioWheelEnabled(),true);
+  reopened._hass={user:{id:"other"}};
+  assert.equal(reopened.radioWheelEnabled(),false);
+  reopened.radioWheelEnabled(false);
+  assert.equal(first.radioWheelEnabled(),true);
+  first.radioWheelEnabled(false);
+  assert.equal(fullscreenPanelForTest(storage).radioWheelEnabled(),false);
+  assert.match(card("radio",{speaker:"media_player.example"}),/id="volume-wheel" type="checkbox" >/);
+  assert.match(card("radio",{speaker:"media_player.example"}),/Volume aanpassen met muiswiel/);
 });
 
 test("mobile panel preserves an anchor inside the Home Assistant shadow scroll container",()=>{

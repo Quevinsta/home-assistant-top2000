@@ -1,3 +1,8 @@
+## 2.1.3 – Bestand tegen NPO-metadatastoringen
+
+- Bij een mislukte playlist-opvraag of wanneer het laatste nummer meer dan tien minuten geleden eindigde, toont het Control Center een waarschuwing. Tijdens de live-editie blijft verse, eenduidig herkenbare ICY-streammetadata bruikbaar; een vastgelopen titel of onzekere match telt niet mee. De laatst bevestigde notering, recente nummers en volgende noteringen blijven behouden. Zodra de playlist weer actueel is wordt automatisch teruggeschakeld.
+- De muiswielbediening van de volumeregelaar (suggestie #20) is optioneel en staat standaard uit. De voorkeur wordt per gebruiker en browser onthouden voor het Control Center en de losse radiokaart; gewoon slepen blijft mogelijk.
+
 ## 2.1.2 – Correcte Top 2000-dj’s
 
 - De app gebruikt voor de twaalf vaste tijdblokken van 25–31 december 2026 het officiële NPO-presentatieschema wanneer de programmagids afwijkt. Dit geldt ook voor de volgende dj, de losse kaarten en Home Assistant-sensoren. Buiten de bevestigde tijdblokken blijft de reguliere programma-API leidend.
