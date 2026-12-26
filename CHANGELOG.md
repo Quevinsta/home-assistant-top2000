@@ -1,3 +1,7 @@
+## 2.1.2 – Correcte Top 2000-dj’s
+
+- De app gebruikt voor de twaalf vaste tijdblokken van 25–31 december 2026 het officiële NPO-presentatieschema wanneer de programmagids afwijkt. Dit geldt ook voor de volgende dj, de losse kaarten en Home Assistant-sensoren. Buiten de bevestigde tijdblokken blijft de reguliere programma-API leidend.
+
 ## 2.1.1 – Fullscreen albumhoes en Music Facts
 
 - In fullscreen staat Music Facts in de tekstkolom naast de albumhoes. Lange informatie kan binnen die kolom worden gescrold, zonder dat de hoes kleiner wordt. De leespositie blijft behouden bij updates van hetzelfde nummer en begint opnieuw bij het volgende nummer.

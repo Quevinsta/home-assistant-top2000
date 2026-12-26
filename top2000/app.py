@@ -25,6 +25,7 @@ if __package__:
     from .reveal import reveal_status, import_due, excel_links, edition_changes, comparison_key
     from .live_checks import phase_at, radio_snapshot, simulation_steps, classify_stream_title, metadata_transition, settle_metadata
     from .music_facts import background
+    from .presenters import official_presenter
 elif __name__ == "__main__":
     from broadcast_schedule import schedule_for, build_schedule, download_schedule, OFFICIAL_PDF_URLS
     from cover_matching import LOOKUP_VERSION, select_artwork, title_words
@@ -32,6 +33,7 @@ elif __name__ == "__main__":
     from reveal import reveal_status, import_due, excel_links, edition_changes, comparison_key
     from live_checks import phase_at, radio_snapshot, simulation_steps, classify_stream_title, metadata_transition, settle_metadata
     from music_facts import background
+    from presenters import official_presenter
 else:
     from top2000.broadcast_schedule import schedule_for, build_schedule, download_schedule, OFFICIAL_PDF_URLS
     from top2000.cover_matching import LOOKUP_VERSION, select_artwork, title_words
@@ -39,6 +41,7 @@ else:
     from top2000.reveal import reveal_status, import_due, excel_links, edition_changes, comparison_key
     from top2000.live_checks import phase_at, radio_snapshot, simulation_steps, classify_stream_title, metadata_transition, settle_metadata
     from top2000.music_facts import background
+    from top2000.presenters import official_presenter
 
 def lees_appversie():
     """Read the version from the same manifest Home Assistant uses."""
@@ -1289,7 +1292,7 @@ def parse_schedule(payload):
         if end <= start:
             continue
         result.append(dict(start=start, end=end, name=item['title'].strip(),
-                           dj=presenter_names(item.get('presenters')),
+                           dj=official_presenter(start, end, item['title'], presenter_names(item.get('presenters'))),
                            image=item.get('image_url_200x200') or item.get('image_url')))
     if not result:
         raise ValueError('Lege programmering')

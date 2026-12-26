@@ -1,3 +1,7 @@
+## 2.1.2 – Correct Top 2000 presenters
+
+- For the twelve daily slots of 25–31 December 2026, the app uses the official NPO presenter schedule if the programme guide disagrees. This also applies to the next presenter, standalone cards and Home Assistant sensors. Outside the confirmed slots the regular programme API remains authoritative.
+
 ## 2.1.1 – Fullscreen artwork and Music Facts
 
 - In fullscreen, Music Facts stays in the text column alongside the artwork. Long information can be scrolled within that column without shrinking the cover. The reading position is retained on updates to the same track and resets on the next track.
