@@ -1,6 +1,6 @@
-name: Top 2000
+name: Top 2000 (Beta)
 version: '2.1.0-beta.1'
-slug: top2000
+slug: top2000_beta
 description: Volg de NPO Radio 2 Top 2000 in Home Assistant
 arch:
   - amd64
@@ -22,7 +22,7 @@ schema:
 ingress: true
 ingress_port: 5060
 ingress_entry: beheer
-panel_title: Top 2000 App
+panel_title: Top 2000 App (Beta)
 panel_icon: top2000:app
 
 
