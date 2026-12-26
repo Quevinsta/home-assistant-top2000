@@ -1,40 +1,51 @@
-## 2.0.0-beta.8 – Compact controls and server status
+## 2.1.0-beta.1 – Music Facts & Insights
 
-- Compact icon controls with accessible labels on desktop, mobile and fullscreen.
-- Server monitoring uses a colored status button with a live-updating dialog by default. Choose status button, original tile or hidden monitoring independently for each profile.
-- Settings are saved and included in export/import.
-- The Christmas hat keeps the same relative position on the logo across screen layouts.
+- Optionally highlight the next track inside the existing queue with adjustable artwork size, without changing its track count.
+- Music Facts shows known release and chart history; expanded mode adds a short, unambiguously matched Wikipedia excerpt (Dutch, then English) with attribution.
+- Live statistics in Ranking Progress use passed chart positions, not measured listening history.
+- Insights adds debut and return categories, uninterrupted chart entries when the full archive is loaded, oldest/newest known tracks and average age.
+- New options are enabled separately per layout and respect spoiler-free mode. Off by default.
 
-## 2.0.0-beta.7 – Compact radio programme
+## 2.0.6 – More reliable track recognition
 
-- Smaller DJ image, tighter typography, progress and broadcast time on one line and a more compact next-programme section. All existing information remains available.
-- Choose Normal (original, default) or Compact for each desktop, mobile and fullscreen profile. Preferences are saved and included in layout export/import.
+- During the Top 2000, the official NPO Radio 2 playlist also supplies the position in the title (for example #1842: Waterloo Sunset). The app uses that explicit position for all 2,000 tracks when the playlist item is current and unique and the complete current edition is loaded. News, advertisements, conflicting confirmed matches and stale playlist data do not supply a new position; existing recognition remains available without a usable rank. The rank is separated from the title, including for artwork.
+- Prince – I Would Die For You is matched to Prince & The Revolution – I Would Die 4 U when the official ranking contains a unique equivalent. Exact matches take precedence; distinct recordings are not automatically merged.
 
-## 2.0.0-beta.6 – Adaptive fullscreen and desktop layout
+## 2.0.5 – Complete recent ranks and stable mobile scrolling
 
-- More space for smaller tiles in three-row fullscreen layouts.
-- Radio programme, Companion, countdown and ranking progress scale to fit their tiles; expanded Companion settings remain scrollable.
-- Desktop retains three independent columns in custom layouts. Choose left, middle or right for each main tile; expandable sections remain separate below.
+- Recently played fills missing ranks from the official list once confirmed live progress has passed them. Added rows are labelled 'According to ranking'; observed timeline and recognition counts are unchanged.
+- Taylor Swift tracks with an omitted Taylor’s Version credit are matched when the base title is unambiguous. Exact matches take precedence.
+- The mobile Control Center preserves the visible scroll position on automatic updates. Companion retains existing content while refreshing.
 
-## 2.0.0-beta.5 – Fullscreen Companion
+## 2.0.4 – Companion: accurate voting-list progress
 
-- Optional Companion tile in fullscreen, hidden by default; existing layouts are preserved.
-- Tile order, live preview and spoiler-free mode remain supported.
+- Companion counts voting-list tracks as played when confirmed ranking progress has passed their positions, even if they were not individually observed. The current track counts only after confirmed completion. Progress survives temporary interruptions; test data and elapsed scheduled airtimes do not count. The separate observed count remains available in the details.
 
-- Live badges for voting-list tracks and favorites, plus a warning when a favorite is within the next five ranks.
-- Daily schedule filters for voting lists, favorites or both; matching happens before pagination.
-- Choose 0–10 additional personal upcoming tracks (default 3); preference stored per user and integration in the browser.
-- Progress uses uniquely matched votes, with observed completions and remaining planned tracks reported separately.
+## 2.0.3 – Improved artist recognition and volume control
 
-## 2.0.0-beta.2 – Compact Companion
+- Artists with an inverted trailing article (such as Script, The) are also recognized as The Script. The correction applies to ranking, playlist and artwork matching while retaining unique-match checks.
+- The Control Center and standalone radio card support mouse-wheel volume adjustment (suggestion #20). Scroll over the slider to change volume by one percentage point per wheel event; scrolling elsewhere remains unchanged.
 
-- Compact default layout; upcoming tracks and settings are expandable.
+## 2.0.2 – More stable radio connection and fullscreen Home
 
-## 2.0.0-beta.1 – Top 2000 Companion
+- A sustained discrepancy between ICY radio metadata and the NPO playlist no longer forces a reconnection. Actual stream or network failures still trigger automatic reconnection.
+- The configurable Home button is now available in fullscreen. It exits fullscreen and opens the selected Home Assistant dashboard. The button remains hidden when no dashboard path is configured.
 
-- Personal Control Center planning: next voting-list or favorite track, artwork, rank and official hourly window where available.
-- Daily count without duplicate ranks and progress based on observed completed tracks; no invented listening time.
-- Optional desktop/mobile tile, hidden in spoiler-free and fullscreen modes.
+## 2.0.1 – Live ranking continuity
+
+- The Control Center and standalone cards retain the last confirmed ranking position and upcoming tracks during interruptions, including after a restart.
+- Radio programme, advertising or news segments move the last observed track into recently played. Unknown metadata or disconnection does not imply completion.
+- AWTRIX 3 and AWTRIX NG show a status instead of a blank screen during the live broadcast. Re-import the updated AWTRIX display blueprint and reload automations.
+
+## 2.0.0 – Top 2000 Companion and a more compact Control Center
+
+- **Top 2000 Companion:** personal planning with your next voting-list or favorite track, artwork, rank and official hourly window where available. Compact tile with expandable upcoming tracks and settings.
+- Select a voting list and favorites list, choose 0–10 additional upcoming tracks (default 3), and view daily counts, matched votes and observed completed tracks. Ranks are deduplicated; personal listening time is not tracked.
+- Live badges for voting-list tracks and favorites, with a warning within five ranks of a favorite. Filter the daily schedule by voting lists, favorites or both.
+- Companion is optional in fullscreen (off by default). Desktop retains independent columns and configurable tile order; fullscreen scales the programme, Companion, countdown and ranking progress to fit.
+- Select Normal or Compact radio programme size per screen profile, with the same information. The original size remains the default.
+- Compact icon controls with accessible labels on desktop, mobile and fullscreen. Server monitoring defaults to a colored status button opening a live-updating dialog; the original tile and hidden mode remain available per profile.
+- The Christmas hat scales with the logo and retains its relative position across views. Layout preferences remain stored separately per screen profile and can be exported.
 
 ## 1.9.9
 

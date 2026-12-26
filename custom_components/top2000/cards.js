@@ -155,6 +155,27 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
     getCardSize() { return specs[this.kind][2]; }
     connectedCallback() { this.render(); if (this.kind === "countdown") this.timer = setInterval(() => this.render(), 1000); }
     disconnectedCallback() { clearInterval(this.timer); }
+    bindRadioVolume(volume, player, label) {
+      if (!volume || !player) return;
+      const set = () => {
+        const percent = Number(volume.value);
+        if (!Number.isFinite(percent) || percent < 0 || percent > 100) return;
+        if (label) label.textContent = "Volume " + percent + "%";
+        return this.action("media_player","volume_set",{entity_id:player.entity_id,volume_level:percent/100});
+      };
+      volume.onchange = set;
+      volume.addEventListener("wheel", event => {
+        if (volume.disabled || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ||
+            !Number.isFinite(event.deltaY) || !event.deltaY || Math.abs(event.deltaX || 0) > Math.abs(event.deltaY)) return;
+        const current = Number(volume.value);
+        if (!Number.isFinite(current)) return;
+        event.preventDefault();
+        const next = Math.max(0, Math.min(100, current + (event.deltaY < 0 ? 1 : -1)));
+        if (next === current) return;
+        volume.value = String(next);
+        return set();
+      }, {passive:false});
+    }
     async action(domain, service, data) {
       let success = false;
       try { await this._hass.callService(domain, service, data); this.error = ""; success = true; }
@@ -220,8 +241,9 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
 
       const rank = a.position ?? a.historical_position;
       const total = Number(a.total) || 2000;
+    const rankingProgress = !test && live.ranking_active ? live.ranking_progress ?? a.progress : a.progress;
       const activeRank = (test || live.ranking_active) && a.position != null ? Number(a.position) : null;
-      const played = activeRank !== null && Number.isInteger(activeRank) && activeRank >= 1 && activeRank <= total ? total-activeRank : d.phase === "countdown" && !test ? 0 : null;
+      const played = !test && live.ranking_active && Number.isInteger(live.ranking_played) ? live.ranking_played : activeRank !== null && Number.isInteger(activeRank) && activeRank >= 1 && activeRank <= total ? total-activeRank : d.phase === "countdown" && !test ? 0 : null;
       const missing = instanceAmbiguous(hass,c) ? "<p class='muted'>Meerdere Top 2000-instanties gevonden. Kies een Top 2000-instantie in de kaartconfiguratie.</p>" : "<p class='muted'>Geen gegevens beschikbaar. Controleer de kaartconfiguratie.</p>";
       const stats=list=>{const tracks=Array.isArray(list.tracks)?list.tracks:[],ranks=tracks.map(t=>t.position).filter(n=>Number.isInteger(n)&&n>0),changes=tracks.filter(t=>Number.isInteger(t.position)&&Number.isInteger(t.previous_position)).map(t=>({name:t.artist+" – "+t.title,delta:t.previous_position-t.position}));return '<div class="status"><span>'+esc(list.label)+'</span><b>'+ranks.length+' / '+tracks.length+' genoteerd</b></div>'+(ranks.length?'<p>Hoogste: #'+Math.min(...ranks)+' · Laagste: #'+Math.max(...ranks)+'</p>':"")+[["Stijgers",changes.filter(t=>t.delta>0).sort((a,b)=>b.delta-a.delta)],["Dalers",changes.filter(t=>t.delta<0).sort((a,b)=>a.delta-b.delta)]].map(([label,rows])=>'<p class="muted">'+label+': '+(rows.length?rows.slice(0,3).map(t=>esc(t.name)+" ("+(t.delta>0?"+":"")+t.delta+")").join(", "):"Geen vergelijkingsgegevens")+'</p>').join("");};
       if(kind==="countdown")this.hidden=c.hide_during_live===true&&locked;
@@ -233,7 +255,7 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
         case "recent-tracks": {
           const recent=live.recent_tracks_extended??live.recent_tracks;
           const history=Array.isArray(recent)?recent.slice(0,countLimit(c.count,3)):[];
-          body=history.map(t=>'<div class="track"><b>#'+esc(t.position)+'</b><span>'+esc(t.artist)+'<small>'+esc(t.title)+'</small></span></div>').join("")||'<p class="muted">Beschikbaar tijdens de Top 2000</p>';break;
+          body=history.map(t=>'<div class="track"><b>#'+esc(t.position)+'</b><span>'+esc(t.artist)+'<small>'+esc(t.title)+'</small>'+(t.inferred===true?'<small>Volgens ranglijst</small>':'')+'</span></div>').join("")||'<p class="muted">Beschikbaar tijdens de Top 2000</p>';break;
         }
         case "vote-statistics": {
           const lists=attrs("votes").lists;
@@ -250,7 +272,7 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
           body = '<div class="media"><div><h2>'+esc(p.dj_name||p.program_name||"Niet beschikbaar")+'</h2><p>'+esc(p.dj_name?p.program_name:"")+'</p><small>'+time(p.program_start)+' – '+time(p.program_end)+'</small></div>'+(c.show_cover!==false?image(p.program_image):"")+'</div>'+(p.program_progress!=null?bar(p.program_progress):"")+'<p class="muted">Hierna: '+esc(p.next_dj||p.next_program||"Nog niet bekend")+'</p>'; break;
         case "progress":
           if (!available(state(test?"test":"nowplaying"))) { body = missing; break; }
-          body = '<h2>'+esc(a.progress!=null&&(test||live.ranking_active)?a.progress+"%":played===0?"0 / "+total:"Nog niet actief")+'</h2>'+bar(test||live.ranking_active?a.progress:0)+'<div class="counts"><span>Afgespeeld <b>'+esc(played??"–")+'</b></span><span>Resterend <b>'+esc(played===null?"–":total-played)+'</b></span></div>'; break;
+          body = '<h2>'+esc(rankingProgress!=null&&(test||live.ranking_active)?rankingProgress+"%":played===0?"0 / "+total:"Nog niet actief")+'</h2>'+bar(test||live.ranking_active?rankingProgress:0)+'<div class="counts"><span>Afgespeeld <b>'+esc(played??"–")+'</b></span><span>Resterend <b>'+esc(played===null?"–":total-played)+'</b></span></div>'; break;
         case "next-tracks": {
           const n = countLimit(c.count,5);
           const next=a.next_tracks_extended??a.next_tracks;
@@ -295,7 +317,7 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
           body = (Array.isArray(v.summaries)?v.summaries.map(s=>'<div class="status"><span>'+esc(s.label)+'</span><b>'+esc(s.matched??"–")+' / '+esc(s.total)+' genoteerd</b></div>'+(v.observed_completed?.[s.id]!=null?'<div class="status"><span>Geregistreerd afgespeeld</span><b>'+esc(v.observed_completed[s.id])+'</b></div>':'')+(c.compact?'<progress class="vote-progress" aria-label="Genoteerde nummers" max="'+Math.max(1,Number(s.total)||0)+'" '+(s.matched==null?'value="0"':'value="'+Math.max(0,Number(s.matched)||0)+'"')+'></progress>':'')).join(""):"") + (v.ready ? "" : '<p class="muted">Wacht op de officiële ranglijst '+esc(v.year)+'</p>')+
             (Array.isArray(v.lists)?v.lists:[]).map(list=>'<details class="vote-list" data-vote-key="tracks:'+esc(list.id??list.label)+'"><summary>'+esc(list.label)+' · '+esc(list.tracks.length)+' nummers</summary><div class="vote-tracks" style="max-height:300px;overflow:auto;overscroll-behavior:contain">'+list.tracks.map(t=>{
               const r=t.position, current=v.current_position;
-              const status=!v.ready?"Nog onbekend":r==null?(t.ambiguous?"Meerdere matches":"Geen exacte match"):current==null?"Genoteerd":r>current?"Gepasseerd":r===current?"Nu op de radio":r===current-1?"Hierna":"Nog te gaan";
+              const status=!v.ready?"Nog onbekend":r==null?(t.ambiguous?"Meerdere matches":"Geen exacte match"):current==null?"Genoteerd":r>current?"Gepasseerd":r===current?(v.ranking_intermission?"Gepasseerd":v.current_position_live===false?"Laatst herkend":"Nu op de radio"):r===current-1?"Hierna":"Nog te gaan";
               return '<div class="track"><b>'+esc(r==null?"–":"#"+r)+'</b><div>'+esc(t.artist)+'<small>'+esc(t.title)+' · '+esc(status)+airtimeSuffix(t)+'</small></div></div>';
             }).join("")+'</div></details><details class="vote-list" data-vote-key="stats:'+esc(list.id??list.label)+'"><summary>Stemlijststatistieken'+(v.lists.length>1?' – '+esc(list.label):'')+'</summary>'+stats(list)+'</details>').join("");
           if (!v.lists?.length) body += '<p>Importeer je stemlijst in de Top 2000-app (Serverbeheer).</p>';
@@ -310,7 +332,7 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
           player = players.find(e=>e.entity_id===(this.selected??c.speaker));
           const features = Number(player?.attributes.supported_features)||0;
           canStop = player?.state==="playing" && !!(features&4097);
-          body = '<label for="speaker">Afspelen op</label><select id="speaker"><option value="">Kies een speaker</option>'+players.map(e=>'<option value="'+esc(e.entity_id)+'" '+(e===player?"selected":"")+'>'+esc((e.attributes.friendly_name||e.entity_id)+" ("+e.entity_id+")")+'</option>').join("")+'</select><div class="buttons"><button id="play" '+(!player?"disabled":"")+'>▶ Luisteren</button><button id="stop" '+(!canStop?"disabled":"")+'>■ Stop</button></div><small>'+esc(player?.state==="playing"&&isRadio(player)?"NPO Radio 2 speelt":player?"Speakerstatus: "+player.state:"Selecteer een speaker")+'</small>'+(isBrowserMod(hass,player)&&(player.attributes.is_volume_muted===true||player.attributes.audio_interaction_required===true)?'<button id="unmute">Geluid inschakelen</button><small>Tik zo nodig op het scherm van de speler.</small>':"")+((features&4)&&Number.isFinite(player.attributes.volume_level)?'<label for="volume">Volume '+Math.round(player.attributes.volume_level*100)+'%</label><input id="volume" type="range" min="0" max="100" value="'+Math.round(player.attributes.volume_level*100)+'">':""); break;
+          body = '<label for="speaker">Afspelen op</label><select id="speaker"><option value="">Kies een speaker</option>'+players.map(e=>'<option value="'+esc(e.entity_id)+'" '+(e===player?"selected":"")+'>'+esc((e.attributes.friendly_name||e.entity_id)+" ("+e.entity_id+")")+'</option>').join("")+'</select><div class="buttons"><button id="play" '+(!player?"disabled":"")+'>▶ Luisteren</button><button id="stop" '+(!canStop?"disabled":"")+'>■ Stop</button></div><small>'+esc(player?.state==="playing"&&isRadio(player)?"NPO Radio 2 speelt":player?"Speakerstatus: "+player.state:"Selecteer een speaker")+'</small>'+(isBrowserMod(hass,player)&&(player.attributes.is_volume_muted===true||player.attributes.audio_interaction_required===true)?'<button id="unmute">Geluid inschakelen</button><small>Tik zo nodig op het scherm van de speler.</small>':"")+((features&4)&&Number.isFinite(player.attributes.volume_level)?'<label for="volume">Volume '+Math.round(player.attributes.volume_level*100)+'%</label><input id="volume" title="Scroll omhoog of omlaag om het volume te wijzigen" type="range" min="0" max="100" step="1" value="'+Math.round(player.attributes.volume_level*100)+'">':""); break;
         }
       }
       const branded = c.style !== "theme";
@@ -386,7 +408,7 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
       on("play","onclick",async()=>{if(!player)return; let url=streamUrl,browserMod=isBrowserMod(this._hass,player);try{const r=await this._hass.callWS({type:"config/entity_registry/get",entity_id:player.entity_id});if(r.platform)browserMod=r.platform==="browser_mod";if(r.platform==="sonos")url="x-rincon-mp3radio://icecast.omroep.nl/radio2-bb-mp3";}catch{if(String(player.attributes.media_content_id||"").startsWith("x-rincon-"))url="x-rincon-mp3radio://icecast.omroep.nl/radio2-bb-mp3";}const started=await this.action("media_player","play_media",{entity_id:player.entity_id,media_content_id:url,media_content_type:"music"});const current=this._hass.states[player.entity_id];if(started&&browserMod&&(current?.attributes?.is_volume_muted===true||current?.attributes?.audio_interaction_required===true))await this.action("media_player","volume_mute",{entity_id:player.entity_id,is_volume_muted:false});});
       on("unmute","onclick",()=>{if(isBrowserMod(this._hass,player))this.action("media_player","volume_mute",{entity_id:player.entity_id,is_volume_muted:false});});
       on("stop","onclick",()=>{if(!player)return;const e=this._hass.states[player.entity_id],f=Number(e?.attributes?.supported_features)||0;if(e?.state==="playing"&&(f&4097)&&(isRadio(e)||window.confirm("De actieve radiostream kan niet worden herkend. Wil je de huidige weergave stoppen?")))this.action("media_player",f&4096?"media_stop":"media_pause",{entity_id:player.entity_id});});
-      on("volume","onchange",e=>{if(player)this.action("media_player","volume_set",{entity_id:player.entity_id,volume_level:Number(e.target.value)/100});});
+      if(kind==="radio")this.bindRadioVolume(root.getElementById("volume"),player,root.querySelector?.('label[for="volume"]'));
     }
   }
   // HA calls getConfigElement without hass, then assigns hass and config to the editor.

@@ -60,12 +60,26 @@ blueprint:
       selector:
         text:
     color:
-      name: Tekstkleur / Text color
+      name: Kleur bovenste regel / Top row color
+      description: Ook de tekstkleur op AWTRIX 3 / Also the text color on AWTRIX 3
       default: [209, 5, 5]
+      selector:
+        color_rgb:
+    separate_track_color:
+      name: Aparte kleur onderste regel (NG) / Separate bottom row color (NG)
+      description: Uit behoudt dezelfde kleur op beide regels, inclusief stijgers en dalers / Off keeps both rows the same color, including rank movement
+      default: false
+      selector:
+        boolean:
+    track_color:
+      name: Kleur onderste regel (NG) / Bottom row color (NG)
+      description: Artiest, titel, countdown en status / Artist, title, countdown and status
+      default: [255, 255, 255]
       selector:
         color_rgb:
     movement:
       name: Stijgers en dalers kleuren / Color rises and falls
+      description: Bij aparte kleuren alleen de bovenste regel / With separate colors, applies only to the top row
       default: true
       selector:
         boolean:
@@ -104,6 +118,8 @@ variables:
   show_icon: !input show_icon
   icon: !input icon
   color: !input color
+  separate_track_color: !input separate_track_color
+  track_color: !input track_color
   movement: !input movement
   track_font: !input track_font
   scroll: !input scroll
@@ -130,7 +146,7 @@ actions:
       topic: "{{ (prefix | trim).rstrip('/') }}/{{ 'cmd/apps/pushed' if firmware == 'ng' else 'custom' }}/quevinsta_top2000"
       retain: false
       payload: >-
-        {%- set phase = state_attr(cd, 'phase') if has_value(cd) else none -%}
+        {%- set phase = state_attr(cd, 'phase') if has_value(cd) else state_attr(np, 'phase') -%}
         {%- set testing = phase == 'countdown' and is_state(sw, 'on') -%}
         {%- set source = ts if testing else np -%}
         {%- set rank = state_attr(source, 'position') -%}
@@ -147,7 +163,14 @@ actions:
         {%- set selected_color = ([60, 220, 125] if change > 0 else [255, 90, 100]) if movement and change is number and change != 0 else color -%}
         {%- set countdown_visible = phase == 'countdown' and show_countdown and not testing -%}
         {%- set active_icon = icon | trim if show_icon else '' -%}
-        {%- if valid or countdown_visible -%}
+        {%- set live_visible = phase == 'live' -%}
+        {%- set status = state_attr(np, 'metadata_status') -%}
+        {%- set live_detail = 'GEEN VERBINDING' if not has_value(np) or state_attr(np, 'connected') != true else
+            'NOS JOURNAAL' if status == 'news' else 'RECLAME' if status == 'advertisement' else
+            'RADIOPROGRAMMA' if status == 'program' else
+            artist ~ ' - ' ~ title if state_attr(np, 'playing_music') == true and artist and title else
+            'NUMMERINFORMATIE ONBEKEND' -%}
+        {%- if valid or countdown_visible or live_visible -%}
           {%- set heading = 'TOP2000 #' ~ rank if valid else 'TOP2000' -%}
           {%- set minutes = state_attr(cd, 'minutes') -%}
           {%- set countdown_text = states(cd) ~ ' ' ~ ('%02d' | format(minutes)) ~ 'M' if minutes is integer and 0 <= minutes < 60 else states(cd) -%}
@@ -158,20 +181,21 @@ actions:
             {%- set total = days * 1440 + hours * 60 + minutes + (1 if seconds > 0 else 0) -%}
             {%- set countdown_text = (total // 1440) ~ 'D ' ~ (total % 1440 // 60) ~ 'U ' ~ ('%02d' | format(total % 60)) ~ 'M' -%}
           {%- endif -%}
-          {%- set detail = ('TEST ' if testing else '') ~ artist ~ ' - ' ~ title if valid else countdown_text -%}
+          {%- set detail = ('TEST ' if testing else '') ~ artist ~ ' - ' ~ title if valid else live_detail if live_visible else countdown_text -%}
           {%- set heading_color = selected_color if valid else color -%}
           {%- if firmware == 'ng' -%}
+            {%- set detail_color = track_color if separate_track_color else heading_color -%}
             {%- set x = 16 if active_icon else 0 -%}
             {%- set regions = [
               dict(id='heading', box=[x, 0, 52-x, 6], text=('TOP#' ~ rank if valid and active_icon else heading) | upper, font='small', color=heading_color, textCase='upper', scroll='static'),
-              dict(id='track', box=[x, 6, 52-x, 10], text=(detail if valid or not active_icon else detail | replace(' ', '')) | upper, font=(track_font if valid else 'large'), color=heading_color, textCase='upper', scroll=dict(mode='wrap', speed=scroll | int, whenFits='static'))
+              dict(id='track', box=[x, 6, 52-x, 10], text=(detail if valid or live_visible or not active_icon else detail | replace(' ', '')) | upper, font=(track_font if valid or live_visible else 'large'), color=detail_color, textCase='upper', scroll=dict(mode='wrap', speed=scroll | int, whenFits='static'))
             ] -%}
             {%- if active_icon -%}
               {%- set regions = regions + [dict(id='logo', box=[0, 0, 16, 16], icon=active_icon)] -%}
             {%- endif -%}
             {{ dict(layout=dict(version=1, regions=regions), lifetimeMs=90000, lifetimeExpiry='remove') | to_json }}
           {%- else -%}
-            {%- set message = ('TEST ' if testing else '') ~ '#' ~ rank ~ ' ' ~ artist ~ ' - ' ~ title if valid else 'TOP 2000 ' ~ countdown_text -%}
+            {%- set message = ('TEST ' if testing else '') ~ '#' ~ rank ~ ' ' ~ artist ~ ' - ' ~ title if valid else 'TOP 2000 ' ~ detail -%}
             {{ dict(text=message | upper, icon=active_icon, color=heading_color, scrollSpeed=scroll | int, lifetime=90) | to_json }}
           {%- endif -%}
         {%- endif -%}

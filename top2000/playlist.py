@@ -1,5 +1,6 @@
 """NPO Radio 2 playlist adapter; never infer news from gaps."""
 from datetime import datetime, timedelta
+import re
 from urllib.parse import urlsplit
 
 URL = "https://www.nporadio2.nl/api/tracks"
@@ -12,6 +13,14 @@ def trusted_image(url):
                 {"npo-artistdb.b-cdn.net", "i.scdn.co"})
     except (TypeError, ValueError, AttributeError):
         return False
+
+def split_ranked_title(title):
+    """Only explicit NPO #rank: prefixes; ordinary numeric titles stay intact."""
+    match = re.fullmatch(r"\s*#([0-9]{1,4})\s*:\s*(\S.*)", title)
+    if match and 1 <= int(match.group(1)) <= 2000:
+        return int(match.group(1)), match.group(2).strip()
+    return None, title
+
 
 def parse_playlist(payload, tz):
     if not isinstance(payload, dict) or payload.get("success") is not True or not isinstance(payload.get("data"), list):
@@ -27,7 +36,9 @@ def parse_playlist(payload, tz):
             if not timedelta(0) < end-start <= timedelta(hours=1):
                 continue
             image = next((row.get(k) for k in ("image_url_400x400", "image_url_200x200") if trusted_image(row.get(k))), None)
-            result.append(dict(artist=artist, title=title, start=start, end=end, image=image))
+            position, title = split_ranked_title(title)
+            result.append(dict(artist=artist, title=title, start=start, end=end, image=image,
+                               position=position))
         except (KeyError, TypeError, ValueError, OverflowError):
             continue
     return sorted(result, key=lambda x: x["start"], reverse=True)

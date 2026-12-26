@@ -120,6 +120,70 @@ class RankingTests(unittest.TestCase):
             self.assertTrue(all("history" in row for row in rows[:5]))
             self.assertTrue(all("history" not in row for row in rows[5:]))
 
+    def test_preceding_rankings_only_for_current_live_edition(self):
+        rows = {p: dict(position=p, artist="Example", title=str(p)) for p in range(1,2001)}
+        with patch.object(server, "positions", rows), patch.object(server, "list_year", server.YEAR), patch.object(server, "phase", return_value="live"), patch.object(server, "find_track", return_value=(rows[1856],100,"exact")), patch.object(server, "history_for", return_value={"previous_position":1900, "history":[]}):
+            live = server.ranking_data("Example", "1856")
+            self.assertEqual([r["position"] for r in live["preceding_rankings"]], list(range(1857,1907)))
+            self.assertNotIn("history", live["preceding_rankings"][0])
+            self.assertEqual(server.ranking_data("Example","1856",test=True)["preceding_rankings"],[])
+            with patch.object(server,"phase",return_value="countdown"):
+                self.assertEqual(server.ranking_data("Example","1856")["preceding_rankings"],[])
+
+    def test_taylor_version_credit_unique_title_match(self):
+        def row(title, rank):
+            return dict(artist="Taylor Swift", title=title, position=rank,
+                        _artist=server.normalize_artist("Taylor Swift"), _title=server.normalize(title))
+        version = row("Blank Space (Taylor's Version)",1859)
+        with patch.object(server, "tracks", [version]):
+            self.assertEqual(server.find_track("Taylor Swift","Blank Space"), (version,100.0,"title_variant"))
+            self.assertEqual(server.find_track("Taylor Swift","Blank Space (Taylor’s Version)")[0],version)
+            self.assertIsNone(server.find_track("Taylor Swift","Blank Space (Live)")[0])
+            self.assertIsNone(server.find_track("Other","Blank Space")[0])
+        original = row("Blank Space",2000)
+        with patch.object(server,"tracks",[version,original]):
+            self.assertEqual(server.find_track("Taylor Swift","Blank Space")[0],original)
+        with patch.object(server,"tracks",[version,row("Blank Space [Taylor's Version]",1900)]):
+            self.assertEqual(server.find_track("Taylor Swift","Blank Space"),(None,None,"ambiguous"))
+
+    def test_prince_track_alias_live_ranking(self):
+        def row(artist, title, rank):
+            return dict(artist=artist, title=title, position=rank,
+                        _artist=server.normalize_artist(artist),
+                        _title=server.normalize(title))
+        official = row("Prince & The Revolution", "I Would Die 4 U", 1848)
+        following = row("Example", "Next song", 1847)
+        with patch.object(server, "tracks", [official, following]), \
+                patch.object(server, "positions", {1848: official, 1847: following}), \
+                patch.object(server, "list_year", server.YEAR), \
+                patch.object(server, "phase", return_value="live"), \
+                patch.object(server, "history_for", return_value={}):
+            for artist, title in (
+                ("Prince", "I Would Die For You"),
+                ("Prince", "I Would Die 4 U"),
+                ("Prince and The Revolution", "I Would Die For You"),
+            ):
+                with self.subTest(artist=artist, title=title):
+                    self.assertEqual(server.find_track(artist, title), (official, 100.0, "track_alias"))
+                    result = server.ranking_data(artist, title)
+                    self.assertEqual(result["position"], 1848)
+                    self.assertEqual(result["next_tracks"][0]["position"], 1847)
+                    self.assertTrue(result["ranking_active"])
+            self.assertIsNone(server.find_track("Prince Tribute", "I Would Die For You")[0])
+            self.assertIsNone(server.find_track("Prince", "I Would Die For You (Live)")[0])
+            self.assertIsNone(server.find_track("Prince", "Purple Rain")[0])
+        alternate = row("Prince", "I Would Die For You", 1900)
+        with patch.object(server, "tracks", [alternate]):
+            self.assertEqual(server.find_track(official["artist"], official["title"]),
+                             (alternate, 100.0, "track_alias"))
+        with patch.object(server, "tracks", [official, alternate]):
+            self.assertEqual(server.find_track("Prince", "I Would Die For You"),
+                             (alternate, 100.0, "exact"))
+            self.assertEqual(server.find_track("Prince", "I Would Die 4 U"),
+                             (None, None, "ambiguous"))
+        with patch.object(server, "tracks", [row("Prince", "I Would Die For You (Live)", 100)]):
+            self.assertEqual(server.find_track("Prince", "I Would Die For You"), (None, None, None))
+
     def test_recording_year_variant(self):
         def row(title, rank=439):
             return dict(artist="André Hazes", title=title, position=rank,
@@ -169,3 +233,45 @@ class RankingTests(unittest.TestCase):
             self.assertNotEqual(server.normalize_artist("ABBA & BLØF"), server.normalize_artist("BLØF"))
             self.assertNotEqual(server.normalize_artist("ABBA & BLØF"), server.normalize_artist("BLØF & ABBA"))
             self.assertNotEqual(server.normalize_artist("ABBA Tribute"), server.normalize_artist("ABBA"))
+
+    def test_inverted_artist_articles_and_live_ranking(self):
+        track = dict(artist="The Script", title="Breakeven", position=1955,
+                     _artist=server.normalize_artist("The Script"), _title=server.normalize("Breakeven"))
+        following = dict(artist="Example Artist", title="Next Song", position=1954)
+        spellings = server.build_artist_spellings({2026: [track]})
+        with patch.object(server, "tracks", [track]), patch.object(server, "positions", {1955: track, 1954: following}), \
+                patch.object(server, "artist_spellings", spellings), patch.object(server, "list_year", server.YEAR), \
+                patch.object(server, "phase", return_value="live"), patch.object(server, "history_for", return_value={}):
+            self.assertEqual(server.repair_metadata("Script, The", "Breakeven"), ("The Script", "Breakeven"))
+            self.assertEqual(server.find_track("Script, The", "Breakeven"), (track, 100.0, "exact"))
+            result = server.ranking_data("Script, The", "Breakeven")
+            self.assertTrue(result["matched"])
+            self.assertEqual(result["position"], 1955)
+            self.assertEqual(result["next_tracks"][0]["position"], 1954)
+            self.assertIsNone(server.find_track("Script, The", "Different Song")[0])
+            self.assertIsNone(server.find_track("Script", "Breakeven")[0])
+        with patch.object(server, "tracks", [track, {**track, "position": 100}]):
+            self.assertEqual(server.find_track("Script, The", "Breakeven"), (None, None, "ambiguous"))
+
+    def test_inverted_artist_articles_preserve_other_credits(self):
+        for raw, expected in (
+            ("Script, The", "The Script"),
+            ("BEATLES, THE", "The Beatles"),
+            ("Dijk, De", "De Dijk"),
+            ("Goede Doel, Het", "Het Goede Doel"),
+            ("Script,  the & BLØF", "The Script & BLØF"),
+            ("BLØF feat. Script, The", "BLØF feat. The Script"),
+        ):
+            with self.subTest(raw=raw):
+                self.assertEqual(server.normalize_artist(raw), server.normalize_artist(expected))
+        for raw in ("Crosby, Stills & Nash", "Smith, John", "The The", "Script The", "Script, The Tribute"):
+            self.assertEqual(server.unsort_artist(raw), raw)
+        self.assertNotEqual(server.normalize_artist("Script, The"), server.normalize_artist("Script"))
+        self.assertNotEqual(server.normalize_artist("Smith, John"), server.normalize_artist("John Smith"))
+        self.assertNotEqual(server.normalize_artist("Script, The & BLØF"), server.normalize_artist("BLØF & The Script"))
+
+    def test_inverted_artist_article_official_artwork(self):
+        playlist = [{"artist": "Script, The", "title": "Breakeven", "image": "https://i.scdn.co/image/example"}]
+        with patch.object(server, "playlist_snapshot", return_value=(playlist, None)):
+            self.assertEqual(server.npo_cover("The Script", "Breakeven"), playlist[0]["image"])
+            self.assertIsNone(server.npo_cover("The Script", "Different Song"))

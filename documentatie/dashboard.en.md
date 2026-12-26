@@ -11,3 +11,7 @@ Use `home-assistant/dashboard-standaard.yaml` with the automatic integration. Cr
 Install button-card from the community store and add the contents of `home-assistant/dashboard-integratie.yaml` as a manual card. This version uses the extended visual style.
 
 Both variants require the Top 2000 integration and standard entity names. Their appearance still needs testing in Home Assistant.
+
+## Music Facts & live statistics (2.1.0 beta)
+
+Under **Edit**, enable the next-track highlight per layout and choose small, normal, large or no artwork. The highlighted track counts towards the existing queue limit. Music Facts appears in Now Playing and live statistics in Ranking Progress. Select Off, Compact or Expanded. Expanded Music Facts queries Wikipedia using only the official artist and title and includes attribution. Live statistics use passed chart ranks, not measured listening behavior. Spoiler-free mode hides these additions.

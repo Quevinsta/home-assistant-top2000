@@ -1,19 +1,17 @@
-# v1.9.9
+# v2.0.6
 
-**Passende countdown & instelbare desktopalbumhoes**
+**Betrouwbaardere nummerherkenning**
 
 ## Nederlands
 
-- Countdown in fullscreen schaalt cijfers en labels naar de beschikbare tegelbreedte, ook bij de lange speellijst.
-- Kies in het Control Center via **Bewerken → Desktop** de albumhoesgrootte Normaal, Groot of Extra groot. De albumhoes blijft binnen de tegel.
-- Desktop, mobiel en fullscreen behouden afzonderlijke instellingen. De bestaande indeling en opties voor ranglijstbewegingen blijven behouden.
+- De officiële NPO Radio 2-playlist levert tijdens de Top 2000 ook de positie in de titel (bijvoorbeeld #1842: Waterloo Sunset). De app gebruikt die expliciete positie voor alle 2.000 nummers bij een actueel, uniek playlistitem en een volledig geladen huidige editie. Nieuws, reclame, tegenstrijdige bevestigde matches en verouderde playlistgegevens krijgen geen nieuwe positie; zonder bruikbare notering blijft de bestaande herkenning beschikbaar. De positie wordt los van de titel verwerkt, ook voor albumhoezen.
+- Prince – I Would Die For You wordt gekoppeld aan Prince & The Revolution – I Would Die 4 U wanneer de officiële ranglijst één eenduidige overeenkomst bevat. Exacte matches houden voorrang; verschillende uitvoeringen worden niet automatisch samengevoegd.
 
-Werk zowel de app als de integratie bij naar 1.9.9. De officiële ranglijst en uurplanning van 2026 blijven behouden. De live-uitzending van 2026 is nog niet in de praktijk getest.
+Werk de app en integratie bij en herstart Home Assistant na de integratie-update.
 
 ## English
 
-- Fullscreen countdown digits and labels fit the available tile width, including the long playlist layout.
-- In the Control Center, choose Normal, Large or Extra large artwork under **Edit → Desktop**. Artwork fits the tile.
-- Desktop, mobile and fullscreen retain independent settings. Existing layouts and rank movement options are preserved.
+- During the Top 2000, the official NPO Radio 2 playlist also supplies the position in the title (for example #1842: Waterloo Sunset). The app uses that explicit position for all 2,000 tracks when the playlist item is current and unique and the complete current edition is loaded. News, advertisements, conflicting confirmed matches and stale playlist data do not supply a new position; existing recognition remains available without a usable rank. The rank is separated from the title, including for artwork.
+- Prince – I Would Die For You is matched to Prince & The Revolution – I Would Die 4 U when the official ranking contains a unique equivalent. Exact matches take precedence; distinct recordings are not automatically merged.
 
-Update both the app and integration to 1.9.9. The official 2026 ranking and hourly schedule are retained. The 2026 live broadcast has not yet been tested in practice.
+Update the app and integration and restart Home Assistant after updating the integration.

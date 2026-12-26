@@ -22,3 +22,7 @@ From v1.9.0-beta.6, open **Settings → Devices & services → Top 2000 → menu
 The reports use a fixed allowlist of technical fields: versions, edition, ranking, radio, programme and available API status. Top 2000 does not include server URLs, IP addresses, entity IDs, exact contact timestamps, raw errors, tracks/artists, voting lists, favorites or configuration data. Missing values are not invented.
 
 Home Assistant may add general system information to its integration diagnostic file. Always review the entire download before sharing and remove unexpected information. Nothing is sent automatically.
+
+### Optional background information (2.1.0 beta)
+
+Only expanded Music Facts queries Dutch or English Wikipedia using public artist and track titles. No usernames, voting lists, Home Assistant entities or personal listening data are sent. Responses are temporarily cached in server memory. The feature is off by default.

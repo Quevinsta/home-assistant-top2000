@@ -48,7 +48,7 @@ class CompanionTests(unittest.TestCase):
         self.assertEqual(result["day_count"], 3)
         self.assertEqual([x["position"] for x in result["upcoming"]], [2000,1999,1998,1800])
         self.assertTrue(result["upcoming"][0]["voted"] and result["upcoming"][0]["favorite"])
-        self.assertEqual(result["progress"], dict(total=4, matched=2, observed=0))
+        self.assertEqual(result["progress"], dict(total=4, matched=2, observed=0, played=0))
 
     def test_selection(self):
         result = self.get(vote_id="other", favorite_id="f2")
@@ -63,6 +63,7 @@ class CompanionTests(unittest.TestCase):
         history = advance(history, live(1998, mode="test"))
         result = self.get(history, live(1999))
         self.assertEqual(result["progress"]["observed"], 1)
+        self.assertEqual(result["progress"]["played"], 1)
         self.assertEqual([x["position"] for x in result["upcoming"]], [1998,1800])
         self.assertFalse(result["schedule_only"])
 
@@ -72,7 +73,46 @@ class CompanionTests(unittest.TestCase):
         self.assertTrue(result["schedule_only"])
         self.assertEqual(result["day_count"], 0)
         self.assertEqual(result["progress"]["observed"], 0)
+        self.assertEqual(result["progress"]["played"], 0)
         self.assertEqual([x["position"] for x in result["upcoming"]], [1800])
+
+    def test_missed_vote_is_counted_from_confirmed_ranking_after_restart(self):
+        self.schedule.update(phase="live", as_of="2026-12-25T03:16:00+01:00",
+                             tracks=[track(1963, hour=2), track(1329, date="2026-12-27", hour=4)])
+        self.votes["lists"][0]["tracks"] = [dict(position=1963), dict(position=1329), dict(position=1963)]
+        history = advance({}, live(1954))
+        result = self.get(history, live(1954))
+        self.assertEqual(result["progress"], dict(total=3, matched=2, observed=0, played=1))
+        self.assertEqual(result["vote_upcoming_count"], 1)
+        self.assertEqual(self.get(history)["progress"]["played"], 1)
+        self.assertEqual(self.get(history, live(1965))["progress"]["played"], 1)
+
+    def test_current_vote_counts_only_after_confirmed_completion(self):
+        self.schedule.update(phase="live", as_of="2026-12-25T01:10:00+01:00")
+        current = live(2000)
+        history = advance({}, current)
+        self.assertEqual(self.get(history, current)["progress"]["played"], 0)
+        unknown = {**current, "playing_music": False, "metadata_status": "unknown"}
+        self.assertEqual(self.get(advance(history, unknown), unknown)["progress"]["played"], 0)
+        program = {**unknown, "metadata_status": "program"}
+        history = advance(history, program)
+        self.assertEqual(self.get(history, program)["progress"]["played"], 1)
+        self.assertEqual(self.get(history)["progress"]["played"], 1)
+
+    def test_played_progress_ignores_test_historical_and_unverified_positions(self):
+        self.schedule.update(phase="live", as_of="2026-12-25T03:16:00+01:00")
+        for actual in (live(1997, mode="test"), {**live(1997), "list_year": 2025},
+                       {**live(1997), "connected": False},
+                       {**live(1997), "metadata_status": "transition"}):
+            self.assertEqual(self.get(actual=actual)["progress"]["played"], 0)
+        self.assertEqual(self.get(actual=live(1998))["progress"]["played"], 1)
+        self.schedule["phase"] = "countdown"
+        self.assertEqual(self.get(advance({}, live(1997)), live(1997))["progress"]["played"], 0)
+
+    def test_finished_progress_uses_confirmed_cursor_not_clock(self):
+        self.schedule.update(phase="finished", as_of="2027-01-01T00:01:00+01:00")
+        self.assertEqual(self.get(advance({}, live(1998)))["progress"]["played"], 1)
+        self.assertEqual(self.get()["progress"]["played"], 0)
 
     def test_offline_no_time_does_not_claim_zero(self):
         self.schedule.update(phase="live", as_of="2026-12-25T01:10:00+01:00")

@@ -173,6 +173,13 @@ test("Control Center vote section starts closed and preserves user choice across
   assert.doesNotMatch(p.shadowRoot.innerHTML, /<a class="home-link"/);
   p.panel={config:{entities:{votes:voteId,nowplaying:nowId},home_dashboard_path:"/dashboard-tablet/home"}};
   assert.match(p.shadowRoot.innerHTML, /href="\/dashboard-tablet\/home"/);
+  p._tvMode=true;
+  p._html=null;
+  p.hass={states:data};
+  assert.match(p.shadowRoot.innerHTML, /<a class="home-link" href="\/dashboard-tablet\/home"/);
+  assert.doesNotMatch(p.shadowRoot.innerHTML, /\.tv-mode a\.home-link[^{}]*\{[^}]*display:none/);
+  p._tvMode=false;
+
   p.panel={config:{entities:{nowplaying:nowId},home_dashboard_path:"//example.com"}};
   assert.doesNotMatch(p.shadowRoot.innerHTML, /<a class="home-link"/);
   assert.match(p.shadowRoot.innerHTML,/Stemlijstsensor niet beschikbaar/);
@@ -1426,6 +1433,24 @@ test("Companion renders escaped personal tracks, official windows and observed p
   c.configure(hass,"sensor.first",{year:2026},"countdown",false);
   assert.equal(c.shadowRoot.innerHTML,"");
 });
+test("Companion shows passed ranking votes separately from observations and refreshes on intermission",async()=>{
+  const C=companionClass(),c=new C();
+  const data={...companionFixture(),phase:"live",upcoming:[],progress:{total:35,matched:27,observed:0,played:1}};
+  let calls=0;
+  const hass={user:{id:"u"},states:{},callWS:async()=>{calls++;return data;}};
+  const live={year:2026,list_year:2026,phase:"live",ranking_active:true,position:null,timeline_count:4,ranking_played:46};
+  c.configure(hass,"sensor.first",live,"live",true);
+  await new Promise(r=>setImmediate(r));
+  assert.match(c.shadowRoot.innerHTML,/1 \/ 27/);
+  assert.match(c.shadowRoot.innerHTML,/Afgespeeld in de lijst · 26 resterend/);
+  assert.match(c.shadowRoot.innerHTML,/aria-valuenow="1"/);
+  assert.match(c.shadowRoot.innerHTML,/Zelf herkend: 0/);
+  data.progress.played=2;
+  c.configure(hass,"sensor.first",{...live,ranking_played:47,ranking_intermission:true},"live",true);
+  await new Promise(r=>setImmediate(r));
+  assert.equal(calls,2);
+  assert.match(c.shadowRoot.innerHTML,/2 \/ 27/);
+});
 test("Companion ignores a delayed personal result after a user change",async()=>{
   const C=companionClass(),c=new C();
   let resolve;
@@ -1722,4 +1747,156 @@ test("Christmas hat shares the same proportional logo frame in every layout",()=
   }
   panel.panel={config:{entities:{nowplaying:"sensor.now"},festive_theme:false}};
   assert.doesNotMatch(panel.shadowRoot.innerHTML,/<svg class="festive-hat"/);
+});
+
+
+test("live radio intermission preserves progress and queue without showing a current rank",()=>{
+  class Element {
+    attachShadow(){return this.shadowRoot={innerHTML:"",getElementById:id=>id==="radio-toggle"?{}:null,querySelector:s=>s===".brand-logo"?{addEventListener(){}}:null,querySelectorAll:()=>[]};}
+  }
+  const panel=fullscreenPanelForTest(new Map(),{HTMLElement:Element,window:{}});
+  panel._panel={config:{entities:{nowplaying:"sensor.now"}}};
+  const attrs={phase:"live",mode:"live",connected:true,playing_music:false,metadata_status:"program",ranking_active:true,
+    list_year:2026,position:null,progress:null,last_position:1990,ranking_intermission:true,ranking_played:11,ranking_progress:0.55,
+    next_tracks:[{position:1989,artist:"Next Artist",title:"Next Song"}]};
+  for(const mode of ["desktop","mobile","fullscreen"]){
+    panel._screenQuery={matches:mode==="mobile"};panel._tvMode=mode==="fullscreen";
+    panel.hass={states:{"sensor.now":{entity_id:"sensor.now",state:"Radioprogramma",attributes:attrs}}};
+    const html=panel.shadowRoot.innerHTML;
+    assert.match(html,/<h2>Radioprogramma<\/h2>/);
+    assert.match(html,/<h2>0.55%<\/h2>/);
+    assert.match(html,/<strong>11<\/strong><small>Afgespeeld/);
+    assert.match(html,/Next Artist/);
+    assert.doesNotMatch(html,/<span class="rank">#1990/);
+  }
+});
+
+test("configured fullscreen Home exits native fullscreen before local navigation",async()=>{
+  const order=[],doc={fullscreenElement:null,exitFullscreen:async()=>{order.push("exit");doc.fullscreenElement=null;}};
+  const panel=fullscreenPanelForTest(new Map(),{document:doc,window:{location:{assign:path=>order.push(path)}}});
+  panel._tvMode=true;panel._tvNative=true;doc.fullscreenElement=panel;
+  const event={button:0,preventDefault:()=>order.push("prevent")};
+  await panel.navigateFullscreenHome(event,"/dashboard-tablet/home");
+  assert.deepEqual(order,["prevent","exit","/dashboard-tablet/home"]);
+  assert.equal(panel._tvMode,false);
+  assert.equal(panel._tvNative,false);
+  panel._tvMode=true;
+  await panel.navigateFullscreenHome(event,"//example.com");
+  await panel.navigateFullscreenHome({...event,ctrlKey:true},"/dashboard-tablet/home");
+  assert.equal(order.length,3);
+  assert.equal(panel._tvMode,true);
+  await panel.navigateFullscreenHome(event,"/dashboard-tablet/home");
+  assert.deepEqual(order.slice(3),["prevent","/dashboard-tablet/home"]);
+});
+
+test("Control Center and radio card volume scroll is confined to the slider and bounded", async()=>{
+  const panel=fullscreenPanelForTest(), card=new (classes.get("top2000-radio-card"))();
+  for(const component of [panel,card]){
+    const calls=[], listeners={}, label={}, slider={value:"50",addEventListener(name,fn,options){listeners[name]=fn;assert.equal(options.passive,false);}};
+    const player={entity_id:"media_player.example"};
+    panel.radioAction=async(service,data)=>calls.push([service,data]);
+    card.action=async(domain,service,data)=>{assert.equal(domain,"media_player");calls.push([service,data]);};
+    component.bindRadioVolume(slider,player,label);
+    const wheel=async(deltaY,extra={})=>{
+      let prevented=false;
+      await listeners.wheel({deltaY,preventDefault(){prevented=true;},...extra});
+      return prevented;
+    };
+    assert.equal(await wheel(-120),true);
+    assert.equal(slider.value,"51");assert.equal(label.textContent,"Volume 51%");
+    assert.equal(calls.at(-1)[0],"volume_set");assert.equal(calls.at(-1)[1].entity_id,player.entity_id);assert.equal(calls.at(-1)[1].volume_level,.51);
+    assert.equal(await wheel(120),true);assert.equal(slider.value,"50");
+    assert.equal(await wheel(-120,{ctrlKey:true}),false);
+    assert.equal(await wheel(1,{deltaX:20}),false);
+    slider.disabled=true;assert.equal(await wheel(-120),false);slider.disabled=false;
+    assert.equal(calls.length,2);
+    slider.value="100";assert.equal(await wheel(-120),true);assert.equal(calls.length,2);
+    slider.value="0";assert.equal(await wheel(120),true);assert.equal(calls.length,2);
+    slider.value="35";await slider.onchange();assert.equal(calls.at(-1)[1].volume_level,.35);
+  }
+});
+
+test("mobile panel preserves an anchor inside the Home Assistant shadow scroll container",()=>{
+  const page={scrollTop:0}, container={scrollTop:780,scrollHeight:2400,clientHeight:600,clientTop:0,
+    getBoundingClientRect:()=>({top:50}),getRootNode:()=>({})};
+  const context={HTMLElement:class{},customElements:{get:()=>undefined,define:()=>{}},
+    document:{scrollingElement:page},getComputedStyle:node=>({overflowY:node===container?"auto":"visible"})};
+  const {capture,restore}=vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8")+
+    "\n({capture:capturePanelScroll,restore:restorePanelScroll})",context);
+  let progressTop=800;
+  const panel={screenProfile:()=>"mobile",getRootNode:()=>({host:container}),shadowRoot:{
+    querySelector:selector=>selector===".progress-card"?{getBoundingClientRect:()=>({top:progressTop-container.scrollTop+50,bottom:progressTop-container.scrollTop+250,height:200})}:null
+  }};
+  const snapshot=capture(panel);
+  assert.equal(snapshot.scroller,container);
+  assert.equal(snapshot.anchor.offset,20);
+  // A metadata refresh replaces the DOM and an earlier tile shrinks by 60px.
+  progressTop-=60;container.scrollTop=0;
+  restore(panel,snapshot);
+  assert.equal(container.scrollTop,720);
+  assert.equal(page.scrollTop,0);
+  // No automatic jump when reading from the top.
+  container.scrollTop=0;
+  const atTop=capture(panel);
+  progressTop+=100;
+  restore(panel,atTop);
+  assert.equal(container.scrollTop,0);
+  panel._tvMode=true;
+  assert.equal(capture(panel),null);
+});
+
+test("Companion keeps its previous content during automatic mobile refresh",async()=>{
+  const C=companionClass(),c=new C();
+  let resolve;
+  const data=companionFixture();
+  const hass={user:{id:"u"},states:{},callWS:async r=>{
+    if(r.position)return {year:2026,position:r.position,cover_url:null};
+    return data;
+  }};
+  c.configure(hass,"sensor.first",{year:2026,position:1999,ranking_active:true},"live",true);
+  await new Promise(r=>setImmediate(r));
+  const html=c.shadowRoot.innerHTML;
+  const next={...hass,callWS:()=>new Promise(r=>{resolve=r;})};
+  c.configure(next,"sensor.first",{year:2026,position:1998,ranking_active:true},"live",true);
+  assert.equal(c.shadowRoot.innerHTML,html);
+  resolve({...data,progress:{...data.progress,played:1}});
+  await new Promise(r=>setImmediate(r));
+  assert.match(c.shadowRoot.innerHTML,/1 \/ 2/);
+});
+
+test("recent tracks card distinguishes ranking-derived entries from recognized tracks",()=>{
+  const id="sensor.example_nowplaying_2";
+  const attrs=states[id].attributes;
+  try {
+    states[id].attributes={...attrs,recent_tracks:[
+      {position:1858,artist:"The Doobie Brothers",title:"Long Train Runnin'"},
+      {position:1859,artist:"Taylor Swift",title:"Blank Space (Taylor's Version)",inferred:true}
+    ]};
+    const html=card("recent-tracks");
+    assert.match(html,/#1859[\s\S]*Blank Space[\s\S]*Volgens ranglijst/);
+    assert.equal((html.match(/Volgens ranglijst/g)||[]).length,1);
+  } finally {states[id].attributes=attrs;}
+});
+
+test("next track highlight and facts are opt-in independently and preserve count",()=>{
+  const panel=fullscreenPanelForTest();
+  const esc=v=>String(v??"").replaceAll("<","&lt;");
+  for(const settings of [panel.validateLayout({},"desktop"),panel.validateLayout({},"mobile"),panel.validateFullscreen({})]){
+    assert.equal(settings.nextHero,"off");
+    assert.equal(settings.factsMode,"off");
+    assert.equal(settings.liveStats,"off");
+    assert.equal(settings.nextCount,5);
+  }
+  const layout=panel.validateLayout({nextHero:"on",heroCover:"off",factsMode:"compact",liveStats:"expanded",nextCount:7},"mobile");
+  const row={position:100,artist:"<test>",title:"Song",previous_position:124,position_change:24};
+  assert.match(panel.nextHeroMarkup(row,2026,layout,"sensor.test",esc,true),/Hierna op NPO Radio 2.*&lt;test>.*↑ 24/);
+  assert.doesNotMatch(panel.nextHeroMarkup(row,2026,layout,"sensor.test",esc,true),/<img/);
+  assert.equal(panel.nextHeroMarkup(row,2026,layout,"sensor.test",esc,false),"");
+  assert.equal(layout.nextCount,7);
+  const a={...row,matched:true,release_year:1980,list_year:2026,history:[{year:2025,position:124},{year:2026,position:100}],best_position:100,history_complete:false};
+  assert.match(panel.factsMarkup(a,layout,"sensor.test",esc),/Eerste bekende notering: 2025/);
+  assert.equal(panel.factsMarkup({...a,matched:false},layout,"sensor.test",esc),"");
+  assert.match(panel.liveStatsMarkup({},layout,"sensor.test",esc),/Beschikbaar bij bevestigde live notering/);
+  panel._spoilerEnabled=true;panel._spoilerKey=panel.spoilerKey();
+  assert.equal(panel.nextHeroMarkup(row,2026,layout,"sensor.test",esc,true),"");
 });

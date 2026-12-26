@@ -22,3 +22,7 @@ Vanaf v1.9.0-beta.6: open **Instellingen → Apparaten en diensten → Top 2000 
 De Top 2000-rapporten zijn samengesteld met een vaste lijst toegestane waarden: versies, editiejaar, status van de ranglijst, radio, programmering en beschikbare API-antwoorden. De rapporten bevatten geen server-URL, IP-adressen, entiteits-ID's, exacte contacttijden, ruwe foutteksten, titels/artiesten, stemlijsten, favorieten of configuratiegegevens. Ontbrekende waarden worden niet verzonnen.
 
 De integratiediagnostiek kan door Home Assistant worden aangevuld met algemene systeeminformatie. Controleer vóór delen altijd het volledige bestand en verwijder eventuele onverwachte gegevens. Er wordt niets automatisch verstuurd.
+
+### Optionele achtergrondinformatie (2.1.0-bèta)
+
+Alleen bij uitgebreide Music Facts vraagt de app openbare artiest- en titelgegevens op bij de Nederlandse of Engelse Wikipedia. Er worden geen gebruikersnamen, stemlijsten, Home Assistant-entiteiten of persoonlijke luistergegevens meegestuurd. Antwoorden worden tijdelijk in het geheugen van de server-app gecachet. De functie staat standaard uit.

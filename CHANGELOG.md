@@ -1,40 +1,51 @@
-## 2.0.0-beta.8 – Compacte bediening en serverstatus
+## 2.1.0-beta.1 – Music Facts & Insights
 
-- Compacte pictogramknoppen met toegankelijke labels in desktop-, mobiele en fullscreenweergave.
-- Servermonitoring standaard via een gekleurde statusknop met live bijgewerkt detailvenster. Kies per profiel voor statusknop, oorspronkelijke tegel of verborgen monitoring.
-- De instellingen worden opgeslagen en meegenomen bij export/import.
-- Kerstmuts blijft bij het logo op dezelfde relatieve positie in alle schermindelingen.
+- Optioneel het eerstvolgende nummer uitlichten in de bestaande lijst, inclusief instelbaar albumhoesformaat (of zonder hoes). Het gekozen aantal noteringen blijft ongewijzigd.
+- Music Facts bij Nu op de radio: bekende release- en ranglijstgegevens. In uitgebreide modus wordt een kort, eenduidig gekoppeld Wikipedia-fragment opgehaald (NL, daarna EN), met bronvermelding. Ontbrekende gegevens worden niet ingevuld.
+- Live statistieken bij Ranglijstvoortgang: artiesten, nummers die niet in de vorige editie stonden, decennia en grootste stijgers/dalers op basis van gepasseerde posities; geen gemeten luisterhistorie.
+- Insights onderscheidt debuten en terugkeerders en toont nummers met een onafgebroken notering vanaf 1999 wanneer het volledige archief beschikbaar is, plus oudste/nieuwste bekende nummers en gemiddelde leeftijd.
+- Nieuwe dashboardopties staan standaard uit, zijn afzonderlijk instelbaar per weergave en respecteren Spoilervrij.
 
-## 2.0.0-beta.7 – Compacter radioprogramma
+## 2.0.6 – Betrouwbaardere nummerherkenning
 
-- Kleinere DJ-afbeelding, compactere typografie, voortgang en uitzendtijd op één regel en een minder hoge volgende-programmaweergave. Alle bestaande informatie blijft beschikbaar.
-- Kies per desktop-, mobiel- en fullscreenprofiel tussen Normaal (origineel, standaard) en Compact. De instellingen worden bewaard en meegenomen bij export/import.
+- De officiële NPO Radio 2-playlist levert tijdens de Top 2000 ook de positie in de titel (bijvoorbeeld #1842: Waterloo Sunset). De app gebruikt die expliciete positie voor alle 2.000 nummers bij een actueel, uniek playlistitem en een volledig geladen huidige editie. Nieuws, reclame, tegenstrijdige bevestigde matches en verouderde playlistgegevens krijgen geen nieuwe positie; zonder bruikbare notering blijft de bestaande herkenning beschikbaar. De positie wordt los van de titel verwerkt, ook voor albumhoezen.
+- Prince – I Would Die For You wordt gekoppeld aan Prince & The Revolution – I Would Die 4 U wanneer de officiële ranglijst één eenduidige overeenkomst bevat. Exacte matches houden voorrang; verschillende uitvoeringen worden niet automatisch samengevoegd.
 
-## 2.0.0-beta.6 – Fullscreen en desktop op maat
+## 2.0.5 – Volledige recente noteringen en stabiel mobiel scrollen
 
-- Meer hoogte voor kleine tegels in fullscreenindelingen met drie rijen.
-- Radioprogramma, Companion, countdown en ranglijstvoortgang schalen automatisch binnen de tegel; uitklapbare Companion-instellingen blijven scrollbaar.
-- Desktop behoudt drie onafhankelijke kolommen, ook bij een eigen indeling. Kies per hoofdtegel links, midden of rechts; uitklapbare onderdelen blijven apart onderaan.
+- 'Recent afgespeeld' vult ontbrekende posities aan vanuit de officiële ranglijst zodra de live voortgang ze heeft gepasseerd. Aanvullingen krijgen het label 'Volgens ranglijst'; de waargenomen live-tijdlijn en herkenningstellers blijven ongewijzigd.
+- Taylor Swift-nummers met een ontbrekende Taylor’s Version-vermelding worden herkend als de basistitel eenduidig overeenkomt. Exacte matches houden voorrang.
+- Het mobiele Control Center bewaart de zichtbare scrollpositie bij automatische updates. De Companion behoudt de bestaande inhoud terwijl een nieuwe update wordt opgehaald.
 
-## 2.0.0-beta.5 – Companion in fullscreen
+## 2.0.4 – Companion: juiste voortgang stemlijst
 
-- Companion optioneel in fullscreen, standaard verborgen; bestaande indelingen blijven behouden.
-- Tegelvolgorde, live preview en spoilervrije modus blijven werken.
+- De Companion telt stemlijstnummers als afgespeeld zodra de bevestigde ranglijstvoortgang hun positie gepasseerd is, ook wanneer die nummers niet afzonderlijk zijn herkend. Het huidige nummer telt pas mee na bevestigde afronding. De teller blijft beschikbaar bij tijdelijke onderbrekingen; testgegevens en verstreken geplande uitzendtijden tellen niet mee. De afzonderlijke telling van herkende nummers blijft zichtbaar in de details.
 
-- Live-labels voor stemlijstnummers en favorieten, met een waarschuwing binnen vijf noteringen voor een favoriet.
-- Dagplanning filteren op stemlijst, favorieten of beide; filteren gebeurt vóór paginering.
-- Kies 0–10 extra persoonlijke vervolgnummers (standaard 3); keuze wordt per gebruiker en integratie in de browser bewaard.
-- Voortgang op basis van uniek gekoppelde stemmen, met herkende afgeronde en nog geplande nummers afzonderlijk.
+## 2.0.3 – Betere herkenning en volumebediening
 
-## 2.0.0-beta.2 – Compacte Companion
+- Artiesten met een achteraan geplaatst lidwoord (zoals Script, The) worden ook herkend als The Script. De correctie geldt voor ranglijst-, playlist- en albumhoesmatching, met behoud van de controle op unieke matches.
+- De volumeregelaar van het Control Center en de losse radiokaart is bedienbaar met het muiswiel (suggestie #20). Scroll boven de schuifregelaar om het volume in stappen van één procentpunt aan te passen; buiten de regelaar blijft scrollen normaal werken.
 
-- Compacte standaardweergave; vervolgnummers en instellingen zijn uitklapbaar.
+## 2.0.2 – Stabielere radiostream en Home in fullscreen
 
-## 2.0.0-beta.1 – Top 2000 Companion
+- Een langdurig verschil tussen ICY-radiometadata en de NPO-playlist veroorzaakt niet langer een geforceerde herverbinding. Bij een echte stream- of netwerkfout herstelt de app de verbinding automatisch.
+- De instelbare Home-knop is ook in fullscreen beschikbaar. Bij aanklikken wordt fullscreen afgesloten en opent het gekozen Home Assistant-dashboard. Zonder ingesteld dashboardpad blijft de knop verborgen.
 
-- Persoonlijke planning in het Control Center: eerstvolgend stemlijst- of favorietnummer, albumhoes, notering en officieel uurblok waar beschikbaar.
-- Dagoverzicht zonder dubbele noteringen en voortgang op basis van herkende, afgeronde nummers; geen fictieve luistertijd.
-- Afzonderlijk instelbare tegel voor desktop en mobiel; verborgen in spoilervrij en fullscreen.
+## 2.0.1 – Live ranglijst blijft zichtbaar
+
+- Het Control Center en de losse dashboardkaarten bewaren de laatst bevestigde ranglijstpositie en de volgende nummers tijdens tijdelijke onderbrekingen, ook na een herstart.
+- Bij radioprogramma, reclame of NOS Journaal wordt het laatst herkende nummer opgenomen in recent afgespeeld. Bij onbekende metadata of verbindingsverlies wordt geen afspeelstatus verzonnen.
+- AWTRIX 3 en AWTRIX NG blijven tijdens de live-uitzending een status tonen in plaats van een leeg scherm. Importeer de bijgewerkte AWTRIX-schermblueprint opnieuw en herlaad de automatiseringen.
+
+## 2.0.0 – Top 2000 Companion en een compacter Control Center
+
+- **Top 2000 Companion:** persoonlijke planning met eerstvolgend stemlijst- of favorietnummer, albumhoes, notering en officieel uurblok waar beschikbaar. Compacte tegel met uitklapbare vervolgnummers en instellingen.
+- Kies je stemlijst en favorietenlijst, stel 0–10 extra vervolgnummers in (standaard 3) en bekijk de dagtelling, gekoppelde stemmen en herkende afgeronde nummers. Dubbele noteringen tellen niet dubbel; er wordt geen persoonlijke luistertijd geregistreerd.
+- Live-labels bij nummers uit je stemlijst en favorieten, met een waarschuwing binnen vijf noteringen voor een favoriet. Filter de dagplanning op stemlijst, favorieten of beide.
+- Companion is optioneel in fullscreen (standaard uit). Desktop behoudt onafhankelijke kolommen met vrij instelbare tegelvolgorde; fullscreen schaalt radioprogramma, Companion, countdown en ranglijstvoortgang binnen de beschikbare ruimte.
+- Kies per schermprofiel Normaal of Compact voor het radioprogramma, met dezelfde inhoud. De oorspronkelijke weergave blijft standaard.
+- Compacte pictogramknoppen met toegankelijke labels op desktop, mobiel en fullscreen. Servermonitoring opent standaard via een gekleurde statusknop een live bijgewerkt detailvenster; de oorspronkelijke tegel en verbergen blijven per profiel beschikbaar.
+- De kerstmuts schaalt mee met het logo en blijft op dezelfde relatieve positie in alle weergaven. Indelingsinstellingen blijven per schermprofiel opgeslagen en exporteerbaar.
 
 ## 1.9.9
 
