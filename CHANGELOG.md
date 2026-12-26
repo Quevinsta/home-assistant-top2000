@@ -1,3 +1,11 @@
+## 2.1.0 – Music Facts & Insights
+
+- Optioneel het eerstvolgende nummer uitlichten in de bestaande lijst, inclusief instelbaar albumhoesformaat (of zonder hoes). Het gekozen aantal noteringen blijft ongewijzigd.
+- Music Facts bij Nu op de radio: bekende release- en ranglijstgegevens. In uitgebreide modus wordt een kort, eenduidig gekoppeld Wikipedia-fragment opgehaald (NL, daarna EN), met bronvermelding. Ontbrekende gegevens worden niet ingevuld.
+- Live statistieken bij Ranglijstvoortgang: artiesten, nummers die niet in de vorige editie stonden, decennia en grootste stijgers/dalers op basis van gepasseerde posities; geen gemeten luisterhistorie.
+- Insights onderscheidt debuten en terugkeerders en toont nummers met een onafgebroken notering vanaf 1999 wanneer het volledige archief beschikbaar is, plus oudste/nieuwste bekende nummers en gemiddelde leeftijd.
+- Nieuwe dashboardopties staan standaard uit, zijn afzonderlijk instelbaar per weergave en respecteren Spoilervrij.
+
 ## 2.0.6 – Betrouwbaardere nummerherkenning
 
 - De officiële NPO Radio 2-playlist levert tijdens de Top 2000 ook de positie in de titel (bijvoorbeeld #1842: Waterloo Sunset). De app gebruikt die expliciete positie voor alle 2.000 nummers bij een actueel, uniek playlistitem en een volledig geladen huidige editie. Nieuws, reclame, tegenstrijdige bevestigde matches en verouderde playlistgegevens krijgen geen nieuwe positie; zonder bruikbare notering blijft de bestaande herkenning beschikbaar. De positie wordt los van de titel verwerkt, ook voor albumhoezen.

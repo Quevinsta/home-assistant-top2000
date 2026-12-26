@@ -24,18 +24,21 @@ if __package__:
     from .playlist import URL as PLAYLIST_URL, trusted_image, parse_playlist, matching_track, active_track, broadcast_type
     from .reveal import reveal_status, import_due, excel_links, edition_changes, comparison_key
     from .live_checks import phase_at, radio_snapshot, simulation_steps, classify_stream_title, metadata_transition, settle_metadata
+    from .music_facts import background
 elif __name__ == "__main__":
     from broadcast_schedule import schedule_for, build_schedule, download_schedule, OFFICIAL_PDF_URLS
     from cover_matching import LOOKUP_VERSION, select_artwork, title_words
     from playlist import URL as PLAYLIST_URL, trusted_image, parse_playlist, matching_track, active_track, broadcast_type
     from reveal import reveal_status, import_due, excel_links, edition_changes, comparison_key
     from live_checks import phase_at, radio_snapshot, simulation_steps, classify_stream_title, metadata_transition, settle_metadata
+    from music_facts import background
 else:
     from top2000.broadcast_schedule import schedule_for, build_schedule, download_schedule, OFFICIAL_PDF_URLS
     from top2000.cover_matching import LOOKUP_VERSION, select_artwork, title_words
     from top2000.playlist import URL as PLAYLIST_URL, trusted_image, parse_playlist, matching_track, active_track, broadcast_type
     from top2000.reveal import reveal_status, import_due, excel_links, edition_changes, comparison_key
     from top2000.live_checks import phase_at, radio_snapshot, simulation_steps, classify_stream_title, metadata_transition, settle_metadata
+    from top2000.music_facts import background
 
 def lees_appversie():
     """Read the version from the same manifest Home Assistant uses."""
@@ -1216,6 +1219,9 @@ def ranking_data(artist, title, test=False, *, official_track=None):
 
     position = track["position"]
     result.update(history_for(track))
+    result["release_year"] = track.get("release_year")
+    artist_key = normalize_artist(track["artist"])
+    result["artist_edition_count"] = sum((t.get("_artist") or normalize_artist(t["artist"])) == artist_key for t in positions.values())
 
     next_track = positions.get(position - 1)
     result["next_tracks_extended"] = upcoming_rankings(position)
@@ -1531,6 +1537,7 @@ def edition_insights(edition, loaded):
     labels = {}
     decades = Counter()
     unknown = 0
+    release_years = []
     for track in sorted(loaded, key=lambda t: t["position"]):
         artist = track["_artist"]
         artists[artist] += 1
@@ -1540,6 +1547,7 @@ def edition_insights(edition, loaded):
             if not year.is_integer() or not 1900 <= year <= edition:
                 raise ValueError()
             decades[int(year) // 10 * 10] += 1
+            release_years.append((int(year), track))
         except (ValueError, TypeError, OverflowError):
             unknown += 1
     previous = history_indexes.get(edition - 1)
@@ -1564,6 +1572,31 @@ def edition_insights(edition, loaded):
         ambiguous_keys.update(key for key, ranks in previous.items() if len(ranks) > 1)
     ambiguous_current = sum(len(current.get(key, [])) for key in ambiguous_keys)
     ambiguous_previous = sum(len((previous or {}).get(key, [])) for key in ambiguous_keys)
+    # Only distinguish a debut from a return, or claim an unbroken run,
+    # if every historical edition is present and the identity is unambiguous.
+    complete_archive = all(y in history_indexes for y in range(ARCHIVE_MIN_YEAR, edition + 1))
+    by_rank = {t["position"]: t for t in loaded}
+    debuts, returns, uninterrupted = [], [], []
+    if complete_archive:
+        for item in incoming:
+            original = by_rank[item["position"]]
+            h = history_for(original, edition)
+            if h.get("history_complete"):
+                (returns if len(h["history"]) > 1 else debuts).append(item)
+        for t in loaded:
+            h = history_for(t, edition)
+            if h.get("history_complete") and len(h["history"]) == edition - ARCHIVE_MIN_YEAR + 1:
+                uninterrupted.append(dict(position=t["position"], artist=t["artist"], title=t["title"]))
+    def release_row(item):
+        year, t = item
+        return dict(position=t["position"], artist=t["artist"], title=t["title"], release_year=year)
+    extra = dict(archive_complete=complete_archive,
+                 debuts=debuts if complete_archive and previous is not None else None,
+                 returns=returns if complete_archive and previous is not None else None,
+                 uninterrupted=sorted(uninterrupted, key=lambda t:t["position"]) if complete_archive else None,
+                 oldest=release_row(min(release_years, key=lambda t:(t[0], t[1]["position"]))) if release_years else None,
+                 newest=release_row(min(release_years, key=lambda t:(-t[0], t[1]["position"]))) if release_years else None,
+                 average_age=round(edition - sum(y for y, _ in release_years)/len(release_years), 1) if release_years else None)
     return dict(year=edition, total=len(loaded), artist_count=len(artists),
                 top_artists=[dict(artist=labels[k], count=v) for k,v in sorted(artists.items(), key=lambda kv: (-kv[1], kv[0]))[:10]],
                 decades=[dict(decade=k, count=v) for k,v in sorted(decades.items())],
@@ -1573,7 +1606,7 @@ def edition_insights(edition, loaded):
                 ambiguous_current=ambiguous_current if previous is not None else None,
                 ambiguous_previous=ambiguous_previous if previous is not None else None,
                 rises=sorted(rises, key=lambda t: (-t["change"], t["position"]))[:10],
-                falls=sorted(falls, key=lambda t: (t["change"], t["position"]))[:10])
+                falls=sorted(falls, key=lambda t: (t["change"], t["position"]))[:10], **extra)
 
 
 @app.route("/insights")
@@ -1624,6 +1657,59 @@ def artist_insights(artist, editions):
     return {"artist": artist, "years": counts, "total": sum(r["count"] for r in counts),
             "unique_tracks": len(songs), "best": best,
             "tracks": sorted(songs.values(), key=lambda t: (t["best_position"], t["title"]))}
+
+
+def live_insight_stats(loaded, played, edition):
+    from collections import Counter
+    rows = [t for t in loaded if t["position"] > 2000 - played]
+    artists, decades = Counter(), Counter()
+    unknown, incoming, movements = 0, 0, []
+    previous_available = edition - 1 in history_indexes
+    for t in rows:
+        artists[normalize_artist(t["artist"])] += 1
+        try:
+            year = float(t.get("release_year"))
+            if not year.is_integer() or not 1900 <= year <= edition:
+                raise ValueError()
+            decades[int(year)//10*10] += 1
+        except (ValueError, TypeError, OverflowError):
+            unknown += 1
+        h = history_for(t, edition)
+        incoming += int(h.get("new_since_previous") is True)
+        if h.get("position_change") is not None:
+            movements.append(dict(position=t["position"], artist=t["artist"], title=t["title"], change=h["position_change"]))
+    return dict(year=edition, played=len(rows), artist_count=len(artists),
+                decades=[dict(decade=k,count=v) for k,v in sorted(decades.items())],
+                unknown_release_year=unknown, incoming=incoming if previous_available else None,
+                biggest_rise=max((t for t in movements if t["change"]>0), key=lambda t:t["change"], default=None),
+                biggest_fall=min((t for t in movements if t["change"]<0), key=lambda t:t["change"], default=None))
+
+
+@app.route("/live-insights")
+@database_lezer
+def live_insights():
+    try:
+        year, played = int(request.args["year"]), int(request.args["played"])
+    except (KeyError, ValueError):
+        return jsonify(error="Ongeldige voortgang"), 400
+    if not 0 <= played <= 2000 or year != YEAR or list_year != year or len(positions) != 2000:
+        return jsonify(error="Ranglijst niet beschikbaar"), 404
+    return jsonify(live_insight_stats(positions.values(), played, year))
+
+
+@app.route("/music-facts")
+def music_facts():
+    try:
+        year, rank = int(request.args["year"]), int(request.args["position"])
+    except (KeyError, ValueError):
+        return jsonify(error="Ongeldige notering"), 400
+    with database_lock:
+        track = positions.get(rank) if year == list_year else None
+        if not track:
+            return jsonify(error="Notering niet beschikbaar"), 404
+        artist, title = track["artist"], track["title"]
+    # External metadata must never hold the database lock or block live polling.
+    return jsonify(year=year, position=rank, article=background(artist, title))
 
 
 @app.route("/artist-insights")

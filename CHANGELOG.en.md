@@ -1,3 +1,11 @@
+## 2.1.0 – Music Facts & Insights
+
+- Optionally highlight the next track inside the existing queue with adjustable artwork size, without changing its track count.
+- Music Facts shows known release and chart history; expanded mode adds a short, unambiguously matched Wikipedia excerpt (Dutch, then English) with attribution.
+- Live statistics in Ranking Progress use passed chart positions, not measured listening history.
+- Insights adds debut and return categories, uninterrupted chart entries when the full archive is loaded, oldest/newest known tracks and average age.
+- New options are enabled separately per layout and respect spoiler-free mode. Off by default.
+
 ## 2.0.6 – More reliable track recognition
 
 - During the Top 2000, the official NPO Radio 2 playlist also supplies the position in the title (for example #1842: Waterloo Sunset). The app uses that explicit position for all 2,000 tracks when the playlist item is current and unique and the complete current edition is loaded. News, advertisements, conflicting confirmed matches and stale playlist data do not supply a new position; existing recognition remains available without a usable rank. The rank is separated from the title, including for artwork.

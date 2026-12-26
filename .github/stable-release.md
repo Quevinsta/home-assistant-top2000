@@ -1,17 +1,23 @@
-# v2.0.6
+# v2.1.0
 
-**Betrouwbaardere nummerherkenning**
+**Music Facts & Insights**
 
 ## Nederlands
 
-- De officiële NPO Radio 2-playlist levert tijdens de Top 2000 ook de positie in de titel (bijvoorbeeld #1842: Waterloo Sunset). De app gebruikt die expliciete positie voor alle 2.000 nummers bij een actueel, uniek playlistitem en een volledig geladen huidige editie. Nieuws, reclame, tegenstrijdige bevestigde matches en verouderde playlistgegevens krijgen geen nieuwe positie; zonder bruikbare notering blijft de bestaande herkenning beschikbaar. De positie wordt los van de titel verwerkt, ook voor albumhoezen.
-- Prince – I Would Die For You wordt gekoppeld aan Prince & The Revolution – I Would Die 4 U wanneer de officiële ranglijst één eenduidige overeenkomst bevat. Exacte matches houden voorrang; verschillende uitvoeringen worden niet automatisch samengevoegd.
+- Optioneel het eerstvolgende nummer uitlichten in de bestaande lijst, inclusief instelbaar albumhoesformaat (of zonder hoes). Het gekozen aantal noteringen blijft ongewijzigd.
+- Music Facts bij Nu op de radio: bekende release- en ranglijstgegevens. In uitgebreide modus wordt een kort, eenduidig gekoppeld Wikipedia-fragment opgehaald (NL, daarna EN), met bronvermelding. Ontbrekende gegevens worden niet ingevuld.
+- Live statistieken bij Ranglijstvoortgang: artiesten, nummers die niet in de vorige editie stonden, decennia en grootste stijgers/dalers op basis van gepasseerde posities; geen gemeten luisterhistorie.
+- Insights onderscheidt debuten en terugkeerders en toont nummers met een onafgebroken notering vanaf 1999 wanneer het volledige archief beschikbaar is, plus oudste/nieuwste bekende nummers en gemiddelde leeftijd.
+- Nieuwe dashboardopties staan standaard uit, zijn afzonderlijk instelbaar per weergave en respecteren Spoilervrij.
 
-Werk de app en integratie bij en herstart Home Assistant na de integratie-update.
+Werk de app en integratie bij naar 2.1.0 en herstart Home Assistant na de integratie-update. Schakel de nieuwe opties in via Bewerken in het Control Center.
 
 ## English
 
-- During the Top 2000, the official NPO Radio 2 playlist also supplies the position in the title (for example #1842: Waterloo Sunset). The app uses that explicit position for all 2,000 tracks when the playlist item is current and unique and the complete current edition is loaded. News, advertisements, conflicting confirmed matches and stale playlist data do not supply a new position; existing recognition remains available without a usable rank. The rank is separated from the title, including for artwork.
-- Prince – I Would Die For You is matched to Prince & The Revolution – I Would Die 4 U when the official ranking contains a unique equivalent. Exact matches take precedence; distinct recordings are not automatically merged.
+- Optionally highlight the next track inside the existing queue with adjustable artwork size, without changing its track count.
+- Music Facts shows known release and chart history; expanded mode adds a short, unambiguously matched Wikipedia excerpt (Dutch, then English) with attribution.
+- Live statistics in Ranking Progress use passed chart positions, not measured listening history.
+- Insights adds debut and return categories, uninterrupted chart entries when the full archive is loaded, oldest/newest known tracks and average age.
+- New options are enabled separately per layout and respect spoiler-free mode. Off by default.
 
-Update the app and integration and restart Home Assistant after updating the integration.
+Update both the app and integration to 2.1.0 and restart Home Assistant after updating the integration. Enable the new options in the Control Center's Edit menu.

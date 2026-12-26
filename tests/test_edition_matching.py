@@ -142,3 +142,35 @@ class EditionMatchingTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class MusicInsightTests(unittest.TestCase):
+    def test_debuts_returns_and_uninterrupted_need_complete_archive(self):
+        editions = {y: [row("Always", "Song", 1, 1980)] for y in range(1999, 2027)}
+        editions[2024].append(row("Returning", "Song", 2, 2000))
+        editions[2026].extend([row("Returning", "Song", 2, 2000), row("Debut", "Song", 3, 2026)])
+        scope["insight_tracks"] = editions
+        scope["history_indexes"] = {y:scope["ranking_index"](rows) for y,rows in editions.items()}
+        stats = scope["edition_insights"](2026, editions[2026])
+        self.assertEqual([x["artist"] for x in stats["debuts"]], ["Debut"])
+        self.assertEqual([x["artist"] for x in stats["returns"]], ["Returning"])
+        self.assertEqual([x["artist"] for x in stats["uninterrupted"]], ["Always"])
+        self.assertEqual(stats["oldest"]["release_year"], 1980)
+        self.assertEqual(stats["newest"]["release_year"], 2026)
+        del scope["history_indexes"][2001]
+        stats = scope["edition_insights"](2026, editions[2026])
+        self.assertIsNone(stats["debuts"])
+        self.assertIsNone(stats["uninterrupted"])
+
+    def test_live_stats_only_count_passed_positions(self):
+        nodes = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "live_insight_stats"]
+        exec(compile(ast.Module(body=nodes, type_ignores=[]), "<live insights>", "exec"), scope)
+        current = [row("One", "Passed", 2000, 1980), row("One", "Also passed", 1999, None), row("Two", "On air", 1998, 2001)]
+        previous = [row("One", "Passed", 1990, 1980)]
+        rankings(current, previous)
+        stats = scope["live_insight_stats"](current, 2, 2026)
+        self.assertEqual(stats["played"], 2)
+        self.assertEqual(stats["artist_count"], 1)
+        self.assertEqual(stats["unknown_release_year"], 1)
+        self.assertEqual(stats["decades"], [{"decade":1980,"count":1}])
+        self.assertEqual(stats["biggest_fall"]["change"], -10)
+        self.assertEqual(stats["incoming"], 1)

@@ -21,9 +21,9 @@ Follow the Top 2000 live, explore historical rankings and never miss a favorite 
 ## Features
 
 - **Live:** current rank, album artwork, DJ, radio programme, countdown, upcoming and recently played tracks, and chart progress. Official NPO positions where available.
-- **Control Center:** customize desktop, mobile and fullscreen layouts independently. Adjust tile order, size, track counts, spoiler-free mode and holiday themes.
+- **Control Center:** customize desktop, mobile and fullscreen layouts independently. Adjust tile order, size, track counts, spoiler-free mode and holiday themes. Optional next-track artwork, Music Facts and live statistics.
 - **Companion:** personal schedule and progress for voting lists and favorites, with notifications and a calendar.
-- **Insights:** ranking search, historical editions since 1999, artist statistics, risers and fallers.
+- **Insights:** ranking search, historical editions since 1999, artist statistics, risers, fallers, debuts and returns.
 - **Daily schedule:** official NPO hourly windows when available; clearly marked estimates otherwise.
 - **Home Assistant:** sixteen standalone dashboard cards, sensors, live radio via media players, AWTRIX 3/NG and automation blueprints.
 - **Server management:** official ranking imports, monitoring, safe live simulation and privacy-conscious diagnostics.

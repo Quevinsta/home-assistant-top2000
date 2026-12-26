@@ -247,6 +247,8 @@ async def async_unload_entry(hass, entry):
     vol.Required("entity_id"): str,
     vol.Optional("query", default=""): vol.All(str, vol.Length(max=120)),
     vol.Optional("insights", default=False): bool,
+    vol.Optional("live_insights", default=False): bool,
+    vol.Optional("facts_position"): vol.All(int, vol.Range(min=1, max=2000)),
     vol.Optional("day_planning", default=False): bool,
     vol.Optional("day"): vol.All(int, vol.Range(min=0, max=6)),
     vol.Optional("artist"): vol.All(str, vol.Length(min=1, max=160)),
@@ -266,7 +268,21 @@ async def websocket_ranking(hass, connection, msg):
         connection.send_error(msg["id"], "not_found", "Top 2000 niet geladen")
         return
     try:
-        if msg.get("day_planning"):
+        if msg.get("live_insights"):
+            coordinator = hass.data[DOMAIN][entry.entry_id]
+            live = (coordinator.data or {}).get("nowplaying", {})
+            year, played = live.get("list_year"), live.get("ranking_played")
+            if not live.get("ranking_active") or type(year) is not int or type(played) is not int:
+                connection.send_result(msg["id"], None)
+                return
+            result = await lees_api(async_get_clientsession(hass), entry.data["url"].rstrip("/"), "live-insights", params={"year":year, "played":played})
+        elif "facts_position" in msg:
+            if "year" not in msg:
+                raise ValueError("Editie ontbreekt")
+            result = await lees_api(async_get_clientsession(hass), entry.data["url"].rstrip("/"), "music-facts", timeout=12, params={"year":msg["year"], "position":msg["facts_position"]})
+            if result["year"] != msg["year"] or result["position"] != msg["facts_position"]:
+                raise ValueError("Onjuiste notering")
+        elif msg.get("day_planning"):
             params = {"offset": msg["offset"]}
             if "day" in msg:
                 params["day"] = msg["day"]
@@ -274,7 +290,7 @@ async def websocket_ranking(hass, connection, msg):
         elif "artist" in msg:
             result = await lees_api(async_get_clientsession(hass), entry.data["url"].rstrip("/"), "artist-insights", params={"artist": msg["artist"]})
         elif msg.get("insights"):
-            result = await lees_api(async_get_clientsession(hass), entry.data["url"].rstrip("/"), "insights", params={"year": msg["year"]} if "year" in msg else {})
+            result = await lees_api(async_get_clientsession(hass), entry.data["url"].rstrip("/"), "insights", limiet=1024*1024, params={"year": msg["year"]} if "year" in msg else {})
         else:
             result = await lees_api(async_get_clientsession(hass), entry.data["url"].rstrip("/"), "ranking", params={"q": msg["query"], "offset": msg["offset"]})
     except ClientResponseError as error:

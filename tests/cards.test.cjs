@@ -1877,3 +1877,26 @@ test("recent tracks card distinguishes ranking-derived entries from recognized t
     assert.equal((html.match(/Volgens ranglijst/g)||[]).length,1);
   } finally {states[id].attributes=attrs;}
 });
+
+test("next track highlight and facts are opt-in independently and preserve count",()=>{
+  const panel=fullscreenPanelForTest();
+  const esc=v=>String(v??"").replaceAll("<","&lt;");
+  for(const settings of [panel.validateLayout({},"desktop"),panel.validateLayout({},"mobile"),panel.validateFullscreen({})]){
+    assert.equal(settings.nextHero,"off");
+    assert.equal(settings.factsMode,"off");
+    assert.equal(settings.liveStats,"off");
+    assert.equal(settings.nextCount,5);
+  }
+  const layout=panel.validateLayout({nextHero:"on",heroCover:"off",factsMode:"compact",liveStats:"expanded",nextCount:7},"mobile");
+  const row={position:100,artist:"<test>",title:"Song",previous_position:124,position_change:24};
+  assert.match(panel.nextHeroMarkup(row,2026,layout,"sensor.test",esc,true),/Hierna op NPO Radio 2.*&lt;test>.*↑ 24/);
+  assert.doesNotMatch(panel.nextHeroMarkup(row,2026,layout,"sensor.test",esc,true),/<img/);
+  assert.equal(panel.nextHeroMarkup(row,2026,layout,"sensor.test",esc,false),"");
+  assert.equal(layout.nextCount,7);
+  const a={...row,matched:true,release_year:1980,list_year:2026,history:[{year:2025,position:124},{year:2026,position:100}],best_position:100,history_complete:false};
+  assert.match(panel.factsMarkup(a,layout,"sensor.test",esc),/Eerste bekende notering: 2025/);
+  assert.equal(panel.factsMarkup({...a,matched:false},layout,"sensor.test",esc),"");
+  assert.match(panel.liveStatsMarkup({},layout,"sensor.test",esc),/Beschikbaar bij bevestigde live notering/);
+  panel._spoilerEnabled=true;panel._spoilerKey=panel.spoilerKey();
+  assert.equal(panel.nextHeroMarkup(row,2026,layout,"sensor.test",esc,true),"");
+});
