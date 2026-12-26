@@ -18,6 +18,11 @@
 
 Follow the Top 2000 live, explore historical rankings and never miss a favorite from your voting list. Includes a dedicated Control Center, standalone dashboard cards and Home Assistant automations.
 
+<p align="center">
+  <img src="documentatie/screenshots/top2000-in-de-woonkamer.webp" width="460" alt="Top 2000 Control Center in fullscreen on an iPad alongside the live television broadcast"><br>
+  <em>Enjoying the Top 2000 at home: the live broadcast on TV and the Control Center on an iPad.</em>
+</p>
+
 ## Features
 
 - **Live:** current rank, album artwork, DJ, radio programme, countdown, upcoming and recently played tracks, and chart progress. Official NPO positions where available.
