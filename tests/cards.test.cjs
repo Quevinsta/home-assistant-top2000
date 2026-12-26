@@ -1900,3 +1900,106 @@ test("next track highlight and facts are opt-in independently and preserve count
   panel._spoilerEnabled=true;panel._spoilerKey=panel.spoilerKey();
   assert.equal(panel.nextHeroMarkup(row,2026,layout,"sensor.test",esc,true),"");
 });
+
+test("fullscreen Music Facts stay in the scrollable text column without taking artwork height",()=>{
+  const storage=new Map();
+  class Element{
+    attachShadow(){
+      let html="",copy={scrollTop:0};
+      return this.shadowRoot={
+        get innerHTML(){return html;},
+        set innerHTML(value){html=value;copy={scrollTop:0};},
+        getElementById:id=>id==="radio-toggle"?{}:null,
+        querySelector:s=>s===".brand-logo"?{addEventListener(){}}:s===".music .copy"?copy:null,
+        querySelectorAll:()=>[]
+      };
+    }
+  }
+  const panel=fullscreenPanelForTest(storage,{HTMLElement:Element,window:{}});
+  panel._panel={config:{entities:{nowplaying:"sensor.now"},festive_theme:false}};
+  const current={artist:"Example",title:"A song",matched:true,connected:true,playing_music:true,ranking_active:true,position:1526,list_year:2026,release_year:1989};
+  panel._hass={user:{id:"test"},states:{"sensor.now":{entity_id:"sensor.now",state:"ok",attributes:current}}};
+  const getMusic=()=>panel.shadowRoot.innerHTML.split('<section class="music-card">')[1].split('</section>')[0];
+  const setLayout=(profile,layout)=>storage.set(panel.layoutKey(profile),JSON.stringify(layout));
+  setLayout("desktop",{factsMode:"compact"});
+  panel.render();
+  assert.match(getMusic(),/<\/div><div class="art">[\s\S]*<\/div><\/div><div class="music-facts">/);
+  panel._tvMode=true;
+  for(const preset of ["standard","queue","artwork","compact"]){
+    setLayout("fullscreen",{...panel.fullscreenPreset(preset),factsMode:"compact"});
+    panel.render();
+    assert.match(getMusic(),/<div class="copy" tabindex="0" role="region" aria-label="Nummerinformatie">[\s\S]*<div class="music-facts">[\s\S]*Uitgebracht in 1989[\s\S]*<\/div><div class="art">/);
+    assert.equal((getMusic().match(/class="music-facts"/g)||[]).length,1);
+    assert.doesNotMatch(getMusic(),/<\/div><\/div><div class="music-facts">/);
+    assert.match(panel.shadowRoot.innerHTML,/\.tv-mode \.music \.copy\{min-height:0;max-height:100%;overflow:auto/);
+    assert.match(panel.shadowRoot.innerHTML,/\.tv-mode \.art \.rank\{[^}]*22cqw/);
+  }
+  const copy=()=>panel.shadowRoot.querySelector(".music .copy");
+  copy().scrollTop=45;
+  panel._html=null;panel.render();
+  assert.equal(copy().scrollTop,45,"same track keeps the reading position");
+  current.title="Next song";current.position=1525;
+  panel.render();
+  assert.equal(copy().scrollTop,0,"a different track starts at the top");
+  panel.toggleSpoilers();
+  assert.doesNotMatch(getMusic(),/class="music-facts"/);
+  panel.toggleSpoilers();
+  panel._tvMode=false;panel.render();
+  assert.match(getMusic(),/<\/div><div class="art">[\s\S]*<\/div><\/div><div class="music-facts">/);
+});
+
+test("vinyl artwork is opt-in per profile and only renders for the current musical track",()=>{
+  const storage=new Map();
+  class Element{
+    attachShadow(){return this.shadowRoot={innerHTML:"",getElementById:id=>id==="radio-toggle"?{}:null,querySelector:s=>s===".brand-logo"?{addEventListener(){}}:null,querySelectorAll:()=>[]};}
+  }
+  const panel=fullscreenPanelForTest(storage,{HTMLElement:Element,window:{}});
+  panel._panel={config:{entities:{nowplaying:"sensor.now"},festive_theme:false}};
+  const current={artist:"Example",title:"A song",matched:true,connected:true,playing_music:true,ranking_active:true,position:1526,list_year:2026,cover_url:"https://example.com/album.jpg",next_tracks:[{artist:"Next",title:"Next song",position:1525}]};
+  panel._hass={user:{id:"test"},states:{"sensor.now":{entity_id:"sensor.now",state:"ok",attributes:current}}};
+  const getMusic=()=>panel.shadowRoot.innerHTML.split('<section class="music-card">')[1].split('</section>')[0];
+  const setLayout=(profile,layout)=>storage.set(panel.layoutKey(profile),JSON.stringify(layout));
+  for (const profile of ["desktop","mobile","fullscreen"]){
+    assert.equal(panel.readLayout(profile).coverStyle,"standard");
+    setLayout(profile,{coverStyle:"invalid"});
+    assert.equal(panel.readLayout(profile).coverStyle,"standard");
+  }
+  setLayout("desktop",{coverStyle:"vinyl",nextHero:"on"});
+  panel.render();
+  assert.match(getMusic(),/<div class="art vinyl-art">.*<span class="vinyl-disc" aria-hidden="true"><\/span>/);
+  assert.equal((panel.shadowRoot.innerHTML.match(/class="vinyl-disc"/g)||[]).length,1);
+  panel._screenQuery={matches:true};panel.render();
+  assert.doesNotMatch(getMusic(),/class="vinyl-disc"/);
+  setLayout("mobile",{coverStyle:"vinyl"});panel.render();
+  assert.match(getMusic(),/class="vinyl-disc"/);
+  panel._tvMode=true;panel.render();
+  assert.doesNotMatch(getMusic(),/class="vinyl-disc"/);
+  for(const preset of ["standard","queue","artwork","compact"]){
+    setLayout("fullscreen",{...panel.fullscreenPreset(preset),coverStyle:"vinyl"});
+    panel.render();
+    assert.match(getMusic(),/class="vinyl-disc"/);
+    assert.equal((panel.shadowRoot.innerHTML.match(/class="vinyl-disc"/g)||[]).length,1);
+  }
+  current.playing_music=false;current.metadata_status="news";panel.render();
+  assert.doesNotMatch(getMusic(),/class="vinyl-disc"/);
+  current.playing_music=true;current.cover_url=null;panel.render();
+  assert.doesNotMatch(getMusic(),/class="vinyl-disc"/);
+  assert.match(panel.shadowRoot.innerHTML,/img\[data-cover-loaded="true"\]~\.vinyl-disc\{display:block\}/);
+});
+
+test("expanded Music Facts includes a clear safe Wikipedia read-more action and attribution",()=>{
+  const panel=fullscreenPanelForTest();
+  const esc=v=>String(v??"").replaceAll("<","&lt;").replaceAll('"',"&quot;");
+  const a={artist:"Example",title:"Title",matched:true,list_year:2026,position:100,release_year:1980};
+  const article={text:"An excerpt",url:"https://nl.wikipedia.org/wiki/Example",source:"Wikipedia (NL)"};
+  panel.optionalData=()=>({article});
+  const html=panel.factsMarkup(a,{factsMode:"expanded"},"sensor.test",esc);
+  assert.match(html,/<p class="facts-excerpt">An excerpt<\/p>/);
+  assert.match(html,/<a class="facts-read-more" target="_blank" rel="noopener noreferrer" href="https:\/\/nl.wikipedia.org\/wiki\/Example">Lees verder op Wikipedia<\/a>/);
+  assert.match(html,/Wikipedia \(NL\).*CC BY-SA/);
+  assert.doesNotMatch(panel.factsMarkup(a,{factsMode:"compact"},"sensor.test",esc),/class="facts-read-more"/);
+  article.url="https://example.com/wiki/Example";
+  assert.doesNotMatch(panel.factsMarkup(a,{factsMode:"expanded"},"sensor.test",esc),/class="facts-read-more"/);
+  panel.optionalData=()=>null;
+  assert.doesNotMatch(panel.factsMarkup(a,{factsMode:"expanded"},"sensor.test",esc),/class="facts-read-more"/);
+});

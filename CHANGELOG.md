@@ -1,3 +1,10 @@
+## 2.1.1 – Fullscreen albumhoes en Music Facts
+
+- In fullscreen staat Music Facts in de tekstkolom naast de albumhoes. Lange informatie kan binnen die kolom worden gescrold, zonder dat de hoes kleiner wordt. De leespositie blijft behouden bij updates van hetzelfde nummer en begint opnieuw bij het volgende nummer.
+- De noteringsbadge schaalt mee met de werkelijke breedte van de albumhoes, ook op tablets. Desktop- en mobiele weergaven blijven ongewijzigd.
+- Optionele albumhoesstijl met een deels uitstekende vinylplaat, uitsluitend bij Nu op de radio. Afzonderlijk instelbaar per weergave; standaard uit. De LP verschijnt alleen bij geladen albumhoezen.
+- Music Facts toont een knop Lees verder op Wikipedia bij een beschikbaar artikel, met bron- en licentievermelding. In fullscreen wordt het fragment compact weergegeven.
+
 ## 2.1.0 – Music Facts & Insights
 
 - Optioneel het eerstvolgende nummer uitlichten in de bestaande lijst, inclusief instelbaar albumhoesformaat (of zonder hoes). Het gekozen aantal noteringen blijft ongewijzigd.

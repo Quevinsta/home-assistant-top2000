@@ -1,3 +1,10 @@
+## 2.1.1 – Fullscreen artwork and Music Facts
+
+- In fullscreen, Music Facts stays in the text column alongside the artwork. Long information can be scrolled within that column without shrinking the cover. The reading position is retained on updates to the same track and resets on the next track.
+- The ranking badge scales to the actual artwork width, including tablets. Desktop and mobile views are unchanged.
+- Optional artwork style with a partially visible vinyl record, only for Now playing. Configurable per layout; off by default. The record appears only with successfully loaded artwork.
+- Music Facts displays a Read more on Wikipedia action for available articles, retaining source and licence attribution. Fullscreen excerpts are compact.
+
 ## 2.1.0 – Music Facts & Insights
 
 - Optionally highlight the next track inside the existing queue with adjustable artwork size, without changing its track count.

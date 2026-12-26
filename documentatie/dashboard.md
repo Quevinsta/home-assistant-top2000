@@ -15,3 +15,7 @@ Beide varianten vereisen de Top 2000-integratie en de standaard entiteitsnamen. 
 ## Music Facts & live statistieken (2.1.0)
 
 Via **Bewerken** kies je per weergave of het eerstvolgende nummer wordt uitgelicht, met een kleine, normale, grote of geen albumhoes. Dit nummer telt mee binnen het bestaande aantal volgende nummers. Music Facts verschijnt bij Nu op de radio, live statistieken bij Ranglijstvoortgang. Kies Uit, Compact of Uitgebreid. In uitgebreide Music Facts zoekt de server-app alleen naar de officiële artiest en titel op Wikipedia; de bron staat erbij. Live statistieken gebruiken gepasseerde ranglijstposities, niet daadwerkelijk gemeten luistergedrag. Spoilervrij verbergt deze onderdelen.
+
+In fullscreen staat Music Facts naast de albumhoes in de tekstkolom. Scroll in die kolom als de informatie niet volledig past. De gekozen hoesgrootte krijgt voorrang.
+
+Via **Bewerken → Albumhoesstijl · nu op de radio** kies je per weergave voor de gewone albumhoes of **Albumhoes met LP**. Alleen de huidige albumhoes krijgt de vinylplaat. Bij uitgebreide Music Facts opent **Lees verder op Wikipedia** het bronartikel.
