@@ -1,14 +1,19 @@
-# v2.1.0-beta.1
-**Music Facts & Insights**
+# v2.2.0-beta.1
 
-- Optioneel het eerstvolgende nummer uitlichten, met instelbaar albumhoesformaat binnen de bestaande volgende nummers.
-- Music Facts: bekende release- en ranglijstgegevens, plus optionele achtergrondinformatie met Wikipedia-bronvermelding.
-- Live statistieken op basis van gepasseerde ranglijstposities, met artiesten, decennia en grootste stijgers en dalers.
-- Uitgebreide Insights: debuten, terugkeerders, onafgebroken noteringen sinds 1999 bij een volledig archief en oudste/nieuwste bekende nummers.
-- Nieuwe opties zijn per desktop-, mobiele en fullscreenweergave instelbaar, respecteren Spoilervrij en staan standaard uit.
+**Browserplayer, recente nummerhistorie en onafhankelijke tegels**
 
-Update zowel de app als de integratie naar deze bèta. Open **Bewerken** in het Control Center om de nieuwe functies te activeren.
+## Nederlands
+
+- #22: luister op **Dit apparaat (browser)** met afspelen, stoppen, dempen en volume. Dit gebruikt de bestaande NPO-stream rechtstreeks; geen ingebouwde Sendspin-client. Vertraging kan per apparaat verschillen.
+- #23: open de historie en statistieken van recent afgespeelde nummers, ook in fullscreen.
+- #24: verplaats of verberg Nummerinformatie & historie en Artiestenstatistieken afzonderlijk. Activeer de nieuwe tegels in fullscreen via Dashboard bewerken; bestaande indelingen blijven behouden.
+
+Update de app en integratie naar deze bèta. Bestaande HACS stable-installaties blijven op v2.1.5.
 
 ## English
 
-Optional next-track artwork, Music Facts with attributed Wikipedia excerpts, live chart statistics and expanded historical Insights. All new dashboard options are off by default and independently configurable per display profile.
+- #22: play on this device (browser) with play, stop, mute and volume. Uses the existing NPO stream directly, not an embedded Sendspin client. Buffering varies by device.
+- #23: open chart history and statistics for recently played tracks, including fullscreen.
+- #24: move or hide track information & history and artist statistics independently. Enable the new fullscreen tiles via Edit dashboard; existing layouts are retained.
+
+Update the app and integration to this beta.

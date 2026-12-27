@@ -1,4 +1,34 @@
-## 2.1.0-beta.1 – Music Facts & Insights
+## 2.2.0-beta.1 – Browserplayer, historie en onafhankelijke tegels
+
+- #22: optioneel luisteren op dit apparaat via de bestaande NPO-radiostream, zonder extra mediaspeler. Afspelen, stoppen, dempen en volume; ontvangstvertraging is afhankelijk van de browser. Beschikbare Music Assistant-speakers blijven ondersteund; dit is geen ingebouwde Sendspin-client.
+- #23: recent afgespeelde nummers zijn aanklikbaar voor nummerhistorie en statistieken, ook in fullscreen. Historie wordt opgehaald op basis van de juiste editie, positie, artiest en titel. De aanduiding Volgens ranglijst blijft behouden.
+- #24: Nummerinformatie & historie en Artiestenstatistieken zijn onafhankelijke, verplaatsbare tegels. In bestaande fullscreen-indelingen zijn ze standaard verborgen om de layout te behouden; activeer ze via Dashboard bewerken. Spoilervrij wordt gerespecteerd.
+
+## 2.1.5 – Normale radio-onderbrekingen correct weergegeven
+
+- Als de NPO-playlist een normale onderbreking aangeeft en de stream tijdelijk geen bruikbare titel doorgeeft, tonen het Control Center, de losse kaart, de sensor en de AWTRIX-blueprint Radioprogramma in plaats van Nummerinformatie onbekend. Bevestigd nieuws en reclame behouden hun eigen label. De grenswaarden van zeven en vijftien minuten en de registratie van bevestigde noteringen blijven ongewijzigd.
+
+## 2.1.4 – Snellere waarschuwing bij ontbrekende NPO-metadata
+
+- Servermonitoring onderscheidt actuele NPO-metadata, radioprogramma, vertraagd (7 minuten) en vermoedelijk uitgevallen (15 minuten), gerekend vanaf de gepubliceerde eindtijd van het laatste nummer tijdens de Top 2000. Lange nummers tellen dus niet als storing. De laatste NPO-starttijd is zichtbaar; API-fouten worden direct gemeld en zonder gegevens blijft de status onbekend. De radiostreamstatus en laatst bevestigde ranglijstpositie blijven onafhankelijk. Automatisch herstel bij nieuwe metadata.
+
+## 2.1.3 – Bestand tegen NPO-metadatastoringen
+
+- Bij een mislukte playlist-opvraag of wanneer het laatste nummer meer dan tien minuten geleden eindigde, toont het Control Center een waarschuwing. Tijdens de live-editie blijft verse, eenduidig herkenbare ICY-streammetadata bruikbaar; een vastgelopen titel of onzekere match telt niet mee. De laatst bevestigde notering, recente nummers en volgende noteringen blijven behouden. Zodra de playlist weer actueel is wordt automatisch teruggeschakeld.
+- De muiswielbediening van de volumeregelaar (suggestie #20) is optioneel en staat standaard uit. De voorkeur wordt per gebruiker en browser onthouden voor het Control Center en de losse radiokaart; gewoon slepen blijft mogelijk.
+
+## 2.1.2 – Correcte Top 2000-dj’s
+
+- De app gebruikt voor de twaalf vaste tijdblokken van 25–31 december 2026 het officiële NPO-presentatieschema wanneer de programmagids afwijkt. Dit geldt ook voor de volgende dj, de losse kaarten en Home Assistant-sensoren. Buiten de bevestigde tijdblokken blijft de reguliere programma-API leidend.
+
+## 2.1.1 – Fullscreen albumhoes en Music Facts
+
+- In fullscreen staat Music Facts in de tekstkolom naast de albumhoes. Lange informatie kan binnen die kolom worden gescrold, zonder dat de hoes kleiner wordt. De leespositie blijft behouden bij updates van hetzelfde nummer en begint opnieuw bij het volgende nummer.
+- De noteringsbadge schaalt mee met de werkelijke breedte van de albumhoes, ook op tablets. Desktop- en mobiele weergaven blijven ongewijzigd.
+- Optionele albumhoesstijl met een deels uitstekende vinylplaat, uitsluitend bij Nu op de radio. Afzonderlijk instelbaar per weergave; standaard uit. De LP verschijnt alleen bij geladen albumhoezen.
+- Music Facts toont een knop Lees verder op Wikipedia bij een beschikbaar artikel, met bron- en licentievermelding. In fullscreen wordt het fragment compact weergegeven.
+
+## 2.1.0 – Music Facts & Insights
 
 - Optioneel het eerstvolgende nummer uitlichten in de bestaande lijst, inclusief instelbaar albumhoesformaat (of zonder hoes). Het gekozen aantal noteringen blijft ongewijzigd.
 - Music Facts bij Nu op de radio: bekende release- en ranglijstgegevens. In uitgebreide modus wordt een kort, eenduidig gekoppeld Wikipedia-fragment opgehaald (NL, daarna EN), met bronvermelding. Ontbrekende gegevens worden niet ingevuld.

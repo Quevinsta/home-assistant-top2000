@@ -20,6 +20,7 @@ def track_from_live(live):
     if (live.get("phase") != "live" or live.get("mode") != "live"
             or any(live.get(flag) is not True for flag in
                    ("ranking_active", "connected", "matched", "playing_music"))
+            or (live.get("playlist_delayed") is True and live.get("match_method") == "fuzzy")
             or live.get("year") != year or type(year) is not int
             or type(rank) is not int or not 1 <= rank <= 2000
             or any(not isinstance(live.get(k), str) or not live[k].strip()
@@ -91,7 +92,8 @@ def advance(state, live, observed_at=None):
         # Unknown metadata and disconnected streams cannot prove completion.
         if (same_live_edition(live, current) and live.get("connected") is True
                 and live.get("playing_music") is False
-                and live.get("metadata_status") in {"program", "news", "advertisement"}):
+                and live.get("metadata_status") in {"program", "news", "advertisement"}
+                and not (live.get("playlist_delayed") is True and live.get("metadata_status") == "program")):
             return {**state, "intermission": True}
         return state
     if current and (track["year"], track["position"]) == (current["year"], current["position"]):

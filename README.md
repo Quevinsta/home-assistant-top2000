@@ -18,12 +18,17 @@
 
 Volg de Top 2000 live, ontdek historische noteringen en mis geen nummer uit je eigen stemlijst. Met een eigen Control Center, afzonderlijke dashboardkaarten en automatiseringen voor Home Assistant.
 
+<p align="center">
+  <img src="documentatie/screenshots/top2000-in-de-woonkamer.webp" width="460" alt="Top 2000 Control Center in fullscreen op een iPad naast de live-uitzending op televisie"><br>
+  <em>De Top 2000 in de woonkamer: de live-uitzending op tv en het Control Center op de iPad.</em>
+</p>
+
 ## Functies
 
 - **Live:** huidige notering, albumhoes, dj, radioprogramma, countdown, volgende en recent afgespeelde nummers en ranglijstvoortgang. Officiële NPO-noteringen waar beschikbaar.
-- **Control Center:** personaliseer desktop, mobiel en fullscreen onafhankelijk. Pas tegelvolgorde, formaat, aantal nummers, spoilervrije modus en feestdagenthema’s aan.
+- **Control Center:** personaliseer desktop, mobiel en fullscreen onafhankelijk. Pas tegelvolgorde, formaat, aantal nummers, spoilervrije modus en feestdagenthema’s aan. Optioneel: eerstvolgend nummer met albumhoes, Music Facts en live statistieken.
 - **Companion:** persoonlijke planning en voortgang van je stemlijst en favorieten, met meldingen en kalender.
-- **Insights:** zoek in de ranglijst, bekijk historische edities vanaf 1999, artiestenstatistieken, stijgers en dalers.
+- **Insights:** zoek in de ranglijst, bekijk historische edities vanaf 1999, artiestenstatistieken, stijgers, dalers, debuten en terugkeerders.
 - **Dagplanning:** officiële NPO-uurblokken waar beschikbaar; anders herkenbare schattingen.
 - **Home Assistant:** zestien losse dashboardkaarten, sensoren, live radio via mediaspelers, AWTRIX 3/NG en automatiseringsblueprints.
 - **Serverbeheer:** officiële lijsten importeren, monitoring, veilige live-simulatie en privacyvriendelijke diagnostiek.

@@ -57,4 +57,39 @@ def broadcast_type(current):
     kind = current.get("metadata_status")
     if kind in {"news", "advertisement", "program", "music"}:
         return kind
+    # The display can show a normal programme break even if ICY is silent.
+    # Do not change metadata_status: history requires an actual observation.
+    if (kind in {"unknown", None} and current.get("playing_music") is False
+            and current.get("playlist_state") == "program"
+            and current.get("playlist_delayed") is False):
+        return "program"
     return "unknown"
+
+
+# Long gaps between songs (news, ads, presenter links) are normal. A successful
+# HTTP response can nevertheless contain only old tracks.
+PLAYLIST_GAP_GRACE = timedelta(minutes=10)
+ICY_OUTAGE_MAX_AGE = timedelta(minutes=15)
+# Measure silence after the expected track end, not the start or an HTTP heartbeat.
+LIVE_PLAYLIST_GAP_GRACE = timedelta(minutes=7)
+PLAYLIST_OUTAGE_GRACE = timedelta(minutes=15)
+
+
+def playlist_status(rows, failure, now, *, live=False):
+    """Report source-data freshness, not the age of the HTTP response."""
+    started = [row for row in rows if row["start"] <= now]
+    latest = max(started, key=lambda row: row["start"], default=None)
+    grace = LIVE_PLAYLIST_GAP_GRACE if live else PLAYLIST_GAP_GRACE
+    delayed = bool(failure) or latest is None or now >= latest["end"] + grace
+    return delayed, latest
+
+
+def fresh_icy_during_outage(current, now):
+    """A stream heartbeat does not prove that the song metadata has changed."""
+    try:
+        updated = datetime.fromisoformat(current.get("last_updated"))
+        if updated.tzinfo is None:
+            return False
+        return -timedelta(seconds=5) <= now - updated <= ICY_OUTAGE_MAX_AGE
+    except (TypeError, ValueError, OverflowError):
+        return False

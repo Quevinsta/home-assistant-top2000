@@ -23,6 +23,6 @@ The reports use a fixed allowlist of technical fields: versions, edition, rankin
 
 Home Assistant may add general system information to its integration diagnostic file. Always review the entire download before sharing and remove unexpected information. Nothing is sent automatically.
 
-### Optional background information (2.1.0 beta)
+### Optional background information (2.1.0)
 
 Only expanded Music Facts queries Dutch or English Wikipedia using public artist and track titles. No usernames, voting lists, Home Assistant entities or personal listening data are sent. Responses are temporarily cached in server memory. The feature is off by default.

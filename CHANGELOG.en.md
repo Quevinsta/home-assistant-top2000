@@ -1,4 +1,34 @@
-## 2.1.0-beta.1 – Music Facts & Insights
+## 2.2.0-beta.1 – Browser player, recent history and independent tiles
+
+- #22: optional playback on this device using the existing NPO radio stream without an extra media player. Play, stop, mute and volume; buffering depends on the browser. Existing Music Assistant players remain supported; this is not an embedded Sendspin client.
+- #23: open recently played tracks for chart history and statistics, including fullscreen. History is resolved using the correct edition, position, artist and title. Ranking-derived entries remain labelled.
+- #24: track information & history and artist statistics are independently movable tiles. Existing fullscreen layouts keep the new tiles hidden by default; enable them in Edit dashboard. Spoiler-free mode is respected.
+
+## 2.1.5 – Correct display of normal radio breaks
+
+- When the NPO playlist indicates a normal break and the stream temporarily provides no usable title, the Control Center, standalone card, sensor and AWTRIX blueprint display Radio programme instead of Track information unknown. Confirmed news and advertisements retain their labels. The seven- and fifteen-minute thresholds and confirmed ranking history remain unchanged.
+
+## 2.1.4 – Earlier warning for missing NPO metadata
+
+- Server monitoring distinguishes current NPO metadata, radio programme, delayed (7 minutes) and likely unavailable (15 minutes), measured from the published end of the last track during the Top 2000. Long tracks therefore do not count as outages. The latest NPO start time is visible; API errors are reported immediately and missing data remains unknown. The radio stream status and last confirmed chart position remain independent, with automatic recovery on new metadata.
+
+## 2.1.3 – Resilience to NPO metadata outages
+
+- The Control Center warns when playlist retrieval fails or the last track ended over ten minutes ago. During the live edition, fresh, uniquely matched ICY metadata remains usable; a frozen title or uncertain match does not advance the ranking. The last confirmed position, recent tracks and upcoming rankings remain available. Recovery is automatic when the playlist becomes current again.
+- Mouse-wheel volume control (suggestion #20) is optional and disabled by default. The preference is remembered per user and browser for the Control Center and standalone radio card; dragging the slider still works.
+
+## 2.1.2 – Correct Top 2000 presenters
+
+- For the twelve daily slots of 25–31 December 2026, the app uses the official NPO presenter schedule if the programme guide disagrees. This also applies to the next presenter, standalone cards and Home Assistant sensors. Outside the confirmed slots the regular programme API remains authoritative.
+
+## 2.1.1 – Fullscreen artwork and Music Facts
+
+- In fullscreen, Music Facts stays in the text column alongside the artwork. Long information can be scrolled within that column without shrinking the cover. The reading position is retained on updates to the same track and resets on the next track.
+- The ranking badge scales to the actual artwork width, including tablets. Desktop and mobile views are unchanged.
+- Optional artwork style with a partially visible vinyl record, only for Now playing. Configurable per layout; off by default. The record appears only with successfully loaded artwork.
+- Music Facts displays a Read more on Wikipedia action for available articles, retaining source and licence attribution. Fullscreen excerpts are compact.
+
+## 2.1.0 – Music Facts & Insights
 
 - Optionally highlight the next track inside the existing queue with adjustable artwork size, without changing its track count.
 - Music Facts shows known release and chart history; expanded mode adds a short, unambiguously matched Wikipedia excerpt (Dutch, then English) with attribution.

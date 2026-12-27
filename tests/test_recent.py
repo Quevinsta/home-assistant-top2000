@@ -230,3 +230,14 @@ class ListeningSummaryTests(unittest.TestCase):
         self.assertEqual(recent.listening_summary(state,votes,2025), {"v":0})
         favorites = [{"id":"f","items":[{"artist":"Artist","title":""},{"artist":"Artist","title":"100"}]}]
         self.assertEqual(recent.listening_summary(state,favorites,2026,favorites=True), {"f":1})
+
+class MetadataOutageTests(unittest.TestCase):
+    def test_delayed_program_and_fuzzy_match_do_not_advance(self):
+        first = recent.advance(None, live(100))
+        gap = live(None, playing_music=False, matched=False, metadata_status="program", playlist_delayed=True)
+        self.assertEqual(recent.advance(first, gap), first)
+        guess = live(99, playlist_delayed=True, match_method="fuzzy")
+        self.assertEqual(recent.advance(first, guess), first)
+        actual = recent.advance(first, live(98, playlist_delayed=True, match_method="exact"))
+        self.assertEqual(actual["current"]["position"], 98)
+        self.assertEqual([x["position"] for x in actual["timeline"]], [98,100])

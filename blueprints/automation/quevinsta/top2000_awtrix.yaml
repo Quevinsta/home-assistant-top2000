@@ -167,7 +167,10 @@ actions:
         {%- set status = state_attr(np, 'metadata_status') -%}
         {%- set live_detail = 'GEEN VERBINDING' if not has_value(np) or state_attr(np, 'connected') != true else
             'NOS JOURNAAL' if status == 'news' else 'RECLAME' if status == 'advertisement' else
-            'RADIOPROGRAMMA' if status == 'program' else
+            'RADIOPROGRAMMA' if (status == 'program' or (status == 'unknown'
+              and state_attr(np, 'playing_music') == false
+              and state_attr(np, 'playlist_state') == 'program'
+              and state_attr(np, 'playlist_delayed') == false)) else
             artist ~ ' - ' ~ title if state_attr(np, 'playing_music') == true and artist and title else
             'NUMMERINFORMATIE ONBEKEND' -%}
         {%- if valid or countdown_visible or live_visible -%}

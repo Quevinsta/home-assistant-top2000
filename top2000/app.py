@@ -21,24 +21,27 @@ from zoneinfo import ZoneInfo
 if __package__:
     from .broadcast_schedule import schedule_for, build_schedule, download_schedule, OFFICIAL_PDF_URLS
     from .cover_matching import LOOKUP_VERSION, select_artwork, title_words
-    from .playlist import URL as PLAYLIST_URL, trusted_image, parse_playlist, matching_track, active_track, broadcast_type
+    from .playlist import URL as PLAYLIST_URL, trusted_image, parse_playlist, matching_track, active_track, broadcast_type, playlist_status, fresh_icy_during_outage, LIVE_PLAYLIST_GAP_GRACE, PLAYLIST_OUTAGE_GRACE
     from .reveal import reveal_status, import_due, excel_links, edition_changes, comparison_key
     from .live_checks import phase_at, radio_snapshot, simulation_steps, classify_stream_title, metadata_transition, settle_metadata
     from .music_facts import background
+    from .presenters import official_presenter
 elif __name__ == "__main__":
     from broadcast_schedule import schedule_for, build_schedule, download_schedule, OFFICIAL_PDF_URLS
     from cover_matching import LOOKUP_VERSION, select_artwork, title_words
-    from playlist import URL as PLAYLIST_URL, trusted_image, parse_playlist, matching_track, active_track, broadcast_type
+    from playlist import URL as PLAYLIST_URL, trusted_image, parse_playlist, matching_track, active_track, broadcast_type, playlist_status, fresh_icy_during_outage, LIVE_PLAYLIST_GAP_GRACE, PLAYLIST_OUTAGE_GRACE
     from reveal import reveal_status, import_due, excel_links, edition_changes, comparison_key
     from live_checks import phase_at, radio_snapshot, simulation_steps, classify_stream_title, metadata_transition, settle_metadata
     from music_facts import background
+    from presenters import official_presenter
 else:
     from top2000.broadcast_schedule import schedule_for, build_schedule, download_schedule, OFFICIAL_PDF_URLS
     from top2000.cover_matching import LOOKUP_VERSION, select_artwork, title_words
-    from top2000.playlist import URL as PLAYLIST_URL, trusted_image, parse_playlist, matching_track, active_track, broadcast_type
+    from top2000.playlist import URL as PLAYLIST_URL, trusted_image, parse_playlist, matching_track, active_track, broadcast_type, playlist_status, fresh_icy_during_outage, LIVE_PLAYLIST_GAP_GRACE, PLAYLIST_OUTAGE_GRACE
     from top2000.reveal import reveal_status, import_due, excel_links, edition_changes, comparison_key
     from top2000.live_checks import phase_at, radio_snapshot, simulation_steps, classify_stream_title, metadata_transition, settle_metadata
     from top2000.music_facts import background
+    from top2000.presenters import official_presenter
 
 def lees_appversie():
     """Read the version from the same manifest Home Assistant uses."""
@@ -430,7 +433,10 @@ def playlist_worker():
 
 def playlist_snapshot():
     with playlist_lock:
-        return list(playlist_rows) if time.time() - playlist_updated <= 90 else [], playlist_error
+        # Keep the last known rows for stale-title detection. A failed or old
+        # fetch is explicitly marked, so cached rows cannot become live tracks.
+        expired = time.time() - playlist_updated > 90
+        return list(playlist_rows), playlist_error or ("StaleFetch" if expired else None)
 
 def npo_cover(artist, title):
     rows, _ = playlist_snapshot()
@@ -1051,7 +1057,8 @@ def radio_monitor():
                     # stream can differ in timing or naming, even for long tracks.
                     # Disagreement is diagnostic, not a transport failure.
                     snapshot = get_radio()
-                    active = active_track(playlist_snapshot()[0], datetime.now(TZ))
+                    rows, failure = playlist_snapshot()
+                    active = active_track(rows, datetime.now(TZ)) if not failure else None
                     mismatch = (active and snapshot.get("playing_music") and
                                 snapshot.get("metadata_status") == "music" and
                                 (normalize_artist(active["artist"]), normalize(active["title"])) !=
@@ -1180,7 +1187,7 @@ def preceding_rankings(position):
 
 
 @database_lezer
-def ranking_data(artist, title, test=False, *, official_track=None):
+def ranking_data(artist, title, test=False, *, official_track=None, require_confirmed=False):
 
     if artist and title:
         artist, title = repair_metadata(artist, title)
@@ -1189,6 +1196,8 @@ def ranking_data(artist, title, test=False, *, official_track=None):
         track, confidence, method = official_track, 100.0, "npo_position"
     else:
         track, confidence, method = find_track(artist, title)
+        if require_confirmed and method == "fuzzy":
+            track, confidence, method = None, None, None
 
     active = (
         list_year == YEAR
@@ -1289,7 +1298,7 @@ def parse_schedule(payload):
         if end <= start:
             continue
         result.append(dict(start=start, end=end, name=item['title'].strip(),
-                           dj=presenter_names(item.get('presenters')),
+                           dj=official_presenter(start, end, item['title'], presenter_names(item.get('presenters'))),
                            image=item.get('image_url_200x200') or item.get('image_url')))
     if not result:
         raise ValueError('Lege programmering')
@@ -1366,14 +1375,43 @@ def home():
     })
 
 
+def live_playlist_status(rows, failure, now):
+    # Source health is independent of audio transport and ICY recognition.
+    # An expected long track stays current until its published end.
+    delayed, latest = playlist_status(rows, failure, now, live=START <= now < END)
+    active = not delayed and active_track(rows, now) is not None
+    if latest is None:
+        state = "unknown"
+    elif now >= latest["end"] + PLAYLIST_OUTAGE_GRACE:
+        state = "outage"
+    elif delayed:
+        state = "delayed"
+    elif active:
+        state = "current"
+    elif now >= latest["end"]:
+        state = "program"
+    else:
+        state = "unknown"  # Ambiguous overlapping rows.
+    return {
+        "playlist_state": state,
+        "playlist_delayed": delayed,
+        "playlist_active": active,
+        "playlist_last_track_start": latest["start"].isoformat() if latest else None,
+        "playlist_last_track_end": latest["end"].isoformat() if latest else None,
+    }, latest
+
+
 @app.route("/health")
 @database_lezer
 def health():
 
     current = get_radio()
+    rows, failure = playlist_snapshot()
+    playlist, _ = live_playlist_status(rows, failure, datetime.now(TZ))
 
     return jsonify({
         "status": "healthy",
+        **playlist,
         "app_version": APP_VERSION,
         "ranking_search": True,
         "radio_connected": current["connected"],
@@ -1399,7 +1437,31 @@ def resolve_live_metadata(current, rows, playlist_failure, now):
     """
     current = dict(current)
     current.setdefault("metadata_source", "icy")
-    active = active_track(rows, now) if not playlist_failure else None
+    playlist, latest = live_playlist_status(rows, playlist_failure, now)
+    current.update(playlist)
+    delayed = playlist["playlist_delayed"]
+    active = active_track(rows, now) if not delayed else None
+    # In a live edition, generic programme markers during an outage cannot
+    # establish that a song ended. An unchanged ICY title cannot either.
+    if delayed and START <= now < END and current.get("connected"):
+        stale = not fresh_icy_during_outage(current, now)
+        if latest and current.get("playing_music") and now >= latest["end"] + LIVE_PLAYLIST_GAP_GRACE:
+            # Reconnecting may re-deliver the old title with a new timestamp.
+            stale = stale or (normalize_artist(current.get("artist")) == normalize_artist(latest["artist"])
+                              and normalize(current.get("title")) == normalize(latest["title"]))
+        if stale or current.get("metadata_status") in {"program", "transition", "unknown"}:
+            current.update(artist=None, title=None, playing_music=False,
+                           metadata_status="unknown", metadata_source="unavailable")
+    # When the playlist recovers, an old unchanged ICY title must not veto an
+    # actually current playlist entry forever. Keep normal short disagreements.
+    if active and START <= now < END and current.get("connected"):
+        stale = bool(current.get("last_updated")) and not fresh_icy_during_outage(current, now)
+        if current.get("playing_music"):
+            old_row = matching_track(rows, current.get("artist"), current.get("title"), normalize_artist, normalize)
+            stale = stale or (old_row is not None and now >= old_row["end"] + LIVE_PLAYLIST_GAP_GRACE)
+        if stale:
+            current.update(artist=None, title=None, playing_music=False,
+                           metadata_status="unknown", metadata_source="unavailable")
     official = None
     artwork = None
     kind = current.get("metadata_status")
@@ -1444,7 +1506,7 @@ def nowplaying():
     current, official, official_artwork = resolve_live_metadata(
         get_radio(), rows, playlist_failure, datetime.now(TZ))
     current["broadcast_type"] = broadcast_type(current)
-    current["playlist_available"] = bool(rows)
+    current["playlist_available"] = bool(rows) and not playlist_failure
     current["playlist_error"] = playlist_failure
     if list_year == YEAR and phase() == "countdown" and len(positions) == 2000:
         if datetime.now(TZ) >= START - timedelta(minutes=30):
@@ -1464,7 +1526,8 @@ def nowplaying():
         **ranking_data(
             current["artist"],
             current["title"],
-            official_track=official
+            official_track=official,
+            require_confirmed=current["playlist_delayed"] and phase() == "live"
         ),
         "year": YEAR,
         "phase": phase(),
@@ -1502,7 +1565,8 @@ def estimate_anchor():
     current, official, _ = resolve_live_metadata(get_radio(), rows, playlist_failure, now)
     if now >= END or not current.get("connected") or not current.get("playing_music"):
         return now, None
-    match = ranking_data(current.get("artist"), current.get("title"), official_track=official)
+    match = ranking_data(current.get("artist"), current.get("title"), official_track=official,
+                         require_confirmed=current["playlist_delayed"])
     return now, match.get("position")
 
 

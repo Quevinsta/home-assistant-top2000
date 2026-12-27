@@ -54,7 +54,10 @@ class Top2000Sensor(CoordinatorEntity, SensorEntity):
         if self.pad == "program":
             return "Actief" if data.get("program_available") else "Niet beschikbaar"
         if self.pad == "nowplaying" and not data.get("playing_music"):
-            return {"unknown": "Nummerinformatie onbekend", "advertisement": "Reclame", "news": "NOS Journaal"}.get(data.get("metadata_status"), "Radioprogramma") if data.get("connected") else "Offline"
+            status = data.get("metadata_status")
+            if status == "unknown" and data.get("playlist_state") == "program" and data.get("playlist_delayed") is False:
+                status = "program"
+            return {"unknown": "Nummerinformatie onbekend", "advertisement": "Reclame", "news": "NOS Journaal"}.get(status, "Radioprogramma") if data.get("connected") else "Offline"
         return (str(data.get("artist") or "") + " - " + str(data.get("title") or ""))[:255]
 
     @property

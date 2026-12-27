@@ -23,6 +23,6 @@ De Top 2000-rapporten zijn samengesteld met een vaste lijst toegestane waarden: 
 
 De integratiediagnostiek kan door Home Assistant worden aangevuld met algemene systeeminformatie. Controleer vóór delen altijd het volledige bestand en verwijder eventuele onverwachte gegevens. Er wordt niets automatisch verstuurd.
 
-### Optionele achtergrondinformatie (2.1.0-bèta)
+### Optionele achtergrondinformatie (2.1.0)
 
 Alleen bij uitgebreide Music Facts vraagt de app openbare artiest- en titelgegevens op bij de Nederlandse of Engelse Wikipedia. Er worden geen gebruikersnamen, stemlijsten, Home Assistant-entiteiten of persoonlijke luistergegevens meegestuurd. Antwoorden worden tijdelijk in het geheugen van de server-app gecachet. De functie staat standaard uit.
