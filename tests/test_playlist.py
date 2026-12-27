@@ -46,6 +46,20 @@ class PlaylistTests(unittest.TestCase):
         self.assertEqual(broadcast_type({"connected": False,"metadata_status":"news"}), "unknown")
         self.assertEqual(broadcast_type({"connected": True,"metadata_status":"transition"}), "unknown")
 
+    def test_unknown_icy_in_normal_playlist_break_is_displayed_as_programme(self):
+        state = dict(connected=True, playing_music=False, metadata_status="unknown",
+                     playlist_state="program", playlist_delayed=False)
+        self.assertEqual(broadcast_type(state), "program")
+        self.assertEqual(state["metadata_status"], "unknown")
+        for update in (dict(playlist_state="delayed", playlist_delayed=True),
+                       dict(playlist_state="outage", playlist_delayed=True),
+                       dict(playlist_state="unknown"), dict(connected=False),
+                       dict(playing_music=True), dict(metadata_status="transition")):
+            self.assertEqual(broadcast_type(dict(state, **update)), "unknown")
+        self.assertEqual(broadcast_type(dict(state, metadata_status="news")), "news")
+        self.assertEqual(broadcast_type(dict(state, metadata_status="advertisement")), "advertisement")
+
+
     def test_playlist_data_age_not_http_age(self):
         from datetime import timedelta
         from top2000.playlist import playlist_status

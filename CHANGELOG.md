@@ -1,3 +1,7 @@
+## 2.1.5 – Normale radio-onderbrekingen correct weergegeven
+
+- Als de NPO-playlist een normale onderbreking aangeeft en de stream tijdelijk geen bruikbare titel doorgeeft, tonen het Control Center, de losse kaart, de sensor en de AWTRIX-blueprint Radioprogramma in plaats van Nummerinformatie onbekend. Bevestigd nieuws en reclame behouden hun eigen label. De grenswaarden van zeven en vijftien minuten en de registratie van bevestigde noteringen blijven ongewijzigd.
+
 ## 2.1.4 – Snellere waarschuwing bij ontbrekende NPO-metadata
 
 - Servermonitoring onderscheidt actuele NPO-metadata, radioprogramma, vertraagd (7 minuten) en vermoedelijk uitgevallen (15 minuten), gerekend vanaf de gepubliceerde eindtijd van het laatste nummer tijdens de Top 2000. Lange nummers tellen dus niet als storing. De laatste NPO-starttijd is zichtbaar; API-fouten worden direct gemeld en zonder gegevens blijft de status onbekend. De radiostreamstatus en laatst bevestigde ranglijstpositie blijven onafhankelijk. Automatisch herstel bij nieuwe metadata.

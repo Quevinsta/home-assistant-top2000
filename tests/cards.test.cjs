@@ -782,6 +782,11 @@ test("explicit advertising and news replace album artwork in Now Playing",()=>{
     assert.match(c.shadowRoot.innerHTML,new RegExp('class="broadcast-tile"[^>]*><strong>'+brand+'</strong>'));
     assert.doesNotMatch(c.shadowRoot.innerHTML,/data-cover-source=/);
   }
+  for(const [playlist_state,playlist_delayed,label] of [["program",false,"Radioprogramma"],["delayed",true,"Nummerinformatie onbekend"],["outage",true,"Nummerinformatie onbekend"]]){
+    c.hass={states:{[id]:{entity_id:id,state:"ok",attributes:{connected:true,playing_music:false,metadata_status:"unknown",playlist_state,playlist_delayed,top2000_role:"nowplaying"}}}};
+    assert.match(c.shadowRoot.innerHTML,new RegExp("<h2>"+label+"</h2>"));
+    assert.doesNotMatch(c.shadowRoot.innerHTML,/class="broadcast-tile"/);
+  }
   c.hass={states:{[id]:{entity_id:id,state:"ok",attributes:{connected:true,playing_music:true,artist:"Artist",title:"Reclame",metadata_status:"music",top2000_role:"nowplaying"}}}};
   assert.match(c.shadowRoot.innerHTML,/<h2>Artist<\/h2>/);
   assert.doesNotMatch(c.shadowRoot.innerHTML,/class="broadcast-tile"/);
@@ -1782,6 +1787,13 @@ test("live radio intermission preserves progress and queue without showing a cur
     assert.match(html,/<strong>11<\/strong><small>Afgespeeld/);
     assert.match(html,/Next Artist/);
     assert.doesNotMatch(html,/<span class="rank">#1990/);
+    for(const [playlist_state,playlist_delayed,label] of [["program",false,"Radioprogramma"],["delayed",true,"Nummerinformatie onbekend"],["outage",true,"Nummerinformatie onbekend"]]){
+      panel.hass={states:{"sensor.now":{entity_id:"sensor.now",state:"ok",attributes:{...attrs,metadata_status:"unknown",playlist_state,playlist_delayed}}}};
+      assert.match(panel.shadowRoot.innerHTML,new RegExp("<h2>"+label+"</h2>"));
+      assert.match(panel.shadowRoot.innerHTML,/Next Artist/);
+      assert.doesNotMatch(panel.shadowRoot.innerHTML,/<span class="rank">#1990/);
+    }
+
   }
 });
 

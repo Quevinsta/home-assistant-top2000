@@ -197,6 +197,28 @@ class PlaylistRankingTests(unittest.TestCase):
         self.assertEqual(payload["playlist_state"], "outage")
         self.assertEqual(payload["playlist_last_track_start"], start.isoformat())
 
+    def test_hourly_programme_break_with_unknown_icy_is_display_only(self):
+        end = server.START + timedelta(days=2, hours=16, minutes=59)
+        now = end + timedelta(minutes=4)
+        rows = [dict(self.playlist()[0], start=end-timedelta(minutes=4), end=end)]
+        marker = dict(self.radio, playing_music=False, metadata_status="unknown",
+                      artist=None, title=None, last_contact=now.isoformat())
+        current, official, _ = server.resolve_live_metadata(marker, rows, None, now)
+        self.assertEqual(current["playlist_state"], "program")
+        self.assertEqual(server.broadcast_type(current), "program")
+        self.assertEqual(current["metadata_status"], "unknown")
+        self.assertFalse(current["playing_music"])
+        self.assertIsNone(official)
+        for minutes in (7, 15):
+            current, official, _ = server.resolve_live_metadata(marker, rows, None, end+timedelta(minutes=minutes))
+            self.assertEqual(server.broadcast_type(current), "unknown")
+            self.assertIsNone(official)
+        # New official music metadata restores recognition immediately.
+        recovered = [dict(rows[0], start=now, end=now+timedelta(minutes=4))]
+        current, official, _ = server.resolve_live_metadata(marker, recovered, None, now)
+        self.assertEqual(server.broadcast_type(current), "music")
+        self.assertIsNotNone(official)
+
     def test_no_fuzzy_rank_during_outage(self):
         with patch.object(server, "find_track", return_value=(self.positions[1842], 96, "fuzzy")):
             result = server.ranking_data("Artist", "Song", require_confirmed=True)

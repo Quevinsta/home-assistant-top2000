@@ -57,6 +57,12 @@ def broadcast_type(current):
     kind = current.get("metadata_status")
     if kind in {"news", "advertisement", "program", "music"}:
         return kind
+    # The display can show a normal programme break even if ICY is silent.
+    # Do not change metadata_status: history requires an actual observation.
+    if (kind in {"unknown", None} and current.get("playing_music") is False
+            and current.get("playlist_state") == "program"
+            and current.get("playlist_delayed") is False):
+        return "program"
     return "unknown"
 
 

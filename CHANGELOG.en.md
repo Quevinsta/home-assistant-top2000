@@ -1,3 +1,7 @@
+## 2.1.5 – Correct display of normal radio breaks
+
+- When the NPO playlist indicates a normal break and the stream temporarily provides no usable title, the Control Center, standalone card, sensor and AWTRIX blueprint display Radio programme instead of Track information unknown. Confirmed news and advertisements retain their labels. The seven- and fifteen-minute thresholds and confirmed ranking history remain unchanged.
+
 ## 2.1.4 – Earlier warning for missing NPO metadata
 
 - Server monitoring distinguishes current NPO metadata, radio programme, delayed (7 minutes) and likely unavailable (15 minutes), measured from the published end of the last track during the Top 2000. Long tracks therefore do not count as outages. The latest NPO start time is visible; API errors are reported immediately and missing data remains unknown. The radio stream status and last confirmed chart position remain independent, with automatic recovery on new metadata.

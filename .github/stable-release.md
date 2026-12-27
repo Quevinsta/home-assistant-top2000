@@ -1,21 +1,21 @@
-# v2.1.4
+# v2.1.5
 
-**Betere NPO-metadatamonitoring**
+**Normale radio-onderbrekingen correct weergegeven**
 
 ## Nederlands
 
-- Servermonitoring toont **Actueel**, **Radioprogramma**, **Vertraagd**, **Vermoedelijk uitgevallen** of **Onbekend**.
-- Tijdens de Top 2000 verschijnt na zeven minuten zonder nieuwe playlistgegevens een waarschuwing en na vijftien minuten een vermoedelijke uitval. De tijd gaat pas in na de gepubliceerde eindtijd van het laatste nummer; lange nummers blijven gewoon actueel.
-- De starttijd van het laatste NPO-nummer is zichtbaar. API-fouten worden direct gemeld.
-- Radiostream en NPO-metadata worden onafhankelijk bewaakt. De laatst bevestigde ranglijstpositie blijft behouden, met automatisch herstel zodra nieuwe metadata beschikbaar is.
+- Tijdens een normale onderbreking in de NPO-playlist wordt bij ontbrekende streammetadata **Radioprogramma** getoond in plaats van **Nummerinformatie onbekend**.
+- Dit geldt voor het Control Center, de losse dashboardkaart, de Now Playing-sensor en de AWTRIX-blueprint.
+- Bevestigd nieuws en reclame behouden hun eigen label.
+- De waarschuwing na zeven minuten en de vermoedelijke uitval na vijftien minuten blijven ongewijzigd. De laatst bevestigde ranglijstpositie blijft behouden.
 
-Werk de app en integratie bij naar 2.1.4.
+Werk de app en integratie bij naar 2.1.5. Importeer de bijgewerkte AWTRIX-blueprint opnieuw als je deze gebruikt.
 
 ## English
 
-- Server monitoring distinguishes **Current**, **Radio programme**, **Delayed**, **Likely unavailable** and **Unknown**.
-- During the Top 2000, a seven-minute gap triggers a warning and a fifteen-minute gap signals a likely outage, measured from the published end of the last track. Long tracks remain current.
-- The most recent NPO track's start time is visible. API errors are reported immediately.
-- Radio stream and NPO metadata are monitored independently. The last confirmed chart position is retained, with automatic recovery when fresh metadata arrives.
+- Normal NPO playlist breaks with missing stream metadata now display **Radio programme** instead of **Unknown track information**.
+- This applies to the Control Center, standalone dashboard card, Now Playing sensor and AWTRIX blueprint.
+- Confirmed news and advertising retain their own labels.
+- The seven-minute warning and fifteen-minute likely-outage thresholds remain unchanged. The last confirmed chart position is retained.
 
-Update the app and integration to 2.1.4.
+Update the app and integration to 2.1.5. Re-import the updated AWTRIX blueprint if you use it.

@@ -146,6 +146,10 @@ class BlueprintsTest(unittest.TestCase):
             self.assertEqual(regions[0]["text"], "TOP2000")
             self.assertEqual(regions[1]["text"], label)
             self.assertEqual(colors(separate=True), [[209, 5, 5], [255, 255, 255]])
+        attrs["np"].update(metadata_status="unknown", playlist_state="program", playlist_delayed=False)
+        self.assertEqual(json.loads(render())["text"], "TOP 2000 RADIOPROGRAMMA")
+        attrs["np"].update(playlist_state="outage", playlist_delayed=True)
+        self.assertEqual(json.loads(render())["text"], "TOP 2000 NUMMERINFORMATIE ONBEKEND")
         attrs["np"]["connected"] = False
         self.assertEqual(json.loads(render("ng"))["layout"]["regions"][1]["text"], "GEEN VERBINDING")
         self.assertEqual(colors(separate=True), [[209, 5, 5], [255, 255, 255]])
