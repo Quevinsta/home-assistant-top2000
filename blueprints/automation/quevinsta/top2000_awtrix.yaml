@@ -305,7 +305,10 @@ actions:
             {%- endif -%}
             {%- set app_payload = dict(text=message, textColor=label_hex, textCase='upper', font=tc001_font if tc001_font in ['small', 'large', 'matrix-light6', 'matrix-chunky8x6'] else 'small', scroll=dict(mode='wrap', speed=scroll | int, whenFits='static'), lifetimeMs=90000, lifetimeExpiry='remove') -%}
             {%- if active_icon -%}{%- set app_payload = dict(app_payload, icon=active_icon) -%}{%- endif -%}
-            {%- if use_background_color -%}{%- set app_payload = dict(app_payload, backgroundColor='#%02X%02X%02X' | format(background_color[0], background_color[1], background_color[2])) -%}{%- endif -%}
+            {%- if use_background_color -%}
+              {%- set bg_hex = '#%02X%02X%02X' | format(background_color[0], background_color[1], background_color[2]) -%}
+              {%- set app_payload = dict(app_payload, backgroundColor=bg_hex, draw=[['rectFill', 0, 0, 32, 8, bg_hex]], textInFront=true) -%}
+            {%- endif -%}
             {{ app_payload | to_json }}
           {%- else -%}
             {%- set message = ('TEST ' if testing else '') ~ '#' ~ rank ~ ' ' ~ artist ~ ' - ' ~ title if valid else 'TOP 2000 ' ~ detail -%}
