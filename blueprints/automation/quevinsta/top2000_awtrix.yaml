@@ -42,7 +42,9 @@ blueprint:
           options:
             - label: AWTRIX 3 (TC001)
               value: awtrix3
-            - label: AWTRIX NG (TC002)
+            - label: AWTRIX NG (TC001, 32x8)
+              value: ng_tc001
+            - label: AWTRIX NG (TC002, 52x16)
               value: ng
     prefix:
       name: AWTRIX MQTT prefix
@@ -102,12 +104,12 @@ blueprint:
         color_rgb:
     separate_track_color:
       name: Aparte kleur onderste regel (NG) / Separate bottom row color (NG)
-      description: Uit gebruikt de kleur van de TOP2000-tekst / Off uses the TOP2000 text color
+      description: "TC002: onderste regel. TC001: scrollende tekst. Uit gebruikt TOP2000-kleur / TC002: bottom row. TC001: scrolling text. Off uses TOP2000 color"
       default: false
       selector:
         boolean:
     track_color:
-      name: Kleur onderste regel (NG) / Bottom row color (NG)
+      name: Kleur artiest en titel (NG) / Artist and title color (NG)
       description: Artiest, titel, countdown en status / Artist, title, countdown and status
       default: [255, 255, 255]
       selector:
@@ -119,7 +121,7 @@ blueprint:
       selector:
         boolean:
     track_font:
-      name: Lettertype artiest en titel (NG) / Artist and title font (NG)
+      name: Lettertype artiest en titel (NG TC002) / Artist and title font (NG TC002)
       default: matrix-chunky8x
       selector:
         select:
@@ -184,7 +186,7 @@ actions:
     value_template: "{{ (prefix | trim).rstrip('/') | length > 0 and '+' not in prefix and '#' not in prefix }}"
   - action: mqtt.publish
     data:
-      topic: "{{ (prefix | trim).rstrip('/') }}/{{ 'cmd/apps/pushed' if firmware == 'ng' else 'custom' }}/quevinsta_top2000"
+      topic: "{{ (prefix | trim).rstrip('/') }}/{{ 'cmd/apps/pushed' if firmware in ['ng', 'ng_tc001'] else 'custom' }}/quevinsta_top2000"
       retain: false
       payload: >-
         {%- set phase = state_attr(cd, 'phase') if has_value(cd) else state_attr(np, 'phase') -%}
@@ -275,6 +277,23 @@ actions:
               {%- set app_layout = dict(app_layout, backgroundColor='#%02X%02X%02X' | format(background_color[0], background_color[1], background_color[2])) -%}
             {%- endif -%}
             {{ dict(layout=app_layout, lifetimeMs=90000, lifetimeExpiry='remove') | to_json }}
+          {%- elif firmware == 'ng_tc001' -%}
+            {%- set split_rank = valid and separate_rank_color -%}
+            {%- set label_color = color if split_rank else heading_color -%}
+            {%- set detail_color = track_color if separate_track_color else label_color -%}
+            {%- set rank_display_color = selected_color if movement and change is number and change != 0 else rank_color if split_rank else heading_color -%}
+            {%- set message = (heading ~ ' ' ~ detail) | upper -%}
+            {%- if separate_2000_color or split_rank or separate_track_color -%}
+              {%- set fragments = [dict(text='TOP', color=label_color), dict(text='2000', color=color_2000 if separate_2000_color else label_color)] -%}
+              {%- if valid -%}
+                {%- set fragments = fragments + [dict(text=' #' ~ rank, color=rank_display_color)] -%}
+              {%- endif -%}
+              {%- set message = fragments + [dict(text=' ' ~ (detail | upper), color=detail_color)] -%}
+            {%- endif -%}
+            {%- set app_payload = dict(text=message, textColor=heading_color, textCase='upper', scroll=dict(mode='wrap', speed=scroll | int, whenFits='static'), lifetimeMs=90000, lifetimeExpiry='remove') -%}
+            {%- if active_icon -%}{%- set app_payload = dict(app_payload, icon=active_icon) -%}{%- endif -%}
+            {%- if use_background_color -%}{%- set app_payload = dict(app_payload, backgroundColor=background_color) -%}{%- endif -%}
+            {{ app_payload | to_json }}
           {%- else -%}
             {%- set message = ('TEST ' if testing else '') ~ '#' ~ rank ~ ' ' ~ artist ~ ' - ' ~ title if valid else 'TOP 2000 ' ~ detail -%}
             {%- set app_payload = dict(text=message | upper, icon=active_icon, color=heading_color, scrollSpeed=scroll | int, lifetime=90) -%}
