@@ -1,3 +1,12 @@
+## 2.2.1-beta.1 – Optionele songteksttegel
+
+- #26: koppel per schermprofiel een bestaande HA-songtekstsensor via Dashboard bewerken → Nu op de radio → Songtekst. Tekst verschijnt uitsluitend bij het actuele, overeenkomende nummer; geen eigen songtekstservice.
+- De tegel is optioneel, verplaatsbaar en beschikbaar in fullscreen. Bestaande indelingen blijven behouden.
+
+## 2.2.0 – Meer keuze in het Control Center en AWTRIX
+
+- Stabiele release met alle verbeteringen uit bèta 1–11 en de laatste TC001-fontcorrectie. Zie de uitgebreide wijzigingen hieronder. De originele dashboardweergave en de stabiele app-ID en gegevensmap blijven behouden.
+
 ## 2.2.0-beta.11 – Tegelformaat en AWTRIX NG TC001
 
 - Fullscreen: Tegelformaat staat nu direct boven de lange tegellijst in de categorie Indeling. De editor toont ook de integratieversie.

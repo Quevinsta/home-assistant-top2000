@@ -1,15 +1,19 @@
-# v2.2.0-beta.11
+# v2.2.1-beta.1
 
-**Tegelformaat en AWTRIX NG TC001**
+**Optionele songteksttegel / Optional lyrics tile**
 
 ## Nederlands
 
-- Fullscreen: Tegelformaat staat nu direct boven de lange tegellijst in de categorie Indeling. De editor toont ook de integratieversie.
-- AWTRIX: aparte firmwarekeuze voor AWTRIX NG op TC001 (32 × 8). Deze gebruikt het NG MQTT-protocol met één scrollende tekstregel, zonder het niet-ondersteunde layout-veld.
-- De TC001-optie ondersteunt de optionele tekstkleuren, achtergrond en stemlijstmeldingen; AWTRIX 3 en AWTRIX NG op TC002 behouden hun bestaande gedrag.
+- #26: optionele songteksttegel in het Control Center voor desktop, mobiel en fullscreen. Kies bij Dashboard bewerken → Nu op de radio → Songtekst een bestaande Home Assistant-sensor.
+- De tegel leest alleen de lokaal beschikbare sensorwaarden `media_lyrics`, `media_artist` en `media_title`; Top 2000 haalt zelf geen songteksten op.
+- Alleen wanneer de sensor aan staat, het aangesloten live nummer overeenkomt en muziek wordt afgespeeld, wordt de tekst getoond. Tijdens onderbrekingen, bij een ontbrekende tekst of bij een nummerwissel wordt oude tekst niet getoond.
+- Verplaats en verberg de tegel via Indeling; bestaande dashboards blijven standaard ongewijzigd. De afzonderlijke bèta-app behoudt haar eigen ID en gegevensmap.
+- Inclusief de laatste TC001-blueprintcorrecties.
 
 ## English
 
-- Fullscreen: Tile sizes is now directly above the long tile list in Layout. The editor also displays the integration version.
-- AWTRIX: separate firmware selection for AWTRIX NG on TC001 (32 × 8). It uses the NG MQTT protocol with a single scrolling text row, without the unsupported layout field.
-- The TC001 option supports optional text colors, background and voting alerts; AWTRIX 3 and AWTRIX NG on TC002 retain their existing behavior.
+- #26: optional lyrics tile for desktop, mobile and fullscreen. Select an existing Home Assistant sensor under Edit dashboard → Now playing → Lyrics.
+- The tile reads only locally available attributes `media_lyrics`, `media_artist` and `media_title`; Top 2000 does not retrieve lyrics itself.
+- Text appears only when the sensor is on and the current live recording matches. Interruptions, missing text and track changes clear stale text.
+- Move and hide the tile under Layout. Existing dashboards are unchanged by default; the beta app retains its separate identity and data directory.
+- Includes the latest TC001 blueprint corrections.

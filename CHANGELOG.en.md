@@ -1,3 +1,12 @@
+## 2.2.1-beta.1 – Optional lyrics tile
+
+- #26: select an existing HA lyrics sensor per screen profile under Edit dashboard → Now playing → Lyrics. Text appears only for the matching live track; no built-in lyrics service.
+- The tile is optional, movable and available in fullscreen. Existing layouts are preserved.
+
+## 2.2.0 – More choice in the Control Center and AWTRIX
+
+- Stable release incorporating beta 1–11 and the final TC001 font correction. See the detailed changes below. The original dashboard layout and stable app identity and storage are retained.
+
 ## 2.2.0-beta.11 – Tile sizing and AWTRIX NG TC001
 
 - Fullscreen: Tile sizes is now directly above the long tile list in Layout. The editor also displays the integration version.
