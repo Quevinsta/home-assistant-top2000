@@ -59,6 +59,18 @@ blueprint:
       default: nporadio2
       selector:
         text:
+    use_background_color:
+      name: Eigen achtergrondkleur / Custom background color
+      description: Uit behoudt de oorspronkelijke achtergrond / Off keeps the original background
+      default: false
+      selector:
+        boolean:
+    background_color:
+      name: Achtergrondkleur / Background color
+      description: Achtergrond van de Top 2000-app (AWTRIX 3 en NG) / Background of the Top 2000 app (AWTRIX 3 and NG)
+      default: [0, 0, 0]
+      selector:
+        color_rgb:
     color:
       name: Kleur bovenste regel / Top row color
       description: Kleur van TOP (en 2000 zonder aparte kleur); ook de tekstkleur op AWTRIX 3 / TOP color (and 2000 unless separate); also the text color on AWTRIX 3
@@ -140,6 +152,8 @@ variables:
   prefix: !input prefix
   show_icon: !input show_icon
   icon: !input icon
+  use_background_color: !input use_background_color
+  background_color: !input background_color
   color: !input color
   separate_2000_color: !input separate_2000_color
   color_2000: !input color_2000
@@ -256,10 +270,18 @@ actions:
             {%- if active_icon -%}
               {%- set regions = regions + [dict(id='logo', box=[0, 0, 16, 16], icon=active_icon)] -%}
             {%- endif -%}
-            {{ dict(layout=dict(version=1, regions=regions), lifetimeMs=90000, lifetimeExpiry='remove') | to_json }}
+            {%- set app_layout = dict(version=1, regions=regions) -%}
+            {%- if use_background_color -%}
+              {%- set app_layout = dict(app_layout, backgroundColor='#%02X%02X%02X' | format(background_color[0], background_color[1], background_color[2])) -%}
+            {%- endif -%}
+            {{ dict(layout=app_layout, lifetimeMs=90000, lifetimeExpiry='remove') | to_json }}
           {%- else -%}
             {%- set message = ('TEST ' if testing else '') ~ '#' ~ rank ~ ' ' ~ artist ~ ' - ' ~ title if valid else 'TOP 2000 ' ~ detail -%}
-            {{ dict(text=message | upper, icon=active_icon, color=heading_color, scrollSpeed=scroll | int, lifetime=90) | to_json }}
+            {%- set app_payload = dict(text=message | upper, icon=active_icon, color=heading_color, scrollSpeed=scroll | int, lifetime=90) -%}
+            {%- if use_background_color -%}
+              {%- set app_payload = dict(app_payload, background=background_color) -%}
+            {%- endif -%}
+            {{ app_payload | to_json }}
           {%- endif -%}
         {%- endif -%}
 mode: restart
