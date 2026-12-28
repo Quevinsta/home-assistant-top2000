@@ -1,3 +1,9 @@
+## 2.2.0-beta.11 – Tegelformaat en AWTRIX NG TC001
+
+- Fullscreen: Tegelformaat staat nu direct boven de lange tegellijst in de categorie Indeling. De editor toont ook de integratieversie.
+- AWTRIX: aparte firmwarekeuze voor AWTRIX NG op TC001 (32 × 8). Deze gebruikt het NG MQTT-protocol met één scrollende tekstregel, zonder het niet-ondersteunde layout-veld.
+- De TC001-optie ondersteunt de optionele tekstkleuren, achtergrond en stemlijstmeldingen; AWTRIX 3 en AWTRIX NG op TC002 behouden hun bestaande gedrag.
+
 ## 2.2.0-beta.10 – Flexibele tegelformaten in fullscreen
 
 - Fullscreen: optionele flexibele tegelformaten via Indeling → Tegelformaat. Kies per tegel een breedte van 25%, 33%, 50%, 67% of 100%, en een compacte, normale of hoge tegel.

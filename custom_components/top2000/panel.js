@@ -1071,6 +1071,7 @@ class Top2000Panel extends HTMLElement {
       const focusedSetting=editor.getRootNode?.()?.activeElement?.dataset?.setting;
       editor.replaceChildren();
       const heading=document.createElement("h2");heading.textContent=livePreview?this.layoutText("Fullscreen bewerken","Edit fullscreen"):this.layoutText("Dashboard bewerken","Edit dashboard");editor.append(heading);
+      if(this._panel?.config?.version){const version=document.createElement("small");version.className="layout-version";version.textContent="Top 2000 · v"+this._panel.config.version;editor.append(version);}
       if(!livePreview){
       const selector=document.createElement("select");selector.className="profile-picker";selector.setAttribute("aria-label",this.layoutText("Schermindeling","Screen layout"));
       for(const [value,label] of [["mobile",this.layoutText("Mobiel / tablet","Mobile / tablet")],["desktop","Desktop"],["fullscreen","Fullscreen"]]){const opt=document.createElement("option");opt.value=value;opt.textContent=label;selector.append(opt);}
@@ -1160,11 +1161,8 @@ class Top2000Panel extends HTMLElement {
         if(profile==="fullscreen")Object.assign(draft,this.validateFullscreen(draft));
         draw();
       });
-      const tileHint=profile==="fullscreen"?(draft.sizeMode==="flexible"?this.layoutText("Vink tegels aan en wijzig de volgorde met de pijlen. Pas het formaat hieronder per tegel aan.","Select tiles and use arrows to reorder. Adjust each tile size below."):draft.preset==="queue"?this.layoutText("De laatste zichtbare tegel krijgt de hoge rechterkolom. Zet Volgende nummers onderaan voor de lange speellijst.","The last visible tile occupies the tall right column. Place Next tracks last for the long playlist."):this.layoutText("De eerste tegel krijgt de grote bovenste plek. Vink tegels aan en wijzig de volgorde met de pijlen.","The first tile occupies the large top slot. Select tiles and use the arrows to reorder.")):profile==="desktop"?this.layoutText("Vink aan wat je wilt zien. Kies per tegel een kolom en gebruik de pijlen om de volgorde te wijzigen.","Select what to show. Choose a column and use the arrows to reorder."):this.layoutText("Vink aan wat je wilt zien en gebruik de pijlen om tegels te verplaatsen.","Select what to show and use the arrows to reorder.");
-      const tileGroup=group(layoutPage,this.layoutText("Tegels tonen en verplaatsen","Show and arrange tiles"),tileHint);
-      const rows=document.createElement("div");rows.className="layout-rows";tileGroup.append(rows);
       if(profile==="fullscreen"){
-        const sizing=group(layoutPage,this.layoutText("Tegelformaat","Tile sizes"));
+        const sizing=group(layoutPage,this.layoutText("Tegelformaat","Tile sizes"));sizing.className+=" layout-sizing-group";
         select(fields(sizing),"sizeMode",this.layoutText("Formaatmodus","Sizing mode"),[
           ["original",this.layoutText("Bestaande indeling","Original layout")],
           ["flexible",this.layoutText("Flexibele tegels","Flexible tiles")]
@@ -1190,6 +1188,10 @@ class Top2000Panel extends HTMLElement {
           const hint=document.createElement("p");hint.className="layout-hint";hint.textContent=this.layoutText("Automatisch verdeelt de ruimte naar tegeltype en gekozen informatie. Op een smal scherm staan de tegels onder elkaar; bij veel grote tegels kan scrollen nodig zijn.","Automatic distributes space by tile type and selected information. On narrow screens tiles stack; many large tiles may require scrolling.");sizing.append(hint);
         }
       }
+      const tileHint=profile==="fullscreen"?(draft.sizeMode==="flexible"?this.layoutText("Vink tegels aan en wijzig de volgorde met de pijlen. Pas het formaat hierboven per tegel aan.","Select tiles and use arrows to reorder. Adjust each tile size above."):draft.preset==="queue"?this.layoutText("De laatste zichtbare tegel krijgt de hoge rechterkolom. Zet Volgende nummers onderaan voor de lange speellijst.","The last visible tile occupies the tall right column. Place Next tracks last for the long playlist."):this.layoutText("De eerste tegel krijgt de grote bovenste plek. Vink tegels aan en wijzig de volgorde met de pijlen.","The first tile occupies the large top slot. Select tiles and use the arrows to reorder.")):profile==="desktop"?this.layoutText("Vink aan wat je wilt zien. Kies per tegel een kolom en gebruik de pijlen om de volgorde te wijzigen.","Select what to show. Choose a column and use the arrows to reorder."):this.layoutText("Vink aan wat je wilt zien en gebruik de pijlen om tegels te verplaatsen.","Select what to show and use the arrows to reorder.");
+      const tileGroup=group(layoutPage,this.layoutText("Tegels tonen en verplaatsen","Show and arrange tiles"),tileHint);
+      const rows=document.createElement("div");rows.className="layout-rows";tileGroup.append(rows);
+
 
       const desktop=profile==="desktop";
       const groupOf=id=>desktop?(draft.columns[id]??3):0;
@@ -1460,7 +1462,7 @@ section{padding:14px;border-radius:16px}.eyebrow{margin-bottom:10px}.music{min-h
 .layout-editor-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:12px 0 16px}
 .layout-editor .layout-editor-nav button{width:100%;margin:0;min-height:40px;padding:8px 5px;border:1px solid #ffffff25;border-radius:8px;background:#ffffff08;color:#d9e7ea;font-size:12px;font-weight:600;line-height:1.25;box-shadow:none}
 .layout-editor .layout-editor-nav button[aria-pressed=true]{background:#c90920;border-color:#c90920;color:white}
-.layout-editor-page{display:flex;flex-direction:column;gap:12px}
+.layout-editor-page{display:flex;flex-direction:column;gap:12px}.layout-version{display:block;color:#aac3ca;margin-bottom:8px;font-size:11px}
 .layout-editor-group{border:1px solid #ffffff14;border-radius:12px;padding:12px;background:#ffffff04;min-width:0}
 .layout-editor-group h3:not(.layout-group-title){font-size:14px;font-weight:650;margin:0 0 10px;color:#fff}
 .layout-editor-group .layout-hint{margin:0 0 10px;line-height:1.4}

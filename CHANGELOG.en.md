@@ -1,3 +1,9 @@
+## 2.2.0-beta.11 – Tile sizing and AWTRIX NG TC001
+
+- Fullscreen: Tile sizes is now directly above the long tile list in Layout. The editor also displays the integration version.
+- AWTRIX: separate firmware selection for AWTRIX NG on TC001 (32 × 8). It uses the NG MQTT protocol with a single scrolling text row, without the unsupported layout field.
+- The TC001 option supports optional text colors, background and voting alerts; AWTRIX 3 and AWTRIX NG on TC002 retain their existing behavior.
+
 ## 2.2.0-beta.10 – Flexible fullscreen tile sizing
 
 - Fullscreen: optional flexible tile sizing under Layout → Tile sizes. Choose 25%, 33%, 50%, 67% or 100% width and compact, normal or tall height for each tile.

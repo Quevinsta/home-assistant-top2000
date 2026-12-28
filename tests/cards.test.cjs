@@ -1216,6 +1216,10 @@ test("live fullscreen editor previews without saving, restores on cancel, and sa
   let programme=field("Formaat radioprogramma");assert.equal(programme.value,"normal");programme.value="compact";programme.onchange();
   assert.equal(renders.at(-1).programSize,"compact");
   tab("layout").onclick();
+  const layoutPage=category("layout");
+  const sizeIndex=layoutPage.children.findIndex(e=>e.className?.includes("layout-sizing-group"));
+  const tileIndex=layoutPage.children.findIndex(e=>e.find?.(x=>x.className==="layout-rows"));
+  assert(sizeIndex>=0&&sizeIndex<tileIndex);
   const mode=field("Formaatmodus");assert.equal(mode.value,"original");
   assert.equal(field("Breedte"),null);
   mode.value="flexible";mode.onchange();

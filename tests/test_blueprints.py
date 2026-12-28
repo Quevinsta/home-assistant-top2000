@@ -67,6 +67,17 @@ class BlueprintsTest(unittest.TestCase):
                                    use_background_color=use_background, background_color=background_color if background_color is not None else [0, 0, 0],
                                    movement=movement, show_countdown=True)
         self.assertIn("17D 22U 07M", json.loads(render())["text"])
+        ng_small = json.loads(render("ng_tc001"))
+        self.assertEqual(ng_small, {"text": "TOP2000 17D 22U 07M",
+            "textColor": [209, 5, 5], "textCase": "upper",
+            "scroll": {"mode": "wrap", "speed": 80, "whenFits": "static"},
+            "lifetimeMs": 90000, "lifetimeExpiry": "remove"})
+        self.assertNotIn("layout", ng_small)
+        self.assertNotIn("icon", ng_small)
+        ng_small_options = json.loads(render("ng_tc001", show_icon=True, use_background=True, background_color=[3, 25, 255]))
+        self.assertEqual(ng_small_options["icon"], "nporadio2")
+        self.assertEqual(ng_small_options["backgroundColor"], [3, 25, 255])
+
         self.assertFalse(doc["blueprint"]["input"]["use_background_color"]["default"])
         self.assertEqual(doc["blueprint"]["input"]["background_color"]["default"], [0, 0, 0])
         def assert_backgrounds(**kwargs):
@@ -146,6 +157,13 @@ class BlueprintsTest(unittest.TestCase):
         self.assertEqual(json.loads(render("ng", separate_rank=True))["layout"]["regions"][1]["text"], "#42")
         attrs["cd"]["phase"] = "live"
         self.assertEqual(json.loads(render())["color"], [60, 220, 125])
+        small_live = json.loads(render("ng_tc001", separate_rank=True, separate_2000=True, separate=True,
+            rank_color=[10, 20, 30], color_2000=[7, 8, 9], track_color=[4, 5, 6], movement=False))
+        self.assertEqual([x["text"] for x in small_live["text"]], ["TOP", "2000", " #1", " QUEEN - BOHEMIAN RHAPSODY"])
+        self.assertEqual([x["color"] for x in small_live["text"]], [[209, 5, 5], [7, 8, 9], [10, 20, 30], [4, 5, 6]])
+        self.assertNotIn("layout", small_live)
+        self.assertEqual(json.loads(render("ng_tc001"))["text"], "TOP2000 #1 QUEEN - BOHEMIAN RHAPSODY")
+
         self.assertEqual(colors(), [[60, 220, 125], [60, 220, 125]])
         self.assertEqual(colors(separate=True), [[60, 220, 125], [255, 255, 255]])
         self.assertEqual(colors(separate=True, movement=False), [[209, 5, 5], [255, 255, 255]])
@@ -212,6 +230,7 @@ class BlueprintsTest(unittest.TestCase):
                               ("advertisement", "RECLAME"), ("unknown", "NUMMERINFORMATIE ONBEKEND")):
             attrs["np"].update(playing_music=False, artist=None, title=None, position=None, metadata_status=status)
             self.assertEqual(json.loads(render())["text"], "TOP 2000 " + label)
+            self.assertEqual(json.loads(render("ng_tc001"))["text"], "TOP2000 " + label)
             regions = json.loads(render("ng", True))["layout"]["regions"]
             self.assertEqual(regions[0]["text"], "TOP2000")
             self.assertEqual(regions[1]["text"], label)
@@ -231,9 +250,11 @@ class BlueprintsTest(unittest.TestCase):
         attrs["cd"]["phase"] = "finished"
         self.assertEqual(render(), "")
         self.assertEqual(render("ng"), "")
+        self.assertEqual(render("ng_tc001"), "")
         states["cd"] = "unavailable"
         self.assertEqual(render(), "")
         self.assertEqual(render("ng"), "")
+        self.assertEqual(render("ng_tc001"), "")
 
     def test_firmware_topics_and_vote_payload(self):
         env = Environment(undefined=StrictUndefined)
@@ -244,15 +265,16 @@ class BlueprintsTest(unittest.TestCase):
         ]:
             doc = yaml.load((ROOT / filename).read_text(), Loader=Loader)
             self.assertEqual(doc["blueprint"]["input"]["firmware"]["default"], "awtrix3")
+            self.assertEqual([option["value"] for option in doc["blueprint"]["input"]["firmware"]["selector"]["select"]["options"]], ["awtrix3", "ng_tc001", "ng"])
             data = doc["actions"][-1]["data"]
-            for firmware, suffix in zip(("awtrix3", "ng"), suffixes):
+            for firmware, suffix in zip(("awtrix3", "ng", "ng_tc001"), (*suffixes, suffixes[1])):
                 self.assertEqual(env.from_string(data["topic"]).render(prefix="clock/", firmware=firmware), "clock/" + suffix)
                 if filename.endswith("_vote.yaml"):
                     result = json.loads(env.from_string(data["payload"]).render(
                         firmware=firmware, icon="nporadio2", trigger={"event": {"data": {
                             "test": False, "position": 5, "artist": "Queen", "title": "Song"}}}))
                     self.assertEqual(result["text"], "#5 Queen - Song")
-                    self.assertEqual(result["durationMs" if firmware == "ng" else "duration"], 12000 if firmware == "ng" else 12)
+                    self.assertEqual(result["durationMs" if firmware in ("ng", "ng_tc001") else "duration"], 12000 if firmware in ("ng", "ng_tc001") else 12)
 
 
     def test_vote_list_name_normalization(self):
