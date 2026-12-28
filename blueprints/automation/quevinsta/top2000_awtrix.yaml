@@ -65,9 +65,21 @@ blueprint:
       default: [209, 5, 5]
       selector:
         color_rgb:
+    separate_rank_color:
+      name: Aparte kleur notering (NG) / Separate rank color (NG)
+      description: Geef de notering (#1989) een eigen kleur, los van TOP2000 / Color the rank (#1989) independently of TOP2000
+      default: false
+      selector:
+        boolean:
+    rank_color:
+      name: Kleur notering (NG) / Rank color (NG)
+      description: Schakel stijgers en dalers kleuren uit voor een vaste kleur / Disable color rises and falls for a fixed color
+      default: [255, 255, 255]
+      selector:
+        color_rgb:
     separate_track_color:
       name: Aparte kleur onderste regel (NG) / Separate bottom row color (NG)
-      description: Uit behoudt dezelfde kleur op beide regels, inclusief stijgers en dalers / Off keeps both rows the same color, including rank movement
+      description: Uit gebruikt de kleur van de TOP2000-tekst / Off uses the TOP2000 text color
       default: false
       selector:
         boolean:
@@ -79,7 +91,7 @@ blueprint:
         color_rgb:
     movement:
       name: Stijgers en dalers kleuren / Color rises and falls
-      description: Bij aparte kleuren alleen de bovenste regel / With separate colors, applies only to the top row
+      description: Bij een aparte noteringskleur alleen de notering; anders de bovenste regel en eventueel de onderste / With a separate rank color, only the rank; otherwise the top row and optionally the bottom row
       default: true
       selector:
         boolean:
@@ -118,6 +130,8 @@ variables:
   show_icon: !input show_icon
   icon: !input icon
   color: !input color
+  separate_rank_color: !input separate_rank_color
+  rank_color: !input rank_color
   separate_track_color: !input separate_track_color
   track_color: !input track_color
   movement: !input movement
@@ -187,10 +201,27 @@ actions:
           {%- set detail = ('TEST ' if testing else '') ~ artist ~ ' - ' ~ title if valid else live_detail if live_visible else countdown_text -%}
           {%- set heading_color = selected_color if valid else color -%}
           {%- if firmware == 'ng' -%}
-            {%- set detail_color = track_color if separate_track_color else heading_color -%}
+            {%- set split_rank = valid and separate_rank_color -%}
+            {%- set label_color = color if split_rank else heading_color -%}
+            {%- set detail_color = track_color if separate_track_color else label_color -%}
             {%- set x = 16 if active_icon else 0 -%}
-            {%- set regions = [
-              dict(id='heading', box=[x, 0, 52-x, 6], text=('TOP#' ~ rank if valid and active_icon else heading) | upper, font='small', color=heading_color, textCase='upper', scroll='static'),
+            {%- if split_rank -%}
+              {%- set rank_text = '#' ~ rank -%}
+              {%- set rank_display_color = selected_color if movement and change is number and change != 0 else rank_color -%}
+              {%- set label_width = 12 if active_icon else 28 -%}
+              {%- set rank_width = 4 * (rank_text | length) -%}
+              {%- set gap = 0 if active_icon else 2 -%}
+              {%- set start = x + (52 - x - label_width - rank_width - gap) // 2 -%}
+              {%- set regions = [
+                dict(id='heading', box=[start, 0, label_width, 6], text='TOP' if active_icon else 'TOP2000', font='small', color=label_color, textCase='upper', scroll='static', align='end'),
+                dict(id='rank', box=[start+label_width+gap, 0, rank_width, 6], text=rank_text, font='small', color=rank_display_color, textCase='upper', scroll='static', align='start')
+              ] -%}
+            {%- else -%}
+              {%- set regions = [
+                dict(id='heading', box=[x, 0, 52-x, 6], text=('TOP#' ~ rank if valid and active_icon else heading) | upper, font='small', color=heading_color, textCase='upper', scroll='static')
+              ] -%}
+            {%- endif -%}
+            {%- set regions = regions + [
               dict(id='track', box=[x, 6, 52-x, 10], text=(detail if valid or live_visible or not active_icon else detail | replace(' ', '')) | upper, font=(track_font if valid or live_visible else 'large'), color=detail_color, textCase='upper', scroll=dict(mode='wrap', speed=scroll | int, whenFits='static'))
             ] -%}
             {%- if active_icon -%}
