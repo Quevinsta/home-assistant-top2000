@@ -2176,6 +2176,58 @@ test("browser radio is explicitly started, unaffected by dashboard repaint, and 
   assert.equal(fullscreenPanelForTest(storage).browserRadioVolume(),.6);
 });
 
+test("Local browser volume is hidden on iPhone, iPad and read-only implementations but HA speaker volume remains available",()=>{
+  class Element {
+    attachShadow(){return this.shadowRoot={innerHTML:"",getElementById:id=>id==="radio-toggle"?{}:null,querySelector:s=>s===".brand-logo"?{addEventListener(){}}:null,querySelectorAll:()=>[]};}
+  }
+  for(const [nav,readOnly,supported] of [
+    [{userAgent:"iPhone Safari"},false,false],
+    [{userAgent:"iPad Chrome"},false,false],
+    [{userAgent:"Macintosh Safari",platform:"MacIntel",maxTouchPoints:5},false,false],
+    [{userAgent:"Macintosh Safari",platform:"MacIntel",maxTouchPoints:0},false,true],
+    [{userAgent:"Android Chrome"},false,true],
+    [{userAgent:"Other"},true,false],
+  ]){
+    class AudioProbe {constructor(){if(readOnly)Object.defineProperty(this,"volume",{get:()=>1,set:()=>{}});else this.volume=1;}}
+    const panel=fullscreenPanelForTest(new Map(),{HTMLElement:Element,window:{},navigator:nav,Audio:AudioProbe});
+    panel._panel={config:{entities:{nowplaying:"sensor.now"}}};
+    panel._radioEnabled=true;panel._radioSpeaker="__top2000_browser__";
+    const hass={user:{id:"test"},states:{"sensor.now":{entity_id:"sensor.now",state:"ok",attributes:{}},"media_player.example":states["media_player.example"]}};
+    panel.hass=hass;
+    assert.equal(panel.browserRadioVolumeSupported(),supported);
+    let html=panel.shadowRoot.innerHTML;
+    assert.equal(html.includes('id="browser-radio-volume"'),supported);
+    assert.equal(html.includes('id="radio-volume-mode"'),supported);
+    assert.equal(html.includes('id="radio-volume-wheel"'),supported);
+    assert.equal(html.includes('id="browser-hardware-volume"'),!supported);
+    assert.match(html,/id="browser-radio-mute"/);
+    panel.radioVolumeMode("buttons");panel.render();
+    html=panel.shadowRoot.innerHTML;
+    assert.equal(html.includes('id="browser-radio-volume-up"'),supported);
+    panel._radioSpeaker="media_player.example";panel.render();
+    html=panel.shadowRoot.innerHTML;
+    assert.match(html,/id="radio-volume-up"/);
+    assert.match(html,/id="radio-volume-wheel"/);
+    assert.doesNotMatch(html,/id="browser-hardware-volume"/);
+  }
+});
+
+test("iOS does not write an ineffective local audio volume and keeps mute available",async()=>{
+  let volumeWrites=0, audio;
+  class IOSAudio {
+    constructor(){audio=this;this.muted=false;}
+    get volume(){return 1;} set volume(value){volumeWrites++;}
+    play(){return Promise.resolve();}
+    pause(){} removeAttribute(){} load(){}
+  }
+  const panel=fullscreenPanelForTest(new Map(),{navigator:{userAgent:"iPhone"},Audio:IOSAudio});
+  panel.render=()=>{};panel.browserRadioVolume(.25);panel._browserRadioMuted=true;
+  await panel.startBrowserRadio("https://example.invalid/radio");
+  assert.equal(volumeWrites,0);assert.equal(audio.muted,true);
+  panel.browserRadioVolume(.75);assert.equal(volumeWrites,0);
+  assert.equal(panel.browserRadioVolume(),.75);
+});
+
 test("browser radio failure is displayed without automatic retries",async()=>{
   let count=0;
   class FakeAudio {

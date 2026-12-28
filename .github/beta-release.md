@@ -1,19 +1,15 @@
-# v2.2.0-beta.7
+# v2.2.0-beta.8
 
-**Volumeregeling en overzichtelijke nummerinstellingen**
+**Browservolume op iPhone en iPad**
 
 ## Nederlands
 
-- Volumeregeling: kies de bestaande schuifregelaar (standaard) of knoppen + en − (1% per stap).
-- Muiswielbediening is optioneel en standaard uit, ook bij luisteren op dit apparaat (browser). Beide voorkeuren worden per gebruiker en browser onthouden.
-- Snelle volumewijzigingen worden op volgorde verwerkt zonder geforceerde dashboardverversing na elke geslaagde opdracht.
-- Dashboard bewerken > Nummers heeft een brede keuze voor nummerinformatie en twee uitgelijnde aantallen; op kleine schermen staan de velden onder elkaar.
-- AWTRIX NG: optionele achtergrondkleur, standaard zwart.
+- Bij luisteren op dit apparaat (browser) worden de volumeregelaar, +/− knoppen en muiswielinstellingen niet getoond op iPhone, iPad en browsers die webvolume niet ondersteunen.
+- Een duidelijke melding verwijst naar de volumeknoppen van het apparaat. Afspelen, stoppen en dempen blijven beschikbaar.
+- Sonos en andere Home Assistant-mediaspelers behouden hun eigen volumebediening, ook op iOS. Bestaande voorkeuren blijven behouden.
 
 ## English
 
-- Volume control: choose the existing slider (default) or +/− buttons (1% per step).
-- Mouse-wheel volume is optional and disabled by default, including local browser playback. Both preferences are remembered per user and browser.
-- Rapid volume changes are serialized without a forced dashboard repaint after each successful command.
-- Edit dashboard > Tracks gives track information a full-width selection and aligns the two counts; fields stack on small screens.
-- AWTRIX NG: optional background color, black by default.
+- Local browser playback hides the slider, +/− buttons and mouse-wheel settings on iPhone, iPad and browsers that do not support web volume.
+- A clear message directs users to their device’s volume buttons. Playback, stop and mute remain available.
+- Sonos and other Home Assistant media players keep their volume controls, including on iOS. Existing preferences are preserved.

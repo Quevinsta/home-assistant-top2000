@@ -195,11 +195,29 @@ class Top2000Panel extends HTMLElement {
   }
   // Local playback is owned by this panel, not by a Home Assistant player entity.
   // Keep the audio object outside the rendered DOM so metadata updates do not restart it.
+  browserRadioVolumeSupported(audio) {
+    // iOS/iPadOS keeps media volume under hardware control, including iPad desktop UA.
+    const nav=typeof navigator==="undefined"?null:navigator;
+    if(/iPad|iPhone|iPod/i.test(nav?.userAgent||"")||
+      (/Mac/i.test(nav?.platform||nav?.userAgent||"")&&Number(nav?.maxTouchPoints)>1))return false;
+    if(!audio&&typeof this._browserRadioVolumeSupported==="boolean")return this._browserRadioVolumeSupported;
+    try{
+      // A detached element with no source is sufficient; do not load or play audio.
+      const probe=audio||(typeof document!=="undefined"&&document.createElement?.("audio"))||new Audio();
+      const original=probe.volume;
+      if(!Number.isFinite(original))return this._browserRadioVolumeSupported=false;
+      const test=original===0.37?0.63:0.37;
+      probe.volume=test;
+      const supported=Math.abs(probe.volume-test)<0.001;
+      probe.volume=original;
+      return this._browserRadioVolumeSupported=supported;
+    }catch{return this._browserRadioVolumeSupported=false;}
+  }
   browserRadioVolume(value) {
     if (Number.isFinite(value)) {
       this._browserRadioVolume=Math.max(0,Math.min(1,value));
       this.radioPref("browserVolume",String(this._browserRadioVolume));
-      if(this._browserAudio)try{this._browserAudio.volume=this._browserRadioVolume;}catch{}
+      if(this._browserAudio&&this.browserRadioVolumeSupported())try{this._browserAudio.volume=this._browserRadioVolume;}catch{}
     }
     const saved=this.radioPref("browserVolume");
     return this._browserRadioVolume??(saved!==null&&saved!==""&&Number.isFinite(Number(saved))?Math.max(0,Math.min(1,Number(saved))):0.5);
@@ -217,7 +235,8 @@ class Top2000Panel extends HTMLElement {
       audio=new Audio();
       this._browserAudio=audio;
       audio.preload="none";audio.src=url;
-      try{audio.volume=this.browserRadioVolume();audio.muted=this._browserRadioMuted===true;}catch{}
+      if(this.browserRadioVolumeSupported(audio))try{audio.volume=this.browserRadioVolume();}catch{}
+      try{audio.muted=this._browserRadioMuted===true;}catch{}
       audio.onplaying=()=>update("playing");
       audio.onwaiting=()=>update("buffering");
       audio.onstalled=()=>update("buffering");
@@ -1294,9 +1313,10 @@ class Top2000Panel extends HTMLElement {
     const radioPlaying = player?.state === "playing" && this.isRadio(player);
     const canStop = player?.state === "playing" && !!(features & 4097);
     const radioVolume = this.radioVolumeLevel(player);
+    const browserVolumeSupported=browserSelected&&radioEnabled&&this.browserRadioVolumeSupported();
     const browserPercent=Math.round(this.browserRadioVolume()*100);
     const radioStates = {playing:"Speelt af",paused:"Gepauzeerd",idle:"Inactief",off:"Uit",on:"Aan",standby:"Stand-by",buffering:"Bufferen"};
-    const radio = radioEnabled ? '<div class="radio-controls"><label for="radio-speaker">Afspelen op</label><select id="radio-speaker"><option value="">Kies een speaker</option><option value="__top2000_browser__" '+(browserSelected?"selected":"")+'>Dit apparaat (browser)</option>'+players.map(e=>'<option value="'+esc(e.entity_id)+'" '+(e.entity_id===selected?"selected":"")+'>'+esc(speakerLabel(e))+'</option>').join("")+'</select><button id="radio-settings" aria-expanded="'+!!this._radioSettings+'">Speakers instellen</button>'+settings+'<div class="radio-buttons"><button id="radio-play" '+((!player&&!browserSelected)||(browserSelected&&browserState!=="idle")?"disabled":"")+'>▶ Luisteren</button><button id="radio-stop" '+(!(browserSelected?browserState!=="idle":canStop)?"disabled":"")+'>■ Stop</button></div><p class="muted">'+esc(browserSelected?(browserState==="playing"?this.layoutText("NPO Radio 2 speelt op dit apparaat","NPO Radio 2 playing on this device"):browserState==="buffering"?this.layoutText("Bufferen…","Buffering…"):this.layoutText("Speelt rechtstreeks in deze browser","Plays directly in this browser")):player ? (radioPlaying?"NPO Radio 2 speelt": "Speakerstatus: "+(radioStates[player.state] || player.state)) : "Selecteer een beschikbare mediaspeler")+'</p>'+(needsAudio?'<button id="radio-unmute">Geluid inschakelen</button><p class="muted">Tik zo nodig op het scherm van de speler.</p>':"")+(browserSelected?this.radioVolumeMarkup("browser-radio-volume",browserPercent)+'<button id="browser-radio-mute" type="button" aria-pressed="'+(this._browserRadioMuted===true)+'">'+(this._browserRadioMuted===true?"Geluid aan":"Dempen")+'</button><small class="muted">Gebruik op apparaten die geen webvolume ondersteunen de volumeknoppen van het apparaat. De live stream kan iets achterlopen.</small>':"")+((features & 4) && Number.isFinite(radioVolume)?this.radioVolumeMarkup("radio-volume",radioVolume):"")+this.radioVolumePreferences("radio-volume")+'<p class="warn" role="status">'+esc(this._radioError || "")+'</p></div>' : "";
+    const radio = radioEnabled ? '<div class="radio-controls"><label for="radio-speaker">Afspelen op</label><select id="radio-speaker"><option value="">Kies een speaker</option><option value="__top2000_browser__" '+(browserSelected?"selected":"")+'>Dit apparaat (browser)</option>'+players.map(e=>'<option value="'+esc(e.entity_id)+'" '+(e.entity_id===selected?"selected":"")+'>'+esc(speakerLabel(e))+'</option>').join("")+'</select><button id="radio-settings" aria-expanded="'+!!this._radioSettings+'">Speakers instellen</button>'+settings+'<div class="radio-buttons"><button id="radio-play" '+((!player&&!browserSelected)||(browserSelected&&browserState!=="idle")?"disabled":"")+'>▶ Luisteren</button><button id="radio-stop" '+(!(browserSelected?browserState!=="idle":canStop)?"disabled":"")+'>■ Stop</button></div><p class="muted">'+esc(browserSelected?(browserState==="playing"?this.layoutText("NPO Radio 2 speelt op dit apparaat","NPO Radio 2 playing on this device"):browserState==="buffering"?this.layoutText("Bufferen…","Buffering…"):this.layoutText("Speelt rechtstreeks in deze browser","Plays directly in this browser")):player ? (radioPlaying?"NPO Radio 2 speelt": "Speakerstatus: "+(radioStates[player.state] || player.state)) : "Selecteer een beschikbare mediaspeler")+'</p>'+(needsAudio?'<button id="radio-unmute">Geluid inschakelen</button><p class="muted">Tik zo nodig op het scherm van de speler.</p>':"")+(browserSelected?(browserVolumeSupported?this.radioVolumeMarkup("browser-radio-volume",browserPercent):'<p class="muted" id="browser-hardware-volume">'+esc(this.layoutText("Gebruik de volumeknoppen van je apparaat.","Use your device’s volume buttons."))+'</p>')+'<button id="browser-radio-mute" type="button" aria-pressed="'+(this._browserRadioMuted===true)+'">'+(this._browserRadioMuted===true?"Geluid aan":"Dempen")+'</button><small class="muted">De live stream kan iets achterlopen.</small>':"")+((features & 4) && Number.isFinite(radioVolume)?this.radioVolumeMarkup("radio-volume",radioVolume):"")+(!browserSelected||browserVolumeSupported?this.radioVolumePreferences("radio-volume"):"")+'<p class="warn" role="status">'+esc(this._radioError || "")+'</p></div>' : "";
     const festive = festiveState(this._panel.config);
     const previousFestiveTheme = this._festiveTheme;
     this._festiveTheme = festive.theme;
@@ -1714,7 +1734,7 @@ const artwork=root.querySelector?.(".art img:not(.station-logo)");
     const browserMute=root.getElementById("browser-radio-mute");
     if(browserMute)browserMute.onclick=()=>{this._browserRadioMuted=!this._browserRadioMuted;if(this._browserAudio)this._browserAudio.muted=this._browserRadioMuted;this.render();};
     this.bindRadioVolumePreferences(root,"radio-volume");
-    if(browserSelected)this.bindRadioVolumeControls(root,"browser-radio-volume",null,browserPercent,percent=>this.browserRadioVolume(percent/100));
+    if(browserVolumeSupported)this.bindRadioVolumeControls(root,"browser-radio-volume",null,browserPercent,percent=>this.browserRadioVolume(percent/100));
     else if(player)this.bindRadioVolumeControls(root,"radio-volume",player,radioVolume);
     this.tick();
     restorePanelScroll(this,scrollSnapshot);

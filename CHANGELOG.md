@@ -1,3 +1,9 @@
+## 2.2.0-beta.8 – Browservolume op iPhone en iPad
+
+- Bij luisteren op dit apparaat (browser) worden de volumeregelaar, +/− knoppen en muiswielinstellingen niet getoond op iPhone, iPad en browsers die webvolume niet ondersteunen.
+- Een duidelijke melding verwijst naar de volumeknoppen van het apparaat. Afspelen, stoppen en dempen blijven beschikbaar.
+- Sonos en andere Home Assistant-mediaspelers behouden hun eigen volumebediening, ook op iOS. Bestaande voorkeuren blijven behouden.
+
 ## 2.2.0-beta.7 – Volumeregeling en overzichtelijke nummerinstellingen
 
 - Volumeregeling: kies de bestaande schuifregelaar (standaard) of knoppen + en − (1% per stap).

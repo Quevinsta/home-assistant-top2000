@@ -1,3 +1,9 @@
+## 2.2.0-beta.8 – Browser volume on iPhone and iPad
+
+- Local browser playback hides the slider, +/− buttons and mouse-wheel settings on iPhone, iPad and browsers that do not support web volume.
+- A clear message directs users to their device’s volume buttons. Playback, stop and mute remain available.
+- Sonos and other Home Assistant media players keep their volume controls, including on iOS. Existing preferences are preserved.
+
 ## 2.2.0-beta.7 – Volume controls and clearer track settings
 
 - Volume control: choose the existing slider (default) or +/− buttons (1% per step).
