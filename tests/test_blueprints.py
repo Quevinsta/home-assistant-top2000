@@ -58,9 +58,9 @@ class BlueprintsTest(unittest.TestCase):
                            has_value=lambda entity: states[entity] not in ("unknown", "unavailable"),
                            is_state=lambda entity, state: states[entity] == state)
         template = env.from_string(doc["actions"][1]["data"]["payload"])
-        def render(firmware='awtrix3', show_icon=False, separate=False, track_color=None, movement=True, color=None, separate_rank=False, rank_color=None, separate_2000=False, color_2000=None, use_background=False, background_color=None):
+        def render(firmware='awtrix3', show_icon=False, separate=False, track_color=None, movement=True, color=None, separate_rank=False, rank_color=None, separate_2000=False, color_2000=None, use_background=False, background_color=None, tc001_font="small"):
             return template.render(firmware=firmware, show_icon=show_icon, np="np", cd="cd", ts="ts", sw="sw", icon="nporadio2",
-                                   track_font="matrix-chunky8x", scroll=80, color=color if color is not None else [209, 5, 5],
+                                   track_font="matrix-chunky8x", tc001_font=tc001_font, scroll=80, color=color if color is not None else [209, 5, 5],
                                    separate_track_color=separate, track_color=track_color if track_color is not None else [255, 255, 255],
                                    separate_2000_color=separate_2000, color_2000=color_2000 if color_2000 is not None else [255, 255, 255],
                                    separate_rank_color=separate_rank, rank_color=rank_color if rank_color is not None else [255, 255, 255],
@@ -69,11 +69,21 @@ class BlueprintsTest(unittest.TestCase):
         self.assertIn("17D 22U 07M", json.loads(render())["text"])
         ng_small = json.loads(render("ng_tc001"))
         self.assertEqual(ng_small, {"text": "TOP2000 17D 22U 07M",
-            "textColor": [209, 5, 5], "textCase": "upper",
+            "textColor": [209, 5, 5], "textCase": "upper", "font": "small",
             "scroll": {"mode": "wrap", "speed": 80, "whenFits": "static"},
             "lifetimeMs": 90000, "lifetimeExpiry": "remove"})
         self.assertNotIn("layout", ng_small)
         self.assertNotIn("icon", ng_small)
+        supported_fonts = ["small", "large", "matrix-light6", "matrix-chunky8x6"]
+        self.assertEqual(doc["blueprint"]["input"]["tc001_font"]["selector"]["select"]["options"], supported_fonts)
+        self.assertEqual(doc["blueprint"]["input"]["tc001_font"]["default"], "small")
+        for font in supported_fonts:
+            self.assertEqual(json.loads(render("ng_tc001", tc001_font=font))["font"], font)
+            self.assertEqual(json.loads(render("ng_tc001", tc001_font=font, separate_2000=True))["font"], font)
+            self.assertEqual(json.loads(render("ng", tc001_font=font)), json.loads(render("ng")))
+            self.assertEqual(json.loads(render("awtrix3", tc001_font=font)), json.loads(render("awtrix3")))
+        self.assertEqual(json.loads(render("ng_tc001", tc001_font="matrix-chunky8x"))["font"], "small")
+
         ng_small_options = json.loads(render("ng_tc001", show_icon=True, use_background=True, background_color=[3, 25, 255]))
         self.assertEqual(ng_small_options["icon"], "nporadio2")
         self.assertEqual(ng_small_options["backgroundColor"], [3, 25, 255])
