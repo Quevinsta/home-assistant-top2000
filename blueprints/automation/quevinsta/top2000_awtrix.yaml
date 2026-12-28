@@ -132,6 +132,17 @@ blueprint:
             - matrix-light8
             - matrix-light6
             - large
+    tc001_font:
+      name: Lettertype (AWTRIX NG TC001)
+      description: Lettertype voor de scrollende regel op het TC001-scherm (32x8) / Font for the scrolling line on TC001 (32x8)
+      default: small
+      selector:
+        select:
+          options:
+            - small
+            - large
+            - matrix-light6
+            - matrix-chunky8x6
     scroll:
       name: Scrollsnelheid / Scroll speed (%)
       default: 80
@@ -165,6 +176,7 @@ variables:
   track_color: !input track_color
   movement: !input movement
   track_font: !input track_font
+  tc001_font: !input tc001_font
   scroll: !input scroll
   show_countdown: !input show_countdown
 triggers:
@@ -290,7 +302,7 @@ actions:
               {%- endif -%}
               {%- set message = fragments + [dict(text=' ' ~ (detail | upper), color=detail_color)] -%}
             {%- endif -%}
-            {%- set app_payload = dict(text=message, textColor=heading_color, textCase='upper', scroll=dict(mode='wrap', speed=scroll | int, whenFits='static'), lifetimeMs=90000, lifetimeExpiry='remove') -%}
+            {%- set app_payload = dict(text=message, textColor=heading_color, textCase='upper', font=tc001_font if tc001_font in ['small', 'large', 'matrix-light6', 'matrix-chunky8x6'] else 'small', scroll=dict(mode='wrap', speed=scroll | int, whenFits='static'), lifetimeMs=90000, lifetimeExpiry='remove') -%}
             {%- if active_icon -%}{%- set app_payload = dict(app_payload, icon=active_icon) -%}{%- endif -%}
             {%- if use_background_color -%}{%- set app_payload = dict(app_payload, backgroundColor=background_color) -%}{%- endif -%}
             {{ app_payload | to_json }}
