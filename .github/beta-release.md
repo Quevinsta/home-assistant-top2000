@@ -1,17 +1,17 @@
-# v2.2.0-beta.3
+# v2.2.0-beta.4
 
 ## Nederlands
 
-- Recente nummers tonen de historie op basis van de bevestigde editie en notering, ook als de spelling van radiometadata afwijkt van de officiële ranglijst.
-- Kies Dashboard bewerken → Nummerinformatie in de lijsten → Originele weergave om nummerinformatie en artiestenstatistieken weer in Nu op de radio uit te klappen.
-- De optionele weergave waarbij recente en volgende nummers gelijk behandeld worden blijft beschikbaar, inclusief de afzonderlijke tegels en fullscreen-instellingen.
-- AWTRIX NG: aparte kleur voor de notering (optioneel).
+- **Dashboard bewerken → Nummerinformatie bij Nu op de radio**: kies Originele weergave (in Nu op de radio) of Losse panelen.
+- De instelling geldt per schermindeling (desktop, mobiel en fullscreen) en staat los van de keuze voor recente en volgende nummers.
+- Bij losse panelen kunnen nummerhistorie en artiestenstatistieken apart worden geplaatst en verborgen. De oorspronkelijke weergave blijft standaard voor nieuwe indelingen; eerder bewust ingeschakelde panelen blijven behouden.
+- Inclusief de correctie uit bèta 3 waardoor recente nummers historie ophalen op basis van de bevestigde editie en notering, ook bij afwijkende schrijfwijzen.
 - De bèta-app behoudt haar eigen ID en gegevensmap.
 
 ## English
 
-- Recent track history uses confirmed edition and rank even when broadcast metadata differs from the official ranking.
-- Edit dashboard → Track information in lists → Original display restores expandable history and artist statistics in Now playing.
-- Optional matching list presentation, separate tiles and fullscreen preferences remain available.
-- AWTRIX NG: optional independent rank color.
+- **Edit dashboard → Track information in Now playing**: choose Original display (in Now playing) or Separate panels.
+- The setting is independent of recent/upcoming list presentation and configurable per screen profile.
+- History and artist statistics panels can be moved and hidden separately. Original display is the default for new layouts; previously enabled panels are retained.
+- Includes beta 3's fix for recent history when broadcast metadata differs from the official ranking.
 - The beta app retains its separate ID and data directory.

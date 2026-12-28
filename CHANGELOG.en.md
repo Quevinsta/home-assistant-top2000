@@ -1,3 +1,9 @@
+## 2.2.0-beta.4 – Independent Now playing layout
+
+- New setting per screen profile: original Now playing track information or separate movable track history and artist statistics panels.
+- Independent from recent/upcoming list presentation; previously enabled independent panels are preserved.
+- Includes the recent history fix from beta 3.
+
 ## 2.2.0-beta.3 – Track history and original display
 
 - Recent tracks load history by confirmed edition and ranking, even when broadcast metadata differs from the official listing.

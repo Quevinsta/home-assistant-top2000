@@ -2169,6 +2169,27 @@ test("matching history presentation is opt-in per profile and retains legacy ful
   assert.equal(panel.validateFullscreen({trackInfoMode:"bad"}).trackInfoMode,"classic");
 });
 
+test("Now playing placement defaults to original, is independent of list mode, and preserves intentionally enabled panels",()=>{
+  const storage=new Map(),panel=fullscreenPanelForTest(storage);
+  for(const profile of ["desktop","mobile","fullscreen"]){
+    assert.equal(panel.readLayout(profile).nowPlayingDetailsLayout,"inline");
+    const layout=panel.readLayout(profile);
+    layout.trackInfoMode="unified";
+    panel.setNowPlayingDetailsLayout(layout,"panels");
+    assert.equal(layout.trackInfoMode,"unified");
+    assert(!layout.hidden.some(id=>panel.detailTiles().includes(id)));
+    storage.set(panel.layoutKey(profile),JSON.stringify(layout));
+    assert.equal(panel.readLayout(profile).nowPlayingDetailsLayout,"panels");
+    panel.setNowPlayingDetailsLayout(layout,"inline");
+    storage.set(panel.layoutKey(profile),JSON.stringify(layout));
+    assert.equal(panel.readLayout(profile).nowPlayingDetailsLayout,"inline");
+    assert.equal(panel.readLayout(profile).trackInfoMode,"unified");
+  }
+  assert.equal(panel.validateLayout({trackInfoMode:"classic",nowPlayingDetailsLayout:"panels"}).nowPlayingDetailsLayout,"panels");
+  assert.equal(panel.validateLayout({trackInfoMode:"unified",nowPlayingDetailsLayout:"inline"}).nowPlayingDetailsLayout,"inline");
+  assert.equal(panel.validateFullscreen({order:panel.fullscreenPreset().order,hidden:[]}).nowPlayingDetailsLayout,"panels");
+});
+
 test("unified list rows use the same detail presentation and movement in every profile, classic remains unchanged",()=>{
   const panel=fullscreenPanelForTest(new Map(),{window:{}});
   const esc=v=>String(v??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll('"',"&quot;");
@@ -2270,4 +2291,26 @@ test("Control Center renders unified fullscreen history for both lists with only
   assert.match(panel.shadowRoot.innerHTML,/<details id="current-history"[^]*<details id="artist-panel"[^]*<div class="radio-card"/);
   assert.doesNotMatch(panel.shadowRoot.innerHTML,/<section class="current-history-card"|<section class="artist-stats-card"/);
   assert.match(panel.shadowRoot.innerHTML,/data-legacy-recent="0"/);
+  storage.set(panel.layoutKey("desktop"),JSON.stringify({trackInfoMode:"unified",nowPlayingDetailsLayout:"inline"}));
+  panel.render();
+  assert.match(panel.shadowRoot.innerHTML,/data-history-list="recent"/);
+  assert.match(panel.shadowRoot.innerHTML,/<details id="current-history"[^]*<details id="artist-panel"[^]*<div class="radio-card"/);
+  assert.doesNotMatch(panel.shadowRoot.innerHTML,/<section class="current-history-card"/);
+  storage.set(panel.layoutKey("desktop"),JSON.stringify({trackInfoMode:"classic",nowPlayingDetailsLayout:"panels"}));
+  panel.render();
+  assert.match(panel.shadowRoot.innerHTML,/data-legacy-recent="0"/);
+  assert.match(panel.shadowRoot.innerHTML,/<section class="current-history-card"><details id="current-history"/);
+  panel._tvMode=true;
+  const separate=panel.validateFullscreen({trackInfoMode:"unified",currentStats:true,nowPlayingDetailsLayout:"inline"});
+  panel.setNowPlayingDetailsLayout(separate,"panels");
+  storage.set(panel.layoutKey("fullscreen"),JSON.stringify(separate));
+  panel.render();
+  assert.match(panel.shadowRoot.innerHTML,/<section class="current-history-card"><details id="current-history"/);
+  assert.match(panel.shadowRoot.innerHTML,/<section class="artist-stats-card"><details id="artist-panel"/);
+  assert.doesNotMatch(panel.shadowRoot.innerHTML,/id="tv-current-history"|class="tv-current-stats"/);
+  panel.setNowPlayingDetailsLayout(separate,"inline");
+  storage.set(panel.layoutKey("fullscreen"),JSON.stringify(separate));
+  panel.render();
+  assert.match(panel.shadowRoot.innerHTML,/id="tv-current-history"/);
+  assert.doesNotMatch(panel.shadowRoot.innerHTML,/<section class="current-history-card"|<section class="artist-stats-card"/);
 });

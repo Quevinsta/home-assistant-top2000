@@ -1,3 +1,9 @@
+## 2.2.0-beta.4 – Eigen keuze voor Nu op de radio
+
+- Nieuwe instelling per schermindeling: originele nummerinformatie in Nu op de radio of losse verplaatsbare panelen voor nummerhistorie en artiestenstatistieken.
+- Deze keuze is onafhankelijk van de instelling voor recente en volgende nummers; bestaande bewust ingeschakelde losse panelen blijven behouden.
+- Inclusief de historiecorrectie uit bèta 3.
+
 ## 2.2.0-beta.3 – Nummerhistorie en originele weergave
 
 - Recente nummers gebruiken de bevestigde editie en notering om historie op te halen, ook als de radiometadata anders gespeld is.
