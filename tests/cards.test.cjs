@@ -1161,6 +1161,11 @@ test("live fullscreen editor previews without saving, restores on cancel, and sa
   assert.equal(tab("now").attrs["aria-pressed"],"true");
   assert(category("now").find(e=>e.dataset?.setting==="nowPlayingDetailsLayout"));
   assert(category("tracks").find(e=>e.dataset?.setting==="trackInfoMode"));
+  const grid=category("tracks").find(e=>e.className?.includes("track-list-fields"));
+  assert.equal(grid.children.length,3);
+  assert.equal(grid.children[0].className,"track-info-field");
+  assert.equal(grid.children[1].children[0].dataset.setting,"nextCount");
+  assert.equal(grid.children[2].children[0].dataset.setting,"recentCount");
   assert(category("other").find(e=>e.dataset?.setting==="monitorMode"));
   const cover=field("Albumhoes");cover.value="xl";cover.onchange();
   assert.equal(renders.at(-1).cover,"xl");
@@ -1889,6 +1894,70 @@ test("Wheel preference is remembered by browser and user and defaults off on new
   assert.equal(fullscreenPanelForTest(storage).radioWheelEnabled(),false);
   assert.match(card("radio",{speaker:"media_player.example"}),/id="volume-wheel" type="checkbox" >/);
   assert.match(card("radio",{speaker:"media_player.example"}),/Volume aanpassen met muiswiel/);
+});
+
+test("Volume buttons are opt-in independently of wheel and persisted per user",()=>{
+  const storage=new Map(),panel=fullscreenPanelForTest(storage);
+  assert.equal(panel.radioVolumeMode(),"slider");
+  assert.match(panel.radioVolumeMarkup("volume",50),/type="range"/);
+  panel.radioVolumeMode("buttons");
+  assert.equal(panel.radioWheelEnabled(),false);
+  assert.equal(fullscreenPanelForTest(storage).radioVolumeMode(),"buttons");
+  const html=panel.radioVolumeMarkup("volume",50);
+  assert.match(html,/id="volume-down"/);
+  assert.match(html,/id="volume-up"/);
+  assert.doesNotMatch(html,/type="range"/);
+  assert.match(panel.radioVolumePreferences("volume"),/value="buttons" selected/);
+  panel._hass={user:{id:"other"}};
+  assert.equal(panel.radioVolumeMode(),"slider");
+  const c=new (classes.get("top2000-radio-card"))();
+  c.setConfig({speaker:"media_player.example"});c.hass={states};
+  c.radioVolumeMode("buttons");c.render();
+  assert.match(c.shadowRoot.innerHTML,/id="volume-up"/);
+  assert.doesNotMatch(c.shadowRoot.innerHTML,/id="volume" title=/);
+  assert.match(card("radio"),/id="volume-mode"/);
+});
+
+test("Volume buttons and optional wheel adjust HA and local browser volume without repainting",async()=>{
+  for(const component of [fullscreenPanelForTest(),new (classes.get("top2000-radio-card"))()]){
+    const calls=[],local=[],listeners={},down={},up={},label={},toggle={};
+    const container={addEventListener:(name,fn)=>listeners[name]=fn};
+    const player={entity_id:"media_player.example",attributes:{volume_level:.99}};
+    component.radioAction=async(s,d)=>calls.push(d.volume_level);
+    component.action=async(domain,s,d)=>calls.push(d.volume_level);
+    component.render=()=>assert.fail("Unexpected repaint during volume change");
+    component.bindRadioVolume(null,player,label,toggle,{initial:99,down,up,container});
+    await up.onclick();assert.equal(label.textContent,"Volume 100%");assert.equal(up.disabled,true);
+    await up.onclick();assert.deepEqual(calls,[1]);
+    let prevented=false;
+    const event={deltaY:1,preventDefault:()=>{prevented=true;}};
+    await listeners.wheel(event);assert.equal(prevented,false);
+    toggle.checked=true;toggle.onchange();
+    await listeners.wheel(event);assert.equal(prevented,true);assert.equal(label.textContent,"Volume 99%");
+    await down.onclick();assert.equal(label.textContent,"Volume 98%");
+    assert.deepEqual(calls,[1,.99,.98]);
+    component.bindRadioVolume(null,null,label,toggle,{initial:1,down,up,container,local:p=>local.push(p)});
+    await down.onclick();assert.equal(down.disabled,true);
+    await down.onclick();await up.onclick();
+    assert.deepEqual(local,[0,1]);assert.deepEqual(calls,[1,.99,.98]);
+  }
+});
+
+test("Pending volume changes survive stale reports and rapid commands retain the newest target",async()=>{
+  const panel=fullscreenPanelForTest(),calls=[],player={entity_id:"media_player.example",attributes:{volume_level:.5}};
+  let release;
+  panel.radioAction=async(s,d)=>{calls.push(d.volume_level);if(calls.length===1)await new Promise(r=>release=r);return true;};
+  panel.render=()=>assert.fail("Unexpected repaint");
+  const first=panel.setRadioVolumeLevel(player,51);
+  await new Promise(r=>setImmediate(r));
+  const intermediate=panel.setRadioVolumeLevel(player,52);
+  const last=panel.setRadioVolumeLevel(player,50);
+  assert.equal(panel.radioVolumeLevel(player),50);
+  release();await Promise.all([first,intermediate,last]);
+  assert.deepEqual(calls,[.51,.5]);
+  assert.equal(panel.radioVolumeLevel({...player,attributes:{volume_level:.51}}),50);
+  assert.equal(panel.radioVolumeLevel(player),50);
+  assert.equal(panel.radioVolumeLevel({...player,attributes:{volume_level:.45}}),45);
 });
 
 test("mobile panel preserves an anchor inside the Home Assistant shadow scroll container",()=>{

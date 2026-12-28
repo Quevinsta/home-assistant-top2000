@@ -1,3 +1,11 @@
+## 2.2.0-beta.7 – Volume controls and clearer track settings
+
+- Volume control: choose the existing slider (default) or +/− buttons (1% per step).
+- Mouse-wheel volume is optional and disabled by default, including local browser playback. Both preferences are remembered per user and browser.
+- Rapid volume changes are serialized without a forced dashboard repaint after each successful command.
+- Edit dashboard > Tracks gives track information a full-width selection and aligns the two counts; fields stack on small screens.
+- AWTRIX NG: optional background color, black by default.
+
 ## 2.2.0-beta.6 – Simpler dashboard editor and AWTRIX colors
 
 - Edit dashboard has four categories: Layout, Now playing, Tracks and Other. Only the chosen category is visible, with Save and Cancel readily available.

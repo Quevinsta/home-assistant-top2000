@@ -1,3 +1,11 @@
+## 2.2.0-beta.7 – Volumeregeling en overzichtelijke nummerinstellingen
+
+- Volumeregeling: kies de bestaande schuifregelaar (standaard) of knoppen + en − (1% per stap).
+- Muiswielbediening is optioneel en standaard uit, ook bij luisteren op dit apparaat (browser). Beide voorkeuren worden per gebruiker en browser onthouden.
+- Snelle volumewijzigingen worden op volgorde verwerkt zonder geforceerde dashboardverversing na elke geslaagde opdracht.
+- Dashboard bewerken > Nummers heeft een brede keuze voor nummerinformatie en twee uitgelijnde aantallen; op kleine schermen staan de velden onder elkaar.
+- AWTRIX NG: optionele achtergrondkleur, standaard zwart.
+
 ## 2.2.0-beta.6 – Overzichtelijk dashboard bewerken en AWTRIX-kleuren
 
 - Dashboard bewerken heeft vier categorieën: Indeling, Nu op de radio, Nummers en Overige. Alleen de gekozen categorie is zichtbaar. Opslaan en annuleren blijven direct beschikbaar.

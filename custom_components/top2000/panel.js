@@ -300,34 +300,97 @@ class Top2000Panel extends HTMLElement {
     } catch {}
     return this._radioWheelFallback?.key === key && this._radioWheelFallback.value === true;
   }
-  bindRadioVolume(volume, player, label, wheelToggle) {
-    if (!volume || !player) return;
-    if (wheelToggle) {
-      wheelToggle.checked = this.radioWheelEnabled();
-      wheelToggle.onchange = () => this.radioWheelEnabled(wheelToggle.checked === true);
+  radioVolumeMode(value) {
+    const key="top2000.radio.volumeControl."+(this._hass?.user?.id||"anonymous");
+    if(value==="slider"||value==="buttons"){
+      this._radioVolumeModeFallback={key,value};
+      try{localStorage.setItem(key,value);}catch{}
+      return value;
     }
-    const set = () => {
-      const percent = Number(volume.value);
-      if (!Number.isFinite(percent) || percent < 0 || percent > 100) return;
-      if (label) label.textContent = "Volume " + percent + "%";
-      return this.radioAction("volume_set",{entity_id:player.entity_id,volume_level:percent/100});
+    try{const saved=localStorage.getItem(key);if(saved!=null)return saved==="buttons"?"buttons":"slider";}catch{}
+    return this._radioVolumeModeFallback?.key===key?this._radioVolumeModeFallback.value:"slider";
+  }
+  radioVolumeKey(player) {return JSON.stringify([this._hass?.user?.id||"anonymous",player?.entity_id]);}
+  radioVolumeLevel(player) {
+    const reported=player?.attributes?.volume_level;
+    if(!Number.isFinite(reported))return null;
+    const key=this.radioVolumeKey(player),pending=this._radioVolumePending?.get(key);
+    const percent=Math.max(0,Math.min(100,Math.round(reported*100)));
+    if(pending){
+      if((pending.settled&&pending.percent===percent)||pending.until<=Date.now())this._radioVolumePending.delete(key);
+      else return pending.percent;
+    }
+    return percent;
+  }
+  setRadioVolumeLevel(player,percent) {
+    const key=this.radioVolumeKey(player),user=this._hass?.user?.id;
+    const pending=this._radioVolumePending??=new Map();
+    if(pending.size>=32&&!pending.has(key))pending.delete(pending.keys().next().value);
+    const entry={percent,settled:false,until:Date.now()+15000};pending.set(key,entry);
+    // Serialize service calls and skip superseded queued values, so rapid taps
+    // cannot cause a late older command to overwrite a newer volume.
+    const job=(this._radioVolumeQueue||Promise.resolve()).catch(()=>{}).then(async()=>{
+      if(this._hass?.user?.id!==user||pending.get(key)!==entry)return;
+      const result=await this.radioAction("volume_set",{entity_id:player.entity_id,volume_level:percent/100});
+      if(pending.get(key)!==entry)return;
+      if(result===false){pending.delete(key);this.render();}
+      else {entry.settled=true;entry.until=Date.now()+4000;}
+    });
+    this._radioVolumeQueue=job;return job;
+  }
+  radioVolumeMarkup(prefix,percent) {
+    const buttons=this.radioVolumeMode()==="buttons";
+    return '<div class="volume-control" id="'+prefix+'-control">'+
+      (buttons?'<div class="volume-stepper"><button type="button" id="'+prefix+'-down" aria-label="Volume omlaag" '+(percent<=0?"disabled":"")+'>−</button><output id="'+prefix+'-label" aria-live="polite">Volume '+percent+'%</output><button type="button" id="'+prefix+'-up" aria-label="Volume omhoog" '+(percent>=100?"disabled":"")+'>+</button></div>':
+      '<label id="'+prefix+'-label" for="'+prefix+'">Volume '+percent+'%</label><input id="'+prefix+'" title="Sleep om het volume te wijzigen" type="range" min="0" max="100" step="1" value="'+percent+'">')+'</div>';
+  }
+  radioVolumePreferences(prefix) {
+    const buttons=this.radioVolumeMode()==="buttons";
+    return '<div class="volume-preferences"><label for="'+prefix+'-mode">Volumeregeling</label><select id="'+prefix+'-mode"><option value="slider" '+(!buttons?"selected":"")+'>Schuifregelaar</option><option value="buttons" '+(buttons?"selected":"")+'>Knoppen + en −</option></select><label class="volume-wheel" for="'+prefix+'-wheel"><input id="'+prefix+'-wheel" type="checkbox" '+(this.radioWheelEnabled()?"checked":"")+'> Volume aanpassen met muiswiel</label></div>';
+  }
+  bindRadioVolumePreferences(root,prefix) {
+    const mode=root.getElementById(prefix+"-mode"),wheel=root.getElementById(prefix+"-wheel");
+    if(mode)mode.onchange=()=>{this.radioVolumeMode(mode.value);this.render();root.getElementById(prefix+"-mode")?.focus?.();};
+    if(wheel){wheel.checked=this.radioWheelEnabled();wheel.onchange=()=>this.radioWheelEnabled(wheel.checked===true);}
+  }
+  bindRadioVolume(volume, player, label, wheelToggle, options={}) {
+    if(wheelToggle){wheelToggle.checked=this.radioWheelEnabled();wheelToggle.onchange=()=>this.radioWheelEnabled(wheelToggle.checked===true);}
+    if ((!volume&&!options.down&&!options.up)||(!player&&!options.local))return;
+    let percent=volume?Number(volume.value):Number(options.initial);
+    const update=value=>{
+      if(!Number.isFinite(value)||value<0||value>100)return;
+      percent=value;
+      if(volume)volume.value=String(percent);
+      if(label)label.textContent="Volume "+percent+"%";
+      if(options.down)options.down.disabled=percent<=0;
+      if(options.up)options.up.disabled=percent>=100;
+      return options.local?options.local(percent):this.setRadioVolumeLevel(player,percent);
     };
-    volume.onchange = set;
-    volume.addEventListener("wheel", event => {
-      if (!this.radioWheelEnabled()) {
-        if (volume.matches?.(":focus")) volume.blur?.();
+    if(volume)volume[options.local?"oninput":"onchange"]=()=>update(Number(volume.value));
+    const step=delta=>{
+      const current=volume?Number(volume.value):percent;
+      if(!Number.isFinite(current))return;
+      const next=Math.max(0,Math.min(100,current+delta));
+      if(next!==current)return update(next);
+    };
+    if(options.down)options.down.onclick=()=>step(-1);
+    if(options.up)options.up.onclick=()=>step(1);
+    const wheelTarget=volume||options.container;
+    wheelTarget?.addEventListener?.("wheel",event=>{
+      if(!this.radioWheelEnabled()){
+        if(volume?.matches?.(":focus"))volume.blur?.();
         return;
       }
-      if (volume.disabled || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ||
-          !Number.isFinite(event.deltaY) || !event.deltaY || Math.abs(event.deltaX || 0) > Math.abs(event.deltaY)) return;
-      const current = Number(volume.value);
-      if (!Number.isFinite(current)) return;
+      if(volume?.disabled||event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||
+         !Number.isFinite(event.deltaY)||!event.deltaY||Math.abs(event.deltaX||0)>Math.abs(event.deltaY))return;
       event.preventDefault();
-      const next = Math.max(0, Math.min(100, current + (event.deltaY < 0 ? 1 : -1)));
-      if (next === current) return;
-      volume.value = String(next);
-      return set();
-    }, {passive:false});
+      return step(event.deltaY<0?1:-1);
+    },{passive:false});
+  }
+  bindRadioVolumeControls(root,prefix,player,initial,local) {
+    this.bindRadioVolume(root.getElementById(prefix),player,root.getElementById(prefix+"-label"),null,{
+      initial,local,down:root.getElementById(prefix+"-down"),up:root.getElementById(prefix+"-up"),container:root.getElementById(prefix+"-control")
+    });
   }
   async radioAction(service, data) {
     let success = false;
@@ -338,7 +401,7 @@ class Top2000Panel extends HTMLElement {
     } catch {
       this._radioError = "Opdracht mislukt. Controleer de mediaspeler.";
     }
-    this.render();
+    if(service!=="volume_set"||!success)this.render();
     return success;
   }
   layoutText(nl,en) { return String(this._hass?.language||'nl').startsWith('en')?en:nl; }
@@ -991,8 +1054,8 @@ class Top2000Panel extends HTMLElement {
       select(artwork,"coverStyle",this.layoutText("Albumhoesstijl","Artwork style"),[["standard",this.layoutText("Gewone albumhoes","Standard artwork")],["vinyl",this.layoutText("Albumhoes met LP","Artwork with vinyl")]]);
       select(fields(group(nowPage,this.layoutText("Extra informatie","Additional information"))),"factsMode",this.layoutText("Music Facts (uitgebreid: Wikipedia)","Music Facts (expanded: Wikipedia)"),modes);
       const trackList=group(tracksPage,this.layoutText("Recente en volgende nummers","Recent and upcoming tracks"));
-      const trackFields=fields(trackList);
-      select(trackFields,"trackInfoMode",this.layoutText("Nummerinformatie in de lijsten","Track information in lists"),[["classic",this.layoutText("Originele weergave","Original display")],["unified",this.layoutText("Recent en volgende gelijk","Match recent and upcoming")]],value=>{draft.trackInfoMode=value;draw();});
+      const trackFields=fields(trackList);trackFields.className+=" track-list-fields";
+      select(trackFields,"trackInfoMode",this.layoutText("Nummerinformatie in de lijsten","Track information in lists"),[["classic",this.layoutText("Originele weergave","Original display")],["unified",this.layoutText("Recent en volgende gelijk","Match recent and upcoming")]],value=>{draft.trackInfoMode=value;draw();}).className="track-info-field";
       const counts=Array.from({length:50},(_,i)=>[i+1,String(i+1)]);
       select(trackFields,"nextCount",this.layoutText("Aantal volgende nummers","Upcoming track count"),profile==="fullscreen"?[["auto",this.layoutText("Automatisch passend","Fit automatically")],...counts]:counts,value=>{draft.nextCount=value==="auto"?value:Number(value);});
       select(trackFields,"recentCount",this.layoutText("Aantal recent afgespeeld","Recently played count"),counts,value=>{draft.recentCount=Number(value);});
@@ -1001,7 +1064,7 @@ class Top2000Panel extends HTMLElement {
         checkbox(trackToggles,this.layoutText("Stijgers en dalers bij volgende en recente nummers","Upcoming and recent ranking changes"),draft.queueStats,checked=>{draft.queueStats=checked;});
         checkbox(trackToggles,this.layoutText("Klikbare nummerinformatie","Clickable track information"),draft.trackDetails,checked=>{draft.trackDetails=checked;});
       }
-      const heroFields=fields(group(tracksPage,this.layoutText("Eerstvolgende nummer uitlichten","Highlight next track")));
+      const heroFields=fields(group(tracksPage,this.layoutText("Eerstvolgende nummer uitlichten","Highlight next track")));heroFields.className+=" track-hero-fields";
       select(heroFields,"nextHero",this.layoutText("Uitlichten","Highlight"),[["off",this.layoutText("Uit","Off")],["on",this.layoutText("Aan","On")]],value=>{draft.nextHero=value;draw();});
       select(heroFields,"heroCover",this.layoutText("Albumhoes hierna","Next track artwork"),[["off",this.layoutText("Geen","None")],["small",this.layoutText("Klein","Small")],["normal",this.layoutText("Normaal","Normal")],["large",this.layoutText("Groot","Large")]]).hidden=draft.nextHero!=="on";
       const otherFields=fields(group(otherPage,this.layoutText("Radioprogramma en statistieken","Radio programme and statistics")));
@@ -1230,9 +1293,10 @@ class Top2000Panel extends HTMLElement {
     const needsAudio = this.isBrowserMod(player) && (player.attributes.is_volume_muted === true || player.attributes.audio_interaction_required === true);
     const radioPlaying = player?.state === "playing" && this.isRadio(player);
     const canStop = player?.state === "playing" && !!(features & 4097);
-    const radioVolume = Number(player?.attributes.volume_level);
+    const radioVolume = this.radioVolumeLevel(player);
+    const browserPercent=Math.round(this.browserRadioVolume()*100);
     const radioStates = {playing:"Speelt af",paused:"Gepauzeerd",idle:"Inactief",off:"Uit",on:"Aan",standby:"Stand-by",buffering:"Bufferen"};
-    const radio = radioEnabled ? '<div class="radio-controls"><label for="radio-speaker">Afspelen op</label><select id="radio-speaker"><option value="">Kies een speaker</option><option value="__top2000_browser__" '+(browserSelected?"selected":"")+'>Dit apparaat (browser)</option>'+players.map(e=>'<option value="'+esc(e.entity_id)+'" '+(e.entity_id===selected?"selected":"")+'>'+esc(speakerLabel(e))+'</option>').join("")+'</select><button id="radio-settings" aria-expanded="'+!!this._radioSettings+'">Speakers instellen</button>'+settings+'<div class="radio-buttons"><button id="radio-play" '+((!player&&!browserSelected)||(browserSelected&&browserState!=="idle")?"disabled":"")+'>▶ Luisteren</button><button id="radio-stop" '+(!(browserSelected?browserState!=="idle":canStop)?"disabled":"")+'>■ Stop</button></div><p class="muted">'+esc(browserSelected?(browserState==="playing"?this.layoutText("NPO Radio 2 speelt op dit apparaat","NPO Radio 2 playing on this device"):browserState==="buffering"?this.layoutText("Bufferen…","Buffering…"):this.layoutText("Speelt rechtstreeks in deze browser","Plays directly in this browser")):player ? (radioPlaying?"NPO Radio 2 speelt": "Speakerstatus: "+(radioStates[player.state] || player.state)) : "Selecteer een beschikbare mediaspeler")+'</p>'+(needsAudio?'<button id="radio-unmute">Geluid inschakelen</button><p class="muted">Tik zo nodig op het scherm van de speler.</p>':"")+(browserSelected?'<label for="browser-radio-volume">Volume '+Math.round(this.browserRadioVolume()*100)+'%</label><input id="browser-radio-volume" type="range" min="0" max="100" step="1" value="'+Math.round(this.browserRadioVolume()*100)+'"><button id="browser-radio-mute" type="button" aria-pressed="'+(this._browserRadioMuted===true)+'">'+(this._browserRadioMuted===true?"Geluid aan":"Dempen")+'</button><small class="muted">Gebruik op apparaten die geen webvolume ondersteunen de volumeknoppen van het apparaat. De live stream kan iets achterlopen.</small>':"")+((features & 4) && Number.isFinite(radioVolume)?'<label for="radio-volume">Volume '+Math.round(radioVolume*100)+'%</label><input id="radio-volume" title="Sleep om het volume te wijzigen" type="range" min="0" max="100" step="1" value="'+Math.round(radioVolume*100)+'"><label class="volume-wheel" for="radio-volume-wheel"><input id="radio-volume-wheel" type="checkbox" '+(this.radioWheelEnabled()?"checked":"")+'> Volume aanpassen met muiswiel</label>':"")+'<p class="warn" role="status">'+esc(this._radioError || "")+'</p></div>' : "";
+    const radio = radioEnabled ? '<div class="radio-controls"><label for="radio-speaker">Afspelen op</label><select id="radio-speaker"><option value="">Kies een speaker</option><option value="__top2000_browser__" '+(browserSelected?"selected":"")+'>Dit apparaat (browser)</option>'+players.map(e=>'<option value="'+esc(e.entity_id)+'" '+(e.entity_id===selected?"selected":"")+'>'+esc(speakerLabel(e))+'</option>').join("")+'</select><button id="radio-settings" aria-expanded="'+!!this._radioSettings+'">Speakers instellen</button>'+settings+'<div class="radio-buttons"><button id="radio-play" '+((!player&&!browserSelected)||(browserSelected&&browserState!=="idle")?"disabled":"")+'>▶ Luisteren</button><button id="radio-stop" '+(!(browserSelected?browserState!=="idle":canStop)?"disabled":"")+'>■ Stop</button></div><p class="muted">'+esc(browserSelected?(browserState==="playing"?this.layoutText("NPO Radio 2 speelt op dit apparaat","NPO Radio 2 playing on this device"):browserState==="buffering"?this.layoutText("Bufferen…","Buffering…"):this.layoutText("Speelt rechtstreeks in deze browser","Plays directly in this browser")):player ? (radioPlaying?"NPO Radio 2 speelt": "Speakerstatus: "+(radioStates[player.state] || player.state)) : "Selecteer een beschikbare mediaspeler")+'</p>'+(needsAudio?'<button id="radio-unmute">Geluid inschakelen</button><p class="muted">Tik zo nodig op het scherm van de speler.</p>':"")+(browserSelected?this.radioVolumeMarkup("browser-radio-volume",browserPercent)+'<button id="browser-radio-mute" type="button" aria-pressed="'+(this._browserRadioMuted===true)+'">'+(this._browserRadioMuted===true?"Geluid aan":"Dempen")+'</button><small class="muted">Gebruik op apparaten die geen webvolume ondersteunen de volumeknoppen van het apparaat. De live stream kan iets achterlopen.</small>':"")+((features & 4) && Number.isFinite(radioVolume)?this.radioVolumeMarkup("radio-volume",radioVolume):"")+this.radioVolumePreferences("radio-volume")+'<p class="warn" role="status">'+esc(this._radioError || "")+'</p></div>' : "";
     const festive = festiveState(this._panel.config);
     const previousFestiveTheme = this._festiveTheme;
     this._festiveTheme = festive.theme;
@@ -1253,7 +1317,7 @@ header{padding:8px 10px;gap:6px;border-radius:16px;margin-bottom:12px}
 section{padding:14px;border-radius:16px}.eyebrow{margin-bottom:10px}.music{min-height:110px;gap:10px}.art{width:clamp(90px,29vw,140px);height:clamp(90px,29vw,140px)}.rank{font-size:22px}.program img{width:72px;height:72px;flex-shrink:0}h2{font-size:20px}.next-program{margin-top:12px;padding:12px}.status{padding:8px 0}.counts{margin-top:12px}.clock strong{font-size:26px}.clock div{padding:9px 2px}.clock small{font-size:9px}
 }
 @media(max-width:340px){.brand-mark{width:72px}.brand-title{font-size:11px}.mode{font-size:8px;padding:5px}}
-.radio-card{margin-top:14px;padding-top:12px;border-top:1px solid #ffffff16}.radio-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.radio-heading .eyebrow{margin:0}.radio-toggle{width:42px;height:26px;padding:3px;margin:0;background:#ffffff25;border-radius:20px;flex-shrink:0}.radio-toggle span{display:block;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}.radio-toggle[aria-checked=true]{background:#c90920}.radio-toggle[aria-checked=true] span{transform:translateX(16px)}.radio-controls{display:grid;gap:6px;margin-top:10px}.radio-controls label{font-size:12px;color:#b4cbd0}.radio-controls select{width:100%;padding:8px;border-radius:8px;background:#102c35;color:white;border:1px solid #ffffff33;font:inherit}.radio-buttons{display:flex;gap:8px}.radio-buttons button{margin:0;padding:9px}.radio-controls p{margin:0;font-size:12px}.radio-controls p:empty{display:none}.radio-controls input{width:100%;margin:2px 0;accent-color:#e50914;background:transparent;appearance:none;height:20px}.radio-controls .volume-wheel{display:flex;align-items:center;gap:8px;cursor:pointer}.radio-controls .volume-wheel input[type=checkbox]{appearance:auto;width:16px;height:16px;flex-shrink:0;margin:0}.radio-controls input::-webkit-slider-runnable-track{background:#ffffff26;height:5px;border-radius:5px}.radio-controls input::-webkit-slider-thumb{appearance:none;background:#e50914;width:16px;height:16px;border-radius:50%;margin-top:-5.5px}.radio-controls input::-moz-range-track{background:#ffffff26;height:5px;border-radius:5px}.radio-controls input::-moz-range-thumb{background:#e50914;width:16px;height:16px;border:0;border-radius:50%}
+.radio-card{margin-top:14px;padding-top:12px;border-top:1px solid #ffffff16}.radio-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.radio-heading .eyebrow{margin:0}.radio-toggle{width:42px;height:26px;padding:3px;margin:0;background:#ffffff25;border-radius:20px;flex-shrink:0}.radio-toggle span{display:block;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}.radio-toggle[aria-checked=true]{background:#c90920}.radio-toggle[aria-checked=true] span{transform:translateX(16px)}.radio-controls{display:grid;gap:6px;margin-top:10px}.radio-controls label{font-size:12px;color:#b4cbd0}.radio-controls select{width:100%;padding:8px;border-radius:8px;background:#102c35;color:white;border:1px solid #ffffff33;font:inherit}.radio-buttons{display:flex;gap:8px}.radio-buttons button{margin:0;padding:9px}.radio-controls p{margin:0;font-size:12px}.radio-controls p:empty{display:none}.radio-controls input{width:100%;margin:2px 0;accent-color:#e50914;background:transparent;appearance:none;height:20px}.volume-stepper{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center;margin:6px 0}.volume-stepper button{width:44px;min-width:44px;height:40px;margin:0;padding:0;font-size:23px;line-height:1}.volume-stepper output{text-align:center;font-variant-numeric:tabular-nums;font-weight:600}.volume-preferences{margin-top:8px}.volume-preferences select{width:100%;margin-bottom:6px}.radio-controls .volume-wheel{display:flex;align-items:center;gap:8px;cursor:pointer}.radio-controls .volume-wheel input[type=checkbox]{appearance:auto;width:16px;height:16px;flex-shrink:0;margin:0}.radio-controls input::-webkit-slider-runnable-track{background:#ffffff26;height:5px;border-radius:5px}.radio-controls input::-webkit-slider-thumb{appearance:none;background:#e50914;width:16px;height:16px;border-radius:50%;margin-top:-5.5px}.radio-controls input::-moz-range-track{background:#ffffff26;height:5px;border-radius:5px}.radio-controls input::-moz-range-thumb{background:#e50914;width:16px;height:16px;border:0;border-radius:50%}
 .speaker-settings{display:grid;gap:8px;padding:8px;border:1px solid #ffffff26;border-radius:8px}.speaker-settings label{display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}.speaker-settings input[type=checkbox]{appearance:auto;width:16px;height:16px;flex-shrink:0}.speaker-settings button,#radio-settings{margin:0;background:#ffffff18;color:white;font-size:12px}
 .utility-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px;align-items:start}.utility-grid:empty{display:none}.votes-panel{margin:0;background:linear-gradient(145deg,#102c35,#071923 75%);border:1px solid #ffffff16;border-radius:12px;padding:0;min-width:0;overflow-wrap:anywhere;align-self:start}.votes-panel>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;cursor:pointer;font-size:13px;font-weight:700;letter-spacing:.1px;color:#d9e7ea;min-height:44px;padding:10px 12px}.votes-panel>summary::-webkit-details-marker{display:none}.votes-panel>summary::after{content:"";width:7px;height:7px;border-right:2px solid #b4cbd0;border-bottom:2px solid #b4cbd0;transform:rotate(45deg);flex-shrink:0;margin:0 3px 4px 0}.votes-panel[open]{grid-column:1/-1;padding:0 14px 14px;border-color:#ffffff30}.votes-panel[open]>summary{padding:10px 0;margin-bottom:8px;border-bottom:1px solid #ffffff15}.votes-panel[open]>summary::after{transform:rotate(225deg);margin-bottom:0}.votes-panel>summary:focus-visible{outline:2px solid #ff5261;outline-offset:-3px;border-radius:8px}.votes-panel>summary:hover{color:#fff;background:#ffffff06}@media(max-width:850px){.utility-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}@media(max-width:360px){.utility-grid{grid-template-columns:minmax(0,1fr)}}
 .history-info{margin-top:8px;display:grid;gap:3px;min-width:0;overflow-wrap:anywhere;font-size:12px;line-height:1.4;color:#aac3ca}.history-summary{display:flex;flex-wrap:wrap;column-gap:10px;row-gap:2px;align-items:baseline}.history-best,.history-years{display:block}.history-years{font-size:11px;opacity:.85}.history-info .rise{color:#70e4a4}.history-info .fall{color:#ff9ca5}.festive header{position:relative;isolation:isolate;overflow:hidden}.festive header>.brand,.festive header>.mode,.festive header>.festive-countdown{position:relative;z-index:1}.festive .brand{position:relative}.festive .brand-title{white-space:normal}.festive-greeting{font-size:12px;color:#ffe8b7;margin-top:4px;font-weight:600}.festive-preview{font-size:10px;color:#fff;margin-left:5px}.christmas header{border:1px solid #f5d99a77;background:linear-gradient(125deg,#891a22,#c90920 43%,#14513e 44%,#071923)}.christmas .brand-logo{filter:drop-shadow(0 1px 3px #0008)}.brand-mark .festive-hat{position:absolute;width:19.2%;height:auto;left:23%;top:-6.25%;transform:rotate(-16deg);pointer-events:none;z-index:2}.festive-decoration{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}.snow i{position:absolute;left:var(--x);top:-15px;font-style:normal;color:#fff8;font-size:12px;animation:festive-snow var(--duration) var(--delay) linear infinite}.festive-lights{position:absolute;top:1px;left:5%;right:5%;display:flex;justify-content:space-between;pointer-events:none}.festive-lights i{width:5px;height:5px;border-radius:50%;background:#ffd783;box-shadow:0 0 6px #ffd783}.festive-lights i:nth-child(3n){background:#eeced0}.festive-lights i:nth-child(3n+1){background:#9edeb9}.newyear header,.newyear_day header{border:1px solid #ffd78388;background:linear-gradient(125deg,#59242e,#91242c 43%,#423722 44%,#071923)}.newyear .rank,.newyear .mode,.newyear_day .rank,.newyear_day .mode{border:1px solid #ffd78388}.newyear .festive-countdown{display:grid;gap:3px;text-align:center;color:#ffe3a2;white-space:nowrap;font-size:11px}.festive-countdown strong{font-size:21px;font-variant-numeric:tabular-nums}.fireworks i{position:absolute;width:115px;height:115px;left:72%;top:-12%;border-radius:50%;background:repeating-conic-gradient(from 15deg,#ffd78300 0deg 12deg,#ffd7839c 12deg 14deg,#ffd78300 14deg 30deg);mask-image:radial-gradient(transparent 0 19%,black 22% 62%,transparent 70%);animation:festive-burst 5s infinite ease-out}.fireworks i:nth-child(2){left:48%;top:20%;width:85px;height:85px;animation-delay:-2s}.fireworks i:nth-child(3){left:88%;top:38%;width:68px;height:68px;animation-delay:-3.5s}.newyear_day .festive-greeting{font-size:16px;color:#ffe3a2}.confetti i{position:absolute;left:var(--x);top:-15px;width:5px;height:9px;border-radius:1px;background:#ffd783;animation:festive-confetti var(--duration) var(--delay) linear infinite}.confetti i:nth-child(3n){background:#e85d68}.confetti i:nth-child(3n+1){background:#fff}.no-motion .confetti i{top:var(--x)}@keyframes festive-confetti{0%{top:-15px;opacity:0;transform:rotate(0deg)}12%{opacity:.8}85%{opacity:.8}100%{top:100%;opacity:0;transform:rotate(360deg)}}.finale .music-card{border-color:#ffd783a0;box-shadow:0 0 20px #ffd78318}.festive-finale{color:#ffe3a2;font-weight:800;font-size:12px;margin-bottom:8px}.no-motion .festive-decoration i{animation:none!important}.no-motion .snow i{top:var(--x)}@keyframes festive-snow{0%{top:-15px;opacity:0}12%{opacity:1}85%{opacity:1}100%{top:100%;opacity:0}}@keyframes festive-burst{0%,100%{opacity:.2;transform:scale(.65)}40%{opacity:.85;transform:scale(1.1)}75%{opacity:.15;transform:scale(1.2)}}@media(prefers-reduced-motion:reduce){.festive-decoration i{animation:none!important}}@media(max-width:650px){.festive-greeting{font-size:10px}.festive-countdown strong{font-size:14px}.newyear .festive-countdown{font-size:9px}.festive header{flex-wrap:wrap}.festive .brand{flex:1 1 auto}}
@@ -1286,6 +1350,7 @@ section{padding:14px;border-radius:16px}.eyebrow{margin-bottom:10px}.music{min-h
 .layout-editor-group .layout-hint{margin:0 0 10px;line-height:1.4}
 .layout-editor-group .fullscreen-fields{gap:10px 12px}
 .layout-editor-group .fullscreen-fields label{display:flex;flex-direction:column;gap:4px;min-width:0}
+.layout-editor .fullscreen-fields.track-list-fields,.layout-editor .fullscreen-fields.track-hero-fields{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}.track-list-fields .track-info-field,.track-hero-fields:has(>label[hidden])>label:not([hidden]){grid-column:1/-1}.track-list-fields select,.track-hero-fields select{min-width:0;max-width:100%;margin-bottom:0}.layout-editor .track-list-fields label,.layout-editor .track-hero-fields label{gap:6px}@media(max-width:480px){.layout-editor .fullscreen-fields.track-list-fields,.layout-editor .fullscreen-fields.track-hero-fields{grid-template-columns:minmax(0,1fr)}}
 .layout-editor-group .fullscreen-toggles{margin:6px 0 0}
 .layout-editor-group .layout-rows{max-height:none;overflow:visible}
 .layout-editor>.layout-footer{position:sticky;bottom:0;background:#102832;padding:10px 0 4px;z-index:2;border-top:1px solid #ffffff14}
@@ -1648,16 +1713,9 @@ const artwork=root.querySelector?.(".art img:not(.station-logo)");
     };
     const browserMute=root.getElementById("browser-radio-mute");
     if(browserMute)browserMute.onclick=()=>{this._browserRadioMuted=!this._browserRadioMuted;if(this._browserAudio)this._browserAudio.muted=this._browserRadioMuted;this.render();};
-    const browserVolume=root.getElementById("browser-radio-volume");
-    if(browserVolume)browserVolume.oninput=()=>{
-      const value=Number(browserVolume.value);
-      if(!Number.isFinite(value))return;
-      this.browserRadioVolume(value/100);
-      const label=root.querySelector('label[for="browser-radio-volume"]');
-      if(label)label.textContent="Volume "+Math.round(this.browserRadioVolume()*100)+"%";
-    };
-    const volume = root.getElementById("radio-volume");
-    this.bindRadioVolume(volume,player,root.querySelector('label[for="radio-volume"]'),root.getElementById("radio-volume-wheel"));
+    this.bindRadioVolumePreferences(root,"radio-volume");
+    if(browserSelected)this.bindRadioVolumeControls(root,"browser-radio-volume",null,browserPercent,percent=>this.browserRadioVolume(percent/100));
+    else if(player)this.bindRadioVolumeControls(root,"radio-volume",player,radioVolume);
     this.tick();
     restorePanelScroll(this,scrollSnapshot);
     if (canManageTest && root.getElementById("test")) root.getElementById("test").onclick = () => this._hass.callService("switch", this._hass.states[ids.testmodus]?.state === "on" ? "turn_off":"turn_on", {entity_id:ids.testmodus});
