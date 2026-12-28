@@ -58,10 +58,11 @@ class BlueprintsTest(unittest.TestCase):
                            has_value=lambda entity: states[entity] not in ("unknown", "unavailable"),
                            is_state=lambda entity, state: states[entity] == state)
         template = env.from_string(doc["actions"][1]["data"]["payload"])
-        def render(firmware='awtrix3', show_icon=False, separate=False, track_color=None, movement=True, color=None):
+        def render(firmware='awtrix3', show_icon=False, separate=False, track_color=None, movement=True, color=None, separate_rank=False, rank_color=None):
             return template.render(firmware=firmware, show_icon=show_icon, np="np", cd="cd", ts="ts", sw="sw", icon="nporadio2",
                                    track_font="matrix-chunky8x", scroll=80, color=color if color is not None else [209, 5, 5],
                                    separate_track_color=separate, track_color=track_color if track_color is not None else [255, 255, 255],
+                                   separate_rank_color=separate_rank, rank_color=rank_color if rank_color is not None else [255, 255, 255],
                                    movement=movement, show_countdown=True)
         self.assertIn("17D 22U 07M", json.loads(render())["text"])
         self.assertEqual(json.loads(render("ng"))["lifetimeMs"], 90000)
@@ -70,6 +71,9 @@ class BlueprintsTest(unittest.TestCase):
         self.assertEqual(regions[0]["text"], "TOP2000")
         self.assertEqual(regions[1]["text"], "17D 22U 07M")
         self.assertEqual(regions[1]["font"], "large")
+        self.assertFalse(doc["blueprint"]["input"]["separate_rank_color"]["default"])
+        self.assertEqual(doc["blueprint"]["input"]["rank_color"]["default"], [255, 255, 255])
+        self.assertEqual(json.loads(render("ng", separate_rank=True))["layout"]["regions"], regions)
         self.assertFalse(doc["blueprint"]["input"]["separate_track_color"]["default"])
         self.assertEqual(doc["blueprint"]["input"]["track_color"]["default"], [255, 255, 255])
         self.assertEqual([r["color"] for r in regions], [[209, 5, 5], [209, 5, 5]])
@@ -117,6 +121,8 @@ class BlueprintsTest(unittest.TestCase):
         self.assertEqual(json.loads(render("ng", True))["layout"]["regions"][0]["text"], "TOP#42")
         self.assertEqual(regions[1]["text"], 'TEST TEST - SONG "QUOTED"')
         self.assertEqual(colors(separate=True), [[209, 5, 5], [255, 255, 255]])
+        self.assertEqual(colors(separate_rank=True, rank_color=[10, 20, 30]), [[209, 5, 5], [10, 20, 30], [209, 5, 5]])
+        self.assertEqual(json.loads(render("ng", separate_rank=True))["layout"]["regions"][1]["text"], "#42")
         attrs["cd"]["phase"] = "live"
         self.assertEqual(json.loads(render())["color"], [60, 220, 125])
         self.assertEqual(colors(), [[60, 220, 125], [60, 220, 125]])
@@ -124,7 +130,36 @@ class BlueprintsTest(unittest.TestCase):
         self.assertEqual(colors(separate=True, movement=False), [[209, 5, 5], [255, 255, 255]])
         self.assertEqual(json.loads(render(separate=True, track_color=[4, 5, 6]))["color"], [60, 220, 125])
         self.assertEqual(json.loads(render())["lifetime"], 90)
+        self.assertEqual(colors(separate_rank=True), [[209, 5, 5], [60, 220, 125], [209, 5, 5]])
+        self.assertEqual(colors(separate_rank=True, separate=True), [[209, 5, 5], [60, 220, 125], [255, 255, 255]])
+        self.assertEqual(json.loads(render(separate_rank=True, rank_color=[10, 20, 30])), json.loads(render()))
+        for rank in (1, 9, 10, 99, 100, 999, 1000, 1989, 2000):
+            attrs["np"]["position"] = rank
+            for with_icon in (False, True):
+                with self.subTest(rank=rank, icon=with_icon):
+                    regions = json.loads(render("ng", show_icon=with_icon, separate=True,
+                        track_color=[4, 5, 6], separate_rank=True, rank_color=[10, 20, 30],
+                        color=[1, 2, 3], movement=False))["layout"]["regions"]
+                    heading, rank_region, track = regions[:3]
+                    self.assertEqual(heading["text"], "TOP" if with_icon else "TOP2000")
+                    self.assertEqual(rank_region["text"], f"#{rank}")
+                    self.assertEqual([r["color"] for r in regions[:3]], [[1, 2, 3], [10, 20, 30], [4, 5, 6]])
+                    self.assertEqual([heading["align"], rank_region["align"]], ["end", "start"])
+                    x = 16 if with_icon else 0
+                    self.assertGreaterEqual(heading["box"][0], x)
+                    self.assertGreaterEqual(heading["box"][2], len(heading["text"]) * 4)
+                    self.assertGreaterEqual(rank_region["box"][2], len(rank_region["text"]) * 4)
+                    self.assertLessEqual(heading["box"][0] + heading["box"][2], rank_region["box"][0])
+                    self.assertLessEqual(rank_region["box"][0] + rank_region["box"][2], 52)
+                    self.assertEqual(track["box"], [x, 6, 52-x, 10])
+                    if with_icon:
+                        self.assertEqual(regions[3]["id"], "logo")
+                        self.assertEqual(regions[3]["box"], [0, 0, 16, 16])
+        attrs["np"]["position"] = 1
+        attrs["np"]["position_change"] = 0
+        self.assertEqual(colors(separate_rank=True, rank_color=[10, 20, 30]), [[209, 5, 5], [10, 20, 30], [209, 5, 5]])
         attrs["np"]["position_change"] = -2
+        self.assertEqual(colors(separate_rank=True), [[209, 5, 5], [255, 90, 100], [209, 5, 5]])
         self.assertEqual(json.loads(render())["color"], [255, 90, 100])
         regions = json.loads(render("ng"))["layout"]["regions"]
         self.assertEqual(regions[0]["text"], "TOP2000 #1")
@@ -145,6 +180,7 @@ class BlueprintsTest(unittest.TestCase):
             regions = json.loads(render("ng", True))["layout"]["regions"]
             self.assertEqual(regions[0]["text"], "TOP2000")
             self.assertEqual(regions[1]["text"], label)
+            self.assertEqual(json.loads(render("ng", True, separate_rank=True))["layout"]["regions"], regions)
             self.assertEqual(colors(separate=True), [[209, 5, 5], [255, 255, 255]])
         attrs["np"].update(metadata_status="unknown", playlist_state="program", playlist_delayed=False)
         self.assertEqual(json.loads(render())["text"], "TOP 2000 RADIOPROGRAMMA")
