@@ -69,7 +69,7 @@ class BlueprintsTest(unittest.TestCase):
         self.assertIn("17D 22U 07M", json.loads(render())["text"])
         ng_small = json.loads(render("ng_tc001"))
         self.assertEqual(ng_small, {"text": "TOP2000 17D 22U 07M",
-            "textColor": [209, 5, 5], "textCase": "upper", "font": "small",
+            "textColor": "#D10505", "textCase": "upper", "font": "small",
             "scroll": {"mode": "wrap", "speed": 80, "whenFits": "static"},
             "lifetimeMs": 90000, "lifetimeExpiry": "remove"})
         self.assertNotIn("layout", ng_small)
@@ -86,7 +86,7 @@ class BlueprintsTest(unittest.TestCase):
 
         ng_small_options = json.loads(render("ng_tc001", show_icon=True, use_background=True, background_color=[3, 25, 255]))
         self.assertEqual(ng_small_options["icon"], "nporadio2")
-        self.assertEqual(ng_small_options["backgroundColor"], [3, 25, 255])
+        self.assertEqual(ng_small_options["backgroundColor"], "#0319FF")
 
         self.assertFalse(doc["blueprint"]["input"]["use_background_color"]["default"])
         self.assertEqual(doc["blueprint"]["input"]["background_color"]["default"], [0, 0, 0])
@@ -170,9 +170,31 @@ class BlueprintsTest(unittest.TestCase):
         small_live = json.loads(render("ng_tc001", separate_rank=True, separate_2000=True, separate=True,
             rank_color=[10, 20, 30], color_2000=[7, 8, 9], track_color=[4, 5, 6], movement=False))
         self.assertEqual([x["text"] for x in small_live["text"]], ["TOP", "2000", " #1", " QUEEN - BOHEMIAN RHAPSODY"])
-        self.assertEqual([x["color"] for x in small_live["text"]], [[209, 5, 5], [7, 8, 9], [10, 20, 30], [4, 5, 6]])
+        self.assertEqual([x["color"] for x in small_live["text"]], ["#D10505", "#070809", "#0A141E", "#040506"])
         self.assertNotIn("layout", small_live)
-        self.assertEqual(json.loads(render("ng_tc001"))["text"], "TOP2000 #1 QUEEN - BOHEMIAN RHAPSODY")
+        self.assertEqual(json.loads(render("ng_tc001", movement=False))["text"], "TOP2000 #1 QUEEN - BOHEMIAN RHAPSODY")
+        # TC001 movement must never replace a user-selected TOP, year or track color.
+        for change, expected_movement in ((2, "#3CDC7D"), (-2, "#FF5A64"), (0, None), (None, None)):
+            attrs["np"]["position_change"] = change
+            for movement in (False, True):
+                for split_rank in (False, True):
+                    for split_year in (False, True):
+                        for split_track in (False, True):
+                            with self.subTest(change=change, movement=movement, rank=split_rank, year=split_year, track=split_track):
+                                result = json.loads(render("ng_tc001", color=[1, 2, 3],
+                                    separate_rank=split_rank, rank_color=[10, 20, 30],
+                                    separate_2000=split_year, color_2000=[7, 8, 9],
+                                    separate=split_track, track_color=[4, 5, 6], movement=movement))
+                                self.assertEqual(result["textColor"], "#010203")
+                                rank_hex = expected_movement if movement and expected_movement else "#0A141E" if split_rank else "#010203"
+                                if split_rank or split_year or split_track or (movement and expected_movement):
+                                    self.assertEqual([x["color"] for x in result["text"]], [
+                                        "#010203", "#070809" if split_year else "#010203",
+                                        rank_hex, "#040506" if split_track else "#010203"])
+                                    self.assertEqual("".join(x["text"] for x in result["text"]), "TOP2000 #1 QUEEN - BOHEMIAN RHAPSODY")
+                                else:
+                                    self.assertEqual(result["text"], "TOP2000 #1 QUEEN - BOHEMIAN RHAPSODY")
+        attrs["np"]["position_change"] = 2
 
         self.assertEqual(colors(), [[60, 220, 125], [60, 220, 125]])
         self.assertEqual(colors(separate=True), [[60, 220, 125], [255, 255, 255]])
