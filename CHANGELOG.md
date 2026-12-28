@@ -1,3 +1,9 @@
+## 2.2.0-beta.6 – Overzichtelijk dashboard bewerken en AWTRIX-kleuren
+
+- Dashboard bewerken heeft vier categorieën: Indeling, Nu op de radio, Nummers en Overige. Alleen de gekozen categorie is zichtbaar. Opslaan en annuleren blijven direct beschikbaar.
+- Instellingen voor de albumhoes, nummerinformatie, speellijsten, radioprogramma, monitoring en beheer staan logisch gegroepeerd. Schermprofielen en opgeslagen voorkeuren blijven behouden.
+- AWTRIX NG: TOP, 2000, notering en onderste regel kunnen optioneel afzonderlijk gekleurd worden. Met een icoon blijft de bestaande compacte live-indeling TOP#notering behouden.
+
 ## 2.2.0-beta.5 – Originele weergave standaard voor iedereen
 
 - Bij nieuwe én bestaande instellingen zonder expliciete keuze blijft nummerinformatie in Nu op de radio op de originele plek. Losse panelen worden nooit automatisch geselecteerd op basis van andere instellingen.

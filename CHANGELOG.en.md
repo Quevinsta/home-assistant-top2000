@@ -1,3 +1,9 @@
+## 2.2.0-beta.6 – Simpler dashboard editor and AWTRIX colors
+
+- Edit dashboard has four categories: Layout, Now playing, Tracks and Other. Only the chosen category is visible, with Save and Cancel readily available.
+- Artwork, history, lists, programme, monitoring and management settings are grouped logically. Screen profiles and saved preferences are preserved.
+- AWTRIX NG: optional independent colors for TOP, 2000, rank and bottom row. The compact live TOP#rank layout remains when an icon is enabled.
+
 ## 2.2.0-beta.5 – Original display by default for everyone
 
 - New and existing profiles without an explicit choice retain the original Now playing information placement. Other preferences never implicitly select separate panels.

@@ -61,8 +61,19 @@ blueprint:
         text:
     color:
       name: Kleur bovenste regel / Top row color
-      description: Ook de tekstkleur op AWTRIX 3 / Also the text color on AWTRIX 3
+      description: Kleur van TOP (en 2000 zonder aparte kleur); ook de tekstkleur op AWTRIX 3 / TOP color (and 2000 unless separate); also the text color on AWTRIX 3
       default: [209, 5, 5]
+      selector:
+        color_rgb:
+    separate_2000_color:
+      name: Aparte kleur 2000 (NG) / Separate 2000 color (NG)
+      description: Geef 2000 een eigen kleur, los van TOP. Bij een live notering met icoon is alleen ruimte voor TOP en de notering / Color 2000 separately from TOP. With a live rank and icon only TOP and rank fit
+      default: false
+      selector:
+        boolean:
+    color_2000:
+      name: Kleur 2000 (NG) / 2000 color (NG)
+      default: [255, 255, 255]
       selector:
         color_rgb:
     separate_rank_color:
@@ -130,6 +141,8 @@ variables:
   show_icon: !input show_icon
   icon: !input icon
   color: !input color
+  separate_2000_color: !input separate_2000_color
+  color_2000: !input color_2000
   separate_rank_color: !input separate_rank_color
   rank_color: !input rank_color
   separate_track_color: !input separate_track_color
@@ -205,7 +218,23 @@ actions:
             {%- set label_color = color if split_rank else heading_color -%}
             {%- set detail_color = track_color if separate_track_color else label_color -%}
             {%- set x = 16 if active_icon else 0 -%}
-            {%- if split_rank -%}
+            {%- set split_2000 = separate_2000_color and not (valid and active_icon) -%}
+            {%- if split_2000 -%}
+              {%- set rank_text = '#' ~ rank if valid else '' -%}
+              {%- set rank_width = 4 * (rank_text | length) -%}
+              {%- set gap = 2 if valid else 0 -%}
+              {%- set start = x + (52 - x - 28 - rank_width - gap) // 2 -%}
+              {%- set regions = [
+                dict(id='heading', box=[start, 0, 12, 6], text='TOP', font='small', color=label_color, textCase='upper', scroll='static', align='end'),
+                dict(id='year', box=[start+12, 0, 16, 6], text='2000', font='small', color=color_2000, textCase='upper', scroll='static', align='start')
+              ] -%}
+              {%- if valid -%}
+                {%- set rank_display_color = selected_color if movement and change is number and change != 0 else rank_color if split_rank else heading_color -%}
+                {%- set regions = regions + [
+                  dict(id='rank', box=[start+28+gap, 0, rank_width, 6], text=rank_text, font='small', color=rank_display_color, textCase='upper', scroll='static', align='start')
+                ] -%}
+              {%- endif -%}
+            {%- elif split_rank -%}
               {%- set rank_text = '#' ~ rank -%}
               {%- set rank_display_color = selected_color if movement and change is number and change != 0 else rank_color -%}
               {%- set label_width = 12 if active_icon else 28 -%}

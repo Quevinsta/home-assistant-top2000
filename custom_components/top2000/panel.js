@@ -906,6 +906,7 @@ class Top2000Panel extends HTMLElement {
     const spoilerToggle=root.getElementById("spoiler-toggle");if(spoilerToggle)spoilerToggle.disabled=true;
     const monitorToggle=root.getElementById("monitor-toggle");if(monitorToggle)monitorToggle.disabled=true;
     const livePreview=!!this._tvMode;
+    let activeCategory="layout";
     let profile=livePreview?"fullscreen":this.screenProfile(), draft=this.readLayout(profile);const drafts=new Map([[profile,draft]]);const labels=new Map(this.layoutSegments());
     const editor=document.createElement("section");
     editor.className="layout-editor";
@@ -919,87 +920,101 @@ class Top2000Panel extends HTMLElement {
     const close=()=>{if(livePreview){this.dismissFullscreenEditor();return;}this._layoutEditing=false;editor.remove();this._html=null;this.render();};
     const draw=()=>{
       const scroll=editor.scrollTop, rowsScroll=editor.querySelector?.(".layout-rows")?.scrollTop||0;
+      const focusedSetting=editor.getRootNode?.()?.activeElement?.dataset?.setting;
       editor.replaceChildren();
       const heading=document.createElement("h2");heading.textContent=livePreview?this.layoutText("Fullscreen bewerken","Edit fullscreen"):this.layoutText("Dashboard bewerken","Edit dashboard");editor.append(heading);
       if(!livePreview){
       const selector=document.createElement("select");selector.className="profile-picker";selector.setAttribute("aria-label",this.layoutText("Schermindeling","Screen layout"));
       for(const [value,label] of [["mobile",this.layoutText("Mobiel / tablet","Mobile / tablet")],["desktop","Desktop"],["fullscreen","Fullscreen"]]){const opt=document.createElement("option");opt.value=value;opt.textContent=label;selector.append(opt);}
-      selector.value=profile;selector.onchange=()=>{profile=selector.value;draft=drafts.get(profile)||this.readLayout(profile);drafts.set(profile,draft);draw();};editor.append(selector);
+      selector.value=profile;selector.onchange=()=>{profile=selector.value;draft=drafts.get(profile)||this.readLayout(profile);drafts.set(profile,draft);draw();};const profileLabel=document.createElement("label");profileLabel.className="layout-profile-label";profileLabel.textContent=this.layoutText("Schermindeling","Screen layout");profileLabel.append(selector);editor.append(profileLabel);
       }
       const addButton=(parent,label,fn,disabled=false)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.disabled=disabled;b.onclick=fn;parent.append(b);return b;};
-      const hint=document.createElement("p");hint.className="layout-hint";hint.textContent=livePreview?this.layoutText("Bekijk je wijzigingen direct. Sla op om ze te bewaren, of annuleer om de oude indeling terug te krijgen.","Preview your changes instantly. Save to keep them, or cancel to restore the previous layout."):profile==="fullscreen"?this.layoutText("Kies een indeling en sleep de tegels naar de gewenste volgorde. Dit verandert je gewone dashboard niet.","Choose a layout and drag the tiles into the desired order. Your regular dashboard is unchanged."):profile==="desktop"?this.layoutText("Kies per tegel een kolom. Sleep of gebruik de pijlen binnen een kolom. Vink aan wat je wilt zien.","Choose a column for each tile. Drag or use arrows within a column. Select what you want to see."):this.layoutText("Sleep om te verplaatsen. Vink aan wat je wilt zien.","Drag to reorder. Select what you want to see.");editor.append(hint);
-      const monitorLabel=this.layoutText("Servermonitoring","Server monitoring");
-      const monitorOptions=[["status",this.layoutText("Statusknop","Status button")],["tile",this.layoutText("Dashboardtegel","Dashboard tile")],["hidden",this.layoutText("Verbergen","Hide")]];
-      const changeMonitor=value=>{
-        draft.monitorMode=value;
-        draft.hidden=draft.hidden.filter(id=>id!=="monitor-card");
+      const categories=[
+        ["layout",this.layoutText("Indeling","Layout")],
+        ["now",this.layoutText("Nu op de radio","Now playing")],
+        ["tracks",this.layoutText("Nummers","Tracks")],
+        ["other",this.layoutText("Overige","Other")]
+      ];
+      const nav=document.createElement("nav");nav.className="layout-editor-nav";nav.setAttribute("aria-label",this.layoutText("Instellingen","Settings"));editor.append(nav);
+      const pages=new Map(),tabs=new Map();
+      const showCategory=key=>{
+        activeCategory=key;
+        for(const [id,panel] of pages)panel.hidden=id!==key;
+        for(const [id,button] of tabs)button.setAttribute("aria-pressed",String(id===key));
+      };
+      for(const [key,name] of categories){
+        const tab=addButton(nav,name,()=>showCategory(key));tab.dataset.category=key;tabs.set(key,tab);
+        const page=document.createElement("div");page.className="layout-editor-page";page.dataset.category=key;
+        page.setAttribute("role","region");page.setAttribute("aria-label",this.layoutText("Instellingen: ","Settings: ")+name);pages.set(key,page);editor.append(page);
+      }
+      showCategory(activeCategory);
+      const group=(parent,title,description="")=>{
+        const block=document.createElement("div");block.className="layout-editor-group";
+        const heading=document.createElement("h3");heading.textContent=title;block.append(heading);
+        if(description){const hint=document.createElement("p");hint.className="layout-hint";hint.textContent=description;block.append(hint);}
+        parent.append(block);return block;
+      };
+      const fields=parent=>{const el=document.createElement("div");el.className="fullscreen-fields";parent.append(el);return el;};
+      const select=(parent,key,label,options,change=value=>{draft[key]=value;})=>{
+        const wrapper=document.createElement("label");wrapper.textContent=label;
+        const field=document.createElement("select");field.className="profile-picker";field.setAttribute("aria-label",label);field.dataset.setting=key;
+        for(const [value,name] of options){const option=document.createElement("option");option.value=String(value);option.textContent=name;field.append(option);}
+        field.value=String(draft[key]);field.onchange=()=>{change(field.value);preview();};wrapper.append(field);parent.append(wrapper);return wrapper;
+      };
+      const checkbox=(parent,name,checked,change)=>{
+        const label=document.createElement("label"),check=document.createElement("input");check.type="checkbox";check.checked=checked;
+        check.onchange=()=>{change(check.checked);preview();};label.append(check,document.createTextNode(" "+name));parent.append(label);
+      };
+      const toggles=parent=>{const el=document.createElement("div");el.className="fullscreen-toggles";parent.append(el);return el;};
+      const modes=[["off",this.layoutText("Uit","Off")],["compact",this.layoutText("Compact","Compact")],["expanded",this.layoutText("Uitgebreid","Expanded")]];
+      const layoutPage=pages.get("layout"), nowPage=pages.get("now"), tracksPage=pages.get("tracks"), otherPage=pages.get("other");
+      const appearance=group(layoutPage,this.layoutText("Schermweergave","Screen appearance"));
+      const layoutFields=fields(appearance),layoutToggles=toggles(appearance);
+      if(profile==="fullscreen"){
+        select(layoutFields,"preset",this.layoutText("Indeling","Layout"),[["standard",this.layoutText("Standaard","Standard")],["queue",this.layoutText("Lange speellijst","Long playlist")],["artwork",this.layoutText("Albumhoes centraal","Artwork focus")],["compact",this.layoutText("Compact overzicht","Compact overview")]],value=>{Object.assign(draft,this.fullscreenPreset(value));draw();});
+        select(layoutFields,"font",this.layoutText("Tekstgrootte","Text size"),[["auto",this.layoutText("Automatisch","Automatic")],["normal",this.layoutText("Normaal","Normal")],["large",this.layoutText("Groot","Large")]]);
+        checkbox(layoutToggles,this.layoutText("Bovenste balk tonen","Show header"),draft.header,checked=>{draft.header=checked;});
+      }else{
+        checkbox(layoutToggles,this.layoutText("Compacte weergave","Compact layout"),draft.compact===true,checked=>{draft.compact=checked;});
+      }
+      const nowInfo=group(nowPage,this.layoutText("Nummerinformatie en historie","Track information and history"));
+      select(fields(nowInfo),"nowPlayingDetailsLayout",this.layoutText("Nummerinformatie bij Nu op de radio","Track information in Now playing"),[["inline",this.layoutText("Originele weergave (in Nu op de radio)","Original display (in Now playing)")],["panels",this.layoutText("Losse panelen","Separate panels")]],value=>{this.setNowPlayingDetailsLayout(draft,value);draw();});
+      if(profile==="fullscreen"&&draft.nowPlayingDetailsLayout==="inline"){
+        checkbox(toggles(nowInfo),draft.trackInfoMode==="unified"?this.layoutText("Extra nummerinformatie tonen","Show additional track information"):this.layoutText("Statistieken huidig nummer","Current track statistics"),draft.currentStats,checked=>{draft.currentStats=checked;});
+      }
+      if(draft.nowPlayingDetailsLayout==="panels"){
+        const note=document.createElement("p");note.className="layout-hint";note.textContent=this.layoutText("De losse panelen kun je bij Indeling verplaatsen of verbergen.","Move or hide the separate panels under Layout.");nowInfo.append(note);
+      }
+      const artwork=fields(group(nowPage,this.layoutText("Albumhoes","Artwork")));
+      if(profile==="fullscreen")select(artwork,"cover",this.layoutText("Albumhoes","Artwork"),[["normal",this.layoutText("Normaal","Normal")],["large",this.layoutText("Groot","Large")],["xl",this.layoutText("Extra groot","Extra large")]]);
+      if(profile==="desktop")select(artwork,"cover",this.layoutText("Albumhoes","Artwork"),[["normal",this.layoutText("Normaal","Normal")],["large",this.layoutText("Groot","Large")],["xl",this.layoutText("Extra groot","Extra large")]]);
+      select(artwork,"coverStyle",this.layoutText("Albumhoesstijl","Artwork style"),[["standard",this.layoutText("Gewone albumhoes","Standard artwork")],["vinyl",this.layoutText("Albumhoes met LP","Artwork with vinyl")]]);
+      select(fields(group(nowPage,this.layoutText("Extra informatie","Additional information"))),"factsMode",this.layoutText("Music Facts (uitgebreid: Wikipedia)","Music Facts (expanded: Wikipedia)"),modes);
+      const trackList=group(tracksPage,this.layoutText("Recente en volgende nummers","Recent and upcoming tracks"));
+      const trackFields=fields(trackList);
+      select(trackFields,"trackInfoMode",this.layoutText("Nummerinformatie in de lijsten","Track information in lists"),[["classic",this.layoutText("Originele weergave","Original display")],["unified",this.layoutText("Recent en volgende gelijk","Match recent and upcoming")]],value=>{draft.trackInfoMode=value;draw();});
+      const counts=Array.from({length:50},(_,i)=>[i+1,String(i+1)]);
+      select(trackFields,"nextCount",this.layoutText("Aantal volgende nummers","Upcoming track count"),profile==="fullscreen"?[["auto",this.layoutText("Automatisch passend","Fit automatically")],...counts]:counts,value=>{draft.nextCount=value==="auto"?value:Number(value);});
+      select(trackFields,"recentCount",this.layoutText("Aantal recent afgespeeld","Recently played count"),counts,value=>{draft.recentCount=Number(value);});
+      if(profile==="fullscreen"&&draft.trackInfoMode!=="unified"){
+        const trackToggles=toggles(trackList);
+        checkbox(trackToggles,this.layoutText("Stijgers en dalers bij volgende en recente nummers","Upcoming and recent ranking changes"),draft.queueStats,checked=>{draft.queueStats=checked;});
+        checkbox(trackToggles,this.layoutText("Klikbare nummerinformatie","Clickable track information"),draft.trackDetails,checked=>{draft.trackDetails=checked;});
+      }
+      const heroFields=fields(group(tracksPage,this.layoutText("Eerstvolgende nummer uitlichten","Highlight next track")));
+      select(heroFields,"nextHero",this.layoutText("Uitlichten","Highlight"),[["off",this.layoutText("Uit","Off")],["on",this.layoutText("Aan","On")]],value=>{draft.nextHero=value;draw();});
+      select(heroFields,"heroCover",this.layoutText("Albumhoes hierna","Next track artwork"),[["off",this.layoutText("Geen","None")],["small",this.layoutText("Klein","Small")],["normal",this.layoutText("Normaal","Normal")],["large",this.layoutText("Groot","Large")]]).hidden=draft.nextHero!=="on";
+      const otherFields=fields(group(otherPage,this.layoutText("Radioprogramma en statistieken","Radio programme and statistics")));
+      select(otherFields,"programSize",this.layoutText("Formaat radioprogramma","Radio programme size"),[["normal",this.layoutText("Normaal (origineel)","Normal (original)")],["compact",this.layoutText("Compact","Compact")]]);
+      select(otherFields,"liveStats",this.layoutText("Live statistieken","Live statistics"),modes);
+      select(fields(group(otherPage,this.layoutText("Servermonitoring","Server monitoring"))),"monitorMode",this.layoutText("Servermonitoring","Server monitoring"),[["status",this.layoutText("Statusknop","Status button")],["tile",this.layoutText("Dashboardtegel","Dashboard tile")],["hidden",this.layoutText("Verbergen","Hide")]],value=>{
+        draft.monitorMode=value;draft.hidden=draft.hidden.filter(id=>id!=="monitor-card");
         if(profile==="fullscreen")Object.assign(draft,this.validateFullscreen(draft));
         draw();
-      };
-      const programmeLabel=this.layoutText("Formaat radioprogramma","Radio programme size");
-      const programmeOptions=[["normal",this.layoutText("Normaal (origineel)","Normal (original)")],["compact",this.layoutText("Compact","Compact")]];
-      const extraSelects=select=>{
-        select("trackInfoMode",this.layoutText("Nummerinformatie in de lijsten","Track information in lists"),[["classic",this.layoutText("Originele weergave","Original display")],["unified",this.layoutText("Recent en volgende gelijk","Match recent and upcoming")]],value=>{draft.trackInfoMode=value;draw();});
-        select("nowPlayingDetailsLayout",this.layoutText("Nummerinformatie bij Nu op de radio","Track information in Now playing"),[["inline",this.layoutText("Originele weergave (in Nu op de radio)","Original display (in Now playing)")],["panels",this.layoutText("Losse panelen","Separate panels")]],value=>{this.setNowPlayingDetailsLayout(draft,value);draw();});
-        select("coverStyle",this.layoutText("Albumhoesstijl · nu op de radio","Artwork style · now playing"),[["standard",this.layoutText("Gewone albumhoes","Standard artwork")],["vinyl",this.layoutText("Albumhoes met LP","Artwork with vinyl")]],value=>{draft.coverStyle=value;});
-        select("nextHero",this.layoutText("Eerstvolgende nummer uitlichten","Highlight next track"),[["off",this.layoutText("Uit","Off")],["on",this.layoutText("Aan","On")]],value=>{draft.nextHero=value;});
-        select("heroCover",this.layoutText("Albumhoes hierna","Next track artwork"),[["off",this.layoutText("Geen","None")],["small",this.layoutText("Klein","Small")],["normal",this.layoutText("Normaal","Normal")],["large",this.layoutText("Groot","Large")]],value=>{draft.heroCover=value;});
-        const modes=[["off",this.layoutText("Uit","Off")],["compact",this.layoutText("Compact","Compact")],["expanded",this.layoutText("Uitgebreid","Expanded")]];
-        select("factsMode",this.layoutText("Music Facts (uitgebreid: Wikipedia)","Music Facts (expanded: Wikipedia)"),modes,value=>{draft.factsMode=value;});
-        select("liveStats",this.layoutText("Live statistieken","Live statistics"),modes,value=>{draft.liveStats=value;});
-      };
-      if(profile==="fullscreen"){
-        const fields=document.createElement("div");fields.className="fullscreen-fields";editor.append(fields);
-        const select=(key,label,options,change)=>{
-          const wrapper=document.createElement("label");wrapper.textContent=label;
-          const input=document.createElement("select");input.className="profile-picker";input.setAttribute("aria-label",label);
-          for(const [value,name] of options){const option=document.createElement("option");option.value=String(value);option.textContent=name;input.append(option);}
-          input.value=String(draft[key]);input.onchange=()=>{change(input.value);preview();};wrapper.append(input);fields.append(wrapper);
-        };
-        select("preset",this.layoutText("Indeling","Layout"),[["standard",this.layoutText("Standaard","Standard")],["queue",this.layoutText("Lange speellijst","Long playlist")],["artwork",this.layoutText("Albumhoes centraal","Artwork focus")],["compact",this.layoutText("Compact overzicht","Compact overview")]],value=>{Object.assign(draft,this.fullscreenPreset(value));draw();});
-        select("cover",this.layoutText("Albumhoes","Artwork"),[["normal",this.layoutText("Normaal","Normal")],["large",this.layoutText("Groot","Large")],["xl",this.layoutText("Extra groot","Extra large")]],value=>{draft.cover=value;});
-        select("font",this.layoutText("Tekstgrootte","Text size"),[["auto",this.layoutText("Automatisch","Automatic")],["normal",this.layoutText("Normaal","Normal")],["large",this.layoutText("Groot","Large")]],value=>{draft.font=value;});
-        select("programSize",programmeLabel,programmeOptions,value=>{draft.programSize=value;});
-        select("monitorMode",monitorLabel,monitorOptions,changeMonitor);
-        extraSelects(select);
-        const counts=Array.from({length:50},(_,i)=>[i+1,String(i+1)]);
-        select("nextCount",this.layoutText("Aantal volgende nummers","Upcoming track count"),[["auto",this.layoutText("Automatisch passend","Fit automatically")],...counts],value=>{draft.nextCount=value==="auto"?value:Number(value);});
-        select("recentCount",this.layoutText("Aantal recent afgespeeld","Recently played count"),counts,value=>{draft.recentCount=Number(value);});
-        const toggles=document.createElement("div");toggles.className="fullscreen-toggles";editor.append(toggles);
-        const checkbox=(name,checked,change)=>{
-          const label=document.createElement("label"),check=document.createElement("input");check.type="checkbox";check.checked=checked;check.onchange=()=>{change(check.checked);preview();};
-          label.append(check,document.createTextNode(" "+name));toggles.append(label);
-        };
-        checkbox(this.layoutText("Bovenste balk tonen","Show header"),draft.header,checked=>{draft.header=checked;});
-        if(draft.trackInfoMode==="unified"){
-          if(draft.nowPlayingDetailsLayout==="inline")checkbox(this.layoutText("Extra nummerinformatie tonen","Show additional track information"),draft.currentStats,checked=>{draft.currentStats=checked;});
-        }else{
-          if(draft.nowPlayingDetailsLayout==="inline")checkbox(this.layoutText("Statistieken huidig nummer","Current track statistics"),draft.currentStats,checked=>{draft.currentStats=checked;});
-          checkbox(this.layoutText("Stijgers en dalers bij volgende en recente nummers","Upcoming and recent ranking changes"),draft.queueStats,checked=>{draft.queueStats=checked;});
-          checkbox(this.layoutText("Klikbare nummerinformatie","Clickable track information"),draft.trackDetails,checked=>{draft.trackDetails=checked;});
-        }
-        const orderHint=document.createElement("p");orderHint.className="layout-hint";
-        orderHint.textContent=draft.preset==="queue"?this.layoutText("Bij een eigen volgorde krijgt de laatste zichtbare tegel de hoge rechterkolom. Zet Volgende nummers onderaan voor de lange speellijst.","In a custom order, the last visible tile occupies the tall right column. Place Next tracks last for the long playlist."):this.layoutText("De eerste tegel krijgt de grote bovenste plek. De overige tegels volgen in volgorde.","The first tile occupies the large top slot. The remaining tiles follow in order.");
-        editor.append(orderHint);
-      }
-      if(profile!=="fullscreen"){
-        const fields=document.createElement("div");fields.className="fullscreen-fields";
-        const select=(key,labelText,options,change=value=>{draft[key]=value;})=>{
-          const label=document.createElement("label");label.textContent=labelText;
-          const field=document.createElement("select");field.className="profile-picker";field.setAttribute("aria-label",labelText);
-          for(const [value,name] of options){
-            const option=document.createElement("option");option.value=value;option.textContent=name;field.append(option);
-          }
-          field.value=draft[key];field.onchange=()=>change(field.value);
-          label.append(field);fields.append(label);
-        };
-        if(profile==="desktop")select("cover",this.layoutText("Albumhoes","Artwork"),[["normal",this.layoutText("Normaal","Normal")],["large",this.layoutText("Groot","Large")],["xl",this.layoutText("Extra groot","Extra large")]]);
-        select("programSize",programmeLabel,programmeOptions);
-        select("monitorMode",monitorLabel,monitorOptions,changeMonitor);
-        extraSelects(select);
-        editor.append(fields);
-      }
-      const rows=document.createElement("div");rows.className="layout-rows";editor.append(rows);
+      });
+      const tileHint=profile==="fullscreen"?(draft.preset==="queue"?this.layoutText("De laatste zichtbare tegel krijgt de hoge rechterkolom. Zet Volgende nummers onderaan voor de lange speellijst.","The last visible tile occupies the tall right column. Place Next tracks last for the long playlist."):this.layoutText("De eerste tegel krijgt de grote bovenste plek. Vink tegels aan en wijzig de volgorde met de pijlen.","The first tile occupies the large top slot. Select tiles and use the arrows to reorder.")):profile==="desktop"?this.layoutText("Vink aan wat je wilt zien. Kies per tegel een kolom en gebruik de pijlen om de volgorde te wijzigen.","Select what to show. Choose a column and use the arrows to reorder."):this.layoutText("Vink aan wat je wilt zien en gebruik de pijlen om tegels te verplaatsen.","Select what to show and use the arrows to reorder.");
+      const tileGroup=group(layoutPage,this.layoutText("Tegels tonen en verplaatsen","Show and arrange tiles"),tileHint);
+      const rows=document.createElement("div");rows.className="layout-rows";tileGroup.append(rows);
 
       const desktop=profile==="desktop";
       const groupOf=id=>desktop?(draft.columns[id]??3):0;
@@ -1009,10 +1024,11 @@ class Top2000Panel extends HTMLElement {
         if(from<0||to<0||to>=draft.order.length||from===to||!sameGroup(draft.order[from],draft.order[to]))return;
         draft.order.splice(to,0,draft.order.splice(from,1)[0]);if(profile!=="fullscreen")draft.custom=true;draw();
       };
-      draft.order.forEach((id,i)=>{
-        const inlineDetail=draft.nowPlayingDetailsLayout==="inline"&&this.detailTiles().includes(id);
-        if(inlineDetail)return;
-        if(desktop&&!sameGroup(id,draft.order[i-1])){
+      const visibleOrder=draft.order.filter(id=>draft.nowPlayingDetailsLayout!=="inline"||!this.detailTiles().includes(id));
+      visibleOrder.forEach((id,visibleIndex)=>{
+        const i=draft.order.indexOf(id);
+        const previous=visibleOrder[visibleIndex-1],next=visibleOrder[visibleIndex+1];
+        if(desktop&&!sameGroup(id,previous)){
           const groupHeading=document.createElement("h3");groupHeading.className="layout-group-title";
           groupHeading.textContent=columnLabels[groupOf(id)]??this.layoutText("Uitklapbare onderdelen","Expandable sections");rows.append(groupHeading);
         }
@@ -1041,33 +1057,22 @@ class Top2000Panel extends HTMLElement {
             draft.order=this.desktopGroups(draft).flat();draft.custom=true;draw();
           };row.append(column);
         }
-        addButton(row,"↑",()=>move(i,i-1),!sameGroup(id,draft.order[i-1])).setAttribute("aria-label",this.layoutText("Omhoog","Move up"));addButton(row,"↓",()=>move(i,i+1),!sameGroup(id,draft.order[i+1])).setAttribute("aria-label",this.layoutText("Omlaag","Move down"));rows.append(row);
+        addButton(row,"↑",()=>move(i,draft.order.indexOf(previous)),!sameGroup(id,previous)).setAttribute("aria-label",this.layoutText("Omhoog","Move up"));addButton(row,"↓",()=>move(i,draft.order.indexOf(next)),!sameGroup(id,next)).setAttribute("aria-label",this.layoutText("Omlaag","Move down"));rows.append(row);
       });
-      if(profile!=="fullscreen"){
-      for(const [key,labelText,base] of [["nextCount",this.layoutText("Aantal volgende nummers","Upcoming track count"),5],["recentCount",this.layoutText("Aantal recent afgespeeld","Recently played count"),3]]){
-        const label=document.createElement("label");label.textContent=labelText+" ";
-        const field=document.createElement("select");field.setAttribute("aria-label",labelText);
-        for(let n=1;n<=50;n++){const opt=document.createElement("option");opt.value=String(n);opt.textContent=String(n);field.append(opt);}
-        field.value=String(draft[key]??base);field.onchange=()=>{draft[key]=this.trackCount(field.value,base);};
-        label.append(field);editor.append(label);
-      }
-      const compactLabel=document.createElement("label"), compactCheck=document.createElement("input");
-      compactCheck.type="checkbox";compactCheck.checked=draft.compact===true;
-      compactCheck.onchange=()=>{draft.compact=compactCheck.checked;};
-      compactLabel.append(compactCheck,document.createTextNode(" "+this.layoutText("Compacte weergave","Compact layout")));editor.append(compactLabel);
-      }
       const footer=document.createElement("div");footer.className="layout-footer";editor.append(footer);
       addButton(footer,this.layoutText("Opslaan","Save"),()=>{try{for(const [screen,value] of drafts)localStorage.setItem(this.layoutKey(screen),JSON.stringify(value));}catch{const p=document.createElement("p");p.textContent=this.layoutText("Opslaan mislukt: browseropslag niet beschikbaar.","Unable to save: browser storage unavailable.");p.setAttribute("role","alert");footer.append(p);return;}close();});
       addButton(footer,this.layoutText("Annuleren","Cancel"),close);
-      addButton(footer,this.layoutText("Standaard herstellen","Restore defaults"),()=>{Object.assign(draft,profile==="fullscreen"?this.fullscreenPreset():this.validateLayout({},profile));draw();});
+      const management=group(otherPage,this.layoutText("Instellingen beheren","Manage settings"),this.layoutText("Herstellen geldt alleen voor de geselecteerde schermindeling. Sla op om wijzigingen toe te passen.","Restore affects only the selected screen profile. Save to apply changes."));
+      const managementActions=document.createElement("div");managementActions.className="layout-footer layout-management-actions";management.append(managementActions);
+      addButton(managementActions,this.layoutText("Standaard herstellen","Restore defaults"),()=>{Object.assign(draft,profile==="fullscreen"?this.fullscreenPreset():this.validateLayout({},profile));draw();});
       if(!livePreview){
-      addButton(footer,this.layoutText("Exporteren","Export"),()=>{
+      addButton(managementActions,this.layoutText("Exporteren","Export"),()=>{
         const profiles=Object.fromEntries(["mobile","desktop","fullscreen"].map(p=>[p,drafts.get(p)||this.readLayout(p)]));
         const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,profiles},null,2)],{type:"application/json"}));
         const a=document.createElement("a");a.href=url;a.download="top2000-layout.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
       });
-      const file=document.createElement("input");file.type="file";file.accept=".json,application/json";file.hidden=true;editor.append(file);
-      addButton(footer,this.layoutText("Importeren","Import"),()=>file.click());
+      const file=document.createElement("input");file.type="file";file.accept=".json,application/json";file.hidden=true;management.append(file);
+      addButton(managementActions,this.layoutText("Importeren","Import"),()=>file.click());
       file.onchange=async()=>{try{
         const f=file.files?.[0];if(!f||f.size>32768)throw new Error("Invalid file");
         const data=JSON.parse(await f.text());if(data.version!==1||!data.profiles?.mobile||!data.profiles?.desktop)throw new Error("Invalid profiles");
@@ -1075,9 +1080,10 @@ class Top2000Panel extends HTMLElement {
         if(data.profiles.fullscreen!==undefined)values.push(["fullscreen",this.validateFullscreen(data.profiles.fullscreen)]);
         if(!this._layoutEditing||!editor.isConnected)return;
         for(const [p,v] of values)drafts.set(p,v);draft=drafts.get(profile)||draft;draw();
-      }catch{const p=document.createElement("p");p.textContent=this.layoutText("Ongeldig indelingsbestand. Instellingen niet gewijzigd.","Invalid layout file. Settings unchanged.");editor.append(p);}};
+      }catch{const p=document.createElement("p");p.textContent=this.layoutText("Ongeldig indelingsbestand. Instellingen niet gewijzigd.","Invalid layout file. Settings unchanged.");management.append(p);}};
       }
       editor.scrollTop=scroll||0;rows.scrollTop=rowsScroll;
+      if(focusedSetting)pages.get(activeCategory)?.querySelector?.('[data-setting="'+focusedSetting+'"]')?.focus?.({preventScroll:true});
       preview();
     };
     draw();
@@ -1270,12 +1276,29 @@ section{padding:14px;border-radius:16px}.eyebrow{margin-bottom:10px}.music{min-h
   .desktop-cover-large .music .art{width:min(200px,100%);align-self:center}
 }
 /* Fullscreen uses the available height as well as width. Cards stay within the viewport. */
+ .layout-profile-label{display:flex;flex-direction:column;gap:4px;color:#d9e7ea;font-size:13px}
+.layout-editor-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:12px 0 16px}
+.layout-editor .layout-editor-nav button{width:100%;margin:0;min-height:40px;padding:8px 5px;border:1px solid #ffffff25;border-radius:8px;background:#ffffff08;color:#d9e7ea;font-size:12px;font-weight:600;line-height:1.25;box-shadow:none}
+.layout-editor .layout-editor-nav button[aria-pressed=true]{background:#c90920;border-color:#c90920;color:white}
+.layout-editor-page{display:flex;flex-direction:column;gap:12px}
+.layout-editor-group{border:1px solid #ffffff14;border-radius:12px;padding:12px;background:#ffffff04;min-width:0}
+.layout-editor-group h3:not(.layout-group-title){font-size:14px;font-weight:650;margin:0 0 10px;color:#fff}
+.layout-editor-group .layout-hint{margin:0 0 10px;line-height:1.4}
+.layout-editor-group .fullscreen-fields{gap:10px 12px}
+.layout-editor-group .fullscreen-fields label{display:flex;flex-direction:column;gap:4px;min-width:0}
+.layout-editor-group .fullscreen-toggles{margin:6px 0 0}
+.layout-editor-group .layout-rows{max-height:none;overflow:visible}
+.layout-editor>.layout-footer{position:sticky;bottom:0;background:#102832;padding:10px 0 4px;z-index:2;border-top:1px solid #ffffff14}
+.layout-editor>.layout-footer button{min-height:40px;flex:1}
+.layout-editor .layout-management-actions button:first-child{background:#ffffff0b;border-color:#ffffff25}
+@media(max-width:600px){.layout-editor-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.layout-editor-group{padding:9px}.layout-editor .layout-row{gap:4px}.layout-editor .layout-row button{width:28px}.layout-editor .layout-column-picker{max-width:76px}}
+.fullscreen-editor .layout-editor-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
  .fullscreen-editor.layout-editor{position:fixed;inset:0 0 0 auto;z-index:10000;width:min(380px,42vw);max-width:none;height:100%;margin:0;border-radius:12px 0 0 12px;overflow:auto;overscroll-behavior:contain;box-shadow:-8px 0 32px #0008}
 .fullscreen-editor.preview-bottom{inset:auto 0 0;width:100%;height:48%;border-radius:12px 12px 0 0}
 .fullscreen-editor .layout-rows{max-height:none;overflow:visible}
 .fullscreen-editor .fullscreen-fields{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
-.fullscreen-editor .layout-footer{position:sticky;bottom:-16px;background:#102832;padding:12px 0;z-index:1}
-.fullscreen-editor .layout-footer button{min-height:36px}
+.fullscreen-editor>.layout-footer{position:sticky;bottom:-16px;background:#102832;padding:12px 0;z-index:1}
+.fullscreen-editor>.layout-footer button{min-height:36px}
  .fullscreen-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 12px}.fullscreen-fields label{font-size:13px;color:#d9e7ea}.fullscreen-toggles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0}.fullscreen-toggles label{display:flex;align-items:center;gap:6px;font-size:13px}.fullscreen-toggles input{accent-color:#c90920}
 .tv-mode{--tv-gap:clamp(6px,1.1vmin,22px);--tv-pad:clamp(8px,1.35vmin,24px);--tv-art:26vmin;--tv-title:5.5vmin;--tv-song:3.3vmin;--tv-text:1.65vmin;display:flex;flex-direction:column;gap:var(--tv-gap);padding:var(--tv-gap);height:100%;min-height:0;overflow:hidden;font-size:clamp(12px,var(--tv-text),28px)}
 .tv-mode[data-tv-cover=normal]{--tv-art:20vmin}.tv-mode[data-tv-cover=xl]{--tv-art:42vmin}
