@@ -81,7 +81,7 @@ blueprint:
         color_rgb:
     separate_2000_color:
       name: Aparte kleur 2000 (NG) / Separate 2000 color (NG)
-      description: Geef 2000 een eigen kleur, los van TOP. Bij een live notering met icoon is alleen ruimte voor TOP en de notering / Color 2000 separately from TOP. With a live rank and icon only TOP and rank fit
+      description: Geef 2000 een eigen kleur, los van TOP. Op TC002 met live notering en icoon is alleen ruimte voor TOP en de notering / Color 2000 separately from TOP. On TC002 with a live rank and icon only TOP and rank fit
       default: false
       selector:
         boolean:
@@ -116,7 +116,7 @@ blueprint:
         color_rgb:
     movement:
       name: Stijgers en dalers kleuren / Color rises and falls
-      description: Bij een aparte noteringskleur alleen de notering; anders de bovenste regel en eventueel de onderste / With a separate rank color, only the rank; otherwise the top row and optionally the bottom row
+      description: "TC001 NG: alleen de notering; TC002: bij een aparte noteringskleur alleen de notering, anders de bovenste regel en eventueel de onderste / TC001 NG: rank only; TC002: rank only with a separate rank color, otherwise the top row and optionally the bottom row"
       default: true
       selector:
         boolean:
@@ -290,21 +290,22 @@ actions:
             {%- endif -%}
             {{ dict(layout=app_layout, lifetimeMs=90000, lifetimeExpiry='remove') | to_json }}
           {%- elif firmware == 'ng_tc001' -%}
-            {%- set split_rank = valid and separate_rank_color -%}
-            {%- set label_color = color if split_rank else heading_color -%}
-            {%- set detail_color = track_color if separate_track_color else label_color -%}
-            {%- set rank_display_color = selected_color if movement and change is number and change != 0 else rank_color if split_rank else heading_color -%}
+            {%- set label_hex = '#%02X%02X%02X' | format(color[0], color[1], color[2]) -%}
+            {%- set year_rgb = color_2000 if separate_2000_color else color -%}
+            {%- set detail_rgb = track_color if separate_track_color else color -%}
+            {%- set movement_active = valid and movement and change is number and change != 0 -%}
+            {%- set rank_rgb = selected_color if movement_active else rank_color if separate_rank_color else color -%}
             {%- set message = (heading ~ ' ' ~ detail) | upper -%}
-            {%- if separate_2000_color or split_rank or separate_track_color -%}
-              {%- set fragments = [dict(text='TOP', color=label_color), dict(text='2000', color=color_2000 if separate_2000_color else label_color)] -%}
+            {%- if separate_2000_color or (valid and separate_rank_color) or separate_track_color or movement_active -%}
+              {%- set fragments = [dict(text='TOP', color=label_hex), dict(text='2000', color='#%02X%02X%02X' | format(year_rgb[0], year_rgb[1], year_rgb[2]))] -%}
               {%- if valid -%}
-                {%- set fragments = fragments + [dict(text=' #' ~ rank, color=rank_display_color)] -%}
+                {%- set fragments = fragments + [dict(text=' #' ~ rank, color='#%02X%02X%02X' | format(rank_rgb[0], rank_rgb[1], rank_rgb[2]))] -%}
               {%- endif -%}
-              {%- set message = fragments + [dict(text=' ' ~ (detail | upper), color=detail_color)] -%}
+              {%- set message = fragments + [dict(text=' ' ~ (detail | upper), color='#%02X%02X%02X' | format(detail_rgb[0], detail_rgb[1], detail_rgb[2]))] -%}
             {%- endif -%}
-            {%- set app_payload = dict(text=message, textColor=heading_color, textCase='upper', font=tc001_font if tc001_font in ['small', 'large', 'matrix-light6', 'matrix-chunky8x6'] else 'small', scroll=dict(mode='wrap', speed=scroll | int, whenFits='static'), lifetimeMs=90000, lifetimeExpiry='remove') -%}
+            {%- set app_payload = dict(text=message, textColor=label_hex, textCase='upper', font=tc001_font if tc001_font in ['small', 'large', 'matrix-light6', 'matrix-chunky8x6'] else 'small', scroll=dict(mode='wrap', speed=scroll | int, whenFits='static'), lifetimeMs=90000, lifetimeExpiry='remove') -%}
             {%- if active_icon -%}{%- set app_payload = dict(app_payload, icon=active_icon) -%}{%- endif -%}
-            {%- if use_background_color -%}{%- set app_payload = dict(app_payload, backgroundColor=background_color) -%}{%- endif -%}
+            {%- if use_background_color -%}{%- set app_payload = dict(app_payload, backgroundColor='#%02X%02X%02X' | format(background_color[0], background_color[1], background_color[2])) -%}{%- endif -%}
             {{ app_payload | to_json }}
           {%- else -%}
             {%- set message = ('TEST ' if testing else '') ~ '#' ~ rank ~ ' ' ~ artist ~ ' - ' ~ title if valid else 'TOP 2000 ' ~ detail -%}
