@@ -1,3 +1,10 @@
+## 2.2.0-beta.9 – Separate fullscreen panels
+
+- Fixed: separate Track information & history and Artist statistics panels are no longer hidden by fullscreen styles.
+- Both panels expand when enabled or when entering fullscreen, including the live layout editor preview.
+- During programmes, news and advertisements without an active track, a clear waiting message is shown; details update when the next track starts.
+- Original display remains the default and existing layout preferences are preserved.
+
 ## 2.2.0-beta.8 – Browser volume on iPhone and iPad
 
 - Local browser playback hides the slider, +/− buttons and mouse-wheel settings on iPhone, iPad and browsers that do not support web volume.

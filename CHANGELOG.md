@@ -1,3 +1,10 @@
+## 2.2.0-beta.9 – Losse panelen in fullscreen
+
+- Correctie: losse panelen Nummerinformatie & historie en Artiestenstatistieken worden niet meer verborgen door fullscreen-stijlen.
+- Beide panelen openen bij activeren of bij het openen van fullscreen, ook in het live voorbeeld van de dashboardeditor.
+- Tijdens radioprogramma's, nieuws en reclame zonder actief nummer wordt een duidelijke wachtmelding weergegeven; bij het volgende nummer worden de details opnieuw bijgewerkt.
+- De originele weergave blijft standaard en bestaande gekozen indelingen blijven behouden.
+
 ## 2.2.0-beta.8 – Browservolume op iPhone en iPad
 
 - Bij luisteren op dit apparaat (browser) worden de volumeregelaar, +/− knoppen en muiswielinstellingen niet getoond op iPhone, iPad en browsers die webvolume niet ondersteunen.

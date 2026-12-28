@@ -2469,3 +2469,58 @@ test("Control Center renders unified fullscreen history for both lists with only
   assert.match(panel.shadowRoot.innerHTML,/id="tv-current-history"/);
   assert.doesNotMatch(panel.shadowRoot.innerHTML,/<section class="current-history-card"|<section class="artist-stats-card"/);
 });
+
+test("Fullscreen independent detail cards remain visible, expand, and refresh after a radio break",()=>{
+  const storage=new Map(),artists=[],loads=[];
+  class Element {
+    attachShadow(){
+      let html="",nodes={};
+      return this.shadowRoot={
+        get innerHTML(){return html;},
+        set innerHTML(value){
+          html=value;nodes={"radio-toggle":{}};
+          for(const id of ["current-history","artist-panel"])if(value.includes('id="'+id+'"'))nodes[id]={open:false,parentElement:{hidden:false,scrollTop:0},querySelector:()=>null};
+          if(value.includes('id="artist-card"'))nodes["artist-card"]={
+            configure(hass,entity,artist){artists.push(artist);this.artist=artist;},
+            ensureLoaded(){loads.push(this.artist);},
+            replaceWith(previous){nodes["artist-card"]=previous;}
+          };
+        },
+        getElementById:id=>nodes[id]||null,
+        querySelector:s=>s===".brand-logo"?{addEventListener(){}}:null,
+        querySelectorAll:()=>[]
+      };
+    }
+  }
+  const panel=fullscreenPanelForTest(storage,{HTMLElement:Element,window:{top2000TrackHistoryDetail:a=>'<p>History '+a.title+'</p>'}});
+  panel._panel={config:{entities:{nowplaying:"sensor.now"}}};
+  const track={artist:"Example artist",title:"Example song",list_year:2026,position:940,ranking_active:true,connected:true,playing_music:true,history:[{year:2026,position:940}]};
+  const hass=attrs=>({user:{id:"test"},states:{"sensor.now":{entity_id:"sensor.now",state:"ok",attributes:attrs}}});
+  panel.hass=hass(track);
+  assert.equal(panel.shadowRoot.getElementById("current-history").open,false);
+  const layout=panel.validateFullscreen({nowPlayingDetailsLayout:"inline"});
+  panel.setNowPlayingDetailsLayout(layout,"panels");
+  storage.set(panel.layoutKey("fullscreen"),JSON.stringify(layout));
+  panel._tvMode=true;panel.render();
+  let html=panel.shadowRoot.innerHTML;
+  assert.match(html,/<section class="current-history-card"><details id="current-history"[^]*History Example song/);
+  assert.match(html,/<section class="artist-stats-card"><details id="artist-panel"/);
+  assert.doesNotMatch(html,/<[^>]*class="tv-current-stats"|id="tv-current-history"/);
+  for(const rule of html.matchAll(/([^{}]+)\{([^{}]+)\}/g)){
+    if(/display\s*:\s*none/.test(rule[2]))assert.doesNotMatch(rule[1],/\.tv-mode\s+#(?:current-history|artist-panel)(?:\s|,|$)/);
+  }
+  assert.equal(panel.shadowRoot.getElementById("current-history").open,true);
+  assert.equal(panel.shadowRoot.getElementById("artist-panel").open,true);
+  assert.equal(loads.at(-1),"Example artist");
+  panel.hass=hass({...track,playing_music:false,metadata_status:"program"});
+  html=panel.shadowRoot.innerHTML;
+  assert.match(html,/<section class="current-history-card"><details id="current-history"[^]*Wachten op het volgende nummer/);
+  assert.doesNotMatch(html,/History Example song/);
+  assert.equal(artists.at(-1),"");
+  panel.hass=hass({...track,title:"Next song",artist:"Next artist",position:939});
+  assert.match(panel.shadowRoot.innerHTML,/History Next song/);
+  assert.equal(loads.at(-1),"Next artist");
+  panel.setNowPlayingDetailsLayout(layout,"inline");
+  storage.set(panel.layoutKey("fullscreen"),JSON.stringify(layout));panel.render();
+  assert.doesNotMatch(panel.shadowRoot.innerHTML,/<section class="current-history-card"|<section class="artist-stats-card"/);
+});
