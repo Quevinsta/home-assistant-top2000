@@ -2208,6 +2208,13 @@ test("history lookups are lazy, deduplicated and scoped to user, edition and rec
   assert.equal(await panel.fetchTrackHistory(track,2026,"sensor.now"),null);assert.equal(calls,2);
   panel._hass.callWS=async()=>({year:2026,tracks:[{...match,title:"Different song"}]});
   assert.equal(await panel.fetchTrackHistory(track,2026,"sensor.now"),null);
+  const official={...match,title:"Song (Official listing)"};
+  panel._hass.callWS=async()=>({year:2026,tracks:[official]});
+  assert.equal(await panel.fetchTrackHistory(track,2026,"sensor.now",true),official);
+  panel._hass.callWS=async()=>({year:2025,tracks:[official]});
+  assert.equal(await panel.fetchTrackHistory(track,2026,"sensor.other",true),null);
+  panel._hass.callWS=async()=>({year:2026,tracks:[{...official,position:101}]});
+  assert.equal(await panel.fetchTrackHistory(track,2026,"sensor.other",true),null);
 });
 
 test("inline open state follows the exact track, not its row index, and history loads only on expansion",async()=>{
@@ -2257,4 +2264,10 @@ test("Control Center renders unified fullscreen history for both lists with only
   panel.render();
   assert.match(panel.shadowRoot.innerHTML,/data-history-list="upcoming"/);
   assert.match(panel.shadowRoot.innerHTML,/data-history-list="recent"/);
+  assert.match(panel.shadowRoot.innerHTML,/<section class="current-history-card"><details id="current-history"/);
+  storage.set(panel.layoutKey("desktop"),JSON.stringify({trackInfoMode:"classic"}));
+  panel.render();
+  assert.match(panel.shadowRoot.innerHTML,/<details id="current-history"[^]*<details id="artist-panel"[^]*<div class="radio-card"/);
+  assert.doesNotMatch(panel.shadowRoot.innerHTML,/<section class="current-history-card"|<section class="artist-stats-card"/);
+  assert.match(panel.shadowRoot.innerHTML,/data-legacy-recent="0"/);
 });

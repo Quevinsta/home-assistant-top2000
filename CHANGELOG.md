@@ -1,3 +1,9 @@
+## 2.2.0-beta.3 – Nummerhistorie en originele weergave
+
+- Recente nummers gebruiken de bevestigde editie en notering om historie op te halen, ook als de radiometadata anders gespeld is.
+- In de originele weergave staan nummerhistorie en artiestenstatistieken weer uitklapbaar in Nu op de radio. De gelijkgetrokken weergave en losse tegels blijven beschikbaar.
+- AWTRIX NG: optionele aparte kleur voor de notering.
+
 ## 2.2.0-beta.2 – Nummerinformatie gelijk behandelen (optioneel)
 
 - Via Dashboard bewerken kan per desktop-, mobiele en fullscreenindeling worden gekozen voor Bestaande weergave of Recent en volgende gelijk. De bestaande weergave en voorkeuren blijven standaard behouden.

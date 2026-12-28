@@ -1,3 +1,9 @@
+## 2.2.0-beta.3 – Track history and original display
+
+- Recent tracks load history by confirmed edition and ranking, even when broadcast metadata differs from the official listing.
+- Original display restores expandable history and artist statistics inside Now playing. Matching list presentation and separate tiles remain available.
+- AWTRIX NG: optional independent rank color.
+
 ## 2.2.0-beta.2 – Optional matching track information
 
 - Choose Existing display or Match recent and upcoming in Edit dashboard independently for desktop, mobile and fullscreen. Existing preferences remain unchanged by default.
