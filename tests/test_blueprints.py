@@ -87,6 +87,21 @@ class BlueprintsTest(unittest.TestCase):
         ng_small_options = json.loads(render("ng_tc001", show_icon=True, use_background=True, background_color=[3, 25, 255]))
         self.assertEqual(ng_small_options["icon"], "nporadio2")
         self.assertEqual(ng_small_options["backgroundColor"], "#0319FF")
+        self.assertEqual(ng_small_options["draw"], [["rectFill", 0, 0, 32, 8, "#0319FF"]])
+        self.assertIs(ng_small_options["textInFront"], True)
+        for key in ("draw", "textInFront", "backgroundColor"):
+            self.assertNotIn(key, ng_small)
+        def assert_tc001_background(**kwargs):
+            original = json.loads(render("ng_tc001", **kwargs))
+            self.assertEqual(json.loads(render("ng_tc001", background_color=[3, 25, 255], **kwargs)), original)
+            for rgb, expected in (([3, 25, 255], "#0319FF"), ([0, 0, 0], "#000000"), ([255, 0, 16], "#FF0010")):
+                changed = json.loads(render("ng_tc001", use_background=True, background_color=rgb, **kwargs))
+                self.assertEqual(changed.pop("backgroundColor"), expected)
+                self.assertEqual(changed.pop("draw"), [["rectFill", 0, 0, 32, 8, expected]])
+                self.assertIs(changed.pop("textInFront"), True)
+                self.assertEqual(changed, original)
+        assert_tc001_background()
+        assert_tc001_background(show_icon=True, separate_2000=True, separate=True)
 
         self.assertFalse(doc["blueprint"]["input"]["use_background_color"]["default"])
         self.assertEqual(doc["blueprint"]["input"]["background_color"]["default"], [0, 0, 0])
@@ -237,6 +252,7 @@ class BlueprintsTest(unittest.TestCase):
             compact = json.loads(render("ng", show_icon=True, separate_2000=True, separate_rank=True))["layout"]["regions"]
             self.assertEqual([r["id"] for r in compact], ["heading", "rank", "track", "logo"])
             self.assertEqual(json.loads(render(separate_2000=True)), json.loads(render()))
+        assert_tc001_background(separate_2000=True, separate_rank=True, separate=True)
         assert_backgrounds(separate_2000=True, separate_rank=True, separate=True)
         assert_backgrounds(show_icon=True, separate_2000=True, separate_rank=True)
         attrs["np"]["position"] = 1
