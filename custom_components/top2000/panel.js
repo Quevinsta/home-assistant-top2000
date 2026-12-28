@@ -52,7 +52,7 @@ function restoreFestiveAnimationTimes(root, times) {
 }
 // Home Assistant may scroll a parent inside its own shadow tree, not window.
 const PANEL_SCROLL_ANCHORS = ["header",".music-card",".program-card",".countdown-card",
-  ".tracks-card",".recent-panel",".progress-card",".monitor-card",".companion-card",
+  ".tracks-card",".recent-panel",".current-history-card",".artist-stats-card",".progress-card",".monitor-card",".companion-card",
   "#votes-panel","#timeline-panel","#day-planning-panel","#favorites-panel",
   "#ranking-panel","#insights-panel","footer"];
 function capturePanelScroll(panel) {
@@ -109,6 +109,8 @@ class Top2000Panel extends HTMLElement {
   }
   disconnectedCallback() {
     clearInterval(this._timer);
+    this.stopBrowserRadio(false);
+    this.closeFullscreenHistory();
     this.closeMonitor();
     this._personalKey=null;this._personalStatus=null;this._personalRequest=null;
     globalThis.removeEventListener?.("resize",this._tvResize);
@@ -191,6 +193,79 @@ class Top2000Panel extends HTMLElement {
       return localStorage.getItem("top2000.radio."+key);
     } catch { return null; }
   }
+  // Local playback is owned by this panel, not by a Home Assistant player entity.
+  // Keep the audio object outside the rendered DOM so metadata updates do not restart it.
+  browserRadioVolumeSupported(audio) {
+    // iOS/iPadOS keeps media volume under hardware control, including iPad desktop UA.
+    const nav=typeof navigator==="undefined"?null:navigator;
+    if(/iPad|iPhone|iPod/i.test(nav?.userAgent||"")||
+      (/Mac/i.test(nav?.platform||nav?.userAgent||"")&&Number(nav?.maxTouchPoints)>1))return false;
+    if(!audio&&typeof this._browserRadioVolumeSupported==="boolean")return this._browserRadioVolumeSupported;
+    try{
+      // A detached element with no source is sufficient; do not load or play audio.
+      const probe=audio||(typeof document!=="undefined"&&document.createElement?.("audio"))||new Audio();
+      const original=probe.volume;
+      if(!Number.isFinite(original))return this._browserRadioVolumeSupported=false;
+      const test=original===0.37?0.63:0.37;
+      probe.volume=test;
+      const supported=Math.abs(probe.volume-test)<0.001;
+      probe.volume=original;
+      return this._browserRadioVolumeSupported=supported;
+    }catch{return this._browserRadioVolumeSupported=false;}
+  }
+  browserRadioVolume(value) {
+    if (Number.isFinite(value)) {
+      this._browserRadioVolume=Math.max(0,Math.min(1,value));
+      this.radioPref("browserVolume",String(this._browserRadioVolume));
+      if(this._browserAudio&&this.browserRadioVolumeSupported())try{this._browserAudio.volume=this._browserRadioVolume;}catch{}
+    }
+    const saved=this.radioPref("browserVolume");
+    return this._browserRadioVolume??(saved!==null&&saved!==""&&Number.isFinite(Number(saved))?Math.max(0,Math.min(1,Number(saved))):0.5);
+  }
+  async startBrowserRadio(url) {
+    this.stopBrowserRadio(false);
+    this._radioError="";
+    const generation=(this._browserRadioGeneration||0)+1;
+    this._browserRadioGeneration=generation;
+    this._browserRadioUser=this._hass?.user?.id;
+    let audio;
+    const valid=()=>this._browserRadioGeneration===generation&&this._browserAudio===audio;
+    const update=state=>{if(valid()){this._browserRadioState=state;this.render();}};
+    try{
+      audio=new Audio();
+      this._browserAudio=audio;
+      audio.preload="none";audio.src=url;
+      if(this.browserRadioVolumeSupported(audio))try{audio.volume=this.browserRadioVolume();}catch{}
+      try{audio.muted=this._browserRadioMuted===true;}catch{}
+      audio.onplaying=()=>update("playing");
+      audio.onwaiting=()=>update("buffering");
+      audio.onstalled=()=>update("buffering");
+      audio.onpause=()=>{if(valid())this.stopBrowserRadio();};
+      audio.onended=()=>{if(valid())this.stopBrowserRadio();};
+      audio.onerror=()=>{if(valid()){this.stopBrowserRadio(false);this._radioError=this.layoutText("Radiostream kon niet worden afgespeeld.","Unable to play the radio stream.");this.render();}};
+      this._browserRadioState="buffering";
+      // Invoke play synchronously in the click handler before awaiting.
+      const playback=audio.play();
+      this.render();
+      await playback;
+    }catch{
+      if(valid()||(!audio&&this._browserRadioGeneration===generation)){
+        this.stopBrowserRadio(false);
+        this._radioError=this.layoutText("Afspelen mislukt. Controleer de verbinding en probeer opnieuw.","Playback failed. Check your connection and try again.");
+        this.render();
+      }
+    }
+  }
+  stopBrowserRadio(redraw=true) {
+    this._browserRadioGeneration=(this._browserRadioGeneration||0)+1;
+    const audio=this._browserAudio;
+    this._browserAudio=null;this._browserRadioState="idle";
+    if(audio){
+      audio.onplaying=audio.onwaiting=audio.onstalled=audio.onpause=audio.onended=audio.onerror=null;
+      try{audio.pause();audio.removeAttribute("src");audio.load();}catch{}
+    }
+    if(redraw)this.render();
+  }
   radioVisibleSpeakers() {
     if (this._radioVisible !== undefined) return this._radioVisible;
     try {
@@ -244,34 +319,97 @@ class Top2000Panel extends HTMLElement {
     } catch {}
     return this._radioWheelFallback?.key === key && this._radioWheelFallback.value === true;
   }
-  bindRadioVolume(volume, player, label, wheelToggle) {
-    if (!volume || !player) return;
-    if (wheelToggle) {
-      wheelToggle.checked = this.radioWheelEnabled();
-      wheelToggle.onchange = () => this.radioWheelEnabled(wheelToggle.checked === true);
+  radioVolumeMode(value) {
+    const key="top2000.radio.volumeControl."+(this._hass?.user?.id||"anonymous");
+    if(value==="slider"||value==="buttons"){
+      this._radioVolumeModeFallback={key,value};
+      try{localStorage.setItem(key,value);}catch{}
+      return value;
     }
-    const set = () => {
-      const percent = Number(volume.value);
-      if (!Number.isFinite(percent) || percent < 0 || percent > 100) return;
-      if (label) label.textContent = "Volume " + percent + "%";
-      return this.radioAction("volume_set",{entity_id:player.entity_id,volume_level:percent/100});
+    try{const saved=localStorage.getItem(key);if(saved!=null)return saved==="buttons"?"buttons":"slider";}catch{}
+    return this._radioVolumeModeFallback?.key===key?this._radioVolumeModeFallback.value:"slider";
+  }
+  radioVolumeKey(player) {return JSON.stringify([this._hass?.user?.id||"anonymous",player?.entity_id]);}
+  radioVolumeLevel(player) {
+    const reported=player?.attributes?.volume_level;
+    if(!Number.isFinite(reported))return null;
+    const key=this.radioVolumeKey(player),pending=this._radioVolumePending?.get(key);
+    const percent=Math.max(0,Math.min(100,Math.round(reported*100)));
+    if(pending){
+      if((pending.settled&&pending.percent===percent)||pending.until<=Date.now())this._radioVolumePending.delete(key);
+      else return pending.percent;
+    }
+    return percent;
+  }
+  setRadioVolumeLevel(player,percent) {
+    const key=this.radioVolumeKey(player),user=this._hass?.user?.id;
+    const pending=this._radioVolumePending??=new Map();
+    if(pending.size>=32&&!pending.has(key))pending.delete(pending.keys().next().value);
+    const entry={percent,settled:false,until:Date.now()+15000};pending.set(key,entry);
+    // Serialize service calls and skip superseded queued values, so rapid taps
+    // cannot cause a late older command to overwrite a newer volume.
+    const job=(this._radioVolumeQueue||Promise.resolve()).catch(()=>{}).then(async()=>{
+      if(this._hass?.user?.id!==user||pending.get(key)!==entry)return;
+      const result=await this.radioAction("volume_set",{entity_id:player.entity_id,volume_level:percent/100});
+      if(pending.get(key)!==entry)return;
+      if(result===false){pending.delete(key);this.render();}
+      else {entry.settled=true;entry.until=Date.now()+4000;}
+    });
+    this._radioVolumeQueue=job;return job;
+  }
+  radioVolumeMarkup(prefix,percent) {
+    const buttons=this.radioVolumeMode()==="buttons";
+    return '<div class="volume-control" id="'+prefix+'-control">'+
+      (buttons?'<div class="volume-stepper"><button type="button" id="'+prefix+'-down" aria-label="Volume omlaag" '+(percent<=0?"disabled":"")+'>−</button><output id="'+prefix+'-label" aria-live="polite">Volume '+percent+'%</output><button type="button" id="'+prefix+'-up" aria-label="Volume omhoog" '+(percent>=100?"disabled":"")+'>+</button></div>':
+      '<label id="'+prefix+'-label" for="'+prefix+'">Volume '+percent+'%</label><input id="'+prefix+'" title="Sleep om het volume te wijzigen" type="range" min="0" max="100" step="1" value="'+percent+'">')+'</div>';
+  }
+  radioVolumePreferences(prefix) {
+    const buttons=this.radioVolumeMode()==="buttons";
+    return '<div class="volume-preferences"><label for="'+prefix+'-mode">Volumeregeling</label><select id="'+prefix+'-mode"><option value="slider" '+(!buttons?"selected":"")+'>Schuifregelaar</option><option value="buttons" '+(buttons?"selected":"")+'>Knoppen + en −</option></select><label class="volume-wheel" for="'+prefix+'-wheel"><input id="'+prefix+'-wheel" type="checkbox" '+(this.radioWheelEnabled()?"checked":"")+'> Volume aanpassen met muiswiel</label></div>';
+  }
+  bindRadioVolumePreferences(root,prefix) {
+    const mode=root.getElementById(prefix+"-mode"),wheel=root.getElementById(prefix+"-wheel");
+    if(mode)mode.onchange=()=>{this.radioVolumeMode(mode.value);this.render();root.getElementById(prefix+"-mode")?.focus?.();};
+    if(wheel){wheel.checked=this.radioWheelEnabled();wheel.onchange=()=>this.radioWheelEnabled(wheel.checked===true);}
+  }
+  bindRadioVolume(volume, player, label, wheelToggle, options={}) {
+    if(wheelToggle){wheelToggle.checked=this.radioWheelEnabled();wheelToggle.onchange=()=>this.radioWheelEnabled(wheelToggle.checked===true);}
+    if ((!volume&&!options.down&&!options.up)||(!player&&!options.local))return;
+    let percent=volume?Number(volume.value):Number(options.initial);
+    const update=value=>{
+      if(!Number.isFinite(value)||value<0||value>100)return;
+      percent=value;
+      if(volume)volume.value=String(percent);
+      if(label)label.textContent="Volume "+percent+"%";
+      if(options.down)options.down.disabled=percent<=0;
+      if(options.up)options.up.disabled=percent>=100;
+      return options.local?options.local(percent):this.setRadioVolumeLevel(player,percent);
     };
-    volume.onchange = set;
-    volume.addEventListener("wheel", event => {
-      if (!this.radioWheelEnabled()) {
-        if (volume.matches?.(":focus")) volume.blur?.();
+    if(volume)volume[options.local?"oninput":"onchange"]=()=>update(Number(volume.value));
+    const step=delta=>{
+      const current=volume?Number(volume.value):percent;
+      if(!Number.isFinite(current))return;
+      const next=Math.max(0,Math.min(100,current+delta));
+      if(next!==current)return update(next);
+    };
+    if(options.down)options.down.onclick=()=>step(-1);
+    if(options.up)options.up.onclick=()=>step(1);
+    const wheelTarget=volume||options.container;
+    wheelTarget?.addEventListener?.("wheel",event=>{
+      if(!this.radioWheelEnabled()){
+        if(volume?.matches?.(":focus"))volume.blur?.();
         return;
       }
-      if (volume.disabled || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ||
-          !Number.isFinite(event.deltaY) || !event.deltaY || Math.abs(event.deltaX || 0) > Math.abs(event.deltaY)) return;
-      const current = Number(volume.value);
-      if (!Number.isFinite(current)) return;
+      if(volume?.disabled||event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||
+         !Number.isFinite(event.deltaY)||!event.deltaY||Math.abs(event.deltaX||0)>Math.abs(event.deltaY))return;
       event.preventDefault();
-      const next = Math.max(0, Math.min(100, current + (event.deltaY < 0 ? 1 : -1)));
-      if (next === current) return;
-      volume.value = String(next);
-      return set();
-    }, {passive:false});
+      return step(event.deltaY<0?1:-1);
+    },{passive:false});
+  }
+  bindRadioVolumeControls(root,prefix,player,initial,local) {
+    this.bindRadioVolume(root.getElementById(prefix),player,root.getElementById(prefix+"-label"),null,{
+      initial,local,down:root.getElementById(prefix+"-down"),up:root.getElementById(prefix+"-up"),container:root.getElementById(prefix+"-control")
+    });
   }
   async radioAction(service, data) {
     let success = false;
@@ -282,12 +420,12 @@ class Top2000Panel extends HTMLElement {
     } catch {
       this._radioError = "Opdracht mislukt. Controleer de mediaspeler.";
     }
-    this.render();
+    if(service!=="volume_set"||!success)this.render();
     return success;
   }
   layoutText(nl,en) { return String(this._hass?.language||'nl').startsWith('en')?en:nl; }
   layoutSegments() {
-    return [["music-card",this.layoutText("Nu op de radio","Now playing")],["program-card",this.layoutText("Radioprogramma","Radio programme")],["countdown-card","Countdown"],["tracks-card",this.layoutText("Volgende nummers","Next tracks")],["recent-panel",this.layoutText("Recent afgespeeld","Recently played")],["monitor-card",this.layoutText("Servermonitoring","Server monitoring")],["progress-card",this.layoutText("Ranglijstvoortgang","Ranking progress")],["companion-card","Top 2000 Companion"],["votes-panel",this.layoutText("Mijn stemlijst","My voting list")],["timeline-panel",this.layoutText("Live tijdlijn","Live timeline")],["day-planning-panel",this.layoutText("Dagplanning","Daily schedule")],["favorites-panel",this.layoutText("Favorieten","Favorites")],["ranking-panel",this.layoutText("Ranglijst zoeken","Search ranking")],["insights-panel","Top 2000 Insights"]];
+    return [["music-card",this.layoutText("Nu op de radio","Now playing")],["program-card",this.layoutText("Radioprogramma","Radio programme")],["countdown-card","Countdown"],["tracks-card",this.layoutText("Volgende nummers","Next tracks")],["recent-panel",this.layoutText("Recent afgespeeld","Recently played")],["monitor-card",this.layoutText("Servermonitoring","Server monitoring")],["progress-card",this.layoutText("Ranglijstvoortgang","Ranking progress")],["companion-card","Top 2000 Companion"],["current-history-card",this.layoutText("Nummerinformatie & historie","Track information & history")],["artist-stats-card",this.layoutText("Artiestenstatistieken","Artist statistics")],["votes-panel",this.layoutText("Mijn stemlijst","My voting list")],["timeline-panel",this.layoutText("Live tijdlijn","Live timeline")],["day-planning-panel",this.layoutText("Dagplanning","Daily schedule")],["favorites-panel",this.layoutText("Favorieten","Favorites")],["ranking-panel",this.layoutText("Ranglijst zoeken","Search ranking")],["insights-panel","Top 2000 Insights"]];
   }
   spoilerKey() { return "top2000.spoiler.v1."+ (this._hass?.user?.id || "default"); }
   spoilerEnabled() {
@@ -311,25 +449,98 @@ class Top2000Panel extends HTMLElement {
     return ["status","tile","hidden"].includes(saved.monitorMode)?saved.monitorMode:
       !fullscreen&&Array.isArray(saved.hidden)&&saved.hidden.includes("monitor-card")?"hidden":"status";
   }
+  detailTiles(){return ["current-history-card","artist-stats-card"];}
+  nowPlayingDetailsLayout(saved){
+    // Separate panels are strictly opt-in: older saved ordering, visibility
+    // and list preferences must never select the new presentation.
+    return saved.nowPlayingDetailsLayout==="panels"?"panels":"inline";
+  }
+  setNowPlayingDetailsLayout(draft,value){
+    if(!["inline","panels"].includes(value))return;
+    if(draft.nowPlayingDetailsLayout!==value&&value==="panels")draft.hidden=draft.hidden.filter(id=>!this.detailTiles().includes(id));
+    draft.nowPlayingDetailsLayout=value;
+  }
   fullscreenSegments(includeMonitor=false) {
-    return ["music-card","countdown-card","program-card","tracks-card","recent-panel","progress-card","companion-card",...(includeMonitor?["monitor-card"]:[])];
+    return ["music-card","countdown-card","program-card","tracks-card","recent-panel","progress-card","companion-card",...this.detailTiles(),...(includeMonitor?["monitor-card"]:[])];
   }
   fullscreenPreset(preset="standard") {
-    const defaults={preset:"standard",cover:"large",coverStyle:"standard",font:"auto",programSize:"normal",monitorMode:"status",header:true,nextCount:5,recentCount:3,currentStats:false,queueStats:false,trackDetails:false,nextHero:"off",heroCover:"normal",factsMode:"off",liveStats:"off",hidden:["recent-panel","companion-card"]};
+    const defaults={sizeMode:"original",tileSizes:{},preset:"standard",cover:"large",coverStyle:"standard",font:"auto",programSize:"normal",monitorMode:"status",header:true,nextCount:5,recentCount:3,currentStats:false,queueStats:false,trackDetails:false,trackInfoMode:"classic",nowPlayingDetailsLayout:"inline",nextHero:"off",heroCover:"normal",factsMode:"off",liveStats:"off",hidden:["recent-panel","companion-card",...this.detailTiles()]};
     const variants={
       standard:{},
       queue:{nextCount:"auto",cover:"large"},
-      artwork:{cover:"xl",hidden:["recent-panel","tracks-card","program-card","companion-card"]},
-      compact:{cover:"normal",font:"normal",hidden:["companion-card"],nextCount:"auto"}
+      artwork:{cover:"xl",hidden:["recent-panel","tracks-card","program-card","companion-card",...this.detailTiles()]},
+      compact:{cover:"normal",font:"normal",hidden:["companion-card",...this.detailTiles()],nextCount:"auto"}
     };
     const selected=typeof preset==="string"&&Object.hasOwn(variants,preset)?preset:"standard";
     // Match the actual reading order of each existing preset.
     const order=selected==="queue"
-      ?["music-card","program-card","recent-panel","progress-card","countdown-card","companion-card","tracks-card"]
+      ?["music-card","program-card","recent-panel","progress-card","countdown-card","companion-card",...this.detailTiles(),"tracks-card"]
       :selected==="artwork"
-        ?["music-card","program-card","tracks-card","recent-panel","progress-card","countdown-card","companion-card"]
+        ?["music-card","program-card","tracks-card","recent-panel","progress-card","countdown-card","companion-card",...this.detailTiles()]
         :this.fullscreenSegments();
     return {...defaults,...variants[selected],preset:selected,order,customOrder:false};
+  }
+  validateFullscreenSizes(value) {
+    const sizes={};
+    if(!value||typeof value!=="object"||Array.isArray(value))return sizes;
+    for(const id of this.fullscreenSegments(true)){
+      const size=Object.hasOwn(value,id)?value[id]:null;
+      if(!size||typeof size!=="object"||Array.isArray(size))continue;
+      const width=["3","4","6","8","12"].includes(size.width)?size.width:"auto";
+      const height=["1","2","3"].includes(size.height)?size.height:"auto";
+      if(width!=="auto"||height!=="auto")sizes[id]={width,height};
+    }
+    return sizes;
+  }
+  fullscreenTileSize(layout,id,count) {
+    // Relative sizes, not pixel dimensions: the same choices scale with the
+    // display. Information-heavy cards get more space in automatic mode.
+    const suggested={
+      "music-card":[6,layout.factsMode==="expanded"?3:2],
+      "tracks-card":[4,layout.nextCount==="auto"||layout.nextCount>6||layout.nextHero==="on"?3:2],
+      "recent-panel":[4,layout.recentCount>5?3:layout.recentCount<=3?1:2],
+      "current-history-card":[6,2],"artist-stats-card":[6,2],
+      "companion-card":[4,2],"program-card":[3,layout.programSize==="compact"?1:2],
+      "progress-card":[3,layout.liveStats==="expanded"?2:1],
+      "countdown-card":[3,1],"monitor-card":[4,1]
+    };
+    const [width,height]=suggested[id]||[4,1],size=layout.tileSizes?.[id]||{};
+    const autoWidth=count===1?12:count===2?6:width;
+    return {width:["3","4","6","8","12"].includes(size.width)?Number(size.width):autoWidth,
+      height:["1","2","3"].includes(size.height)?Number(size.height):height};
+  }
+  flexibleFullscreenPlacement(layout,visible) {
+    const placement={},occupied=[],ordered=[...new Set([...layout.order,...visible])].filter(id=>visible.includes(id));
+    // Pack in reading order in a 12-column grid. A manual size is never
+    // reduced to fit beside another tile; advance to the next free position.
+    let cursor=0,lastRow=0;
+    for(const id of ordered){
+      const {width,height}=this.fullscreenTileSize(layout,id,ordered.length);
+      let row,col;
+      for(let pos=cursor;;pos++){
+        row=Math.floor(pos/12);col=pos%12;
+        if(col+width>12)continue;
+        let free=true;
+        for(let y=row;y<row+height&&free;y++)for(let x=col;x<col+width;x++)if(occupied[y]?.[x]){free=false;break;}
+        if(free){cursor=pos+1;break;}
+      }
+      for(let y=row;y<row+height;y++){occupied[y]??=Array(12).fill(false);for(let x=col;x<col+width;x++)occupied[y][x]=true;}
+      placement[id]={column:[col+1,col+width+1],row:[row+1,row+height+1]};
+      lastRow=Math.max(lastRow,row+height);
+    }
+    // Expand only automatic widths into empty cells on their right. Manual
+    // widths remain exact, and no existing tile can be covered.
+    for(const id of ordered){
+      const pos=placement[id],size=layout.tileSizes?.[id];
+      if(["3","4","6","8","12"].includes(size?.width))continue;
+      let end=pos.column[1]-1;
+      while(end<12&&Array.from({length:pos.row[1]-pos.row[0]},(_,i)=>pos.row[0]-1+i).every(y=>!occupied[y]?.[end])){
+        for(let y=pos.row[0]-1;y<pos.row[1]-1;y++)occupied[y][end]=true;
+        end++;
+      }
+      pos.column[1]=end+1;
+    }
+    return {placement,rows:Math.max(1,lastRow)};
   }
   validateFullscreen(saved) {
     if(!saved||typeof saved!=="object"||Array.isArray(saved))throw new Error("Invalid fullscreen layout");
@@ -338,20 +549,24 @@ class Top2000Panel extends HTMLElement {
     if(monitorMode==="tile")defaults.order.splice(defaults.preset==="queue"?defaults.order.length-1:defaults.order.length,0,"monitor-card");
     const order=Array.isArray(saved.order)?[...new Set(saved.order.filter(id=>defaults.order.includes(id)))]:[];
     const hadCompanion=order.includes("companion-card");
-    for(const id of defaults.order)if(id!=="companion-card"&&id!=="monitor-card"&&!order.includes(id))order.push(id);
+    const hadDetails=this.detailTiles().filter(id=>order.includes(id));
+    // Migrate old layouts without shifting the tall queue slot or enabling new tiles.
+    for(const id of defaults.order)if(id!=="companion-card"&&id!=="monitor-card"&&!this.detailTiles().includes(id)&&!order.includes(id))order.push(id);
     // Migrate old profiles without making a new optional tile visible or
     // changing the last (tall) slot in a custom queue layout.
     if(!hadCompanion)order.splice(defaults.preset==="queue"?Math.max(0,order.length-1):order.length,0,"companion-card");
+    for(const id of this.detailTiles())if(!order.includes(id))order.splice(defaults.preset==="queue"?Math.max(0,order.length-1):order.length,0,id);
     if(monitorMode==="tile"&&!order.includes("monitor-card"))order.splice(defaults.preset==="queue"?Math.max(0,order.length-1):order.length,0,"monitor-card");
     const hidden=Array.isArray(saved.hidden)?[...new Set(saved.hidden.filter(id=>id!=="music-card"&&this.fullscreenSegments().includes(id)))]:[...defaults.hidden];
     if(!hadCompanion&&!hidden.includes("companion-card"))hidden.push("companion-card");
-    return {...defaults,monitorMode,order,customOrder:order.some((id,i)=>id!==defaults.order[i]),
+    for(const id of this.detailTiles())if(!hadDetails.includes(id)&&!hidden.includes(id))hidden.push(id);
+    return {...defaults,sizeMode:saved.sizeMode==="flexible"?"flexible":"original",tileSizes:this.validateFullscreenSizes(saved.tileSizes),monitorMode,order,customOrder:order.some((id,i)=>id!==defaults.order[i]),
       cover:["normal","large","xl"].includes(saved.cover)?saved.cover:defaults.cover,
       coverStyle:saved.coverStyle==="vinyl"?"vinyl":"standard",
       font:["auto","normal","large"].includes(saved.font)?saved.font:defaults.font,
       programSize:saved.programSize==="compact"?"compact":"normal",
       nextHero:saved.nextHero==="on"?"on":"off",heroCover:["off","small","normal","large"].includes(saved.heroCover)?saved.heroCover:"normal",factsMode:["compact","expanded"].includes(saved.factsMode)?saved.factsMode:"off",liveStats:["compact","expanded"].includes(saved.liveStats)?saved.liveStats:"off",
-      currentStats:saved.currentStats===true,queueStats:saved.queueStats===true,trackDetails:saved.trackDetails===true,
+      currentStats:saved.currentStats===true,queueStats:saved.queueStats===true,trackDetails:saved.trackDetails===true,trackInfoMode:saved.trackInfoMode==="unified"?"unified":"classic",nowPlayingDetailsLayout:this.nowPlayingDetailsLayout(saved),
       header:typeof saved.header==="boolean"?saved.header:defaults.header,
       nextCount:saved.nextCount==="auto"?"auto":this.trackCount(saved.nextCount,defaults.nextCount),
       recentCount:this.trackCount(saved.recentCount,defaults.recentCount),
@@ -367,7 +582,7 @@ class Top2000Panel extends HTMLElement {
     try{return validate(saved);}catch{return validate({});}
   }
   defaultDesktopColumns() {
-    return {"music-card":0,"program-card":0,"countdown-card":1,"tracks-card":1,"recent-panel":1,"monitor-card":2,"progress-card":2,"companion-card":2};
+    return {"music-card":0,"program-card":0,"countdown-card":1,"tracks-card":1,"recent-panel":1,"monitor-card":2,"progress-card":2,"companion-card":2,"current-history-card":0,"artist-stats-card":0};
   }
   desktopGroups(layout) {
     const groups=[[],[],[],[]];
@@ -384,16 +599,19 @@ class Top2000Panel extends HTMLElement {
       if(previous)order.splice(order.indexOf(previous)+1,0,id);
       else order.unshift(id);
     }
-    const layout={order,hidden:Array.isArray(saved.hidden)?saved.hidden.filter(id=>ids.includes(id)):[],custom:saved.custom===true,compact:saved.compact===true,coverStyle:saved.coverStyle==="vinyl"?"vinyl":"standard",nextHero:saved.nextHero==="on"?"on":"off",heroCover:["off","small","normal","large"].includes(saved.heroCover)?saved.heroCover:"normal",factsMode:["compact","expanded"].includes(saved.factsMode)?saved.factsMode:"off",liveStats:["compact","expanded"].includes(saved.liveStats)?saved.liveStats:"off",monitorMode:this.monitorMode(saved),programSize:saved.programSize==="compact"?"compact":"normal",nextCount:this.trackCount(saved.nextCount,5),recentCount:this.trackCount(saved.recentCount,3)};
+    const layout={order,hidden:Array.isArray(saved.hidden)?saved.hidden.filter(id=>ids.includes(id)):[],custom:saved.custom===true,compact:saved.compact===true,trackInfoMode:saved.trackInfoMode==="unified"?"unified":"classic",nowPlayingDetailsLayout:this.nowPlayingDetailsLayout(saved),coverStyle:saved.coverStyle==="vinyl"?"vinyl":"standard",nextHero:saved.nextHero==="on"?"on":"off",heroCover:["off","small","normal","large"].includes(saved.heroCover)?saved.heroCover:"normal",factsMode:["compact","expanded"].includes(saved.factsMode)?saved.factsMode:"off",liveStats:["compact","expanded"].includes(saved.liveStats)?saved.liveStats:"off",monitorMode:this.monitorMode(saved),programSize:saved.programSize==="compact"?"compact":"normal",nextCount:this.trackCount(saved.nextCount,5),recentCount:this.trackCount(saved.recentCount,3)};
+    if(layout.hidden.includes("music-card"))for(const id of this.detailTiles())if(!saved.order?.includes?.(id)&&!layout.hidden.includes(id))layout.hidden.push(id);
     if(profile==="desktop"){
       const columns=this.defaultDesktopColumns(),main=order.filter(id=>Object.hasOwn(columns,id));
       // Older custom profiles used a row-major grid. Retain the former
       // left/middle/right positions, but prevent cards from sharing row heights.
       if(saved.columns&&typeof saved.columns==="object"&&!Array.isArray(saved.columns)){
         for(const id of Object.keys(columns))if([0,1,2].includes(saved.columns[id]))columns[id]=saved.columns[id];
-      }else if(layout.custom&&main.some((id,i)=>id!==Object.keys(columns)[i])){
-        main.forEach((id,i)=>{columns[id]=i%3;});
+      }else if(layout.custom){
+        const legacy=main.filter(id=>!this.detailTiles().includes(id));
+        if(legacy.some((id,i)=>id!==Object.keys(columns)[i]))legacy.forEach((id,i)=>{columns[id]=i%3;});
       }
+      for(const id of this.detailTiles())if(!saved.order?.includes?.(id)&&!(id in (saved.columns||{})))columns[id]=columns["music-card"];
       layout.columns=columns;
       layout.order=this.desktopGroups(layout).flat();
       layout.cover=["normal","large","xl"].includes(saved.cover)?saved.cover:"normal";
@@ -401,13 +619,14 @@ class Top2000Panel extends HTMLElement {
     return layout;
   }
   fullscreenPlacement(layout, visible) {
+    if(layout.sizeMode==="flexible")return this.flexibleFullscreenPlacement(layout,visible);
     const placement={};
     const placeLower=(lower,width)=>{
       // Only expand to a third row when Companion would otherwise squeeze
       // the lower tiles into unusually narrow columns.
       const limit=width===8?3:4;
-      const split=(visible.includes("companion-card")||visible.includes("monitor-card"))&&lower.length>limit;
-      const groups=split?[lower.slice(0,Math.ceil(lower.length/2)),lower.slice(Math.ceil(lower.length/2))]:lower.length?[lower]:[];
+      const count=Math.ceil(lower.length/limit);
+      const groups=Array.from({length:count},(_,i)=>lower.slice(Math.floor(i*lower.length/count),Math.floor((i+1)*lower.length/count)));
       groups.forEach((group,row)=>group.forEach((id,i)=>placement[id]={
         column:[1+Math.floor(i*width/group.length),1+Math.floor((i+1)*width/group.length)],row:[row+2,row+3]
       }));
@@ -433,7 +652,7 @@ class Top2000Panel extends HTMLElement {
     const queue=layout.preset==="queue"&&has("tracks-card");
     const right=queue?8:12;
     const countdown=!queue&&layout.preset!=="artwork"&&has("countdown-card");
-    const lower=["program-card","tracks-card","recent-panel","progress-card","countdown-card","companion-card","monitor-card"].filter(id=>has(id)&&!(queue&&id==="tracks-card")&&!(countdown&&id==="countdown-card"));
+    const lower=["program-card","tracks-card","recent-panel","progress-card","countdown-card","companion-card",...this.detailTiles(),"monitor-card"].filter(id=>has(id)&&!(queue&&id==="tracks-card")&&!(countdown&&id==="countdown-card"));
     const musicEnd=countdown?8:right;
     placement["music-card"]={column:[1,musicEnd+1],row:[1,2]};
     if(countdown)placement["countdown-card"]={column:[9,13],row:[1,2]};
@@ -448,6 +667,9 @@ class Top2000Panel extends HTMLElement {
     const visible=this.fullscreenSegments(layout.monitorMode==="tile").filter(id=>{const node=root.querySelector("."+id);return node&&!node.hidden;});
     const {placement,rows}=this.fullscreenPlacement(layout,visible);
     grid.dataset.tvRows=String(rows);
+    main.dataset.tvSizeMode=layout.sizeMode;
+    if(layout.sizeMode==="flexible")grid.style.gridTemplateRows="repeat("+rows+",minmax(76px,1fr))";
+    else grid.style.gridTemplateRows="";
     for(const [id,pos] of Object.entries(placement)){
       const node=root.querySelector("."+id);
       node.style.gridColumn=pos.column.join(" / ");node.style.gridRow=pos.row.join(" / ");
@@ -552,10 +774,10 @@ class Top2000Panel extends HTMLElement {
     rows.forEach((row,i)=>{row.hidden=i>=count;});
   }
   fullscreenHistoryAllowed(layout=this.readLayout("fullscreen")) {
-    return !!this._tvMode&&!this.spoilerEnabled()&&layout.trackDetails===true;
+    return !!this._tvMode&&!this.spoilerEnabled()&&(layout.trackInfoMode==="unified"||layout.trackDetails===true);
   }
   trackMovement(track,layout,spoiler,esc) {
-    return !spoiler&&(!this._tvMode||layout.queueStats)?fullscreenMovement(track,esc):"";
+    return !spoiler&&(!this._tvMode||layout.trackInfoMode==="unified"||layout.queueStats===true)?fullscreenMovement(track,esc):"";
   }
   optionalData(key, request, valid, ttl=3600000, retry=15000) {
     if(typeof this._hass?.callWS!=="function")return null;
@@ -621,11 +843,82 @@ class Top2000Panel extends HTMLElement {
     const movers=result&&layout.liveStats==="expanded"?[["biggest_rise",t("Grootste stijger","Biggest rise")],["biggest_fall",t("Grootste daler","Biggest fall")]].filter(([k])=>result[k]).map(([k,label])=>'<small>'+esc(label)+': '+esc(result[k].artist)+' – '+esc(result[k].title)+' ('+(result[k].change>0?"+":"")+esc(result[k].change)+')</small>').join(""):'';
     return '<div class="live-stats"><div class="eyebrow">'+t("LIVE STATISTIEKEN","LIVE STATISTICS")+'</div>'+ (result?'<div class="fact-lines">'+metrics.map(([n,label])=>'<span><strong>'+esc(n)+'</strong> '+esc(label)+'</span>').join("")+'</div>'+rows+movers+(rows?'<small>'+t("Onbekend uitgavejaar: ","Unknown release year: ")+esc(result.unknown_release_year)+'</small>':''):'<small>'+t("Statistieken ophalen…","Loading statistics…")+'</small>')+'<small>'+t("Op basis van gepasseerde ranglijstposities, niet gemeten luistertijd.","Based on passed ranking positions, not measured listening.")+'</small></div>';
   }
-  fullscreenTrackMarkup(track,index,year,layout,esc) {
-    const content='<b>#'+esc(track.position)+'</b><span>'+esc(track.artist)+'<small>'+esc(track.title)+'</small></span>'+this.trackMovement(track,layout,this.spoilerEnabled(),esc);
+  trackRowContent(track,layout,esc,spoiler=this.spoilerEnabled()) {
+    const inferred=track.inferred===true?'<small>'+esc(this.layoutText("Volgens ranglijst","According to ranking"))+'</small>':"";
+    return '<b>#'+esc(track.position)+'</b><span>'+esc(track.artist)+'<small>'+esc(track.title)+'</small>'+inferred+'</span>'+this.trackMovement(track,layout,spoiler,esc);
+  }
+  trackHistoryKey(track,year,list) {
+    return JSON.stringify([list,year,track.position,track.artist,track.title]);
+  }
+  fullscreenTrackMarkup(track,index,year,layout,esc,list="upcoming",hero="") {
+    const content=hero||this.trackRowContent(track,layout,esc);
+    const cls=hero?"tv-track-row next-hero-row":"track tv-track-row";
+    const attr=list==="recent"?"data-tv-recent":"data-tv-track";
     return this.fullscreenHistoryAllowed(layout)
-      ?'<button type="button" class="track tv-track-row tv-track-button" data-tv-track="'+index+'">'+content+'</button>'
-      :'<div class="track tv-track-row">'+content+'</div>';
+      ?'<button type="button" class="'+cls+' tv-track-button" '+attr+'="'+index+'" data-focus-key="'+esc(year)+'-'+esc(track.position)+'">'+content+'</button>'
+      :'<div class="'+cls+'">'+content+'</div>';
+  }
+  inlineTrackMarkup(track,index,year,layout,esc,list="upcoming",hero="") {
+    const content=hero||this.trackRowContent(track,layout,esc);
+    const cls=hero?"next-hero-row":"track";
+    if(this.spoilerEnabled())return '<div class="'+cls+'">'+content+'</div>';
+    const key=this.trackHistoryKey(track,year,list);
+    const supplied=Array.isArray(track.history)&&track.history.length;
+    return '<details class="track-history" data-history-list="'+list+'" data-history-index="'+index+'" data-history-key="'+esc(key)+'"><summary class="'+cls+'">'+content+'</summary><div class="track-history-content" data-ready="'+(supplied?"true":"false")+'">'+(supplied?(window.top2000TrackHistoryDetail?.(track,year,esc)||'<p class="muted">Geen eenduidige nummerhistorie beschikbaar.</p>'):"")+'</div></details>';
+  }
+  legacyRecentMarkup(track,index,year,layout,esc) {
+    const content=this.trackRowContent(track,layout,esc);
+    return this.spoilerEnabled()?'<div class="track">'+content+'</div>'
+      :'<button type="button" class="track recent-history-button" data-legacy-recent="'+index+'" data-focus-key="'+esc(year)+'-'+esc(track.position)+'">'+content+'</button>';
+  }
+  async fetchTrackHistory(track,year,entity,verifiedRecent=false) {
+    if(!track||!Number.isInteger(year)||year<1999||year>2100||!Number.isInteger(track.position)||track.position<1||track.position>2000)return null;
+    if(Array.isArray(track.history)&&track.history.length)return track;
+    const cache=this._trackHistoryRequests??=new Map();
+    const key=JSON.stringify([this._hass.user?.id,entity,year,track.position,track.artist,track.title,verifiedRecent]);
+    const old=cache.get(key);
+    if(old&&old.until>Date.now())return old.promise;
+    if(cache.size>=100)cache.delete(cache.keys().next().value);
+    const entry={until:Date.now()+3600000};
+    entry.promise=Promise.resolve(this._hass.callWS({type:"top2000/ranking",entity_id:entity,query:"#"+track.position,offset:0})).then(data=>{
+      // Recent rows are recorded from the confirmed live ranking or the official
+      // preceding rankings. Their edition and rank are authoritative; the
+      // broadcast may use different spelling or a radio-edit title.
+      const match=data?.year===year&&data.tracks?.find(t=>t.position===track.position&&(verifiedRecent||(t.artist===track.artist&&t.title===track.title)));
+      if(!match&&cache.get(key)===entry)cache.delete(key);
+      return match||null;
+    }).catch(error=>{if(cache.get(key)===entry)cache.delete(key);throw error;});
+    cache.set(key,entry);
+    return entry.promise;
+  }
+  bindInlineTrackHistory(root,upcoming,recent,year,entity,esc,opened) {
+    if(this._tvMode||this.spoilerEnabled())return;
+    const user=this._hass.user?.id;
+    for(const row of root.querySelectorAll?.("details[data-history-key]")||[]){
+      const list=row.dataset.historyList,index=Number(row.dataset.historyIndex);
+      const track=(list==="recent"?recent:upcoming)[index],edition=list==="recent"?track?.year:year;
+      if(!track)continue;
+      const body=row.querySelector(".track-history-content");
+      if(!body)continue;
+      const state=opened.get(row.dataset.historyKey);
+      const restoreNested=()=>{const nested=body.querySelector("details.history-all");if(nested&&state?.all)nested.open=true;};
+      const load=async()=>{
+        if(!row.open||body.dataset.ready==="true"||body.dataset.loading==="true"||this.spoilerEnabled())return;
+        body.dataset.loading="true";
+        body.textContent=this.layoutText("Nummerhistorie ophalen…","Loading track history…");
+        const valid=()=>row.isConnected&&row.open&&!this._tvMode&&!this.spoilerEnabled()&&this._hass.user?.id===user;
+        try{
+          const match=await this.fetchTrackHistory(track,edition,entity,list==="recent");
+          if(!valid())return;
+          body.innerHTML=match?(window.top2000TrackHistoryDetail?.(match,edition,esc)||'<p class="muted">Geen eenduidige nummerhistorie beschikbaar.</p>'):'<p class="muted">Nummerhistorie niet beschikbaar voor deze editie.</p>';
+          body.dataset.ready=match?"true":"false";
+          restoreNested();
+        }catch{if(valid())body.textContent=this.layoutText("Nummerhistorie kon niet worden opgehaald. Open opnieuw om het nog eens te proberen.","Unable to retrieve history. Open again to retry.");}
+        finally{body.dataset.loading="false";}
+      };
+      row.ontoggle=()=>{if(row.open)load();};
+      if(state?.open){row.open=true;restoreNested();load();}
+    }
   }
   playlistHealth(live) {
     const t=this.layoutText.bind(this);
@@ -675,13 +968,18 @@ class Top2000Panel extends HTMLElement {
     dialog.close?.();
     dialog.remove();
     const root=this.shadowRoot;
-    if(this._tvMode)(root?.querySelector?.(dialog._returnSelector||"#tv-current-history")||root?.querySelector?.(".tv-toggle"))?.focus?.();
+    (root?.querySelector?.(dialog._returnSelector||"#tv-current-history")||root?.querySelector?.(".dashboard-edit"))?.focus?.();
   }
-  async openFullscreenHistory(track,year,entity,returnSelector,esc) {
-    if(this._fullscreenEditor||!this.fullscreenHistoryAllowed()||!track||!Number.isInteger(year)||year<1999||year>2100)return;
+  currentFullscreenHistoryAllowed(layout=this.readLayout("fullscreen")){
+    return this.fullscreenHistoryAllowed(layout)&&layout.nowPlayingDetailsLayout==="inline"&&(layout.trackInfoMode==="unified"?layout.currentStats:layout.trackDetails);
+  }
+  async openFullscreenHistory(track,year,entity,returnSelector,esc,legacyRecent=false,verifiedRecent=legacyRecent) {
+    const current=returnSelector==="#tv-current-history";
+    const allowed=()=>!this.spoilerEnabled()&&(current?this.currentFullscreenHistoryAllowed():legacyRecent?this.readLayout().trackInfoMode!=="unified":this.fullscreenHistoryAllowed());
+    if(this._layoutEditing||!allowed()||!track||!Number.isInteger(year)||year<1999||year>2100)return;
     this.closeFullscreenHistory();
     const root=this.shadowRoot, dialog=document.createElement("dialog");
-    dialog.id="fullscreen-history-dialog";dialog._returnSelector=returnSelector;
+    dialog.id="fullscreen-history-dialog";dialog._returnSelector=returnSelector;dialog._legacyRecent=legacyRecent;dialog._current=current;dialog._user=this._hass.user?.id;
     dialog.setAttribute("aria-labelledby","tv-history-title");
     dialog.innerHTML='<div class="tv-history-heading"><div><div class="eyebrow">'+esc(year)+' · Nummerinformatie</div><h2 id="tv-history-title">'+esc(track.artist)+' – '+esc(track.title)+'</h2></div><button type="button" class="tv-history-close" autofocus aria-label="Sluiten">✕</button></div><div class="tv-history-body" aria-live="polite"></div>';
     const body=dialog.querySelector(".tv-history-body");
@@ -691,7 +989,7 @@ class Top2000Panel extends HTMLElement {
     dialog.addEventListener("close",close);
     this._historyDialog=dialog;root.append(dialog);
     try{dialog.showModal();}catch{close();return;}
-    const valid=()=>this._historyDialog===dialog&&this.fullscreenHistoryAllowed();
+    const valid=()=>this._historyDialog===dialog&&allowed()&&dialog._user===this._hass.user?.id;
     const display=detail=>{
       if(!valid())return;
       body.innerHTML=window.top2000TrackHistoryDetail?.(detail,year,esc)||'<p class="muted">Geen eenduidige nummerhistorie beschikbaar.</p>';
@@ -710,9 +1008,8 @@ class Top2000Panel extends HTMLElement {
     if(!Number.isInteger(track.position)||track.position<1||track.position>2000){display(track);return;}
     body.textContent="Nummerhistorie ophalen…";
     try{
-      const data=await this._hass.callWS({type:"top2000/ranking",entity_id:entity,query:"#"+track.position,offset:0});
+      const match=await this.fetchTrackHistory(track,year,entity,verifiedRecent);
       if(!valid())return;
-      const match=data.year===year&&data.tracks?.find(t=>t.position===track.position&&t.artist===track.artist&&t.title===track.title);
       if(!match){body.textContent="Nummerhistorie niet beschikbaar voor deze editie.";return;}
       display(match);
     }catch{if(valid())body.textContent="Nummerhistorie kon niet worden opgehaald. Probeer het later opnieuw.";}
@@ -757,6 +1054,7 @@ class Top2000Panel extends HTMLElement {
     const spoilerToggle=root.getElementById("spoiler-toggle");if(spoilerToggle)spoilerToggle.disabled=true;
     const monitorToggle=root.getElementById("monitor-toggle");if(monitorToggle)monitorToggle.disabled=true;
     const livePreview=!!this._tvMode;
+    let activeCategory="layout", selectedSizeTile="music-card";
     let profile=livePreview?"fullscreen":this.screenProfile(), draft=this.readLayout(profile);const drafts=new Map([[profile,draft]]);const labels=new Map(this.layoutSegments());
     const editor=document.createElement("section");
     editor.className="layout-editor";
@@ -770,81 +1068,130 @@ class Top2000Panel extends HTMLElement {
     const close=()=>{if(livePreview){this.dismissFullscreenEditor();return;}this._layoutEditing=false;editor.remove();this._html=null;this.render();};
     const draw=()=>{
       const scroll=editor.scrollTop, rowsScroll=editor.querySelector?.(".layout-rows")?.scrollTop||0;
+      const focusedSetting=editor.getRootNode?.()?.activeElement?.dataset?.setting;
       editor.replaceChildren();
       const heading=document.createElement("h2");heading.textContent=livePreview?this.layoutText("Fullscreen bewerken","Edit fullscreen"):this.layoutText("Dashboard bewerken","Edit dashboard");editor.append(heading);
+      if(this._panel?.config?.version){const version=document.createElement("small");version.className="layout-version";version.textContent="Top 2000 · v"+this._panel.config.version;editor.append(version);}
       if(!livePreview){
       const selector=document.createElement("select");selector.className="profile-picker";selector.setAttribute("aria-label",this.layoutText("Schermindeling","Screen layout"));
       for(const [value,label] of [["mobile",this.layoutText("Mobiel / tablet","Mobile / tablet")],["desktop","Desktop"],["fullscreen","Fullscreen"]]){const opt=document.createElement("option");opt.value=value;opt.textContent=label;selector.append(opt);}
-      selector.value=profile;selector.onchange=()=>{profile=selector.value;draft=drafts.get(profile)||this.readLayout(profile);drafts.set(profile,draft);draw();};editor.append(selector);
+      selector.value=profile;selector.onchange=()=>{profile=selector.value;draft=drafts.get(profile)||this.readLayout(profile);drafts.set(profile,draft);draw();};const profileLabel=document.createElement("label");profileLabel.className="layout-profile-label";profileLabel.textContent=this.layoutText("Schermindeling","Screen layout");profileLabel.append(selector);editor.append(profileLabel);
       }
       const addButton=(parent,label,fn,disabled=false)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.disabled=disabled;b.onclick=fn;parent.append(b);return b;};
-      const hint=document.createElement("p");hint.className="layout-hint";hint.textContent=livePreview?this.layoutText("Bekijk je wijzigingen direct. Sla op om ze te bewaren, of annuleer om de oude indeling terug te krijgen.","Preview your changes instantly. Save to keep them, or cancel to restore the previous layout."):profile==="fullscreen"?this.layoutText("Kies een indeling en sleep de tegels naar de gewenste volgorde. Dit verandert je gewone dashboard niet.","Choose a layout and drag the tiles into the desired order. Your regular dashboard is unchanged."):profile==="desktop"?this.layoutText("Kies per tegel een kolom. Sleep of gebruik de pijlen binnen een kolom. Vink aan wat je wilt zien.","Choose a column for each tile. Drag or use arrows within a column. Select what you want to see."):this.layoutText("Sleep om te verplaatsen. Vink aan wat je wilt zien.","Drag to reorder. Select what you want to see.");editor.append(hint);
-      const monitorLabel=this.layoutText("Servermonitoring","Server monitoring");
-      const monitorOptions=[["status",this.layoutText("Statusknop","Status button")],["tile",this.layoutText("Dashboardtegel","Dashboard tile")],["hidden",this.layoutText("Verbergen","Hide")]];
-      const changeMonitor=value=>{
-        draft.monitorMode=value;
-        draft.hidden=draft.hidden.filter(id=>id!=="monitor-card");
+      const categories=[
+        ["layout",this.layoutText("Indeling","Layout")],
+        ["now",this.layoutText("Nu op de radio","Now playing")],
+        ["tracks",this.layoutText("Nummers","Tracks")],
+        ["other",this.layoutText("Overige","Other")]
+      ];
+      const nav=document.createElement("nav");nav.className="layout-editor-nav";nav.setAttribute("aria-label",this.layoutText("Instellingen","Settings"));editor.append(nav);
+      const pages=new Map(),tabs=new Map();
+      const showCategory=key=>{
+        activeCategory=key;
+        for(const [id,panel] of pages)panel.hidden=id!==key;
+        for(const [id,button] of tabs)button.setAttribute("aria-pressed",String(id===key));
+      };
+      for(const [key,name] of categories){
+        const tab=addButton(nav,name,()=>showCategory(key));tab.dataset.category=key;tabs.set(key,tab);
+        const page=document.createElement("div");page.className="layout-editor-page";page.dataset.category=key;
+        page.setAttribute("role","region");page.setAttribute("aria-label",this.layoutText("Instellingen: ","Settings: ")+name);pages.set(key,page);editor.append(page);
+      }
+      showCategory(activeCategory);
+      const group=(parent,title,description="")=>{
+        const block=document.createElement("div");block.className="layout-editor-group";
+        const heading=document.createElement("h3");heading.textContent=title;block.append(heading);
+        if(description){const hint=document.createElement("p");hint.className="layout-hint";hint.textContent=description;block.append(hint);}
+        parent.append(block);return block;
+      };
+      const fields=parent=>{const el=document.createElement("div");el.className="fullscreen-fields";parent.append(el);return el;};
+      const select=(parent,key,label,options,change=value=>{draft[key]=value;},selected=draft[key])=>{
+        const wrapper=document.createElement("label");wrapper.textContent=label;
+        const field=document.createElement("select");field.className="profile-picker";field.setAttribute("aria-label",label);field.dataset.setting=key;
+        for(const [value,name] of options){const option=document.createElement("option");option.value=String(value);option.textContent=name;field.append(option);}
+        field.value=String(selected);field.onchange=()=>{change(field.value);preview();};wrapper.append(field);parent.append(wrapper);return wrapper;
+      };
+      const checkbox=(parent,name,checked,change)=>{
+        const label=document.createElement("label"),check=document.createElement("input");check.type="checkbox";check.checked=checked;
+        check.onchange=()=>{change(check.checked);preview();};label.append(check,document.createTextNode(" "+name));parent.append(label);
+      };
+      const toggles=parent=>{const el=document.createElement("div");el.className="fullscreen-toggles";parent.append(el);return el;};
+      const modes=[["off",this.layoutText("Uit","Off")],["compact",this.layoutText("Compact","Compact")],["expanded",this.layoutText("Uitgebreid","Expanded")]];
+      const layoutPage=pages.get("layout"), nowPage=pages.get("now"), tracksPage=pages.get("tracks"), otherPage=pages.get("other");
+      const appearance=group(layoutPage,this.layoutText("Schermweergave","Screen appearance"));
+      const layoutFields=fields(appearance),layoutToggles=toggles(appearance);
+      if(profile==="fullscreen"){
+        select(layoutFields,"preset",this.layoutText("Indeling","Layout"),[["standard",this.layoutText("Standaard","Standard")],["queue",this.layoutText("Lange speellijst","Long playlist")],["artwork",this.layoutText("Albumhoes centraal","Artwork focus")],["compact",this.layoutText("Compact overzicht","Compact overview")]],value=>{Object.assign(draft,this.fullscreenPreset(value));draw();});
+        select(layoutFields,"font",this.layoutText("Tekstgrootte","Text size"),[["auto",this.layoutText("Automatisch","Automatic")],["normal",this.layoutText("Normaal","Normal")],["large",this.layoutText("Groot","Large")]]);
+        checkbox(layoutToggles,this.layoutText("Bovenste balk tonen","Show header"),draft.header,checked=>{draft.header=checked;});
+      }else{
+        checkbox(layoutToggles,this.layoutText("Compacte weergave","Compact layout"),draft.compact===true,checked=>{draft.compact=checked;});
+      }
+      const nowInfo=group(nowPage,this.layoutText("Nummerinformatie en historie","Track information and history"));
+      select(fields(nowInfo),"nowPlayingDetailsLayout",this.layoutText("Nummerinformatie bij Nu op de radio","Track information in Now playing"),[["inline",this.layoutText("Originele weergave (in Nu op de radio)","Original display (in Now playing)")],["panels",this.layoutText("Losse panelen","Separate panels")]],value=>{this.setNowPlayingDetailsLayout(draft,value);draw();});
+      if(profile==="fullscreen"&&draft.nowPlayingDetailsLayout==="inline"){
+        checkbox(toggles(nowInfo),draft.trackInfoMode==="unified"?this.layoutText("Extra nummerinformatie tonen","Show additional track information"):this.layoutText("Statistieken huidig nummer","Current track statistics"),draft.currentStats,checked=>{draft.currentStats=checked;});
+      }
+      if(draft.nowPlayingDetailsLayout==="panels"){
+        const note=document.createElement("p");note.className="layout-hint";note.textContent=this.layoutText("De losse panelen kun je bij Indeling verplaatsen of verbergen.","Move or hide the separate panels under Layout.");nowInfo.append(note);
+      }
+      const artwork=fields(group(nowPage,this.layoutText("Albumhoes","Artwork")));
+      if(profile==="fullscreen")select(artwork,"cover",this.layoutText("Albumhoes","Artwork"),[["normal",this.layoutText("Normaal","Normal")],["large",this.layoutText("Groot","Large")],["xl",this.layoutText("Extra groot","Extra large")]]);
+      if(profile==="desktop")select(artwork,"cover",this.layoutText("Albumhoes","Artwork"),[["normal",this.layoutText("Normaal","Normal")],["large",this.layoutText("Groot","Large")],["xl",this.layoutText("Extra groot","Extra large")]]);
+      select(artwork,"coverStyle",this.layoutText("Albumhoesstijl","Artwork style"),[["standard",this.layoutText("Gewone albumhoes","Standard artwork")],["vinyl",this.layoutText("Albumhoes met LP","Artwork with vinyl")]]);
+      select(fields(group(nowPage,this.layoutText("Extra informatie","Additional information"))),"factsMode",this.layoutText("Music Facts (uitgebreid: Wikipedia)","Music Facts (expanded: Wikipedia)"),modes);
+      const trackList=group(tracksPage,this.layoutText("Recente en volgende nummers","Recent and upcoming tracks"));
+      const trackFields=fields(trackList);trackFields.className+=" track-list-fields";
+      select(trackFields,"trackInfoMode",this.layoutText("Nummerinformatie in de lijsten","Track information in lists"),[["classic",this.layoutText("Originele weergave","Original display")],["unified",this.layoutText("Recent en volgende gelijk","Match recent and upcoming")]],value=>{draft.trackInfoMode=value;draw();}).className="track-info-field";
+      const counts=Array.from({length:50},(_,i)=>[i+1,String(i+1)]);
+      select(trackFields,"nextCount",this.layoutText("Aantal volgende nummers","Upcoming track count"),profile==="fullscreen"?[["auto",this.layoutText("Automatisch passend","Fit automatically")],...counts]:counts,value=>{draft.nextCount=value==="auto"?value:Number(value);});
+      select(trackFields,"recentCount",this.layoutText("Aantal recent afgespeeld","Recently played count"),counts,value=>{draft.recentCount=Number(value);});
+      if(profile==="fullscreen"&&draft.trackInfoMode!=="unified"){
+        const trackToggles=toggles(trackList);
+        checkbox(trackToggles,this.layoutText("Stijgers en dalers bij volgende en recente nummers","Upcoming and recent ranking changes"),draft.queueStats,checked=>{draft.queueStats=checked;});
+        checkbox(trackToggles,this.layoutText("Klikbare nummerinformatie","Clickable track information"),draft.trackDetails,checked=>{draft.trackDetails=checked;});
+      }
+      const heroFields=fields(group(tracksPage,this.layoutText("Eerstvolgende nummer uitlichten","Highlight next track")));heroFields.className+=" track-hero-fields";
+      select(heroFields,"nextHero",this.layoutText("Uitlichten","Highlight"),[["off",this.layoutText("Uit","Off")],["on",this.layoutText("Aan","On")]],value=>{draft.nextHero=value;draw();});
+      select(heroFields,"heroCover",this.layoutText("Albumhoes hierna","Next track artwork"),[["off",this.layoutText("Geen","None")],["small",this.layoutText("Klein","Small")],["normal",this.layoutText("Normaal","Normal")],["large",this.layoutText("Groot","Large")]]).hidden=draft.nextHero!=="on";
+      const otherFields=fields(group(otherPage,this.layoutText("Radioprogramma en statistieken","Radio programme and statistics")));
+      select(otherFields,"programSize",this.layoutText("Formaat radioprogramma","Radio programme size"),[["normal",this.layoutText("Normaal (origineel)","Normal (original)")],["compact",this.layoutText("Compact","Compact")]]);
+      select(otherFields,"liveStats",this.layoutText("Live statistieken","Live statistics"),modes);
+      select(fields(group(otherPage,this.layoutText("Servermonitoring","Server monitoring"))),"monitorMode",this.layoutText("Servermonitoring","Server monitoring"),[["status",this.layoutText("Statusknop","Status button")],["tile",this.layoutText("Dashboardtegel","Dashboard tile")],["hidden",this.layoutText("Verbergen","Hide")]],value=>{
+        draft.monitorMode=value;draft.hidden=draft.hidden.filter(id=>id!=="monitor-card");
         if(profile==="fullscreen")Object.assign(draft,this.validateFullscreen(draft));
         draw();
-      };
-      const programmeLabel=this.layoutText("Formaat radioprogramma","Radio programme size");
-      const programmeOptions=[["normal",this.layoutText("Normaal (origineel)","Normal (original)")],["compact",this.layoutText("Compact","Compact")]];
-      const extraSelects=select=>{
-        select("coverStyle",this.layoutText("Albumhoesstijl · nu op de radio","Artwork style · now playing"),[["standard",this.layoutText("Gewone albumhoes","Standard artwork")],["vinyl",this.layoutText("Albumhoes met LP","Artwork with vinyl")]],value=>{draft.coverStyle=value;});
-        select("nextHero",this.layoutText("Eerstvolgende nummer uitlichten","Highlight next track"),[["off",this.layoutText("Uit","Off")],["on",this.layoutText("Aan","On")]],value=>{draft.nextHero=value;});
-        select("heroCover",this.layoutText("Albumhoes hierna","Next track artwork"),[["off",this.layoutText("Geen","None")],["small",this.layoutText("Klein","Small")],["normal",this.layoutText("Normaal","Normal")],["large",this.layoutText("Groot","Large")]],value=>{draft.heroCover=value;});
-        const modes=[["off",this.layoutText("Uit","Off")],["compact",this.layoutText("Compact","Compact")],["expanded",this.layoutText("Uitgebreid","Expanded")]];
-        select("factsMode",this.layoutText("Music Facts (uitgebreid: Wikipedia)","Music Facts (expanded: Wikipedia)"),modes,value=>{draft.factsMode=value;});
-        select("liveStats",this.layoutText("Live statistieken","Live statistics"),modes,value=>{draft.liveStats=value;});
-      };
+      });
       if(profile==="fullscreen"){
-        const fields=document.createElement("div");fields.className="fullscreen-fields";editor.append(fields);
-        const select=(key,label,options,change)=>{
-          const wrapper=document.createElement("label");wrapper.textContent=label;
-          const input=document.createElement("select");input.className="profile-picker";input.setAttribute("aria-label",label);
-          for(const [value,name] of options){const option=document.createElement("option");option.value=String(value);option.textContent=name;input.append(option);}
-          input.value=String(draft[key]);input.onchange=()=>{change(input.value);preview();};wrapper.append(input);fields.append(wrapper);
-        };
-        select("preset",this.layoutText("Indeling","Layout"),[["standard",this.layoutText("Standaard","Standard")],["queue",this.layoutText("Lange speellijst","Long playlist")],["artwork",this.layoutText("Albumhoes centraal","Artwork focus")],["compact",this.layoutText("Compact overzicht","Compact overview")]],value=>{Object.assign(draft,this.fullscreenPreset(value));draw();});
-        select("cover",this.layoutText("Albumhoes","Artwork"),[["normal",this.layoutText("Normaal","Normal")],["large",this.layoutText("Groot","Large")],["xl",this.layoutText("Extra groot","Extra large")]],value=>{draft.cover=value;});
-        select("font",this.layoutText("Tekstgrootte","Text size"),[["auto",this.layoutText("Automatisch","Automatic")],["normal",this.layoutText("Normaal","Normal")],["large",this.layoutText("Groot","Large")]],value=>{draft.font=value;});
-        select("programSize",programmeLabel,programmeOptions,value=>{draft.programSize=value;});
-        select("monitorMode",monitorLabel,monitorOptions,changeMonitor);
-        extraSelects(select);
-        const counts=Array.from({length:50},(_,i)=>[i+1,String(i+1)]);
-        select("nextCount",this.layoutText("Aantal volgende nummers","Upcoming track count"),[["auto",this.layoutText("Automatisch passend","Fit automatically")],...counts],value=>{draft.nextCount=value==="auto"?value:Number(value);});
-        select("recentCount",this.layoutText("Aantal recent afgespeeld","Recently played count"),counts,value=>{draft.recentCount=Number(value);});
-        const toggles=document.createElement("div");toggles.className="fullscreen-toggles";editor.append(toggles);
-        const checkbox=(name,checked,change)=>{
-          const label=document.createElement("label"),check=document.createElement("input");check.type="checkbox";check.checked=checked;check.onchange=()=>{change(check.checked);preview();};
-          label.append(check,document.createTextNode(" "+name));toggles.append(label);
-        };
-        checkbox(this.layoutText("Bovenste balk tonen","Show header"),draft.header,checked=>{draft.header=checked;});
-        checkbox(this.layoutText("Statistieken huidig nummer","Current track statistics"),draft.currentStats,checked=>{draft.currentStats=checked;});
-        checkbox(this.layoutText("Stijgers en dalers bij volgende en recente nummers","Upcoming and recent ranking changes"),draft.queueStats,checked=>{draft.queueStats=checked;});
-        checkbox(this.layoutText("Klikbare nummerinformatie","Clickable track information"),draft.trackDetails,checked=>{draft.trackDetails=checked;});
-        const orderHint=document.createElement("p");orderHint.className="layout-hint";
-        orderHint.textContent=draft.preset==="queue"?this.layoutText("Bij een eigen volgorde krijgt de laatste zichtbare tegel de hoge rechterkolom. Zet Volgende nummers onderaan voor de lange speellijst.","In a custom order, the last visible tile occupies the tall right column. Place Next tracks last for the long playlist."):this.layoutText("De eerste tegel krijgt de grote bovenste plek. De overige tegels volgen in volgorde.","The first tile occupies the large top slot. The remaining tiles follow in order.");
-        editor.append(orderHint);
+        const sizing=group(layoutPage,this.layoutText("Tegelformaat","Tile sizes"));sizing.className+=" layout-sizing-group";
+        select(fields(sizing),"sizeMode",this.layoutText("Formaatmodus","Sizing mode"),[
+          ["original",this.layoutText("Bestaande indeling","Original layout")],
+          ["flexible",this.layoutText("Flexibele tegels","Flexible tiles")]
+        ],value=>{draft.sizeMode=value;draw();});
+        if(draft.sizeMode==="flexible"){
+          const eligible=draft.order.filter(id=>(draft.nowPlayingDetailsLayout==="panels"||!this.detailTiles().includes(id))&&(id!=="monitor-card"||draft.monitorMode==="tile"));
+          if(!eligible.includes(selectedSizeTile))selectedSizeTile=eligible[0]||"music-card";
+          select(fields(sizing),"sizingTile",this.layoutText("Tegel","Tile"),eligible.map(id=>[id,labels.get(id)]),value=>{selectedSizeTile=value;draw();},selectedSizeTile);
+          const sizes=fields(sizing),size=draft.tileSizes[selectedSizeTile]||{width:"auto",height:"auto"};
+          const updateSize=(dimension,value)=>{
+            const next={...(draft.tileSizes[selectedSizeTile]||{width:"auto",height:"auto"}),[dimension]:value};
+            draft.tileSizes={...draft.tileSizes,[selectedSizeTile]:next};
+            draft.tileSizes=this.validateFullscreenSizes(draft.tileSizes);
+          };
+          select(sizes,"tileWidth",this.layoutText("Breedte","Width"),[
+            ["auto",this.layoutText("Automatisch passend","Fit automatically")],
+            ["3","25%"],["4","33%"],["6","50%"],["8","67%"],["12","100%"]
+          ],value=>updateSize("width",value),size.width);
+          select(sizes,"tileHeight",this.layoutText("Hoogte","Height"),[
+            ["auto",this.layoutText("Automatisch passend","Fit automatically")],
+            ["1",this.layoutText("Compact","Compact")],["2",this.layoutText("Normaal","Normal")],["3",this.layoutText("Hoog","Tall")]
+          ],value=>updateSize("height",value),size.height);
+          const hint=document.createElement("p");hint.className="layout-hint";hint.textContent=this.layoutText("Automatisch verdeelt de ruimte naar tegeltype en gekozen informatie. Op een smal scherm staan de tegels onder elkaar; bij veel grote tegels kan scrollen nodig zijn.","Automatic distributes space by tile type and selected information. On narrow screens tiles stack; many large tiles may require scrolling.");sizing.append(hint);
+        }
       }
-      if(profile!=="fullscreen"){
-        const fields=document.createElement("div");fields.className="fullscreen-fields";
-        const select=(key,labelText,options,change=value=>{draft[key]=value;})=>{
-          const label=document.createElement("label");label.textContent=labelText;
-          const field=document.createElement("select");field.className="profile-picker";field.setAttribute("aria-label",labelText);
-          for(const [value,name] of options){
-            const option=document.createElement("option");option.value=value;option.textContent=name;field.append(option);
-          }
-          field.value=draft[key];field.onchange=()=>change(field.value);
-          label.append(field);fields.append(label);
-        };
-        if(profile==="desktop")select("cover",this.layoutText("Albumhoes","Artwork"),[["normal",this.layoutText("Normaal","Normal")],["large",this.layoutText("Groot","Large")],["xl",this.layoutText("Extra groot","Extra large")]]);
-        select("programSize",programmeLabel,programmeOptions);
-        select("monitorMode",monitorLabel,monitorOptions,changeMonitor);
-        extraSelects(select);
-        editor.append(fields);
-      }
-      const rows=document.createElement("div");rows.className="layout-rows";editor.append(rows);
+      const tileHint=profile==="fullscreen"?(draft.sizeMode==="flexible"?this.layoutText("Vink tegels aan en wijzig de volgorde met de pijlen. Pas het formaat hierboven per tegel aan.","Select tiles and use arrows to reorder. Adjust each tile size above."):draft.preset==="queue"?this.layoutText("De laatste zichtbare tegel krijgt de hoge rechterkolom. Zet Volgende nummers onderaan voor de lange speellijst.","The last visible tile occupies the tall right column. Place Next tracks last for the long playlist."):this.layoutText("De eerste tegel krijgt de grote bovenste plek. Vink tegels aan en wijzig de volgorde met de pijlen.","The first tile occupies the large top slot. Select tiles and use the arrows to reorder.")):profile==="desktop"?this.layoutText("Vink aan wat je wilt zien. Kies per tegel een kolom en gebruik de pijlen om de volgorde te wijzigen.","Select what to show. Choose a column and use the arrows to reorder."):this.layoutText("Vink aan wat je wilt zien en gebruik de pijlen om tegels te verplaatsen.","Select what to show and use the arrows to reorder.");
+      const tileGroup=group(layoutPage,this.layoutText("Tegels tonen en verplaatsen","Show and arrange tiles"),tileHint);
+      const rows=document.createElement("div");rows.className="layout-rows";tileGroup.append(rows);
+
 
       const desktop=profile==="desktop";
       const groupOf=id=>desktop?(draft.columns[id]??3):0;
@@ -854,8 +1201,11 @@ class Top2000Panel extends HTMLElement {
         if(from<0||to<0||to>=draft.order.length||from===to||!sameGroup(draft.order[from],draft.order[to]))return;
         draft.order.splice(to,0,draft.order.splice(from,1)[0]);if(profile!=="fullscreen")draft.custom=true;draw();
       };
-      draft.order.forEach((id,i)=>{
-        if(desktop&&!sameGroup(id,draft.order[i-1])){
+      const visibleOrder=draft.order.filter(id=>draft.nowPlayingDetailsLayout!=="inline"||!this.detailTiles().includes(id));
+      visibleOrder.forEach((id,visibleIndex)=>{
+        const i=draft.order.indexOf(id);
+        const previous=visibleOrder[visibleIndex-1],next=visibleOrder[visibleIndex+1];
+        if(desktop&&!sameGroup(id,previous)){
           const groupHeading=document.createElement("h3");groupHeading.className="layout-group-title";
           groupHeading.textContent=columnLabels[groupOf(id)]??this.layoutText("Uitklapbare onderdelen","Expandable sections");rows.append(groupHeading);
         }
@@ -884,33 +1234,22 @@ class Top2000Panel extends HTMLElement {
             draft.order=this.desktopGroups(draft).flat();draft.custom=true;draw();
           };row.append(column);
         }
-        addButton(row,"↑",()=>move(i,i-1),!sameGroup(id,draft.order[i-1])).setAttribute("aria-label",this.layoutText("Omhoog","Move up"));addButton(row,"↓",()=>move(i,i+1),!sameGroup(id,draft.order[i+1])).setAttribute("aria-label",this.layoutText("Omlaag","Move down"));rows.append(row);
+        addButton(row,"↑",()=>move(i,draft.order.indexOf(previous)),!sameGroup(id,previous)).setAttribute("aria-label",this.layoutText("Omhoog","Move up"));addButton(row,"↓",()=>move(i,draft.order.indexOf(next)),!sameGroup(id,next)).setAttribute("aria-label",this.layoutText("Omlaag","Move down"));rows.append(row);
       });
-      if(profile!=="fullscreen"){
-      for(const [key,labelText,base] of [["nextCount",this.layoutText("Aantal volgende nummers","Upcoming track count"),5],["recentCount",this.layoutText("Aantal recent afgespeeld","Recently played count"),3]]){
-        const label=document.createElement("label");label.textContent=labelText+" ";
-        const field=document.createElement("select");field.setAttribute("aria-label",labelText);
-        for(let n=1;n<=50;n++){const opt=document.createElement("option");opt.value=String(n);opt.textContent=String(n);field.append(opt);}
-        field.value=String(draft[key]??base);field.onchange=()=>{draft[key]=this.trackCount(field.value,base);};
-        label.append(field);editor.append(label);
-      }
-      const compactLabel=document.createElement("label"), compactCheck=document.createElement("input");
-      compactCheck.type="checkbox";compactCheck.checked=draft.compact===true;
-      compactCheck.onchange=()=>{draft.compact=compactCheck.checked;};
-      compactLabel.append(compactCheck,document.createTextNode(" "+this.layoutText("Compacte weergave","Compact layout")));editor.append(compactLabel);
-      }
       const footer=document.createElement("div");footer.className="layout-footer";editor.append(footer);
       addButton(footer,this.layoutText("Opslaan","Save"),()=>{try{for(const [screen,value] of drafts)localStorage.setItem(this.layoutKey(screen),JSON.stringify(value));}catch{const p=document.createElement("p");p.textContent=this.layoutText("Opslaan mislukt: browseropslag niet beschikbaar.","Unable to save: browser storage unavailable.");p.setAttribute("role","alert");footer.append(p);return;}close();});
       addButton(footer,this.layoutText("Annuleren","Cancel"),close);
-      addButton(footer,this.layoutText("Standaard herstellen","Restore defaults"),()=>{Object.assign(draft,profile==="fullscreen"?this.fullscreenPreset():this.validateLayout({},profile));draw();});
+      const management=group(otherPage,this.layoutText("Instellingen beheren","Manage settings"),this.layoutText("Herstellen geldt alleen voor de geselecteerde schermindeling. Sla op om wijzigingen toe te passen.","Restore affects only the selected screen profile. Save to apply changes."));
+      const managementActions=document.createElement("div");managementActions.className="layout-footer layout-management-actions";management.append(managementActions);
+      addButton(managementActions,this.layoutText("Standaard herstellen","Restore defaults"),()=>{Object.assign(draft,profile==="fullscreen"?this.fullscreenPreset():this.validateLayout({},profile));draw();});
       if(!livePreview){
-      addButton(footer,this.layoutText("Exporteren","Export"),()=>{
+      addButton(managementActions,this.layoutText("Exporteren","Export"),()=>{
         const profiles=Object.fromEntries(["mobile","desktop","fullscreen"].map(p=>[p,drafts.get(p)||this.readLayout(p)]));
         const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,profiles},null,2)],{type:"application/json"}));
         const a=document.createElement("a");a.href=url;a.download="top2000-layout.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
       });
-      const file=document.createElement("input");file.type="file";file.accept=".json,application/json";file.hidden=true;editor.append(file);
-      addButton(footer,this.layoutText("Importeren","Import"),()=>file.click());
+      const file=document.createElement("input");file.type="file";file.accept=".json,application/json";file.hidden=true;management.append(file);
+      addButton(managementActions,this.layoutText("Importeren","Import"),()=>file.click());
       file.onchange=async()=>{try{
         const f=file.files?.[0];if(!f||f.size>32768)throw new Error("Invalid file");
         const data=JSON.parse(await f.text());if(data.version!==1||!data.profiles?.mobile||!data.profiles?.desktop)throw new Error("Invalid profiles");
@@ -918,9 +1257,10 @@ class Top2000Panel extends HTMLElement {
         if(data.profiles.fullscreen!==undefined)values.push(["fullscreen",this.validateFullscreen(data.profiles.fullscreen)]);
         if(!this._layoutEditing||!editor.isConnected)return;
         for(const [p,v] of values)drafts.set(p,v);draft=drafts.get(profile)||draft;draw();
-      }catch{const p=document.createElement("p");p.textContent=this.layoutText("Ongeldig indelingsbestand. Instellingen niet gewijzigd.","Invalid layout file. Settings unchanged.");editor.append(p);}};
+      }catch{const p=document.createElement("p");p.textContent=this.layoutText("Ongeldig indelingsbestand. Instellingen niet gewijzigd.","Invalid layout file. Settings unchanged.");management.append(p);}};
       }
       editor.scrollTop=scroll||0;rows.scrollTop=rowsScroll;
+      if(focusedSetting)pages.get(activeCategory)?.querySelector?.('[data-setting="'+focusedSetting+'"]')?.focus?.({preventScroll:true});
       preview();
     };
     draw();
@@ -974,22 +1314,39 @@ class Top2000Panel extends HTMLElement {
     const test = states[ids.testmodus]?.state === "on" && !locked;
     const layout=this.readLayout();
     const upcomingLimit=layout.nextCount==="auto"?50:layout.nextCount;
-    if(this._historyDialog&&!this.fullscreenHistoryAllowed(layout))this.closeFullscreenHistory();
+    if(this._historyDialog&&(spoiler||this._historyDialog._user!==this._hass.user?.id||(this._historyDialog._current?!this.currentFullscreenHistoryAllowed(layout):this._historyDialog._legacyRecent?layout.trackInfoMode==="unified":!this.fullscreenHistoryAllowed(layout))))this.closeFullscreenHistory();
     const recent=live.recent_tracks_extended??live.recent_tracks;
-    this._recentTracks=Array.isArray(recent)?recent.slice(0,layout.recentCount):[];
+    this._recentTracks=Array.isArray(recent)?recent.filter(t=>t&&Number.isInteger(t.position)&&Number.isInteger(t.year)).slice(0,layout.recentCount):[];
     const a = test && !spoiler ? (beschikbaar(ids.test) ? states[ids.test].attributes : {}) : live;
     const upcoming=Array.isArray(a.next_tracks_extended??a.next_tracks)?(a.next_tracks_extended??a.next_tracks).filter(n=>n&&typeof n==="object").slice(0,upcomingLimit):[];
     const p = beschikbaar(ids.program) ? states[ids.program].attributes : {};
     const c = states[ids.countdown]?.state || "Onbekend";
     const esc = v => String(v ?? "").replace(/[&<>"']/g, x => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]));
     const hero=!spoiler&&!layout.hidden.includes("tracks-card")?this.nextHeroMarkup(upcoming[0],a.list_year,layout,ids.nowplaying,esc,!!(test||live.ranking_active)):"";
+    const listRow=(n,index,year,list,featured="")=>this._tvMode?this.fullscreenTrackMarkup(n,index,year,layout,esc,list,featured):this.inlineTrackMarkup(n,index,year,layout,esc,list,featured);
+    const upcomingRows=upcoming.map((n,index)=>listRow(n,index,a.list_year,"upcoming",index===0?hero:"")).join("");
+    const recentRows=(this._recentTracks||[]).map((n,index)=>layout.trackInfoMode==="unified"?listRow(n,index,n.year,"recent"):this.legacyRecentMarkup(n,index,n.year,layout,esc)).join("");
+    const recentPanelMarkup='<section class="recent-panel"><div class="eyebrow">'+this.layoutText("RECENT AFGESPEELD","RECENTLY PLAYED")+'</div>'+(recentRows||'<p class="muted">'+(locked?this.layoutText("Nog geen live nummers geregistreerd","No live tracks recorded yet"):this.layoutText("Beschikbaar tijdens de Top 2000","Available during the Top 2000"))+'</p>')+'</section>';
     const musicFacts=!spoiler&&!layout.hidden.includes("music-card")&&(test||live.playing_music===true)?this.factsMarkup(a,layout,ids.nowplaying,esc):"";
     const liveStats=!spoiler&&!layout.hidden.includes("progress-card")&&!test?this.liveStatsMarkup(live,layout,ids.nowplaying,esc):"";
     const personalMarkup=this.personalLiveMarkup(live,ids,!spoiler&&!test,esc);
-    const currentStats=this._tvMode&&!spoiler&&layout.currentStats&&Array.isArray(a.history)&&a.history.length
+    const currentStats=this._tvMode&&!spoiler&&layout.nowPlayingDetailsLayout==="inline"&&layout.currentStats&&Array.isArray(a.history)&&a.history.length
       ?'<div class="tv-current-stats">'+(Number.isInteger(a.previous_position)?'<span>'+esc(Number.isInteger(a.list_year)?a.list_year-1:"Vorige editie")+': #'+esc(a.previous_position)+'</span>':"")+fullscreenMovement(a,esc,true)+(Number.isInteger(a.best_position)?'<span>Beste bekende notering: #'+esc(a.best_position)+'</span>':"")+'</div>':"";
-    const currentDetails=this.fullscreenHistoryAllowed(layout)&&Array.isArray(a.history)&&a.history.length
+    const currentDetails=this.currentFullscreenHistoryAllowed(layout)&&Array.isArray(a.history)&&a.history.length
       ?'<button type="button" class="tv-current-history" id="tv-current-history">Nummerinformatie &amp; historie</button>':"";
+    const inlineNowPlaying=layout.nowPlayingDetailsLayout==="inline";
+    const fullscreenDetailsWaiting=this._tvMode&&!inlineNowPlaying&&!test&&live.playing_music===false;
+    const historyContent=fullscreenDetailsWaiting
+      ?'<p class="muted">'+this.layoutText("Wachten op het volgende nummer.","Waiting for the next track.")+'</p>'
+      :Array.isArray(a.history)&&a.history.length
+        ?(window.top2000TrackHistoryDetail?.(a,a.list_year,esc)||'<p class="muted">Geen nummerhistorie beschikbaar.</p>')
+        :'<p class="muted">'+this.layoutText("Geen nummerhistorie beschikbaar.","No track history available.")+'</p>';
+    const historyDisclosure='<details id="current-history"><summary>'+this.layoutText("Nummerinformatie &amp; historie","Track information &amp; history")+'</summary>'+historyContent+'</details>';
+    const artistDisclosure='<details id="artist-panel"><summary>'+this.layoutText("Artiestenstatistieken","Artist statistics")+'</summary><top2000-artist-insights id="artist-card"></top2000-artist-insights></details>';
+    const inlineDetails=!spoiler&&!this._tvMode&&inlineNowPlaying?
+      (Array.isArray(a.history)&&a.history.length?historyDisclosure:"")+artistDisclosure:"";
+    const historyCard=spoiler||inlineNowPlaying?"":'<section class="current-history-card">'+historyDisclosure+'</section>';
+    const artistCardMarkup=spoiler||inlineNowPlaying?"":'<section class="artist-stats-card">'+artistDisclosure+'</section>';
     const image = v => typeof v === "string" && v.startsWith("https://") ? '<img alt="" referrerpolicy="no-referrer" src="'+esc(v)+'">' : "";
     const artState=states[ids.albumhoes]?.attributes;
     const localPicture= a.cover_id && artState?.top2000_cover_id===a.cover_id && /^\/api\/image_proxy\/image\.[a-z0-9_]+\?/.test(artState.entity_picture||"") ? artState.entity_picture : null;
@@ -1045,14 +1402,19 @@ class Top2000Panel extends HTMLElement {
     const speakerLabel = e => (e.attributes.friendly_name || e.entity_id) + " (" + e.entity_id + (this._hass.entities?.[e.entity_id]?.platform ? " · " + this._hass.entities[e.entity_id].platform : "") + ")";
     const settings = this._radioSettings ? '<div class="speaker-settings"><p>Kies welke speakers zichtbaar zijn. Je voorkeur wordt in deze browser onthouden.</p>'+candidates.map(e=>'<label><input type="checkbox" data-speaker="'+esc(e.entity_id)+'" '+(visible===null || visible.includes(e.entity_id)?"checked":"")+'><span>'+esc(speakerLabel(e))+'</span></label>').join("")+'<button id="radio-all">Alle speakers tonen</button></div>' : "";
     const selected = this._radioSpeaker ?? this.radioPref("speaker") ?? "";
+    const browserSelected=selected==="__top2000_browser__";
+    if(this._browserAudio&&this._browserRadioUser!==this._hass.user?.id)this.stopBrowserRadio(false);
+    const browserState=this._browserRadioState||"idle";
     const player = players.find(e=>e.entity_id===selected);
     const features = Number(player?.attributes.supported_features) || 0;
     const needsAudio = this.isBrowserMod(player) && (player.attributes.is_volume_muted === true || player.attributes.audio_interaction_required === true);
     const radioPlaying = player?.state === "playing" && this.isRadio(player);
     const canStop = player?.state === "playing" && !!(features & 4097);
-    const radioVolume = Number(player?.attributes.volume_level);
+    const radioVolume = this.radioVolumeLevel(player);
+    const browserVolumeSupported=browserSelected&&radioEnabled&&this.browserRadioVolumeSupported();
+    const browserPercent=Math.round(this.browserRadioVolume()*100);
     const radioStates = {playing:"Speelt af",paused:"Gepauzeerd",idle:"Inactief",off:"Uit",on:"Aan",standby:"Stand-by",buffering:"Bufferen"};
-    const radio = radioEnabled ? '<div class="radio-controls"><label for="radio-speaker">Afspelen op</label><select id="radio-speaker"><option value="">Kies een speaker</option>'+players.map(e=>'<option value="'+esc(e.entity_id)+'" '+(e.entity_id===selected?"selected":"")+'>'+esc(speakerLabel(e))+'</option>').join("")+'</select><button id="radio-settings" aria-expanded="'+!!this._radioSettings+'">Speakers instellen</button>'+settings+'<div class="radio-buttons"><button id="radio-play" '+(!player?"disabled":"")+'>▶ Luisteren</button><button id="radio-stop" '+(!canStop?"disabled":"")+'>■ Stop</button></div><p class="muted">'+esc(player ? (radioPlaying?"NPO Radio 2 speelt": "Speakerstatus: "+(radioStates[player.state] || player.state)) : "Selecteer een beschikbare mediaspeler")+'</p>'+(needsAudio?'<button id="radio-unmute">Geluid inschakelen</button><p class="muted">Tik zo nodig op het scherm van de speler.</p>':"")+((features & 4) && Number.isFinite(radioVolume)?'<label for="radio-volume">Volume '+Math.round(radioVolume*100)+'%</label><input id="radio-volume" title="Sleep om het volume te wijzigen" type="range" min="0" max="100" step="1" value="'+Math.round(radioVolume*100)+'"><label class="volume-wheel" for="radio-volume-wheel"><input id="radio-volume-wheel" type="checkbox" '+(this.radioWheelEnabled()?"checked":"")+'> Volume aanpassen met muiswiel</label>':"")+'<p class="warn" role="status">'+esc(this._radioError || "")+'</p></div>' : "";
+    const radio = radioEnabled ? '<div class="radio-controls"><label for="radio-speaker">Afspelen op</label><select id="radio-speaker"><option value="">Kies een speaker</option><option value="__top2000_browser__" '+(browserSelected?"selected":"")+'>Dit apparaat (browser)</option>'+players.map(e=>'<option value="'+esc(e.entity_id)+'" '+(e.entity_id===selected?"selected":"")+'>'+esc(speakerLabel(e))+'</option>').join("")+'</select><button id="radio-settings" aria-expanded="'+!!this._radioSettings+'">Speakers instellen</button>'+settings+'<div class="radio-buttons"><button id="radio-play" '+((!player&&!browserSelected)||(browserSelected&&browserState!=="idle")?"disabled":"")+'>▶ Luisteren</button><button id="radio-stop" '+(!(browserSelected?browserState!=="idle":canStop)?"disabled":"")+'>■ Stop</button></div><p class="muted">'+esc(browserSelected?(browserState==="playing"?this.layoutText("NPO Radio 2 speelt op dit apparaat","NPO Radio 2 playing on this device"):browserState==="buffering"?this.layoutText("Bufferen…","Buffering…"):this.layoutText("Speelt rechtstreeks in deze browser","Plays directly in this browser")):player ? (radioPlaying?"NPO Radio 2 speelt": "Speakerstatus: "+(radioStates[player.state] || player.state)) : "Selecteer een beschikbare mediaspeler")+'</p>'+(needsAudio?'<button id="radio-unmute">Geluid inschakelen</button><p class="muted">Tik zo nodig op het scherm van de speler.</p>':"")+(browserSelected?(browserVolumeSupported?this.radioVolumeMarkup("browser-radio-volume",browserPercent):'<p class="muted" id="browser-hardware-volume">'+esc(this.layoutText("Gebruik de volumeknoppen van je apparaat.","Use your device’s volume buttons."))+'</p>')+'<button id="browser-radio-mute" type="button" aria-pressed="'+(this._browserRadioMuted===true)+'">'+(this._browserRadioMuted===true?"Geluid aan":"Dempen")+'</button><small class="muted">De live stream kan iets achterlopen.</small>':"")+((features & 4) && Number.isFinite(radioVolume)?this.radioVolumeMarkup("radio-volume",radioVolume):"")+(!browserSelected||browserVolumeSupported?this.radioVolumePreferences("radio-volume"):"")+'<p class="warn" role="status">'+esc(this._radioError || "")+'</p></div>' : "";
     const festive = festiveState(this._panel.config);
     const previousFestiveTheme = this._festiveTheme;
     this._festiveTheme = festive.theme;
@@ -1073,12 +1435,12 @@ header{padding:8px 10px;gap:6px;border-radius:16px;margin-bottom:12px}
 section{padding:14px;border-radius:16px}.eyebrow{margin-bottom:10px}.music{min-height:110px;gap:10px}.art{width:clamp(90px,29vw,140px);height:clamp(90px,29vw,140px)}.rank{font-size:22px}.program img{width:72px;height:72px;flex-shrink:0}h2{font-size:20px}.next-program{margin-top:12px;padding:12px}.status{padding:8px 0}.counts{margin-top:12px}.clock strong{font-size:26px}.clock div{padding:9px 2px}.clock small{font-size:9px}
 }
 @media(max-width:340px){.brand-mark{width:72px}.brand-title{font-size:11px}.mode{font-size:8px;padding:5px}}
-.radio-card{margin-top:14px;padding-top:12px;border-top:1px solid #ffffff16}.radio-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.radio-heading .eyebrow{margin:0}.radio-toggle{width:42px;height:26px;padding:3px;margin:0;background:#ffffff25;border-radius:20px;flex-shrink:0}.radio-toggle span{display:block;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}.radio-toggle[aria-checked=true]{background:#c90920}.radio-toggle[aria-checked=true] span{transform:translateX(16px)}.radio-controls{display:grid;gap:6px;margin-top:10px}.radio-controls label{font-size:12px;color:#b4cbd0}.radio-controls select{width:100%;padding:8px;border-radius:8px;background:#102c35;color:white;border:1px solid #ffffff33;font:inherit}.radio-buttons{display:flex;gap:8px}.radio-buttons button{margin:0;padding:9px}.radio-controls p{margin:0;font-size:12px}.radio-controls p:empty{display:none}.radio-controls input{width:100%;margin:2px 0;accent-color:#e50914;background:transparent;appearance:none;height:20px}.radio-controls .volume-wheel{display:flex;align-items:center;gap:8px;cursor:pointer}.radio-controls .volume-wheel input[type=checkbox]{appearance:auto;width:16px;height:16px;flex-shrink:0;margin:0}.radio-controls input::-webkit-slider-runnable-track{background:#ffffff26;height:5px;border-radius:5px}.radio-controls input::-webkit-slider-thumb{appearance:none;background:#e50914;width:16px;height:16px;border-radius:50%;margin-top:-5.5px}.radio-controls input::-moz-range-track{background:#ffffff26;height:5px;border-radius:5px}.radio-controls input::-moz-range-thumb{background:#e50914;width:16px;height:16px;border:0;border-radius:50%}
+.radio-card{margin-top:14px;padding-top:12px;border-top:1px solid #ffffff16}.radio-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.radio-heading .eyebrow{margin:0}.radio-toggle{width:42px;height:26px;padding:3px;margin:0;background:#ffffff25;border-radius:20px;flex-shrink:0}.radio-toggle span{display:block;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}.radio-toggle[aria-checked=true]{background:#c90920}.radio-toggle[aria-checked=true] span{transform:translateX(16px)}.radio-controls{display:grid;gap:6px;margin-top:10px}.radio-controls label{font-size:12px;color:#b4cbd0}.radio-controls select{width:100%;padding:8px;border-radius:8px;background:#102c35;color:white;border:1px solid #ffffff33;font:inherit}.radio-buttons{display:flex;gap:8px}.radio-buttons button{margin:0;padding:9px}.radio-controls p{margin:0;font-size:12px}.radio-controls p:empty{display:none}.radio-controls input{width:100%;margin:2px 0;accent-color:#e50914;background:transparent;appearance:none;height:20px}.volume-stepper{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center;margin:6px 0}.volume-stepper button{width:44px;min-width:44px;height:40px;margin:0;padding:0;font-size:23px;line-height:1}.volume-stepper output{text-align:center;font-variant-numeric:tabular-nums;font-weight:600}.volume-preferences{margin-top:8px}.volume-preferences select{width:100%;margin-bottom:6px}.radio-controls .volume-wheel{display:flex;align-items:center;gap:8px;cursor:pointer}.radio-controls .volume-wheel input[type=checkbox]{appearance:auto;width:16px;height:16px;flex-shrink:0;margin:0}.radio-controls input::-webkit-slider-runnable-track{background:#ffffff26;height:5px;border-radius:5px}.radio-controls input::-webkit-slider-thumb{appearance:none;background:#e50914;width:16px;height:16px;border-radius:50%;margin-top:-5.5px}.radio-controls input::-moz-range-track{background:#ffffff26;height:5px;border-radius:5px}.radio-controls input::-moz-range-thumb{background:#e50914;width:16px;height:16px;border:0;border-radius:50%}
 .speaker-settings{display:grid;gap:8px;padding:8px;border:1px solid #ffffff26;border-radius:8px}.speaker-settings label{display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}.speaker-settings input[type=checkbox]{appearance:auto;width:16px;height:16px;flex-shrink:0}.speaker-settings button,#radio-settings{margin:0;background:#ffffff18;color:white;font-size:12px}
 .utility-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px;align-items:start}.utility-grid:empty{display:none}.votes-panel{margin:0;background:linear-gradient(145deg,#102c35,#071923 75%);border:1px solid #ffffff16;border-radius:12px;padding:0;min-width:0;overflow-wrap:anywhere;align-self:start}.votes-panel>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;cursor:pointer;font-size:13px;font-weight:700;letter-spacing:.1px;color:#d9e7ea;min-height:44px;padding:10px 12px}.votes-panel>summary::-webkit-details-marker{display:none}.votes-panel>summary::after{content:"";width:7px;height:7px;border-right:2px solid #b4cbd0;border-bottom:2px solid #b4cbd0;transform:rotate(45deg);flex-shrink:0;margin:0 3px 4px 0}.votes-panel[open]{grid-column:1/-1;padding:0 14px 14px;border-color:#ffffff30}.votes-panel[open]>summary{padding:10px 0;margin-bottom:8px;border-bottom:1px solid #ffffff15}.votes-panel[open]>summary::after{transform:rotate(225deg);margin-bottom:0}.votes-panel>summary:focus-visible{outline:2px solid #ff5261;outline-offset:-3px;border-radius:8px}.votes-panel>summary:hover{color:#fff;background:#ffffff06}@media(max-width:850px){.utility-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}@media(max-width:360px){.utility-grid{grid-template-columns:minmax(0,1fr)}}
 .history-info{margin-top:8px;display:grid;gap:3px;min-width:0;overflow-wrap:anywhere;font-size:12px;line-height:1.4;color:#aac3ca}.history-summary{display:flex;flex-wrap:wrap;column-gap:10px;row-gap:2px;align-items:baseline}.history-best,.history-years{display:block}.history-years{font-size:11px;opacity:.85}.history-info .rise{color:#70e4a4}.history-info .fall{color:#ff9ca5}.festive header{position:relative;isolation:isolate;overflow:hidden}.festive header>.brand,.festive header>.mode,.festive header>.festive-countdown{position:relative;z-index:1}.festive .brand{position:relative}.festive .brand-title{white-space:normal}.festive-greeting{font-size:12px;color:#ffe8b7;margin-top:4px;font-weight:600}.festive-preview{font-size:10px;color:#fff;margin-left:5px}.christmas header{border:1px solid #f5d99a77;background:linear-gradient(125deg,#891a22,#c90920 43%,#14513e 44%,#071923)}.christmas .brand-logo{filter:drop-shadow(0 1px 3px #0008)}.brand-mark .festive-hat{position:absolute;width:19.2%;height:auto;left:23%;top:-6.25%;transform:rotate(-16deg);pointer-events:none;z-index:2}.festive-decoration{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}.snow i{position:absolute;left:var(--x);top:-15px;font-style:normal;color:#fff8;font-size:12px;animation:festive-snow var(--duration) var(--delay) linear infinite}.festive-lights{position:absolute;top:1px;left:5%;right:5%;display:flex;justify-content:space-between;pointer-events:none}.festive-lights i{width:5px;height:5px;border-radius:50%;background:#ffd783;box-shadow:0 0 6px #ffd783}.festive-lights i:nth-child(3n){background:#eeced0}.festive-lights i:nth-child(3n+1){background:#9edeb9}.newyear header,.newyear_day header{border:1px solid #ffd78388;background:linear-gradient(125deg,#59242e,#91242c 43%,#423722 44%,#071923)}.newyear .rank,.newyear .mode,.newyear_day .rank,.newyear_day .mode{border:1px solid #ffd78388}.newyear .festive-countdown{display:grid;gap:3px;text-align:center;color:#ffe3a2;white-space:nowrap;font-size:11px}.festive-countdown strong{font-size:21px;font-variant-numeric:tabular-nums}.fireworks i{position:absolute;width:115px;height:115px;left:72%;top:-12%;border-radius:50%;background:repeating-conic-gradient(from 15deg,#ffd78300 0deg 12deg,#ffd7839c 12deg 14deg,#ffd78300 14deg 30deg);mask-image:radial-gradient(transparent 0 19%,black 22% 62%,transparent 70%);animation:festive-burst 5s infinite ease-out}.fireworks i:nth-child(2){left:48%;top:20%;width:85px;height:85px;animation-delay:-2s}.fireworks i:nth-child(3){left:88%;top:38%;width:68px;height:68px;animation-delay:-3.5s}.newyear_day .festive-greeting{font-size:16px;color:#ffe3a2}.confetti i{position:absolute;left:var(--x);top:-15px;width:5px;height:9px;border-radius:1px;background:#ffd783;animation:festive-confetti var(--duration) var(--delay) linear infinite}.confetti i:nth-child(3n){background:#e85d68}.confetti i:nth-child(3n+1){background:#fff}.no-motion .confetti i{top:var(--x)}@keyframes festive-confetti{0%{top:-15px;opacity:0;transform:rotate(0deg)}12%{opacity:.8}85%{opacity:.8}100%{top:100%;opacity:0;transform:rotate(360deg)}}.finale .music-card{border-color:#ffd783a0;box-shadow:0 0 20px #ffd78318}.festive-finale{color:#ffe3a2;font-weight:800;font-size:12px;margin-bottom:8px}.no-motion .festive-decoration i{animation:none!important}.no-motion .snow i{top:var(--x)}@keyframes festive-snow{0%{top:-15px;opacity:0}12%{opacity:1}85%{opacity:1}100%{top:100%;opacity:0}}@keyframes festive-burst{0%,100%{opacity:.2;transform:scale(.65)}40%{opacity:.85;transform:scale(1.1)}75%{opacity:.15;transform:scale(1.2)}}@media(prefers-reduced-motion:reduce){.festive-decoration i{animation:none!important}}@media(max-width:650px){.festive-greeting{font-size:10px}.festive-countdown strong{font-size:14px}.newyear .festive-countdown{font-size:9px}.festive header{flex-wrap:wrap}.festive .brand{flex:1 1 auto}}
 .header-actions{display:flex;align-items:center;gap:8px;flex-shrink:0;position:relative;z-index:1}.home-link{display:inline-flex;align-items:center;gap:6px;color:#fff;text-decoration:none;background:#04131fbb;border:1px solid #ffffff44;border-radius:20px;padding:8px 12px;font-weight:700;font-size:12px}.header-actions .dashboard-edit{font-family:inherit;line-height:normal;cursor:pointer;margin:0;box-shadow:none;white-space:nowrap}.header-actions .home-link{box-sizing:border-box;min-height:36px;justify-content:center;line-height:normal}.home-link:focus-visible{outline:2px solid white;outline-offset:3px}.home-link:hover{background:#ffffff22}@media(max-width:650px){header{flex-wrap:wrap}.home-link{padding:7px}.home-link span{display:none}}
-.compact-layout:not(.tv-mode){padding:12px}.compact-layout:not(.tv-mode) .grid,.compact-layout:not(.tv-mode) .column{gap:8px}.compact-layout:not(.tv-mode) section{padding:10px;border-radius:12px}.compact-layout:not(.tv-mode) header{margin-bottom:8px}.compact-layout:not(.tv-mode) .track,.compact-layout:not(.tv-mode) .status{padding-block:5px}[hidden]{display:none!important}@media(max-width:650px){.grid>*,section,.music,.track,.track-history summary{min-width:0}.music .copy,.track span,.track-history summary span{min-width:0;overflow-wrap:anywhere}header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}.brand{min-width:0;flex-wrap:wrap}.brand-title{white-space:normal;overflow-wrap:anywhere}.header-actions{display:grid;grid-template-columns:repeat(2,40px);gap:6px;justify-content:end;max-width:none;flex-shrink:0}.header-actions .mode{grid-column:1/-1;justify-self:end;white-space:nowrap}.header-actions .dashboard-edit,.header-actions .home-link{box-sizing:border-box;width:40px;min-width:40px;max-width:40px;height:40px;min-height:40px;padding:0;margin:0;display:inline-flex;align-items:center;justify-content:center;border-radius:10px}.header-actions .dashboard-edit span,.header-actions .home-link span{display:none}.header-actions .dashboard-edit ha-icon,.header-actions .home-link ha-icon{--mdc-icon-size:22px}.layout-row{gap:4px}.layout-editor{padding:10px}.layout-row button{min-height:36px}.track-history summary{flex-wrap:nowrap}}.recent-panel .track:not(:last-child){border-bottom:1px solid #ffffff12}.recent-panel .track:last-child{border:0}.layout-editor{box-sizing:border-box;max-width:620px;width:100%;margin:12px auto;padding:16px;border:1px solid #ffffff18;border-radius:18px;background:linear-gradient(145deg,#102832,#091c26)}.layout-editor h2{font-size:18px;margin:0 0 6px}.layout-hint{font-size:12px;color:#aac3ca;margin:0 0 12px}.layout-rows{max-height:min(52vh,440px);overflow:auto;overscroll-behavior:contain}.layout-row{display:flex;align-items:center;gap:8px;padding:5px 2px;min-height:36px;border-bottom:1px solid #ffffff12}.layout-row label{display:flex;align-items:center;gap:7px;min-width:0;font-size:13px;overflow-wrap:anywhere}.layout-row input[type=checkbox]{width:16px;height:16px;flex:0 0 16px;accent-color:#c90920;margin:0}.layout-handle{color:#aac3ca;font-size:18px;padding:4px;flex-shrink:0}.layout-editor .layout-row button,.layout-editor .layout-footer button{width:auto;min-width:0;max-width:none;flex:0 0 auto;margin:0;padding:6px 10px;background:#ffffff0b;border:1px solid #ffffff25;border-radius:8px;color:#fff;font-size:12px;line-height:1.2;box-shadow:none}.layout-editor .layout-row button{width:32px;height:32px;padding:0;font-size:16px}.layout-editor button:disabled{opacity:.3}.layout-editor button:not(:disabled):hover{background:#ffffff22}.layout-footer{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.layout-editor .layout-footer button:first-child{background:#c90920;border-color:#c90920}#votes-panel>details>p,#votes-panel>details>p{font-size:13px;line-height:1.5;margin:8px 0}#votes-panel>details>summary{cursor:pointer;padding:6px 0}#votes-panel>details{margin-top:12px;border-top:1px solid #ffffff12;padding-top:8px}.grid{align-items:start}.votes-panel{align-self:start}.votes-panel #vote-card{display:block;max-height:420px;overflow:auto;overscroll-behavior:contain}.header-actions .spoiler-toggle{width:auto;margin:0;box-shadow:none;white-space:nowrap;cursor:pointer}.header-actions .spoiler-toggle[aria-pressed=true]{background:#c90920;border-color:#ff6570}.spoiler-toggle svg{flex-shrink:0}@media(max-width:1100px){.header-actions{display:grid;grid-template-columns:repeat(3,40px);gap:6px;justify-content:end}.header-actions .mode{grid-column:1/-1;justify-self:end}.header-actions .home-link,.header-actions .spoiler-toggle{box-sizing:border-box;width:40px;min-width:40px;max-width:40px;height:40px;min-height:40px;padding:0;margin:0;border-radius:10px}.header-actions .home-link span,.header-actions .spoiler-toggle span{display:none}.brand-title{white-space:normal;overflow-wrap:anywhere}.brand-mark{max-width:100%}}@media(max-width:650px){.festive header>.festive-countdown{grid-column:1/-1;grid-row:2}.header-actions{grid-column:2;grid-row:1}}.profile-picker{display:block;width:100%;margin:8px 0;padding:9px;border-radius:8px;background:#14343e;color:white;border:1px solid #ffffff30;font:inherit}.header-actions .tv-toggle{width:auto;margin:0;white-space:nowrap;cursor:pointer}@media(max-width:1100px){.header-actions .tv-toggle{box-sizing:border-box;width:40px;height:40px;min-width:40px;padding:0;justify-content:center;border-radius:10px;font-size:10px}}.tv-mode{position:fixed;inset:0;z-index:9999;max-width:none;overflow:auto;background:#04131f;padding:clamp(12px,2vw,40px);font-size:clamp(14px,1.15vw,24px)}.tv-mode header{margin-bottom:clamp(10px,1vw,22px)}.tv-mode .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,1vw,24px)}.tv-mode .column{display:contents}.tv-mode .music{min-height:clamp(160px,24vw,480px)}.tv-mode .music h2{font-size:clamp(26px,3.8vw,82px)}.tv-mode .music .copy>p:not(.muted){font-size:clamp(20px,2.4vw,48px)}.tv-mode .art{width:clamp(130px,21vw,420px);height:clamp(130px,21vw,420px)}.tv-mode .art .rank{font-size:clamp(22px,3vw,64px)}.tv-mode .radio-card,.tv-mode #current-history,.tv-mode #artist-panel,.tv-mode .utility-grid,.tv-mode footer,.tv-mode #test{display:none!important}.tv-mode .tracks-card details>summary{pointer-events:none}.tv-mode .history-info{display:none}@media(max-width:850px){.tv-mode .grid{grid-template-columns:1fr}.tv-mode .music-card{grid-column:auto}.tv-mode .music{min-height:130px}}.broadcast-tile{width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;border-radius:inherit;color:#fff;background:#14343e}.broadcast-tile strong{font-size:clamp(20px,3vw,48px);letter-spacing:1px}.broadcast-tile small{font-size:clamp(10px,1vw,17px);color:#b4cbd0}@media(max-width:1100px){header{flex-wrap:wrap}.header-actions .tv-toggle span{display:none}.header-actions .tv-toggle{width:40px;height:40px}}
+.compact-layout:not(.tv-mode){padding:12px}.compact-layout:not(.tv-mode) .grid,.compact-layout:not(.tv-mode) .column{gap:8px}.compact-layout:not(.tv-mode) section{padding:10px;border-radius:12px}.compact-layout:not(.tv-mode) header{margin-bottom:8px}.compact-layout:not(.tv-mode) .track,.compact-layout:not(.tv-mode) .status{padding-block:5px}[hidden]{display:none!important}@media(max-width:650px){.grid>*,section,.music,.track,.track-history summary{min-width:0}.music .copy,.track span,.track-history summary span{min-width:0;overflow-wrap:anywhere}header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}.brand{min-width:0;flex-wrap:wrap}.brand-title{white-space:normal;overflow-wrap:anywhere}.header-actions{display:grid;grid-template-columns:repeat(2,40px);gap:6px;justify-content:end;max-width:none;flex-shrink:0}.header-actions .mode{grid-column:1/-1;justify-self:end;white-space:nowrap}.header-actions .dashboard-edit,.header-actions .home-link{box-sizing:border-box;width:40px;min-width:40px;max-width:40px;height:40px;min-height:40px;padding:0;margin:0;display:inline-flex;align-items:center;justify-content:center;border-radius:10px}.header-actions .dashboard-edit span,.header-actions .home-link span{display:none}.header-actions .dashboard-edit ha-icon,.header-actions .home-link ha-icon{--mdc-icon-size:22px}.layout-row{gap:4px}.layout-editor{padding:10px}.layout-row button{min-height:36px}.track-history summary{flex-wrap:nowrap}}.recent-panel .track:not(:last-child){border-bottom:1px solid #ffffff12}.recent-panel .track:last-child{border:0}.layout-editor{box-sizing:border-box;max-width:620px;width:100%;margin:12px auto;padding:16px;border:1px solid #ffffff18;border-radius:18px;background:linear-gradient(145deg,#102832,#091c26)}.layout-editor h2{font-size:18px;margin:0 0 6px}.layout-hint{font-size:12px;color:#aac3ca;margin:0 0 12px}.layout-rows{max-height:min(52vh,440px);overflow:auto;overscroll-behavior:contain}.layout-row{display:flex;align-items:center;gap:8px;padding:5px 2px;min-height:36px;border-bottom:1px solid #ffffff12}.layout-row label{display:flex;align-items:center;gap:7px;min-width:0;font-size:13px;overflow-wrap:anywhere}.layout-row input[type=checkbox]{width:16px;height:16px;flex:0 0 16px;accent-color:#c90920;margin:0}.layout-handle{color:#aac3ca;font-size:18px;padding:4px;flex-shrink:0}.layout-editor .layout-row button,.layout-editor .layout-footer button{width:auto;min-width:0;max-width:none;flex:0 0 auto;margin:0;padding:6px 10px;background:#ffffff0b;border:1px solid #ffffff25;border-radius:8px;color:#fff;font-size:12px;line-height:1.2;box-shadow:none}.layout-editor .layout-row button{width:32px;height:32px;padding:0;font-size:16px}.layout-editor button:disabled{opacity:.3}.layout-editor button:not(:disabled):hover{background:#ffffff22}.layout-footer{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.layout-editor .layout-footer button:first-child{background:#c90920;border-color:#c90920}#votes-panel>details>p,#votes-panel>details>p{font-size:13px;line-height:1.5;margin:8px 0}#votes-panel>details>summary{cursor:pointer;padding:6px 0}#votes-panel>details{margin-top:12px;border-top:1px solid #ffffff12;padding-top:8px}.grid{align-items:start}.votes-panel{align-self:start}.votes-panel #vote-card{display:block;max-height:420px;overflow:auto;overscroll-behavior:contain}.header-actions .spoiler-toggle{width:auto;margin:0;box-shadow:none;white-space:nowrap;cursor:pointer}.header-actions .spoiler-toggle[aria-pressed=true]{background:#c90920;border-color:#ff6570}.spoiler-toggle svg{flex-shrink:0}@media(max-width:1100px){.header-actions{display:grid;grid-template-columns:repeat(3,40px);gap:6px;justify-content:end}.header-actions .mode{grid-column:1/-1;justify-self:end}.header-actions .home-link,.header-actions .spoiler-toggle{box-sizing:border-box;width:40px;min-width:40px;max-width:40px;height:40px;min-height:40px;padding:0;margin:0;border-radius:10px}.header-actions .home-link span,.header-actions .spoiler-toggle span{display:none}.brand-title{white-space:normal;overflow-wrap:anywhere}.brand-mark{max-width:100%}}@media(max-width:650px){.festive header>.festive-countdown{grid-column:1/-1;grid-row:2}.header-actions{grid-column:2;grid-row:1}}.profile-picker{display:block;width:100%;margin:8px 0;padding:9px;border-radius:8px;background:#14343e;color:white;border:1px solid #ffffff30;font:inherit}.header-actions .tv-toggle{width:auto;margin:0;white-space:nowrap;cursor:pointer}@media(max-width:1100px){.header-actions .tv-toggle{box-sizing:border-box;width:40px;height:40px;min-width:40px;padding:0;justify-content:center;border-radius:10px;font-size:10px}}.tv-mode{position:fixed;inset:0;z-index:9999;max-width:none;overflow:auto;background:#04131f;padding:clamp(12px,2vw,40px);font-size:clamp(14px,1.15vw,24px)}.tv-mode header{margin-bottom:clamp(10px,1vw,22px)}.tv-mode .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,1vw,24px)}.tv-mode .column{display:contents}.tv-mode .music{min-height:clamp(160px,24vw,480px)}.tv-mode .music h2{font-size:clamp(26px,3.8vw,82px)}.tv-mode .music .copy>p:not(.muted){font-size:clamp(20px,2.4vw,48px)}.tv-mode .art{width:clamp(130px,21vw,420px);height:clamp(130px,21vw,420px)}.tv-mode .art .rank{font-size:clamp(22px,3vw,64px)}.tv-mode .radio-card,.tv-mode .utility-grid,.tv-mode footer,.tv-mode #test{display:none!important}.tv-mode .tracks-card details>summary{pointer-events:none}.tv-mode .history-info{display:none}@media(max-width:850px){.tv-mode .grid{grid-template-columns:1fr}.tv-mode .music-card{grid-column:auto}.tv-mode .music{min-height:130px}}.broadcast-tile{width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;border-radius:inherit;color:#fff;background:#14343e}.broadcast-tile strong{font-size:clamp(20px,3vw,48px);letter-spacing:1px}.broadcast-tile small{font-size:clamp(10px,1vw,17px);color:#b4cbd0}@media(max-width:1100px){header{flex-wrap:wrap}.header-actions .tv-toggle span{display:none}.header-actions .tv-toggle{width:40px;height:40px}}
 @media(max-width:1000px){:host{overflow-anchor:none}}
 @media(max-width:650px){header{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.brand{grid-column:1/3;grid-row:1;flex-wrap:nowrap;justify-content:flex-start}.brand-title{white-space:normal}.header-actions{display:contents}.header-actions .mode{grid-column:3;grid-row:1;justify-self:end;align-self:start}.festive-countdown{grid-column:1/-1}.header-actions .home-link,.header-actions .dashboard-edit{width:100%;max-width:none;min-width:0;height:36px;min-height:36px}.header-actions .home-link span,.header-actions .dashboard-edit span{display:inline;font-size:10px}.header-actions .tv-toggle{display:none}.tv-mode .header-actions .tv-toggle{display:inline-flex;width:100%;height:36px}.tv-mode .header-actions .tv-toggle span{display:inline}}
 /* Desktop artwork preferences use the card width, not the browser width. */
@@ -1096,12 +1458,30 @@ section{padding:14px;border-radius:16px}.eyebrow{margin-bottom:10px}.music{min-h
   .desktop-cover-large .music .art{width:min(200px,100%);align-self:center}
 }
 /* Fullscreen uses the available height as well as width. Cards stay within the viewport. */
+ .layout-profile-label{display:flex;flex-direction:column;gap:4px;color:#d9e7ea;font-size:13px}
+.layout-editor-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:12px 0 16px}
+.layout-editor .layout-editor-nav button{width:100%;margin:0;min-height:40px;padding:8px 5px;border:1px solid #ffffff25;border-radius:8px;background:#ffffff08;color:#d9e7ea;font-size:12px;font-weight:600;line-height:1.25;box-shadow:none}
+.layout-editor .layout-editor-nav button[aria-pressed=true]{background:#c90920;border-color:#c90920;color:white}
+.layout-editor-page{display:flex;flex-direction:column;gap:12px}.layout-version{display:block;color:#aac3ca;margin-bottom:8px;font-size:11px}
+.layout-editor-group{border:1px solid #ffffff14;border-radius:12px;padding:12px;background:#ffffff04;min-width:0}
+.layout-editor-group h3:not(.layout-group-title){font-size:14px;font-weight:650;margin:0 0 10px;color:#fff}
+.layout-editor-group .layout-hint{margin:0 0 10px;line-height:1.4}
+.layout-editor-group .fullscreen-fields{gap:10px 12px}
+.layout-editor-group .fullscreen-fields label{display:flex;flex-direction:column;gap:4px;min-width:0}
+.layout-editor .fullscreen-fields.track-list-fields,.layout-editor .fullscreen-fields.track-hero-fields{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}.track-list-fields .track-info-field,.track-hero-fields:has(>label[hidden])>label:not([hidden]){grid-column:1/-1}.track-list-fields select,.track-hero-fields select{min-width:0;max-width:100%;margin-bottom:0}.layout-editor .track-list-fields label,.layout-editor .track-hero-fields label{gap:6px}@media(max-width:480px){.layout-editor .fullscreen-fields.track-list-fields,.layout-editor .fullscreen-fields.track-hero-fields{grid-template-columns:minmax(0,1fr)}}
+.layout-editor-group .fullscreen-toggles{margin:6px 0 0}
+.layout-editor-group .layout-rows{max-height:none;overflow:visible}
+.layout-editor>.layout-footer{position:sticky;bottom:0;background:#102832;padding:10px 0 4px;z-index:2;border-top:1px solid #ffffff14}
+.layout-editor>.layout-footer button{min-height:40px;flex:1}
+.layout-editor .layout-management-actions button:first-child{background:#ffffff0b;border-color:#ffffff25}
+@media(max-width:600px){.layout-editor-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.layout-editor-group{padding:9px}.layout-editor .layout-row{gap:4px}.layout-editor .layout-row button{width:28px}.layout-editor .layout-column-picker{max-width:76px}}
+.fullscreen-editor .layout-editor-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
  .fullscreen-editor.layout-editor{position:fixed;inset:0 0 0 auto;z-index:10000;width:min(380px,42vw);max-width:none;height:100%;margin:0;border-radius:12px 0 0 12px;overflow:auto;overscroll-behavior:contain;box-shadow:-8px 0 32px #0008}
 .fullscreen-editor.preview-bottom{inset:auto 0 0;width:100%;height:48%;border-radius:12px 12px 0 0}
 .fullscreen-editor .layout-rows{max-height:none;overflow:visible}
 .fullscreen-editor .fullscreen-fields{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
-.fullscreen-editor .layout-footer{position:sticky;bottom:-16px;background:#102832;padding:12px 0;z-index:1}
-.fullscreen-editor .layout-footer button{min-height:36px}
+.fullscreen-editor>.layout-footer{position:sticky;bottom:-16px;background:#102832;padding:12px 0;z-index:1}
+.fullscreen-editor>.layout-footer button{min-height:36px}
  .fullscreen-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 12px}.fullscreen-fields label{font-size:13px;color:#d9e7ea}.fullscreen-toggles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0}.fullscreen-toggles label{display:flex;align-items:center;gap:6px;font-size:13px}.fullscreen-toggles input{accent-color:#c90920}
 .tv-mode{--tv-gap:clamp(6px,1.1vmin,22px);--tv-pad:clamp(8px,1.35vmin,24px);--tv-art:26vmin;--tv-title:5.5vmin;--tv-song:3.3vmin;--tv-text:1.65vmin;display:flex;flex-direction:column;gap:var(--tv-gap);padding:var(--tv-gap);height:100%;min-height:0;overflow:hidden;font-size:clamp(12px,var(--tv-text),28px)}
 .tv-mode[data-tv-cover=normal]{--tv-art:20vmin}.tv-mode[data-tv-cover=xl]{--tv-art:42vmin}
@@ -1117,7 +1497,11 @@ section{padding:14px;border-radius:16px}.eyebrow{margin-bottom:10px}.music{min-h
 .tv-mode[data-tv-preset=compact] .grid[data-tv-rows="2"]{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
 .tv-mode[data-tv-preset=artwork] .grid[data-tv-rows="2"]{grid-template-rows:minmax(0,2fr) minmax(0,1fr)}
 .tv-mode .grid[data-tv-rows="3"]{grid-template-rows:minmax(0,1.05fr) repeat(2,minmax(0,1fr))}
+.tv-mode .grid[data-tv-rows="4"]{grid-template-rows:repeat(4,minmax(0,1fr))}
+.tv-mode[data-tv-size-mode=flexible] .grid{overflow:auto;align-content:stretch;overscroll-behavior:contain}
+.current-history-card,.artist-stats-card{min-width:0;overflow-wrap:anywhere}.current-history-card details,.artist-stats-card details{margin:0}.current-history-card summary,.artist-stats-card summary{cursor:pointer}.track-history-content:empty{display:none}.recent-history-button{width:100%;text-align:left;background:transparent;color:inherit;border:0;border-bottom:1px solid #ffffff16;border-radius:0;padding:8px 0}.recent-history-button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .tv-mode .grid>section{min-height:0;min-width:0;overflow:auto;padding:var(--tv-pad);border-radius:clamp(8px,1.5vmin,18px)}
+.tv-mode .current-history-card summary,.tv-mode .artist-stats-card summary{font-weight:700;overflow-wrap:anywhere}.tv-mode .current-history-card>details,.tv-mode .artist-stats-card>details{display:block}.tv-mode .current-history-card,.tv-mode .artist-stats-card{overscroll-behavior:contain}
 .tv-mode .tv-fit-content{display:flow-root;min-width:0;max-width:100%}
 .tv-mode .music-card{display:flex;flex-direction:column}
 .tv-mode .eyebrow{margin-bottom:clamp(4px,.9vmin,14px)}
@@ -1236,13 +1620,15 @@ main.compact-layout:not(.tv-mode) .program-card.program-compact{padding:10px}
 }
 .tv-mode .music .art.vinyl-art{margin-inline-end:calc(min(var(--tv-art),100cqh,45cqw,520px) * .2)}
 .tv-mode[data-tv-preset=artwork] .music .art.vinyl-art{width:min(var(--tv-art),60cqh,82cqw,520px);height:min(var(--tv-art),60cqh,82cqw,520px);max-width:82%;margin-inline-end:calc(min(var(--tv-art),60cqh,82cqw,520px) * .2)}
-</style><main class="${this._tvMode?"tv-mode ":this.screenProfile()==="desktop"&&layout.cover!=="normal"?"desktop-cover-"+layout.cover+" ":""}${festive.theme ? "festive "+festive.theme+(festive.animations?"":" no-motion")+(finale?" finale":"") : ""}"><header>${festiveDecor}<div class="brand"><span class="brand-mark"><img class="brand-logo" referrerpolicy="no-referrer" src="https://cms-assets.nporadio.nl/npoRadio2/NPO-Radio-2-Top-2000-Logo-RGB.png" alt="NPO Radio 2 Top 2000">${christmas?'<svg class="festive-hat" aria-hidden="true" viewBox="0 0 50 40"><path d="M6 29Q13 5 32 3L44 14Q30 10 33 29Z" fill="#d70b20" stroke="#fff" stroke-width="1"/><rect x="4" y="26" width="34" height="10" rx="5" fill="white"/><circle cx="44" cy="14" r="5" fill="white"/></svg>':""}</span><div><h1 class="brand-fallback" hidden>TOP 2000</h1><p class="brand-title">Control Center</p>${festiveGreeting?'<p class="festive-greeting">'+festiveGreeting+(festive.preview?'<span class="festive-preview">· Voorbeeld</span>':"")+'</p>':""}</div></div>${festiveCountdown}<div class="header-actions"><span class="mode">${mode}</span>${statusButton}<button class="home-link spoiler-toggle" id="spoiler-toggle" type="button" aria-label="${this.layoutText("Spoilervrij","Spoiler-free")}" title="${this.layoutText("Spoilervrij","Spoiler-free")} · ${spoiler?this.layoutText("aan","on"):this.layoutText("uit","off")}" aria-pressed="${spoiler}"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7"/><circle cx="12" cy="12" r="3"/>${spoiler?'<path d="M3 3l18 18"/>':""}</svg></button>${homeLink}</div></header><div class="grid"><div class="column"><section class="music-card">${finale?'<p class="festive-finale">✦ De laatste tien nummers!</p>':""}<div class="eyebrow">${test&&!spoiler?"TESTUITZENDING":"NU OP DE RADIO"}</div><div class="music"><div class="copy"${this._tvMode&&musicFacts?' tabindex="0" role="region" aria-label="'+this.layoutText("Nummerinformatie","Track information")+'"':""}>${personalMarkup}<h2>${esc(broadcastLabel || a.artist || (live.connected?(broadcastStatus==="unknown"?"Nummerinformatie onbekend":"Radioprogramma"):"Geen verbinding"))}</h2><p>${esc(a.title || "")}</p><p class="muted">${test&&!spoiler?"Testgegevens":live.playlist_delayed===true?this.layoutText("NPO-metadata: "+playlistHealth.label+(live.playing_music?" · streammetadata":""),"NPO metadata: "+playlistHealth.label+(live.playing_music?" · stream metadata":"")):live.metadata_status==="transition"?"Laatst bekende nummer · metadata wisselt":live.ranking_active?"Live ranglijst":rank!=null?"Historische notering "+esc(a.list_year):"NPO Radio 2"}</p>${spoiler||this._tvMode?"":panelHistoryMarkup(a,esc)}${currentStats}${currentDetails}${this._tvMode?musicFacts:""}</div><div class="art${vinylArtwork?" vinyl-art":""}">${broadcastTile || (!test && live.connected && live.playing_music === false ? '<img class="station-logo" referrerpolicy="no-referrer" src="'+stationUrl+'" alt="'+stationName+'">' : coverMarkup||'<img alt="Top 2000" src="/top2000-artwork-fallback.png">')}${vinylArtwork?'<span class="vinyl-disc" aria-hidden="true"></span>':""}${rank!=null?'<span class="rank">#'+esc(rank)+'</span>':""}</div></div>${this._tvMode?"":musicFacts}${!spoiler&&Array.isArray(a.history)&&a.history.length?'<details id="current-history"><summary>Nummerinformatie &amp; historie</summary>'+(window.top2000TrackHistoryDetail?.(a,a.list_year,esc)||"")+'</details>':""}${spoiler?"":`<details id="artist-panel"><summary>Artiestenstatistieken</summary><top2000-artist-insights id="artist-card"></top2000-artist-insights></details>`}<div class="radio-card"><div class="radio-heading"><div class="eyebrow">LIVE RADIO · NPO RADIO 2</div><button class="radio-toggle" id="radio-toggle" role="switch" aria-label="Radiobediening" aria-checked="${radioEnabled}" aria-expanded="${radioEnabled}"><span></span></button></div>${radio}</div></section><section class="program-card${layout.programSize==="compact"?" program-compact":""}"><div class="eyebrow">RADIOPROGRAMMA</div><div class="program"><div class="copy"><h2>${esc(p.dj_name || p.program_name || "Niet beschikbaar")}</h2>${p.dj_name && p.program_name ? "<p>"+esc(p.program_name)+"</p>" : ""}</div>${image(p.program_image)}</div>${p.program_progress!=null?bar(p.program_progress):""}${layout.programSize==="compact"?'<div class="program-meta">'+(p.program_progress!=null?'<small>'+esc(p.program_progress)+'% verstreken</small>':"")+'<span class="muted">'+tijd(p.program_start)+' – '+tijd(p.program_end)+'</span></div>':(p.program_progress!=null?'<small>'+esc(p.program_progress)+'% verstreken</small>':"")+'<p class="muted">'+tijd(p.program_start)+' – '+tijd(p.program_end)+'</p>'}<div class="next-program"><div class="eyebrow">HIERNA OP NPO RADIO 2</div><h3>${esc(p.next_dj || p.next_program || "Nog niet bekend")}</h3>${p.next_dj&&p.next_program?"<p>"+esc(p.next_program)+"</p>":""}${p.next_program_start?"<p class=\"muted\">Vanaf "+tijd(p.next_program_start)+" uur</p>":"<p class=\"muted\">"+(p.next_dj||p.next_program?"Starttijd nog niet bekend":"Wachten op de volgende programmering")+"</p>"}</div></section></div><div class="column"><section class="countdown-card"><div class="eyebrow">COUNTDOWN</div>${d.phase==="countdown"?'<div class="clock">'+clock+'</div>':'<h2>'+esc(c)+'</h2>'}<p class="muted">Start: 25 december · 00:00</p>${revealMarkup}${locked || !canManageTest ? "" : '<button id="test">'+(states[ids.testmodus]?.state==="on"?"Testmodus uitschakelen":"Testmodus inschakelen")+'</button>'}</section>${spoiler?"":`<section class="tracks-card"><div class="eyebrow">${test||live.ranking_active?(layout.nextCount==="auto"?"VOLGENDE NUMMERS":layout.nextCount===5?"VOLGENDE VIJF NUMMERS":"VOLGENDE "+layout.nextCount+" NUMMERS"):(layout.nextCount==="auto"?"VOLGENDE NOTERINGEN":layout.nextCount===5?"VOLGENDE VIJF NOTERINGEN":"VOLGENDE "+layout.nextCount+" NOTERINGEN")}</div>${upcoming.map((n,index)=>index===0&&hero?(this._tvMode?(this.fullscreenHistoryAllowed(layout)?'<button type="button" class="tv-track-row next-hero-row" data-tv-track="0">'+hero+'</button>':'<div class="tv-track-row next-hero-row">'+hero+'</div>'):'<details class="track-history"><summary class="next-hero-row">'+hero+'</summary>'+(window.top2000TrackHistoryDetail?.(n,a.list_year,esc)||"")+'</details>'):this._tvMode?this.fullscreenTrackMarkup(n,index,a.list_year,layout,esc):'<details class="track-history"><summary class="track"><b>#'+esc(n.position)+'</b><span>'+esc(n.artist)+'<small>'+esc(n.title)+'</small></span>'+this.trackMovement(n,layout,spoiler,esc)+'</summary>'+(window.top2000TrackHistoryDetail?.(n,a.list_year,esc)||'')+'</details>').join("") || "<p>Geen gegevens beschikbaar</p>"}<p class="muted">${test?"Testlijst":live.ranking_active?"Volgende noteringen":"Historische lijst, geen radiovoorspelling"}</p></section>`}</div><div class="column"><section class="monitor-card"><div class="eyebrow">SERVERMONITORING</div>${monitorRows}</section><section class="progress-card"><div class="eyebrow">RANGLIJSTVOORTGANG</div><h2>${(!spoiler||live.ranking_active)&&rankingProgress!=null?esc(rankingProgress)+"%":d.phase==="countdown"?"0 / 2000":"Nog niet actief"}</h2>${(!spoiler||live.ranking_active)&&rankingProgress!=null?bar(rankingProgress):d.phase==="countdown"?bar(0):""}<p class="muted">${test&&!spoiler?"Testvoortgang":live.ranking_active?"Live voortgang":"Start tijdens de Top 2000"}</p><div class="counts"><div><strong>${played===null?"–":played}</strong><small>Afgespeeld</small></div><div><strong>${played===null?"–":total-played}</strong><small>Resterend</small></div></div><p class="muted">${test&&!spoiler?"Simulatie op basis van notering":live.ranking_active?((live.ranking_intermission||live.playlist_delayed===true&&!Number.isInteger(live.position))?"Laatst bevestigde ranglijstpositie":"Inclusief het huidige nummer bij resterend"):""}</p>${liveStats}</section>${spoiler||(this._tvMode&&layout.hidden.includes("companion-card"))?"":'<section class="companion-card"><div class="eyebrow">TOP 2000 COMPANION</div><top2000-companion id="companion-content"></top2000-companion></section>'}</div></div><div class="utility-grid">${spoiler?"":`<details class="votes-panel" id="votes-panel"><summary>Mijn stemlijst</summary>${voteContent}</details>`}<details class="votes-panel" id="timeline-panel"><summary>Live tijdlijn</summary><top2000-timeline id="timeline-card" style="--top2000-timeline-text:#fff;--top2000-timeline-muted:#b4cbd0;--top2000-timeline-button:#14343e"></top2000-timeline></details>${spoiler?"":`<details class="votes-panel" id="day-planning-panel"><summary>${this.layoutText("Dagplanning","Daily schedule")}</summary><top2000-day-planning id="day-planning-card"></top2000-day-planning></details>`}${spoiler?"":`<details class="votes-panel" id="favorites-panel"><summary>Favorieten</summary><top2000-favorites-card id="favorites-card"></top2000-favorites-card></details>`}${spoiler?"":`<details class="votes-panel" id="ranking-panel"><summary>Ranglijst zoeken</summary><top2000-ranking-card id="ranking-card"></top2000-ranking-card></details>`}${spoiler?"":`<details class="votes-panel" id="insights-panel"><summary>Top 2000 Insights</summary><top2000-insights id="insights-card"></top2000-insights></details>`}</div><footer>Top 2000 Control Center · ${this._panel.config.version ? 'V'+esc(this._panel.config.version) : 'Versie onbekend'}</footer></main>`;
+</style><main class="${this._tvMode?"tv-mode ":this.screenProfile()==="desktop"&&layout.cover!=="normal"?"desktop-cover-"+layout.cover+" ":""}${festive.theme ? "festive "+festive.theme+(festive.animations?"":" no-motion")+(finale?" finale":"") : ""}"><header>${festiveDecor}<div class="brand"><span class="brand-mark"><img class="brand-logo" referrerpolicy="no-referrer" src="https://cms-assets.nporadio.nl/npoRadio2/NPO-Radio-2-Top-2000-Logo-RGB.png" alt="NPO Radio 2 Top 2000">${christmas?'<svg class="festive-hat" aria-hidden="true" viewBox="0 0 50 40"><path d="M6 29Q13 5 32 3L44 14Q30 10 33 29Z" fill="#d70b20" stroke="#fff" stroke-width="1"/><rect x="4" y="26" width="34" height="10" rx="5" fill="white"/><circle cx="44" cy="14" r="5" fill="white"/></svg>':""}</span><div><h1 class="brand-fallback" hidden>TOP 2000</h1><p class="brand-title">Control Center</p>${festiveGreeting?'<p class="festive-greeting">'+festiveGreeting+(festive.preview?'<span class="festive-preview">· Voorbeeld</span>':"")+'</p>':""}</div></div>${festiveCountdown}<div class="header-actions"><span class="mode">${mode}</span>${statusButton}<button class="home-link spoiler-toggle" id="spoiler-toggle" type="button" aria-label="${this.layoutText("Spoilervrij","Spoiler-free")}" title="${this.layoutText("Spoilervrij","Spoiler-free")} · ${spoiler?this.layoutText("aan","on"):this.layoutText("uit","off")}" aria-pressed="${spoiler}"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7"/><circle cx="12" cy="12" r="3"/>${spoiler?'<path d="M3 3l18 18"/>':""}</svg></button>${homeLink}</div></header><div class="grid"><div class="column"><section class="music-card">${finale?'<p class="festive-finale">✦ De laatste tien nummers!</p>':""}<div class="eyebrow">${test&&!spoiler?"TESTUITZENDING":"NU OP DE RADIO"}</div><div class="music"><div class="copy"${this._tvMode&&musicFacts?' tabindex="0" role="region" aria-label="'+this.layoutText("Nummerinformatie","Track information")+'"':""}>${personalMarkup}<h2>${esc(broadcastLabel || a.artist || (live.connected?(broadcastStatus==="unknown"?"Nummerinformatie onbekend":"Radioprogramma"):"Geen verbinding"))}</h2><p>${esc(a.title || "")}</p><p class="muted">${test&&!spoiler?"Testgegevens":live.playlist_delayed===true?this.layoutText("NPO-metadata: "+playlistHealth.label+(live.playing_music?" · streammetadata":""),"NPO metadata: "+playlistHealth.label+(live.playing_music?" · stream metadata":"")):live.metadata_status==="transition"?"Laatst bekende nummer · metadata wisselt":live.ranking_active?"Live ranglijst":rank!=null?"Historische notering "+esc(a.list_year):"NPO Radio 2"}</p>${spoiler||this._tvMode?"":panelHistoryMarkup(a,esc)}${currentStats}${currentDetails}${this._tvMode?musicFacts:""}</div><div class="art${vinylArtwork?" vinyl-art":""}">${broadcastTile || (!test && live.connected && live.playing_music === false ? '<img class="station-logo" referrerpolicy="no-referrer" src="'+stationUrl+'" alt="'+stationName+'">' : coverMarkup||'<img alt="Top 2000" src="/top2000-artwork-fallback.png">')}${vinylArtwork?'<span class="vinyl-disc" aria-hidden="true"></span>':""}${rank!=null?'<span class="rank">#'+esc(rank)+'</span>':""}</div></div>${this._tvMode?"":musicFacts}${inlineDetails}<div class="radio-card"><div class="radio-heading"><div class="eyebrow">LIVE RADIO · NPO RADIO 2</div><button class="radio-toggle" id="radio-toggle" role="switch" aria-label="Radiobediening" aria-checked="${radioEnabled}" aria-expanded="${radioEnabled}"><span></span></button></div>${radio}</div></section>${historyCard}${artistCardMarkup}<section class="program-card${layout.programSize==="compact"?" program-compact":""}"><div class="eyebrow">RADIOPROGRAMMA</div><div class="program"><div class="copy"><h2>${esc(p.dj_name || p.program_name || "Niet beschikbaar")}</h2>${p.dj_name && p.program_name ? "<p>"+esc(p.program_name)+"</p>" : ""}</div>${image(p.program_image)}</div>${p.program_progress!=null?bar(p.program_progress):""}${layout.programSize==="compact"?'<div class="program-meta">'+(p.program_progress!=null?'<small>'+esc(p.program_progress)+'% verstreken</small>':"")+'<span class="muted">'+tijd(p.program_start)+' – '+tijd(p.program_end)+'</span></div>':(p.program_progress!=null?'<small>'+esc(p.program_progress)+'% verstreken</small>':"")+'<p class="muted">'+tijd(p.program_start)+' – '+tijd(p.program_end)+'</p>'}<div class="next-program"><div class="eyebrow">HIERNA OP NPO RADIO 2</div><h3>${esc(p.next_dj || p.next_program || "Nog niet bekend")}</h3>${p.next_dj&&p.next_program?"<p>"+esc(p.next_program)+"</p>":""}${p.next_program_start?"<p class=\"muted\">Vanaf "+tijd(p.next_program_start)+" uur</p>":"<p class=\"muted\">"+(p.next_dj||p.next_program?"Starttijd nog niet bekend":"Wachten op de volgende programmering")+"</p>"}</div></section></div><div class="column"><section class="countdown-card"><div class="eyebrow">COUNTDOWN</div>${d.phase==="countdown"?'<div class="clock">'+clock+'</div>':'<h2>'+esc(c)+'</h2>'}<p class="muted">Start: 25 december · 00:00</p>${revealMarkup}${locked || !canManageTest ? "" : '<button id="test">'+(states[ids.testmodus]?.state==="on"?"Testmodus uitschakelen":"Testmodus inschakelen")+'</button>'}</section>${spoiler?"":`<section class="tracks-card"><div class="eyebrow">${test||live.ranking_active?(layout.nextCount==="auto"?"VOLGENDE NUMMERS":layout.nextCount===5?"VOLGENDE VIJF NUMMERS":"VOLGENDE "+layout.nextCount+" NUMMERS"):(layout.nextCount==="auto"?"VOLGENDE NOTERINGEN":layout.nextCount===5?"VOLGENDE VIJF NOTERINGEN":"VOLGENDE "+layout.nextCount+" NOTERINGEN")}</div>${upcomingRows || "<p>Geen gegevens beschikbaar</p>"}<p class="muted">${test?"Testlijst":live.ranking_active?"Volgende noteringen":"Historische lijst, geen radiovoorspelling"}</p></section>`}${recentPanelMarkup}</div><div class="column"><section class="monitor-card"><div class="eyebrow">SERVERMONITORING</div>${monitorRows}</section><section class="progress-card"><div class="eyebrow">RANGLIJSTVOORTGANG</div><h2>${(!spoiler||live.ranking_active)&&rankingProgress!=null?esc(rankingProgress)+"%":d.phase==="countdown"?"0 / 2000":"Nog niet actief"}</h2>${(!spoiler||live.ranking_active)&&rankingProgress!=null?bar(rankingProgress):d.phase==="countdown"?bar(0):""}<p class="muted">${test&&!spoiler?"Testvoortgang":live.ranking_active?"Live voortgang":"Start tijdens de Top 2000"}</p><div class="counts"><div><strong>${played===null?"–":played}</strong><small>Afgespeeld</small></div><div><strong>${played===null?"–":total-played}</strong><small>Resterend</small></div></div><p class="muted">${test&&!spoiler?"Simulatie op basis van notering":live.ranking_active?((live.ranking_intermission||live.playlist_delayed===true&&!Number.isInteger(live.position))?"Laatst bevestigde ranglijstpositie":"Inclusief het huidige nummer bij resterend"):""}</p>${liveStats}</section>${spoiler||(this._tvMode&&layout.hidden.includes("companion-card"))?"":'<section class="companion-card"><div class="eyebrow">TOP 2000 COMPANION</div><top2000-companion id="companion-content"></top2000-companion></section>'}</div></div><div class="utility-grid">${spoiler?"":`<details class="votes-panel" id="votes-panel"><summary>Mijn stemlijst</summary>${voteContent}</details>`}<details class="votes-panel" id="timeline-panel"><summary>Live tijdlijn</summary><top2000-timeline id="timeline-card" style="--top2000-timeline-text:#fff;--top2000-timeline-muted:#b4cbd0;--top2000-timeline-button:#14343e"></top2000-timeline></details>${spoiler?"":`<details class="votes-panel" id="day-planning-panel"><summary>${this.layoutText("Dagplanning","Daily schedule")}</summary><top2000-day-planning id="day-planning-card"></top2000-day-planning></details>`}${spoiler?"":`<details class="votes-panel" id="favorites-panel"><summary>Favorieten</summary><top2000-favorites-card id="favorites-card"></top2000-favorites-card></details>`}${spoiler?"":`<details class="votes-panel" id="ranking-panel"><summary>Ranglijst zoeken</summary><top2000-ranking-card id="ranking-card"></top2000-ranking-card></details>`}${spoiler?"":`<details class="votes-panel" id="insights-panel"><summary>Top 2000 Insights</summary><top2000-insights id="insights-card"></top2000-insights></details>`}</div><footer>Top 2000 Control Center · ${this._panel.config.version ? 'V'+esc(this._panel.config.version) : 'Versie onbekend'}</footer></main>`;
     const extraSignature=JSON.stringify([this._hass.user?.id, this.screenProfile(),this.isPhone(),this._tvMode,this._recentTracks,states[ids.votes]?.attributes?.lists,ids.nowplaying,live.timeline_year,live.timeline_count]);
     if (html === this._html && extraSignature===this._extraSignature) { const card=root.getElementById("vote-card"); if(card) card.hass=this._hass; const ranking=root.getElementById("ranking-card"); if(ranking) ranking.hass=this._hass; const companion=root.getElementById("companion-content"); if(companion?.configure)companion.configure(this._hass,ids.nowplaying,live,d.phase,!layout.hidden.includes("companion-card"),ids.votes); return; }
     const scrollSnapshot=capturePanelScroll(this);
     this._html = html;this._extraSignature=extraSignature;
     const oldArtist = root.getElementById("artist-panel");
-    const artistOpen = oldArtist?.open === true;
+    const fullscreenDetails=!!this._tvMode&&!inlineNowPlaying&&!spoiler;
+    const enteringFullscreenDetails=fullscreenDetails&&!this._fullscreenDetailsRendered;
+    const artistOpen = oldArtist?.open === true || (fullscreenDetails&&!layout.hidden.includes("artist-stats-card")&&(enteringFullscreenDetails||!oldArtist||oldArtist.parentElement?.hidden));
     const previousArtist = root.getElementById("artist-card");
     const oldInsights = root.getElementById("insights-panel");
     const insightOpen = oldInsights?.open === true;
@@ -1263,7 +1649,14 @@ main.compact-layout:not(.tv-mode) .program-card.program-compact{padding:10px}
     const previousCard = root.getElementById("vote-card");
     const voteView = previousCard?.captureVoteView?.();
     const animationTimes = previousFestiveTheme === festive.theme && festive.animations ? festiveAnimationTimes(root) : [];
-    const opened = [...(root.querySelectorAll?.("#current-history, details.track-history, details.history-all")||[])].map((e,i)=>e.open?i:-1);
+    const oldHistory=root.getElementById("current-history");
+    const historyOpen=oldHistory?.open===true||(fullscreenDetails&&!layout.hidden.includes("current-history-card")&&(enteringFullscreenDetails||!oldHistory||oldHistory.parentElement?.hidden));
+    this._fullscreenDetailsRendered=fullscreenDetails;
+    const detailKey=JSON.stringify([this._hass.user?.id,a.artist,a.title,a.position]);
+    const historyScroll=this._detailKey===detailKey?(oldHistory?.parentElement?.scrollTop||0):0;
+    const artistScroll=this._detailKey===detailKey?(oldArtist?.parentElement?.scrollTop||0):0;this._detailKey=detailKey;
+    const opened=new Map([...(root.querySelectorAll?.("details[data-history-key]")||[])].map(e=>[e.dataset.historyKey,{open:e.open,all:e.querySelector("details.history-all")?.open===true}]));
+    const currentAll=oldHistory?.querySelector?.("details.history-all")?.open===true;
     const previousCover=root.querySelector?.(".art img:not(.station-logo)");
     const artworkKey=JSON.stringify([a.artist,a.title,coverSource]);
     const artworkIdentity=JSON.stringify([a.artist,a.title,a.cover_url]);
@@ -1275,6 +1668,7 @@ main.compact-layout:not(.tv-mode) .program-card.program-compact{padding:10px}
     const musicTextScroll=musicTextKey&&this._musicTextKey===musicTextKey?(root.querySelector?.(".music .copy")?.scrollTop||0):0;
     this._musicTextKey=musicTextKey;
     const previousQueueScroll=this._tvMode?(root.querySelector?.(".tracks-card")?.scrollTop||0):0;
+    const previousFlexibleScroll=this._tvMode&&layout.sizeMode==="flexible"?(root.querySelector?.(".grid")?.scrollTop||0):0;
     const preserved=[this._fullscreenEditor,this._historyDialog?.open?this._historyDialog:null,this._monitorDialog?.open?this._monitorDialog:null].filter(Boolean);
     if(preserved.length){
       // Keep the modal connected (focus, scroll, chosen year and pending request)
@@ -1286,20 +1680,14 @@ main.compact-layout:not(.tv-mode) .program-card.program-compact{padding:10px}
     const heroImg=root.querySelector?.(".next-hero-cover");if(heroImg)heroImg.onerror=()=>{heroImg.onerror=null;heroImg.src="/top2000-artwork-fallback.png";};
     if(keepCover){const replacement=root.querySelector?.(".art img:not(.station-logo)");if(replacement)replacement.replaceWith(previousCover);}
 
-    const grid=root.querySelector?.(".grid");
-    if(grid){
-      const extra=document.createElement("section");extra.className="recent-panel";
-      const heading=document.createElement("div");heading.className="eyebrow";heading.textContent=this.layoutText("RECENT AFGESPEELD","RECENTLY PLAYED");extra.append(heading);
-      for(const t of (this._recentTracks||[])){const row=document.createElement("div");row.className="track";const rank=document.createElement("b");rank.textContent="#"+t.position;const copy=document.createElement("span");copy.textContent=t.artist;const title=document.createElement("small");title.textContent=t.title;copy.append(title);if(t.inferred===true){const note=document.createElement("small");note.textContent=this.layoutText("Volgens ranglijst","According to ranking");copy.append(note);}row.append(rank,copy);const movement=this.trackMovement(t,layout,spoiler,esc);if(movement)row.insertAdjacentHTML("beforeend",movement);extra.append(row);}
-      if(!(this._recentTracks||[]).length){const p=document.createElement("p");p.className="muted";p.textContent=locked?this.layoutText("Nog geen live nummers geregistreerd","No live tracks recorded yet"):this.layoutText("Beschikbaar tijdens de Top 2000","Available during the Top 2000");extra.append(p);}
-      const column=(root.querySelector(".tracks-card")||root.querySelector(".countdown-card"))?.parentElement;if(column?.classList.contains("column"))column.append(extra);else grid.append(extra);
-    }
     this.applyLayout(root);
     const home=root.querySelector("a.home-link");
     if(home)home.onclick=event=>this.navigateFullscreenHome(event,homePath);
     if(locked){const countdown=root.querySelector(".countdown-card");if(countdown)countdown.hidden=true;}
-    if(this._tvMode){this.placeFullscreen(root,layout);const queue=root.querySelector(".tracks-card");if(queue&&layout.nextCount!=="auto")queue.scrollTop=previousQueueScroll;const copy=root.querySelector(".music .copy");if(copy)copy.scrollTop=musicTextScroll;}else this._tvObserver?.disconnect();
-    [...(root.querySelectorAll?.("#current-history, details.track-history, details.history-all")||[])].forEach((e,i)=>{if(!this._tvMode&&opened.includes(i))e.open=true;});
+    if(this._tvMode){this.placeFullscreen(root,layout);const flexibleGrid=root.querySelector(".grid");if(flexibleGrid&&layout.sizeMode==="flexible")flexibleGrid.scrollTop=previousFlexibleScroll;const queue=root.querySelector(".tracks-card");if(queue&&layout.nextCount!=="auto")queue.scrollTop=previousQueueScroll;const copy=root.querySelector(".music .copy");if(copy)copy.scrollTop=musicTextScroll;}else this._tvObserver?.disconnect();
+    this.bindInlineTrackHistory(root,upcoming,this._recentTracks,a.list_year,ids.nowplaying,esc,opened);
+    const historyDetail=root.getElementById("current-history");
+    if(historyDetail){historyDetail.open=historyOpen;const nested=historyDetail.querySelector?.("details.history-all");if(nested)nested.open=currentAll;if(historyDetail.parentElement)historyDetail.parentElement.scrollTop=historyScroll;}
     if (animationTimes.length) restoreFestiveAnimationTimes(root, animationTimes);
     const festiveTimer=root.getElementById("festive-clock");
     if(festiveTimer)festiveTimer.textContent=festive.preview?"23:59:59":festiveClock(festive.seconds);
@@ -1307,10 +1695,11 @@ main.compact-layout:not(.tv-mode) .program-card.program-compact{padding:10px}
     if (previousArtist && root.getElementById("artist-card")) root.getElementById("artist-card").replaceWith(previousArtist);
     const artistCard = root.getElementById("artist-card");
     if (artistPanel && artistCard) {
-      artistCard.configure(this._hass, ids.nowplaying, a.artist || "");
+      artistCard.configure(this._hass, ids.nowplaying, fullscreenDetailsWaiting?"":a.artist || "");
       artistPanel.open = artistOpen;
-      artistPanel.ontoggle = () => { if (artistPanel.open) artistCard.ensureLoaded(); };
-      if (artistOpen) artistCard.ensureLoaded();
+      if(artistPanel.parentElement)artistPanel.parentElement.scrollTop=artistScroll;
+      artistPanel.ontoggle = () => { if (artistPanel.open&&(inlineNowPlaying||!layout.hidden.includes("artist-stats-card"))) artistCard.ensureLoaded(); };
+      if (artistOpen&&(inlineNowPlaying||!layout.hidden.includes("artist-stats-card"))) artistCard.ensureLoaded();
     }
     const newInsights = root.getElementById("insights-panel");
     if (previousInsights && root.getElementById("insights-card")) root.getElementById("insights-card").replaceWith(previousInsights);
@@ -1381,15 +1770,20 @@ const artwork=root.querySelector?.(".art img:not(.station-logo)");
     if (stationLogo) { const fallbackStation = () => { stationLogo.replaceWith(document.createTextNode(stationName)); }; stationLogo.addEventListener("error", fallbackStation, {once:true}); if (stationLogo.complete && !stationLogo.naturalWidth) fallbackStation(); }
     const currentHistory=root.getElementById("tv-current-history");
     if(currentHistory)currentHistory.onclick=()=>this.openFullscreenHistory(a,a.list_year,ids.nowplaying,"#tv-current-history",esc);
-    for(const button of root.querySelectorAll("[data-tv-track]")){
-      const index=Number(button.dataset.tvTrack);
-      button.onclick=()=>this.openFullscreenHistory(upcoming[index],a.list_year,ids.nowplaying,'[data-tv-track="'+index+'"]',esc);
+    for(const button of root.querySelectorAll("[data-tv-track], [data-tv-recent], [data-legacy-recent]")){
+      const legacy=button.dataset.legacyRecent!==undefined;
+      const recent=legacy||button.dataset.tvRecent!==undefined;
+      const index=Number(legacy?button.dataset.legacyRecent:recent?button.dataset.tvRecent:button.dataset.tvTrack);
+      const track=(recent?this._recentTracks:upcoming)[index],year=recent?track?.year:a.list_year;
+      const selector=(recent?".recent-panel":".tracks-card")+' [data-focus-key="'+year+'-'+track?.position+'"]';
+      button.onclick=()=>this.openFullscreenHistory(track,year,ids.nowplaying,selector,esc,legacy,recent);
     }
     const spoilerToggle=root.getElementById("spoiler-toggle");
     if(spoilerToggle)spoilerToggle.onclick=()=>this.toggleSpoilers();
     const monitorToggle=root.getElementById("monitor-toggle");if(monitorToggle)monitorToggle.onclick=()=>this.openMonitor();
     root.getElementById("radio-toggle").onclick = () => {
       this._radioEnabled = !radioEnabled;
+      if(!this._radioEnabled)this.stopBrowserRadio(false);
       this.radioPref("enabled", String(this._radioEnabled));
       this.render();
     };
@@ -1407,12 +1801,14 @@ const artwork=root.querySelector?.(".art img:not(.station-logo)");
     });
     const speaker = root.getElementById("radio-speaker");
     if (speaker) speaker.onchange = () => {
+      if(browserSelected&&speaker.value!==selected)this.stopBrowserRadio(false);
       this._radioSpeaker = speaker.value;
       this.radioPref("speaker", speaker.value);
       this._radioError = "";
       this.render();
     };
     const play = root.getElementById("radio-play");
+    if(play&&browserSelected)play.onclick=()=>this.startBrowserRadio(radioUrl);
     if (play && player) play.onclick = async () => {
       let url = radioUrl;
       let browserMod = this.isBrowserMod(player);
@@ -1430,6 +1826,7 @@ const artwork=root.querySelector?.(".art img:not(.station-logo)");
     const unmute = root.getElementById("radio-unmute");
     if (unmute && needsAudio) unmute.onclick = () => this.radioAction("volume_mute",{entity_id:player.entity_id,is_volume_muted:false});
     const stop = root.getElementById("radio-stop");
+    if(stop&&browserSelected)stop.onclick=()=>this.stopBrowserRadio();
     if (stop && canStop) stop.onclick = () => {
       const current = this._hass.states[player.entity_id];
       const currentFeatures = Number(current?.attributes?.supported_features) || 0;
@@ -1438,8 +1835,11 @@ const artwork=root.querySelector?.(".art img:not(.station-logo)");
         this.radioAction((currentFeatures & 4096) ? "media_stop" : "media_pause",{entity_id:player.entity_id});
       }
     };
-    const volume = root.getElementById("radio-volume");
-    this.bindRadioVolume(volume,player,root.querySelector('label[for="radio-volume"]'),root.getElementById("radio-volume-wheel"));
+    const browserMute=root.getElementById("browser-radio-mute");
+    if(browserMute)browserMute.onclick=()=>{this._browserRadioMuted=!this._browserRadioMuted;if(this._browserAudio)this._browserAudio.muted=this._browserRadioMuted;this.render();};
+    this.bindRadioVolumePreferences(root,"radio-volume");
+    if(browserVolumeSupported)this.bindRadioVolumeControls(root,"browser-radio-volume",null,browserPercent,percent=>this.browserRadioVolume(percent/100));
+    else if(player)this.bindRadioVolumeControls(root,"radio-volume",player,radioVolume);
     this.tick();
     restorePanelScroll(this,scrollSnapshot);
     if (canManageTest && root.getElementById("test")) root.getElementById("test").onclick = () => this._hass.callService("switch", this._hass.states[ids.testmodus]?.state === "on" ? "turn_off":"turn_on", {entity_id:ids.testmodus});

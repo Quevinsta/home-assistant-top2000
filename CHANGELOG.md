@@ -1,3 +1,77 @@
+## 2.2.0 – Meer keuze in het Control Center en AWTRIX
+
+- Stabiele release met alle verbeteringen uit bèta 1–11 en de laatste TC001-fontcorrectie. Zie de uitgebreide wijzigingen hieronder. De originele dashboardweergave en de stabiele app-ID en gegevensmap blijven behouden.
+
+## 2.2.0-beta.11 – Tegelformaat en AWTRIX NG TC001
+
+- Fullscreen: Tegelformaat staat nu direct boven de lange tegellijst in de categorie Indeling. De editor toont ook de integratieversie.
+- AWTRIX: aparte firmwarekeuze voor AWTRIX NG op TC001 (32 × 8). Deze gebruikt het NG MQTT-protocol met één scrollende tekstregel, zonder het niet-ondersteunde layout-veld.
+- De TC001-optie ondersteunt de optionele tekstkleuren, achtergrond en stemlijstmeldingen; AWTRIX 3 en AWTRIX NG op TC002 behouden hun bestaande gedrag.
+
+## 2.2.0-beta.10 – Flexibele tegelformaten in fullscreen
+
+- Fullscreen: optionele flexibele tegelformaten via Indeling → Tegelformaat. Kies per tegel een breedte van 25%, 33%, 50%, 67% of 100%, en een compacte, normale of hoge tegel.
+- Automatisch passend verdeelt de ruimte naar tegeltype en gekozen informatie; handmatige formaten worden in een raster zonder overlap geplaatst.
+- Het live voorbeeld toont wijzigingen direct. Opslaan, annuleren, standaard herstellen en export/import ondersteunen de nieuwe voorkeuren.
+- Bestaande fullscreen-indelingen blijven standaard ongewijzigd. Veel grote tegels kunnen scrollen vereisen; op smalle schermen staan de tegels onder elkaar.
+
+## 2.2.0-beta.9 – Losse panelen in fullscreen
+
+- Correctie: losse panelen Nummerinformatie & historie en Artiestenstatistieken worden niet meer verborgen door fullscreen-stijlen.
+- Beide panelen openen bij activeren of bij het openen van fullscreen, ook in het live voorbeeld van de dashboardeditor.
+- Tijdens radioprogramma's, nieuws en reclame zonder actief nummer wordt een duidelijke wachtmelding weergegeven; bij het volgende nummer worden de details opnieuw bijgewerkt.
+- De originele weergave blijft standaard en bestaande gekozen indelingen blijven behouden.
+
+## 2.2.0-beta.8 – Browservolume op iPhone en iPad
+
+- Bij luisteren op dit apparaat (browser) worden de volumeregelaar, +/− knoppen en muiswielinstellingen niet getoond op iPhone, iPad en browsers die webvolume niet ondersteunen.
+- Een duidelijke melding verwijst naar de volumeknoppen van het apparaat. Afspelen, stoppen en dempen blijven beschikbaar.
+- Sonos en andere Home Assistant-mediaspelers behouden hun eigen volumebediening, ook op iOS. Bestaande voorkeuren blijven behouden.
+
+## 2.2.0-beta.7 – Volumeregeling en overzichtelijke nummerinstellingen
+
+- Volumeregeling: kies de bestaande schuifregelaar (standaard) of knoppen + en − (1% per stap).
+- Muiswielbediening is optioneel en standaard uit, ook bij luisteren op dit apparaat (browser). Beide voorkeuren worden per gebruiker en browser onthouden.
+- Snelle volumewijzigingen worden op volgorde verwerkt zonder geforceerde dashboardverversing na elke geslaagde opdracht.
+- Dashboard bewerken > Nummers heeft een brede keuze voor nummerinformatie en twee uitgelijnde aantallen; op kleine schermen staan de velden onder elkaar.
+- AWTRIX NG: optionele achtergrondkleur, standaard zwart.
+
+## 2.2.0-beta.6 – Overzichtelijk dashboard bewerken en AWTRIX-kleuren
+
+- Dashboard bewerken heeft vier categorieën: Indeling, Nu op de radio, Nummers en Overige. Alleen de gekozen categorie is zichtbaar. Opslaan en annuleren blijven direct beschikbaar.
+- Instellingen voor de albumhoes, nummerinformatie, speellijsten, radioprogramma, monitoring en beheer staan logisch gegroepeerd. Schermprofielen en opgeslagen voorkeuren blijven behouden.
+- AWTRIX NG: TOP, 2000, notering en onderste regel kunnen optioneel afzonderlijk gekleurd worden. Met een icoon blijft de bestaande compacte live-indeling TOP#notering behouden.
+
+## 2.2.0-beta.5 – Originele weergave standaard voor iedereen
+
+- Bij nieuwe én bestaande instellingen zonder expliciete keuze blijft nummerinformatie in Nu op de radio op de originele plek. Losse panelen worden nooit automatisch geselecteerd op basis van andere instellingen.
+- Een expliciete keuze voor losse panelen en overige dashboardvoorkeuren blijven bewaard.
+
+## 2.2.0-beta.4 – Eigen keuze voor Nu op de radio
+
+- Nieuwe instelling per schermindeling: originele nummerinformatie in Nu op de radio of losse verplaatsbare panelen voor nummerhistorie en artiestenstatistieken.
+- Deze keuze is onafhankelijk van de instelling voor recente en volgende nummers; bestaande bewust ingeschakelde losse panelen blijven behouden.
+- Inclusief de historiecorrectie uit bèta 3.
+
+## 2.2.0-beta.3 – Nummerhistorie en originele weergave
+
+- Recente nummers gebruiken de bevestigde editie en notering om historie op te halen, ook als de radiometadata anders gespeld is.
+- In de originele weergave staan nummerhistorie en artiestenstatistieken weer uitklapbaar in Nu op de radio. De gelijkgetrokken weergave en losse tegels blijven beschikbaar.
+- AWTRIX NG: optionele aparte kleur voor de notering.
+
+## 2.2.0-beta.2 – Nummerinformatie gelijk behandelen (optioneel)
+
+- Via Dashboard bewerken kan per desktop-, mobiele en fullscreenindeling worden gekozen voor Bestaande weergave of Recent en volgende gelijk. De bestaande weergave en voorkeuren blijven standaard behouden.
+- In de gelijkgeschakelde modus klappen recente en volgende nummers op desktop/mobiel op dezelfde manier uit en openen beide in fullscreen direct dezelfde nummerhistorie en statistieken. Stijgers en dalers worden voor beide getoond; alleen de extra nummerinformatie bij Nu op de radio is apart instelbaar.
+- Nummerhistorie wordt zo nodig pas bij openen opgehaald, gecontroleerd op editie, positie, artiest en titel. Geopende details blijven bij het juiste nummer tijdens live-updates.
+- De bèta-app behoudt haar afzonderlijke app-ID en gegevensmap.
+
+## 2.2.0-beta.1 – Browserplayer, historie en onafhankelijke tegels
+
+- #22: optioneel luisteren op dit apparaat via de bestaande NPO-radiostream, zonder extra mediaspeler. Afspelen, stoppen, dempen en volume; ontvangstvertraging is afhankelijk van de browser. Beschikbare Music Assistant-speakers blijven ondersteund; dit is geen ingebouwde Sendspin-client.
+- #23: recent afgespeelde nummers zijn aanklikbaar voor nummerhistorie en statistieken, ook in fullscreen. Historie wordt opgehaald op basis van de juiste editie, positie, artiest en titel. De aanduiding Volgens ranglijst blijft behouden.
+- #24: Nummerinformatie & historie en Artiestenstatistieken zijn onafhankelijke, verplaatsbare tegels. In bestaande fullscreen-indelingen zijn ze standaard verborgen om de layout te behouden; activeer ze via Dashboard bewerken. Spoilervrij wordt gerespecteerd.
+
 ## 2.1.5 – Normale radio-onderbrekingen correct weergegeven
 
 - Als de NPO-playlist een normale onderbreking aangeeft en de stream tijdelijk geen bruikbare titel doorgeeft, tonen het Control Center, de losse kaart, de sensor en de AWTRIX-blueprint Radioprogramma in plaats van Nummerinformatie onbekend. Bevestigd nieuws en reclame behouden hun eigen label. De grenswaarden van zeven en vijftien minuten en de registratie van bevestigde noteringen blijven ongewijzigd.

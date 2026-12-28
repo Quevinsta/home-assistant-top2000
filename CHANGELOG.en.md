@@ -1,3 +1,77 @@
+## 2.2.0 – More choice in the Control Center and AWTRIX
+
+- Stable release incorporating beta 1–11 and the final TC001 font correction. See the detailed changes below. The original dashboard layout and stable app identity and storage are retained.
+
+## 2.2.0-beta.11 – Tile sizing and AWTRIX NG TC001
+
+- Fullscreen: Tile sizes is now directly above the long tile list in Layout. The editor also displays the integration version.
+- AWTRIX: separate firmware selection for AWTRIX NG on TC001 (32 × 8). It uses the NG MQTT protocol with a single scrolling text row, without the unsupported layout field.
+- The TC001 option supports optional text colors, background and voting alerts; AWTRIX 3 and AWTRIX NG on TC002 retain their existing behavior.
+
+## 2.2.0-beta.10 – Flexible fullscreen tile sizing
+
+- Fullscreen: optional flexible tile sizing under Layout → Tile sizes. Choose 25%, 33%, 50%, 67% or 100% width and compact, normal or tall height for each tile.
+- Automatic sizing allocates space based on tile type and selected information; manual sizes are placed in a non-overlapping grid.
+- Changes appear in the live preview. Save, Cancel, Restore defaults and export/import support the new preferences.
+- Existing fullscreen layouts remain unchanged by default. Many large tiles may require scrolling; on narrow screens tiles stack.
+
+## 2.2.0-beta.9 – Separate fullscreen panels
+
+- Fixed: separate Track information & history and Artist statistics panels are no longer hidden by fullscreen styles.
+- Both panels expand when enabled or when entering fullscreen, including the live layout editor preview.
+- During programmes, news and advertisements without an active track, a clear waiting message is shown; details update when the next track starts.
+- Original display remains the default and existing layout preferences are preserved.
+
+## 2.2.0-beta.8 – Browser volume on iPhone and iPad
+
+- Local browser playback hides the slider, +/− buttons and mouse-wheel settings on iPhone, iPad and browsers that do not support web volume.
+- A clear message directs users to their device’s volume buttons. Playback, stop and mute remain available.
+- Sonos and other Home Assistant media players keep their volume controls, including on iOS. Existing preferences are preserved.
+
+## 2.2.0-beta.7 – Volume controls and clearer track settings
+
+- Volume control: choose the existing slider (default) or +/− buttons (1% per step).
+- Mouse-wheel volume is optional and disabled by default, including local browser playback. Both preferences are remembered per user and browser.
+- Rapid volume changes are serialized without a forced dashboard repaint after each successful command.
+- Edit dashboard > Tracks gives track information a full-width selection and aligns the two counts; fields stack on small screens.
+- AWTRIX NG: optional background color, black by default.
+
+## 2.2.0-beta.6 – Simpler dashboard editor and AWTRIX colors
+
+- Edit dashboard has four categories: Layout, Now playing, Tracks and Other. Only the chosen category is visible, with Save and Cancel readily available.
+- Artwork, history, lists, programme, monitoring and management settings are grouped logically. Screen profiles and saved preferences are preserved.
+- AWTRIX NG: optional independent colors for TOP, 2000, rank and bottom row. The compact live TOP#rank layout remains when an icon is enabled.
+
+## 2.2.0-beta.5 – Original display by default for everyone
+
+- New and existing profiles without an explicit choice retain the original Now playing information placement. Other preferences never implicitly select separate panels.
+- Explicit separate-panel selections and other dashboard preferences are preserved.
+
+## 2.2.0-beta.4 – Independent Now playing layout
+
+- New setting per screen profile: original Now playing track information or separate movable track history and artist statistics panels.
+- Independent from recent/upcoming list presentation; previously enabled independent panels are preserved.
+- Includes the recent history fix from beta 3.
+
+## 2.2.0-beta.3 – Track history and original display
+
+- Recent tracks load history by confirmed edition and ranking, even when broadcast metadata differs from the official listing.
+- Original display restores expandable history and artist statistics inside Now playing. Matching list presentation and separate tiles remain available.
+- AWTRIX NG: optional independent rank color.
+
+## 2.2.0-beta.2 – Optional matching track information
+
+- Choose Existing display or Match recent and upcoming in Edit dashboard independently for desktop, mobile and fullscreen. Existing preferences remain unchanged by default.
+- In matching mode both lists expand identically on desktop/mobile and open the same track history and statistics directly in fullscreen. Ranking changes are shown for both lists; only additional Now playing information is separately configurable.
+- Missing track history loads on demand, validates edition, position, artist and title and retains expanded details for the correct track during live updates.
+- The beta app retains its separate app ID and data directory.
+
+## 2.2.0-beta.1 – Browser player, recent history and independent tiles
+
+- #22: optional playback on this device using the existing NPO radio stream without an extra media player. Play, stop, mute and volume; buffering depends on the browser. Existing Music Assistant players remain supported; this is not an embedded Sendspin client.
+- #23: open recently played tracks for chart history and statistics, including fullscreen. History is resolved using the correct edition, position, artist and title. Ranking-derived entries remain labelled.
+- #24: track information & history and artist statistics are independently movable tiles. Existing fullscreen layouts keep the new tiles hidden by default; enable them in Edit dashboard. Spoiler-free mode is respected.
+
 ## 2.1.5 – Correct display of normal radio breaks
 
 - When the NPO playlist indicates a normal break and the stream temporarily provides no usable title, the Control Center, standalone card, sensor and AWTRIX blueprint display Radio programme instead of Track information unknown. Confirmed news and advertisements retain their labels. The seven- and fifteen-minute thresholds and confirmed ranking history remain unchanged.

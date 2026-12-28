@@ -894,7 +894,7 @@ test("fullscreen profile defaults and presets are independent of legacy, mobile 
   storage.set(panel.layoutKey("desktop"),JSON.stringify({nextCount:8,hidden:["tracks-card"]}));
   const desktop=panel.readLayout("desktop"),mobile=panel.readLayout("mobile");
   assert.equal(panel.readLayout("fullscreen").nextCount,5);
-  assert.deepEqual([...panel.readLayout("fullscreen").hidden],["recent-panel","companion-card"]);
+  assert.deepEqual([...panel.readLayout("fullscreen").hidden],["recent-panel","companion-card","current-history-card","artist-stats-card"]);
   const queue=panel.fullscreenPreset("queue");
   assert.equal(queue.nextCount,"auto");
   assert.equal(panel.fullscreenPreset("artwork").cover,"xl");
@@ -914,7 +914,7 @@ test("fullscreen validates imported options and never hides the current song",()
   assert.equal(result.preset,"standard");assert.equal(result.cover,"large");
   assert.equal(result.font,"auto");assert.equal(result.header,true);
   assert.equal(result.nextCount,50);assert.equal(result.recentCount,3);
-  assert.deepEqual([...result.hidden],["tracks-card","companion-card"]);
+  assert.deepEqual([...result.hidden],["tracks-card","companion-card","current-history-card","artist-stats-card"]);
   assert.throws(()=>panel.validateFullscreen([]));
 });
 test("all fullscreen presets allocate non-overlapping cells and long playlist spans the right column",()=>{
@@ -937,6 +937,44 @@ test("all fullscreen presets allocate non-overlapping cells and long playlist sp
     }
   }
 });
+test("Flexible fullscreen tile sizes are opt-in, validated, non-overlapping and preserve manual dimensions",()=>{
+  const panel=fullscreenPanelForTest(),segments=panel.fullscreenSegments(true);
+  const old=panel.validateFullscreen({preset:"queue",order:panel.fullscreenPreset("queue").order});
+  assert.equal(old.sizeMode,"original");
+  assert.deepEqual(Object.keys(old.tileSizes),[]);
+  const normalized=panel.validateFullscreen({sizeMode:"flexible",tileSizes:{
+    "music-card":{width:"6",height:"1"},"artist-stats-card":{width:"12",height:"3"},
+    "current-history-card":{width:"wrong",height:"2"},"bad":{width:"6",height:"1"},
+    "tracks-card":{width:"99",height:"2"},"monitor-card":{width:"auto",height:"auto"}
+  }});
+  assert.equal(normalized.tileSizes["music-card"].height,"1");
+  assert.equal(normalized.tileSizes["current-history-card"].width,"auto");
+  assert.equal(normalized.tileSizes["tracks-card"].width,"auto");
+  assert(!Object.hasOwn(normalized.tileSizes,"bad"));assert(!Object.hasOwn(normalized.tileSizes,"monitor-card"));
+  for(let mask=0;mask<(1<<(segments.length-1));mask++){
+    const visible=[segments[0],...segments.slice(1).filter((_,i)=>mask&(1<<i))];
+    for(const preset of ["standard","queue","artwork","compact"]){
+      const base=panel.fullscreenPreset(preset);
+      const layout=panel.validateFullscreen({...base,sizeMode:"flexible",tileSizes:normalized.tileSizes,monitorMode:"tile"});
+      const {placement,rows}=panel.fullscreenPlacement(layout,visible);
+      const cells=new Set();assert.equal(Object.keys(placement).length,visible.length);
+      for(const [id,p] of Object.entries(placement)){
+        assert(p.column[0]>=1&&p.column[1]<=13&&p.column[1]>p.column[0]&&p.row[0]>=1&&p.row[1]<=rows+1);
+        const size=layout.tileSizes[id];
+        if(size?.width&&size.width!=="auto")assert.equal(p.column[1]-p.column[0],Number(size.width));
+        if(size?.height&&size.height!=="auto")assert.equal(p.row[1]-p.row[0],Number(size.height));
+        for(let r=p.row[0];r<p.row[1];r++)for(let c=p.column[0];c<p.column[1];c++){
+          const key=r+":"+c;assert(!cells.has(key));cells.add(key);
+        }
+      }
+    }
+  }
+  const flex=panel.validateFullscreen({...panel.fullscreenPreset(),sizeMode:"flexible",tileSizes:{},recentCount:12});
+  assert.equal(panel.fullscreenTileSize(flex,"recent-panel",5).height,3);
+  assert.equal(panel.fullscreenTileSize({...flex,recentCount:3},"recent-panel",5).height,1);
+  assert.deepEqual(panel.fullscreenPlacement({...old,sizeMode:"original",tileSizes:normalized.tileSizes},["music-card","tracks-card"]),panel.fullscreenPlacement(old,["music-card","tracks-card"]));
+});
+
 test("automatic fullscreen count fits whole rows and responds to a taller viewport",()=>{
   const panel=fullscreenPanelForTest(new Map(),{getComputedStyle:()=>({paddingBottom:"10",marginTop:"5"})});
   panel._tvMode=true;panel.readLayout=()=>({nextCount:"auto"});
@@ -960,7 +998,7 @@ test("fullscreen order migrates from beta 3 and rejects duplicate or unknown til
   assert.equal(legacy.customOrder,false);
   assert.equal(legacy.nextCount,15);
   const customized=panel.validateFullscreen({preset:"queue",order:["tracks-card","music-card","tracks-card","bad"]});
-  assert.deepEqual([...customized.order],["tracks-card","music-card","program-card","recent-panel","progress-card","companion-card","countdown-card"]);
+  assert.deepEqual([...customized.order].filter(id=>!panel.detailTiles().includes(id)),["tracks-card","music-card","program-card","recent-panel","progress-card","companion-card","countdown-card"]);
   assert.equal(customized.customOrder,true);
   assert.equal(panel.validateFullscreen({...customized,order:original.order}).customOrder,false);
 });
@@ -968,7 +1006,7 @@ test("fullscreen order migrates from beta 3 and rejects duplicate or unknown til
 test("custom fullscreen ordering places every visible tile in the requested sequence without gaps or overlaps",()=>{
   const panel=fullscreenPanelForTest();
   const permutations=items=>items.length===0?[[]]:items.flatMap((id,i)=>permutations(items.filter((_,j)=>i!==j)).map(tail=>[id,...tail]));
-  const segments=[...panel.fullscreenSegments()];
+  const segments=[...panel.fullscreenSegments()].filter(id=>!panel.detailTiles().includes(id));
   let verified=0;
   for(const preset of ["standard","queue","artwork","compact"]){
     for(const order of permutations(segments.filter(id=>id!=="companion-card")).flatMap(order=>[[...order,"companion-card"],["companion-card",...order],[...order.slice(0,3),"companion-card",...order.slice(3)]])){
@@ -1149,10 +1187,51 @@ test("live fullscreen editor previews without saving, restores on cancel, and sa
   const field=name=>editor.find(e=>e.attrs?.["aria-label"]===name);
   const click=name=>editor.find(e=>e.tagName==="button"&&e.textContent===name).onclick();
   assert.equal(field("Schermindeling"),null);
+  const category=id=>editor.find(e=>e.tagName==="div"&&e.dataset?.category===id);
+  const tab=id=>editor.find(e=>e.tagName==="button"&&e.dataset?.category===id);
+  assert.equal(category("layout").hidden,false);
+  assert.equal(category("now").hidden,true);
+  assert.equal(category("tracks").hidden,true);
+  assert.equal(category("other").hidden,true);
+  tab("now").onclick();
+  assert.equal(category("now").hidden,false);
+  assert.equal(category("layout").hidden,true);
+  assert.equal(tab("now").attrs["aria-pressed"],"true");
+  assert(category("now").find(e=>e.dataset?.setting==="nowPlayingDetailsLayout"));
+  assert(category("tracks").find(e=>e.dataset?.setting==="trackInfoMode"));
+  const grid=category("tracks").find(e=>e.className?.includes("track-list-fields"));
+  assert.equal(grid.children.length,3);
+  assert.equal(grid.children[0].className,"track-info-field");
+  assert.equal(grid.children[1].children[0].dataset.setting,"nextCount");
+  assert.equal(grid.children[2].children[0].dataset.setting,"recentCount");
+  assert(category("other").find(e=>e.dataset?.setting==="monitorMode"));
   const cover=field("Albumhoes");cover.value="xl";cover.onchange();
   assert.equal(renders.at(-1).cover,"xl");
+  tab("tracks").onclick();
+  const hero=field("Uitlichten");hero.value="on";hero.onchange();
+  assert.equal(category("tracks").hidden,false);
+  assert.equal(category("now").hidden,true);
+  assert.equal(field("Albumhoes hierna").value,"normal");
+  tab("other").onclick();
   let programme=field("Formaat radioprogramma");assert.equal(programme.value,"normal");programme.value="compact";programme.onchange();
   assert.equal(renders.at(-1).programSize,"compact");
+  tab("layout").onclick();
+  const layoutPage=category("layout");
+  const sizeIndex=layoutPage.children.findIndex(e=>e.className?.includes("layout-sizing-group"));
+  const tileIndex=layoutPage.children.findIndex(e=>e.find?.(x=>x.className==="layout-rows"));
+  assert(sizeIndex>=0&&sizeIndex<tileIndex);
+  const mode=field("Formaatmodus");assert.equal(mode.value,"original");
+  assert.equal(field("Breedte"),null);
+  mode.value="flexible";mode.onchange();
+  assert.equal(renders.at(-1).sizeMode,"flexible");
+  const width=field("Breedte"),height=field("Hoogte");
+  width.value="6";width.onchange();height.value="1";height.onchange();
+  assert.equal(renders.at(-1).tileSizes["music-card"].width,"6");
+  assert.equal(renders.at(-1).tileSizes["music-card"].height,"1");
+  const tile=field("Tegel");tile.value="program-card";tile.onchange();
+  field("Hoogte").value="3";field("Hoogte").onchange();
+  assert.equal(renders.at(-1).tileSizes["program-card"].height,"3");
+  assert.equal(storage.get(panel.layoutKey("fullscreen")),original);
   const row=editor.find(e=>e.dataset?.layoutId==="program-card");
   row.find(e=>e.attrs?.["aria-label"]==="Omhoog").onclick();
   assert.equal(renders.at(-1).order[1],"program-card");
@@ -1165,6 +1244,7 @@ test("live fullscreen editor previews without saving, restores on cancel, and sa
   assert.equal(storage.get(panel.layoutKey("fullscreen")),original);
   click("Annuleren");
   assert.equal(panel.readLayout().cover,"normal");
+  assert.equal(panel.readLayout().sizeMode,"original");
   assert.equal(panel.readLayout().programSize,"normal");
   assert.equal(panel._tvMode,true);
   assert.equal(panel._layoutEditing,false);
@@ -1172,12 +1252,16 @@ test("live fullscreen editor previews without saving, restores on cancel, and sa
   const preset=field("Indeling");preset.value="queue";preset.onchange();
   assert.equal(renders.at(-1).preset,"queue");
   programme=field("Formaat radioprogramma");programme.value="compact";programme.onchange();
+  field("Formaatmodus").value="flexible";field("Formaatmodus").onchange();
+  field("Breedte").value="8";field("Breedte").onchange();
   click("Opslaan");
+  assert.equal(panel.readLayout().sizeMode,"flexible");
+  assert.equal(panel.readLayout().tileSizes["music-card"].width,"8");
   assert.equal(panel.readLayout().programSize,"compact");
   assert.equal(panel.readLayout().preset,"queue");
   assert.equal(storage.get(panel.layoutKey("desktop")),desktop);
   panel.editLayout(root);
-  click("Standaard herstellen");assert.equal(panel.readLayout().preset,"standard");assert.equal(panel.readLayout().programSize,"normal");
+  click("Standaard herstellen");assert.equal(panel.readLayout().preset,"standard");assert.equal(panel.readLayout().sizeMode,"original");assert.equal(Object.keys(panel.readLayout().tileSizes).length,0);assert.equal(panel.readLayout().programSize,"normal");
   panel.dismissFullscreenEditor(false);
   assert.equal(panel.readLayout().preset,"queue");
 });
@@ -1280,13 +1364,13 @@ test("desktop layout keeps independent columns and migrates legacy preferences",
   const baseline=panel.validateLayout({},"desktop");
   const groups=plain(panel.desktopGroups(baseline));
   assert.deepEqual(groups.slice(0,3),[
-    ["music-card","program-card"],["countdown-card","tracks-card","recent-panel"],["monitor-card","progress-card","companion-card"]
+    ["music-card","program-card","current-history-card","artist-stats-card"],["countdown-card","tracks-card","recent-panel"],["monitor-card","progress-card","companion-card"]
   ]);
   assert.equal(groups[3].length,6);
   const oldOrder=["music-card","program-card","countdown-card","companion-card","tracks-card","recent-panel","monitor-card","progress-card",...groups[3]];
   const migrated=panel.validateLayout({order:oldOrder,custom:true,hidden:["tracks-card"],nextCount:15},"desktop");
   assert.deepEqual(plain(panel.desktopGroups(migrated)).slice(0,3),[
-    ["music-card","companion-card","monitor-card"],["program-card","tracks-card","progress-card"],["countdown-card","recent-panel"]
+    ["music-card","companion-card","current-history-card","artist-stats-card","monitor-card"],["program-card","tracks-card","progress-card"],["countdown-card","recent-panel"]
   ]);
   assert.deepEqual(plain(migrated.hidden),["tracks-card"]);
   assert.equal(migrated.nextCount,15);
@@ -1316,11 +1400,11 @@ test("desktop rendering places main tiles in their chosen columns and utilities 
   storage.set(panel.layoutKey("desktop"),JSON.stringify({columns:{"companion-card":0,"program-card":2},hidden:["program-card"]}));
   panel.applyLayout(root);
   assert.deepEqual(grid.children,columns);
-  assert.deepEqual(columns[0].children,[nodes["music-card"],nodes["companion-card"]]);
+  assert.deepEqual(columns[0].children,[nodes["music-card"],nodes["companion-card"],nodes["current-history-card"],nodes["artist-stats-card"]]);
   assert.deepEqual(columns[1].children,[nodes["countdown-card"],nodes["tracks-card"],nodes["recent-panel"]]);
   assert.deepEqual(columns[2].children,[nodes["program-card"],nodes["monitor-card"],nodes["progress-card"]]);
   assert.equal(nodes["program-card"].hidden,true);
-  assert.deepEqual(utility.children,Array.from(ids.slice(8),id=>nodes[id]));
+  assert.deepEqual(utility.children,Array.from(ids.slice(10),id=>nodes[id]));
   assert.match(fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8"),/main:not\(\.tv-mode\) \.column\{display:flex;flex-direction:column;align-self:start\}/);
 });
 
@@ -1377,7 +1461,7 @@ test("desktop artwork editor saves, cancels and resets without changing other pr
   assert.equal(desktop.programSize,"compact");
   assert.equal(desktop.columns["companion-card"],0);
   assert.equal(desktop.columns["program-card"],0);
-  assert.deepEqual(Array.from(panel.desktopGroups(desktop)[0]),["music-card","companion-card","program-card"]);
+  assert.deepEqual(Array.from(panel.desktopGroups(desktop)[0]).filter(id=>!panel.detailTiles().includes(id)),["music-card","companion-card","program-card"]);
   assert.equal(storage.get(panel.layoutKey("mobile")),mobile);assert.equal(storage.get(panel.layoutKey("fullscreen")),fullscreen);
   panel.editLayout(root);
   let profile=field("Schermindeling");profile.value="mobile";profile.onchange();assert.equal(field("Albumhoes"),null);
@@ -1871,6 +1955,70 @@ test("Wheel preference is remembered by browser and user and defaults off on new
   assert.match(card("radio",{speaker:"media_player.example"}),/Volume aanpassen met muiswiel/);
 });
 
+test("Volume buttons are opt-in independently of wheel and persisted per user",()=>{
+  const storage=new Map(),panel=fullscreenPanelForTest(storage);
+  assert.equal(panel.radioVolumeMode(),"slider");
+  assert.match(panel.radioVolumeMarkup("volume",50),/type="range"/);
+  panel.radioVolumeMode("buttons");
+  assert.equal(panel.radioWheelEnabled(),false);
+  assert.equal(fullscreenPanelForTest(storage).radioVolumeMode(),"buttons");
+  const html=panel.radioVolumeMarkup("volume",50);
+  assert.match(html,/id="volume-down"/);
+  assert.match(html,/id="volume-up"/);
+  assert.doesNotMatch(html,/type="range"/);
+  assert.match(panel.radioVolumePreferences("volume"),/value="buttons" selected/);
+  panel._hass={user:{id:"other"}};
+  assert.equal(panel.radioVolumeMode(),"slider");
+  const c=new (classes.get("top2000-radio-card"))();
+  c.setConfig({speaker:"media_player.example"});c.hass={states};
+  c.radioVolumeMode("buttons");c.render();
+  assert.match(c.shadowRoot.innerHTML,/id="volume-up"/);
+  assert.doesNotMatch(c.shadowRoot.innerHTML,/id="volume" title=/);
+  assert.match(card("radio"),/id="volume-mode"/);
+});
+
+test("Volume buttons and optional wheel adjust HA and local browser volume without repainting",async()=>{
+  for(const component of [fullscreenPanelForTest(),new (classes.get("top2000-radio-card"))()]){
+    const calls=[],local=[],listeners={},down={},up={},label={},toggle={};
+    const container={addEventListener:(name,fn)=>listeners[name]=fn};
+    const player={entity_id:"media_player.example",attributes:{volume_level:.99}};
+    component.radioAction=async(s,d)=>calls.push(d.volume_level);
+    component.action=async(domain,s,d)=>calls.push(d.volume_level);
+    component.render=()=>assert.fail("Unexpected repaint during volume change");
+    component.bindRadioVolume(null,player,label,toggle,{initial:99,down,up,container});
+    await up.onclick();assert.equal(label.textContent,"Volume 100%");assert.equal(up.disabled,true);
+    await up.onclick();assert.deepEqual(calls,[1]);
+    let prevented=false;
+    const event={deltaY:1,preventDefault:()=>{prevented=true;}};
+    await listeners.wheel(event);assert.equal(prevented,false);
+    toggle.checked=true;toggle.onchange();
+    await listeners.wheel(event);assert.equal(prevented,true);assert.equal(label.textContent,"Volume 99%");
+    await down.onclick();assert.equal(label.textContent,"Volume 98%");
+    assert.deepEqual(calls,[1,.99,.98]);
+    component.bindRadioVolume(null,null,label,toggle,{initial:1,down,up,container,local:p=>local.push(p)});
+    await down.onclick();assert.equal(down.disabled,true);
+    await down.onclick();await up.onclick();
+    assert.deepEqual(local,[0,1]);assert.deepEqual(calls,[1,.99,.98]);
+  }
+});
+
+test("Pending volume changes survive stale reports and rapid commands retain the newest target",async()=>{
+  const panel=fullscreenPanelForTest(),calls=[],player={entity_id:"media_player.example",attributes:{volume_level:.5}};
+  let release;
+  panel.radioAction=async(s,d)=>{calls.push(d.volume_level);if(calls.length===1)await new Promise(r=>release=r);return true;};
+  panel.render=()=>assert.fail("Unexpected repaint");
+  const first=panel.setRadioVolumeLevel(player,51);
+  await new Promise(r=>setImmediate(r));
+  const intermediate=panel.setRadioVolumeLevel(player,52);
+  const last=panel.setRadioVolumeLevel(player,50);
+  assert.equal(panel.radioVolumeLevel(player),50);
+  release();await Promise.all([first,intermediate,last]);
+  assert.deepEqual(calls,[.51,.5]);
+  assert.equal(panel.radioVolumeLevel({...player,attributes:{volume_level:.51}}),50);
+  assert.equal(panel.radioVolumeLevel(player),50);
+  assert.equal(panel.radioVolumeLevel({...player,attributes:{volume_level:.45}}),45);
+});
+
 test("mobile panel preserves an anchor inside the Home Assistant shadow scroll container",()=>{
   const page={scrollTop:0}, container={scrollTop:780,scrollHeight:2400,clientHeight:600,clientTop:0,
     getBoundingClientRect:()=>({top:50}),getRootNode:()=>({})};
@@ -2057,4 +2205,381 @@ test("expanded Music Facts includes a clear safe Wikipedia read-more action and 
   assert.doesNotMatch(panel.factsMarkup(a,{factsMode:"expanded"},"sensor.test",esc),/class="facts-read-more"/);
   panel.optionalData=()=>null;
   assert.doesNotMatch(panel.factsMarkup(a,{factsMode:"expanded"},"sensor.test",esc),/class="facts-read-more"/);
+});
+
+test("browser radio is explicitly started, unaffected by dashboard repaint, and stopped with stale callbacks ignored",async()=>{
+  const created=[];
+  class FakeAudio{
+    constructor(){this.volume=1;this.muted=false;created.push(this);}
+    play(){this.played=true;return new Promise(resolve=>{this.finish=resolve;});}
+    pause(){this.paused=true;}
+    removeAttribute(key){if(key==="src")this.src="";}
+    load(){this.loaded=true;}
+  }
+  const storage=new Map(),panel=fullscreenPanelForTest(storage,{Audio:FakeAudio});
+  let renders=0;panel.render=()=>renders++;
+  assert.equal(created.length,0);
+  panel.browserRadioVolume(.3);panel._browserRadioMuted=true;
+  const starting=panel.startBrowserRadio("https://example.invalid/radio");
+  const audio=created[0];
+  assert.equal(audio.played,true);assert.equal(audio.volume,.3);assert.equal(audio.muted,true);
+  assert.equal(panel._browserRadioState,"buffering");
+  audio.onplaying();assert.equal(panel._browserRadioState,"playing");
+  panel.render();assert.equal(created.length,1);
+  panel.browserRadioVolume(.6);assert.equal(audio.volume,.6);
+  const oldPlaying=audio.onplaying;
+  panel.stopBrowserRadio();assert.equal(audio.paused,true);assert.equal(audio.src,"");assert.equal(audio.loaded,true);
+  oldPlaying();audio.finish();await starting;
+  assert.equal(panel._browserRadioState,"idle");assert.equal(panel._browserAudio,null);
+  assert.equal(created.length,1);assert(renders>=3);
+  assert.equal(fullscreenPanelForTest(storage).browserRadioVolume(),.6);
+});
+
+test("Local browser volume is hidden on iPhone, iPad and read-only implementations but HA speaker volume remains available",()=>{
+  class Element {
+    attachShadow(){return this.shadowRoot={innerHTML:"",getElementById:id=>id==="radio-toggle"?{}:null,querySelector:s=>s===".brand-logo"?{addEventListener(){}}:null,querySelectorAll:()=>[]};}
+  }
+  for(const [nav,readOnly,supported] of [
+    [{userAgent:"iPhone Safari"},false,false],
+    [{userAgent:"iPad Chrome"},false,false],
+    [{userAgent:"Macintosh Safari",platform:"MacIntel",maxTouchPoints:5},false,false],
+    [{userAgent:"Macintosh Safari",platform:"MacIntel",maxTouchPoints:0},false,true],
+    [{userAgent:"Android Chrome"},false,true],
+    [{userAgent:"Other"},true,false],
+  ]){
+    class AudioProbe {constructor(){if(readOnly)Object.defineProperty(this,"volume",{get:()=>1,set:()=>{}});else this.volume=1;}}
+    const panel=fullscreenPanelForTest(new Map(),{HTMLElement:Element,window:{},navigator:nav,Audio:AudioProbe});
+    panel._panel={config:{entities:{nowplaying:"sensor.now"}}};
+    panel._radioEnabled=true;panel._radioSpeaker="__top2000_browser__";
+    const hass={user:{id:"test"},states:{"sensor.now":{entity_id:"sensor.now",state:"ok",attributes:{}},"media_player.example":states["media_player.example"]}};
+    panel.hass=hass;
+    assert.equal(panel.browserRadioVolumeSupported(),supported);
+    let html=panel.shadowRoot.innerHTML;
+    assert.equal(html.includes('id="browser-radio-volume"'),supported);
+    assert.equal(html.includes('id="radio-volume-mode"'),supported);
+    assert.equal(html.includes('id="radio-volume-wheel"'),supported);
+    assert.equal(html.includes('id="browser-hardware-volume"'),!supported);
+    assert.match(html,/id="browser-radio-mute"/);
+    panel.radioVolumeMode("buttons");panel.render();
+    html=panel.shadowRoot.innerHTML;
+    assert.equal(html.includes('id="browser-radio-volume-up"'),supported);
+    panel._radioSpeaker="media_player.example";panel.render();
+    html=panel.shadowRoot.innerHTML;
+    assert.match(html,/id="radio-volume-up"/);
+    assert.match(html,/id="radio-volume-wheel"/);
+    assert.doesNotMatch(html,/id="browser-hardware-volume"/);
+  }
+});
+
+test("iOS does not write an ineffective local audio volume and keeps mute available",async()=>{
+  let volumeWrites=0, audio;
+  class IOSAudio {
+    constructor(){audio=this;this.muted=false;}
+    get volume(){return 1;} set volume(value){volumeWrites++;}
+    play(){return Promise.resolve();}
+    pause(){} removeAttribute(){} load(){}
+  }
+  const panel=fullscreenPanelForTest(new Map(),{navigator:{userAgent:"iPhone"},Audio:IOSAudio});
+  panel.render=()=>{};panel.browserRadioVolume(.25);panel._browserRadioMuted=true;
+  await panel.startBrowserRadio("https://example.invalid/radio");
+  assert.equal(volumeWrites,0);assert.equal(audio.muted,true);
+  panel.browserRadioVolume(.75);assert.equal(volumeWrites,0);
+  assert.equal(panel.browserRadioVolume(),.75);
+});
+
+test("browser radio failure is displayed without automatic retries",async()=>{
+  let count=0;
+  class FakeAudio {
+    constructor(){count++;}
+    play(){return Promise.reject(Error("blocked"));}
+    pause(){} removeAttribute(){} load(){}
+  }
+  const panel=fullscreenPanelForTest(new Map(),{Audio:FakeAudio});
+  panel.render=()=>{};
+  await panel.startBrowserRadio("https://example.invalid/radio");
+  assert.match(panel._radioError,/Afspelen mislukt/);
+  assert.equal(panel._browserRadioState,"idle");assert.equal(count,1);
+});
+
+test("recent history works on desktop and fullscreen regardless of upcoming-track preference; spoofed edition is rejected",async()=>{
+  for(const tv of [false,true]){
+    const {panel,dialog,body}=historyDialogTestHarness();
+    panel._tvMode=tv;
+    panel.readLayout=()=>({trackDetails:false});
+    const track={year:2026,position:999,artist:"Recent",title:"Song",inferred:true};
+    panel._hass.callWS=async request=>{
+      assert.equal(request.query,"#999");
+      return {year:2026,tracks:[track]};
+    };
+    await panel.openFullscreenHistory(track,track.year,"sensor.now","#recent",String,true);
+    assert.equal(dialog.open,true);assert.match(body.innerHTML,/Historie/);
+    panel.closeFullscreenHistory();
+    panel._trackHistoryRequests.clear(); // force a fresh lookup to exercise a mismatched edition
+    panel._hass.callWS=async()=>({year:2025,tracks:[track]});
+    await panel.openFullscreenHistory(track,track.year,"sensor.now","#recent",String,true);
+    assert.match(body.textContent,/niet beschikbaar/);
+    panel.closeFullscreenHistory();
+    panel.toggleSpoilers();
+    await panel.openFullscreenHistory(track,track.year,"sensor.now","#recent",String,true);
+    assert.equal(panel._historyDialog,null);
+  }
+});
+
+test("independent history and artist tiles migrate, preserve old columns, and can be individually enabled in fullscreen",()=>{
+  const panel=fullscreenPanelForTest();
+  const [history,artist]=panel.detailTiles();
+  const legacy=panel.validateLayout({order:["music-card","program-card","tracks-card"],columns:{"music-card":2,"program-card":1}}, "desktop");
+  assert.equal(legacy.columns[history],2);assert.equal(legacy.columns[artist],2);
+  assert.equal(legacy.columns["program-card"],1);
+  const moved=panel.validateLayout({...legacy,columns:{...legacy.columns,[history]:0,[artist]:1},hidden:[artist]},"desktop");
+  assert.equal(moved.columns[history],0);assert.equal(moved.columns[artist],1);assert(moved.hidden.includes(artist));assert(!moved.hidden.includes(history));
+  for(const preset of ["standard","queue","artwork","compact"]){
+    const oldOrder=panel.fullscreenPreset(preset).order.filter(id=>!panel.detailTiles().includes(id));
+    const migrated=panel.validateFullscreen({preset,order:oldOrder,hidden:[]});
+    assert(migrated.hidden.includes(history)&&migrated.hidden.includes(artist));
+    assert.deepEqual([...migrated.order].filter(id=>!panel.detailTiles().includes(id)),[...oldOrder]);
+    const enabled=panel.validateFullscreen({...migrated,hidden:[]});
+    assert(!enabled.hidden.includes(history)&&!enabled.hidden.includes(artist));
+    const visible=[...enabled.order];
+    const {placement,rows}=panel.fullscreenPlacement(enabled,visible);
+    const cells=new Set();
+    assert(placement[history]&&placement[artist]);
+    for(const {column:[c1,c2],row:[r1,r2]} of Object.values(placement)){
+      for(let r=r1;r<r2;r++)for(let c=c1;c<c2;c++){
+        const key=r+":"+c;assert(!cells.has(key));cells.add(key);
+      }
+    }
+    assert.equal(cells.size,rows*12);
+  }
+});
+
+test("matching history presentation is opt-in per profile and retains legacy fullscreen settings",()=>{
+  const storage=new Map(),panel=fullscreenPanelForTest(storage);
+  for(const profile of ["desktop","mobile","fullscreen"])assert.equal(panel.readLayout(profile).trackInfoMode,"classic");
+  const classic=panel.validateFullscreen({trackDetails:true,queueStats:false,currentStats:false});
+  assert.equal(classic.trackInfoMode,"classic");
+  const unified=panel.validateFullscreen({...classic,trackInfoMode:"unified"});
+  assert.equal(unified.trackDetails,true);assert.equal(unified.queueStats,false);assert.equal(unified.currentStats,false);
+  storage.set(panel.layoutKey("fullscreen"),JSON.stringify(unified));
+  assert.equal(panel.readLayout("fullscreen").trackInfoMode,"unified");
+  assert.equal(panel.readLayout("desktop").trackInfoMode,"classic");
+  assert.equal(panel.readLayout("mobile").trackInfoMode,"classic");
+  assert.equal(panel.validateLayout({trackInfoMode:"unified"},"desktop").trackInfoMode,"unified");
+  assert.equal(panel.validateFullscreen({...unified,trackInfoMode:"classic"}).trackDetails,true);
+  assert.equal(panel.validateFullscreen({trackInfoMode:"bad"}).trackInfoMode,"classic");
+});
+
+test("Now playing placement defaults to original, is independent of list mode, and preserves intentionally enabled panels",()=>{
+  const storage=new Map(),panel=fullscreenPanelForTest(storage);
+  for(const profile of ["desktop","mobile","fullscreen"]){
+    assert.equal(panel.readLayout(profile).nowPlayingDetailsLayout,"inline");
+    const layout=panel.readLayout(profile);
+    layout.trackInfoMode="unified";
+    panel.setNowPlayingDetailsLayout(layout,"panels");
+    assert.equal(layout.trackInfoMode,"unified");
+    assert(!layout.hidden.some(id=>panel.detailTiles().includes(id)));
+    storage.set(panel.layoutKey(profile),JSON.stringify(layout));
+    assert.equal(panel.readLayout(profile).nowPlayingDetailsLayout,"panels");
+    panel.setNowPlayingDetailsLayout(layout,"inline");
+    storage.set(panel.layoutKey(profile),JSON.stringify(layout));
+    assert.equal(panel.readLayout(profile).nowPlayingDetailsLayout,"inline");
+    assert.equal(panel.readLayout(profile).trackInfoMode,"unified");
+  }
+  assert.equal(panel.validateLayout({trackInfoMode:"classic",nowPlayingDetailsLayout:"panels"}).nowPlayingDetailsLayout,"panels");
+  assert.equal(panel.validateLayout({trackInfoMode:"unified",nowPlayingDetailsLayout:"inline"}).nowPlayingDetailsLayout,"inline");
+  assert.equal(panel.validateFullscreen({order:panel.fullscreenPreset().order,hidden:[]}).nowPlayingDetailsLayout,"inline");
+  // Legacy preferences must not opt in to a new presentation, even if the
+  // previous beta populated tile positions or enabled matching lists.
+  for(const profile of ["desktop","mobile","fullscreen"]){
+    const legacy={trackInfoMode:"unified",order:panel.fullscreenPreset().order,hidden:[],columns:{"music-card":0,"current-history-card":1,"artist-stats-card":2},currentStats:true,trackDetails:true};
+    storage.set(panel.layoutKey(profile),JSON.stringify(legacy));
+    assert.equal(panel.readLayout(profile).nowPlayingDetailsLayout,"inline");
+    assert.equal(panel.readLayout(profile).trackInfoMode,"unified");
+    assert.equal(panel.readLayout(profile).nowPlayingDetailsLayout,"inline");
+    storage.set(panel.layoutKey(profile),JSON.stringify({...legacy,nowPlayingDetailsLayout:"panels"}));
+    assert.equal(panel.readLayout(profile).nowPlayingDetailsLayout,"panels");
+    storage.set(panel.layoutKey(profile),JSON.stringify({...legacy,nowPlayingDetailsLayout:"invalid"}));
+    assert.equal(panel.readLayout(profile).nowPlayingDetailsLayout,"inline");
+  }
+});
+
+test("unified list rows use the same detail presentation and movement in every profile, classic remains unchanged",()=>{
+  const panel=fullscreenPanelForTest(new Map(),{window:{}});
+  const esc=v=>String(v??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll('"',"&quot;");
+  const track={position:10,year:2026,artist:"<test>",title:"Song",previous_position:20,position_change:10};
+  const layout=panel.validateFullscreen({trackInfoMode:"unified",currentStats:false});
+  for(const list of ["upcoming","recent"]){
+    const row=panel.inlineTrackMarkup(track,0,2026,layout,esc,list);
+    assert.match(row,/<details class="track-history"/);assert.match(row,/<summary class="track">/);
+    assert.match(row,/rise.*↑ 10/);assert.match(row,/&lt;test>/);
+  }
+  assert.match(panel.legacyRecentMarkup({...track,inferred:true},0,2026,layout,esc),/recent-history-button.*Volgens ranglijst/);
+  panel._tvMode=true;
+  const upcoming=panel.fullscreenTrackMarkup(track,0,2026,layout,esc);
+  const recent=panel.fullscreenTrackMarkup(track,0,2026,layout,esc,"recent");
+  assert.match(upcoming,/<button[^>]*data-tv-track="0"[^]*↑ 10/);
+  assert.match(recent,/<button[^>]*data-tv-recent="0"[^]*↑ 10/);
+  assert.doesNotMatch(panel.fullscreenTrackMarkup(track,0,2026,panel.fullscreenPreset(),esc),/<button|tv-movement/);
+  assert.match(panel.legacyRecentMarkup(track,0,2026,panel.fullscreenPreset(),esc),/<button/);
+  panel._spoilerEnabled=true;panel._spoilerKey=panel.spoilerKey();
+  assert.doesNotMatch(panel.inlineTrackMarkup(track,0,2026,layout,esc,"recent"),/<details|tv-movement/);
+  assert.doesNotMatch(panel.fullscreenTrackMarkup(track,0,2026,layout,esc,"recent"),/<button|tv-movement/);
+});
+
+test("history lookups are lazy, deduplicated and scoped to user, edition and recording",async()=>{
+  const panel=fullscreenPanelForTest();
+  const track={position:100,artist:"Artist",title:"Song",year:2026};
+  let calls=0,resolve;
+  panel._hass.callWS=()=>{calls++;return new Promise(r=>resolve=r);};
+  const pending=panel.fetchTrackHistory(track,2026,"sensor.now");
+  const duplicate=panel.fetchTrackHistory({...track},2026,"sensor.now");
+  assert.equal(calls,1);
+  const match={...track,history:[{year:2026,position:100}]};
+  resolve({year:2026,tracks:[match]});
+  assert.equal(await pending,match);assert.equal(await duplicate,match);
+  assert.equal(await panel.fetchTrackHistory(track,2026,"sensor.now"),match);assert.equal(calls,1);
+  panel._hass={user:{id:"other"},callWS:async()=>{calls++;return {year:2025,tracks:[match]};}};
+  assert.equal(await panel.fetchTrackHistory(track,2026,"sensor.now"),null);assert.equal(calls,2);
+  panel._hass.callWS=async()=>({year:2026,tracks:[{...match,title:"Different song"}]});
+  assert.equal(await panel.fetchTrackHistory(track,2026,"sensor.now"),null);
+  const official={...match,title:"Song (Official listing)"};
+  panel._hass.callWS=async()=>({year:2026,tracks:[official]});
+  assert.equal(await panel.fetchTrackHistory(track,2026,"sensor.now",true),official);
+  panel._hass.callWS=async()=>({year:2025,tracks:[official]});
+  assert.equal(await panel.fetchTrackHistory(track,2026,"sensor.other",true),null);
+  panel._hass.callWS=async()=>({year:2026,tracks:[{...official,position:101}]});
+  assert.equal(await panel.fetchTrackHistory(track,2026,"sensor.other",true),null);
+});
+
+test("inline open state follows the exact track, not its row index, and history loads only on expansion",async()=>{
+  const panel=fullscreenPanelForTest(new Map(),{window:{top2000TrackHistoryDetail:detail=>'<p>'+detail.title+'</p>'}});
+  const tracks=[{year:2026,position:11,artist:"Artist",title:"New row"},{year:2026,position:12,artist:"Artist",title:"Previously opened"}];
+  const resultRows=tracks.map((t,i)=>{
+    const content={dataset:{ready:"false"},textContent:"",innerHTML:"",querySelector:()=>null};
+    return {open:false,isConnected:true,dataset:{historyList:"recent",historyIndex:String(i),historyKey:panel.trackHistoryKey(t,2026,"recent")},querySelector:()=>content,content};
+  });
+  let calls=0;
+  panel._hass.callWS=async query=>{calls++;return {year:2026,tracks:[tracks.find(t=>"#"+t.position===query.query)]};};
+  const previous=new Map([[resultRows[1].dataset.historyKey,{open:true,all:false}]]);
+  panel.bindInlineTrackHistory({querySelectorAll:()=>resultRows},[],tracks,2026,"sensor.now",String,previous);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(calls,1);assert.equal(resultRows[0].open,false);assert.equal(resultRows[1].open,true);
+  assert.match(resultRows[1].content.innerHTML,/Previously opened/);
+  resultRows[0].open=true;resultRows[0].ontoggle();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(calls,2);assert.match(resultRows[0].content.innerHTML,/New row/);
+});
+
+test("Control Center renders unified fullscreen history for both lists with only now-playing info optional",()=>{
+  const storage=new Map();
+  class Element {
+    attachShadow(){return this.shadowRoot={innerHTML:"",getElementById:id=>id==="radio-toggle"?{}:null,querySelector:s=>s===".brand-logo"?{addEventListener(){}}:null,querySelectorAll:()=>[]};}
+  }
+  const panel=fullscreenPanelForTest(storage,{HTMLElement:Element,window:{}});
+  const track={artist:"Current",title:"Song",list_year:2026,position:30,ranking_active:true,previous_position:77,position_change:47,best_position:30,history:[{year:2026,position:30}],history_years:[2025,2026],next_tracks:[{position:29,artist:"Upcoming",title:"Secret",previous_position:32,position_change:3}],recent_tracks:[{year:2026,position:31,artist:"Recent",title:"Heard",previous_position:35,position_change:4}]};
+  panel._tvMode=true;panel._panel={config:{entities:{nowplaying:"sensor.now"}}};
+  panel.hass={states:{"sensor.now":{entity_id:"sensor.now",state:"ok",attributes:track}}};
+  assert.match(panel.shadowRoot.innerHTML,/data-legacy-recent="0"/);
+  assert.doesNotMatch(panel.shadowRoot.innerHTML,/data-tv-track="0"/);
+  storage.set(panel.layoutKey("fullscreen"),JSON.stringify({trackInfoMode:"unified",currentStats:false}));
+  panel.render();
+  assert.match(panel.shadowRoot.innerHTML,/data-tv-track="0"[^]*↑ 3/);
+  assert.match(panel.shadowRoot.innerHTML,/data-tv-recent="0"[^]*↑ 4/);
+  assert.doesNotMatch(panel.shadowRoot.innerHTML,/data-legacy-recent="0"|id="tv-current-history"|class="tv-current-stats"/);
+  storage.set(panel.layoutKey("fullscreen"),JSON.stringify({trackInfoMode:"unified",currentStats:true}));
+  panel.render();
+  assert.match(panel.shadowRoot.innerHTML,/id="tv-current-history"/);
+  assert.match(panel.shadowRoot.innerHTML,/class="tv-current-stats"[^]*↑ 47/);
+  panel.toggleSpoilers();
+  assert.doesNotMatch(panel.shadowRoot.innerHTML,/data-tv-track="|data-tv-recent="|id="tv-current-history"|Secret/);
+  panel.toggleSpoilers();
+  panel._tvMode=false;
+  storage.set(panel.layoutKey("desktop"),JSON.stringify({trackInfoMode:"unified"}));
+  panel.render();
+  assert.match(panel.shadowRoot.innerHTML,/data-history-list="upcoming"/);
+  assert.match(panel.shadowRoot.innerHTML,/data-history-list="recent"/);
+  assert.match(panel.shadowRoot.innerHTML,/<details id="current-history"[^]*<details id="artist-panel"[^]*<div class="radio-card"/);
+  assert.doesNotMatch(panel.shadowRoot.innerHTML,/<section class="current-history-card"|<section class="artist-stats-card"/);
+  storage.set(panel.layoutKey("desktop"),JSON.stringify({trackInfoMode:"classic"}));
+  panel.render();
+  assert.match(panel.shadowRoot.innerHTML,/<details id="current-history"[^]*<details id="artist-panel"[^]*<div class="radio-card"/);
+  assert.doesNotMatch(panel.shadowRoot.innerHTML,/<section class="current-history-card"|<section class="artist-stats-card"/);
+  assert.match(panel.shadowRoot.innerHTML,/data-legacy-recent="0"/);
+  storage.set(panel.layoutKey("desktop"),JSON.stringify({trackInfoMode:"unified",nowPlayingDetailsLayout:"inline"}));
+  panel.render();
+  assert.match(panel.shadowRoot.innerHTML,/data-history-list="recent"/);
+  assert.match(panel.shadowRoot.innerHTML,/<details id="current-history"[^]*<details id="artist-panel"[^]*<div class="radio-card"/);
+  assert.doesNotMatch(panel.shadowRoot.innerHTML,/<section class="current-history-card"/);
+  storage.set(panel.layoutKey("desktop"),JSON.stringify({trackInfoMode:"classic",nowPlayingDetailsLayout:"panels"}));
+  panel.render();
+  assert.match(panel.shadowRoot.innerHTML,/data-legacy-recent="0"/);
+  assert.match(panel.shadowRoot.innerHTML,/<section class="current-history-card"><details id="current-history"/);
+  panel._tvMode=true;
+  const separate=panel.validateFullscreen({trackInfoMode:"unified",currentStats:true,nowPlayingDetailsLayout:"inline"});
+  panel.setNowPlayingDetailsLayout(separate,"panels");
+  storage.set(panel.layoutKey("fullscreen"),JSON.stringify(separate));
+  panel.render();
+  assert.match(panel.shadowRoot.innerHTML,/<section class="current-history-card"><details id="current-history"/);
+  assert.match(panel.shadowRoot.innerHTML,/<section class="artist-stats-card"><details id="artist-panel"/);
+  assert.doesNotMatch(panel.shadowRoot.innerHTML,/id="tv-current-history"|class="tv-current-stats"/);
+  panel.setNowPlayingDetailsLayout(separate,"inline");
+  storage.set(panel.layoutKey("fullscreen"),JSON.stringify(separate));
+  panel.render();
+  assert.match(panel.shadowRoot.innerHTML,/id="tv-current-history"/);
+  assert.doesNotMatch(panel.shadowRoot.innerHTML,/<section class="current-history-card"|<section class="artist-stats-card"/);
+});
+
+test("Fullscreen independent detail cards remain visible, expand, and refresh after a radio break",()=>{
+  const storage=new Map(),artists=[],loads=[];
+  class Element {
+    attachShadow(){
+      let html="",nodes={};
+      return this.shadowRoot={
+        get innerHTML(){return html;},
+        set innerHTML(value){
+          html=value;nodes={"radio-toggle":{}};
+          for(const id of ["current-history","artist-panel"])if(value.includes('id="'+id+'"'))nodes[id]={open:false,parentElement:{hidden:false,scrollTop:0},querySelector:()=>null};
+          if(value.includes('id="artist-card"'))nodes["artist-card"]={
+            configure(hass,entity,artist){artists.push(artist);this.artist=artist;},
+            ensureLoaded(){loads.push(this.artist);},
+            replaceWith(previous){nodes["artist-card"]=previous;}
+          };
+        },
+        getElementById:id=>nodes[id]||null,
+        querySelector:s=>s===".brand-logo"?{addEventListener(){}}:null,
+        querySelectorAll:()=>[]
+      };
+    }
+  }
+  const panel=fullscreenPanelForTest(storage,{HTMLElement:Element,window:{top2000TrackHistoryDetail:a=>'<p>History '+a.title+'</p>'}});
+  panel._panel={config:{entities:{nowplaying:"sensor.now"}}};
+  const track={artist:"Example artist",title:"Example song",list_year:2026,position:940,ranking_active:true,connected:true,playing_music:true,history:[{year:2026,position:940}]};
+  const hass=attrs=>({user:{id:"test"},states:{"sensor.now":{entity_id:"sensor.now",state:"ok",attributes:attrs}}});
+  panel.hass=hass(track);
+  assert.equal(panel.shadowRoot.getElementById("current-history").open,false);
+  const layout=panel.validateFullscreen({nowPlayingDetailsLayout:"inline"});
+  panel.setNowPlayingDetailsLayout(layout,"panels");
+  storage.set(panel.layoutKey("fullscreen"),JSON.stringify(layout));
+  panel._tvMode=true;panel.render();
+  let html=panel.shadowRoot.innerHTML;
+  assert.match(html,/<section class="current-history-card"><details id="current-history"[^]*History Example song/);
+  assert.match(html,/<section class="artist-stats-card"><details id="artist-panel"/);
+  assert.doesNotMatch(html,/<[^>]*class="tv-current-stats"|id="tv-current-history"/);
+  for(const rule of html.matchAll(/([^{}]+)\{([^{}]+)\}/g)){
+    if(/display\s*:\s*none/.test(rule[2]))assert.doesNotMatch(rule[1],/\.tv-mode\s+#(?:current-history|artist-panel)(?:\s|,|$)/);
+  }
+  assert.equal(panel.shadowRoot.getElementById("current-history").open,true);
+  assert.equal(panel.shadowRoot.getElementById("artist-panel").open,true);
+  assert.equal(loads.at(-1),"Example artist");
+  panel.hass=hass({...track,playing_music:false,metadata_status:"program"});
+  html=panel.shadowRoot.innerHTML;
+  assert.match(html,/<section class="current-history-card"><details id="current-history"[^]*Wachten op het volgende nummer/);
+  assert.doesNotMatch(html,/History Example song/);
+  assert.equal(artists.at(-1),"");
+  panel.hass=hass({...track,title:"Next song",artist:"Next artist",position:939});
+  assert.match(panel.shadowRoot.innerHTML,/History Next song/);
+  assert.equal(loads.at(-1),"Next artist");
+  panel.setNowPlayingDetailsLayout(layout,"inline");
+  storage.set(panel.layoutKey("fullscreen"),JSON.stringify(layout));panel.render();
+  assert.doesNotMatch(panel.shadowRoot.innerHTML,/<section class="current-history-card"|<section class="artist-stats-card"/);
 });
