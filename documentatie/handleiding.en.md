@@ -75,6 +75,8 @@ In the integration options, configure an optional Home button using a local dash
 
 You can edit the layout directly in fullscreen with a live preview. Optional track statistics, rank changes and clickable track history can be enabled separately under Edit → Fullscreen; these are off by default and hidden in spoiler-free mode.
 
+**Optional flexible tile sizes.** Open the fullscreen editor and choose Layout → Tile sizes → Flexible tiles. Select a tile and set width and height independently, or let sizing fit automatically based on tile type and selected information. The original layout is the default and can always be selected again. Sizes are saved for the fullscreen profile and included in export/import. Many large tiles may require scrolling; on narrow screens tiles stack.
+
 Fullscreen fills the local monitor or TV screen; it does not cast or stream the dashboard to another device.
 
 ### 5. Create your own dashboard (optional)

@@ -937,6 +937,44 @@ test("all fullscreen presets allocate non-overlapping cells and long playlist sp
     }
   }
 });
+test("Flexible fullscreen tile sizes are opt-in, validated, non-overlapping and preserve manual dimensions",()=>{
+  const panel=fullscreenPanelForTest(),segments=panel.fullscreenSegments(true);
+  const old=panel.validateFullscreen({preset:"queue",order:panel.fullscreenPreset("queue").order});
+  assert.equal(old.sizeMode,"original");
+  assert.deepEqual(Object.keys(old.tileSizes),[]);
+  const normalized=panel.validateFullscreen({sizeMode:"flexible",tileSizes:{
+    "music-card":{width:"6",height:"1"},"artist-stats-card":{width:"12",height:"3"},
+    "current-history-card":{width:"wrong",height:"2"},"bad":{width:"6",height:"1"},
+    "tracks-card":{width:"99",height:"2"},"monitor-card":{width:"auto",height:"auto"}
+  }});
+  assert.equal(normalized.tileSizes["music-card"].height,"1");
+  assert.equal(normalized.tileSizes["current-history-card"].width,"auto");
+  assert.equal(normalized.tileSizes["tracks-card"].width,"auto");
+  assert(!Object.hasOwn(normalized.tileSizes,"bad"));assert(!Object.hasOwn(normalized.tileSizes,"monitor-card"));
+  for(let mask=0;mask<(1<<(segments.length-1));mask++){
+    const visible=[segments[0],...segments.slice(1).filter((_,i)=>mask&(1<<i))];
+    for(const preset of ["standard","queue","artwork","compact"]){
+      const base=panel.fullscreenPreset(preset);
+      const layout=panel.validateFullscreen({...base,sizeMode:"flexible",tileSizes:normalized.tileSizes,monitorMode:"tile"});
+      const {placement,rows}=panel.fullscreenPlacement(layout,visible);
+      const cells=new Set();assert.equal(Object.keys(placement).length,visible.length);
+      for(const [id,p] of Object.entries(placement)){
+        assert(p.column[0]>=1&&p.column[1]<=13&&p.column[1]>p.column[0]&&p.row[0]>=1&&p.row[1]<=rows+1);
+        const size=layout.tileSizes[id];
+        if(size?.width&&size.width!=="auto")assert.equal(p.column[1]-p.column[0],Number(size.width));
+        if(size?.height&&size.height!=="auto")assert.equal(p.row[1]-p.row[0],Number(size.height));
+        for(let r=p.row[0];r<p.row[1];r++)for(let c=p.column[0];c<p.column[1];c++){
+          const key=r+":"+c;assert(!cells.has(key));cells.add(key);
+        }
+      }
+    }
+  }
+  const flex=panel.validateFullscreen({...panel.fullscreenPreset(),sizeMode:"flexible",tileSizes:{},recentCount:12});
+  assert.equal(panel.fullscreenTileSize(flex,"recent-panel",5).height,3);
+  assert.equal(panel.fullscreenTileSize({...flex,recentCount:3},"recent-panel",5).height,1);
+  assert.deepEqual(panel.fullscreenPlacement({...old,sizeMode:"original",tileSizes:normalized.tileSizes},["music-card","tracks-card"]),panel.fullscreenPlacement(old,["music-card","tracks-card"]));
+});
+
 test("automatic fullscreen count fits whole rows and responds to a taller viewport",()=>{
   const panel=fullscreenPanelForTest(new Map(),{getComputedStyle:()=>({paddingBottom:"10",marginTop:"5"})});
   panel._tvMode=true;panel.readLayout=()=>({nextCount:"auto"});
@@ -1178,6 +1216,18 @@ test("live fullscreen editor previews without saving, restores on cancel, and sa
   let programme=field("Formaat radioprogramma");assert.equal(programme.value,"normal");programme.value="compact";programme.onchange();
   assert.equal(renders.at(-1).programSize,"compact");
   tab("layout").onclick();
+  const mode=field("Formaatmodus");assert.equal(mode.value,"original");
+  assert.equal(field("Breedte"),null);
+  mode.value="flexible";mode.onchange();
+  assert.equal(renders.at(-1).sizeMode,"flexible");
+  const width=field("Breedte"),height=field("Hoogte");
+  width.value="6";width.onchange();height.value="1";height.onchange();
+  assert.equal(renders.at(-1).tileSizes["music-card"].width,"6");
+  assert.equal(renders.at(-1).tileSizes["music-card"].height,"1");
+  const tile=field("Tegel");tile.value="program-card";tile.onchange();
+  field("Hoogte").value="3";field("Hoogte").onchange();
+  assert.equal(renders.at(-1).tileSizes["program-card"].height,"3");
+  assert.equal(storage.get(panel.layoutKey("fullscreen")),original);
   const row=editor.find(e=>e.dataset?.layoutId==="program-card");
   row.find(e=>e.attrs?.["aria-label"]==="Omhoog").onclick();
   assert.equal(renders.at(-1).order[1],"program-card");
@@ -1190,6 +1240,7 @@ test("live fullscreen editor previews without saving, restores on cancel, and sa
   assert.equal(storage.get(panel.layoutKey("fullscreen")),original);
   click("Annuleren");
   assert.equal(panel.readLayout().cover,"normal");
+  assert.equal(panel.readLayout().sizeMode,"original");
   assert.equal(panel.readLayout().programSize,"normal");
   assert.equal(panel._tvMode,true);
   assert.equal(panel._layoutEditing,false);
@@ -1197,12 +1248,16 @@ test("live fullscreen editor previews without saving, restores on cancel, and sa
   const preset=field("Indeling");preset.value="queue";preset.onchange();
   assert.equal(renders.at(-1).preset,"queue");
   programme=field("Formaat radioprogramma");programme.value="compact";programme.onchange();
+  field("Formaatmodus").value="flexible";field("Formaatmodus").onchange();
+  field("Breedte").value="8";field("Breedte").onchange();
   click("Opslaan");
+  assert.equal(panel.readLayout().sizeMode,"flexible");
+  assert.equal(panel.readLayout().tileSizes["music-card"].width,"8");
   assert.equal(panel.readLayout().programSize,"compact");
   assert.equal(panel.readLayout().preset,"queue");
   assert.equal(storage.get(panel.layoutKey("desktop")),desktop);
   panel.editLayout(root);
-  click("Standaard herstellen");assert.equal(panel.readLayout().preset,"standard");assert.equal(panel.readLayout().programSize,"normal");
+  click("Standaard herstellen");assert.equal(panel.readLayout().preset,"standard");assert.equal(panel.readLayout().sizeMode,"original");assert.equal(Object.keys(panel.readLayout().tileSizes).length,0);assert.equal(panel.readLayout().programSize,"normal");
   panel.dismissFullscreenEditor(false);
   assert.equal(panel.readLayout().preset,"queue");
 });

@@ -1,3 +1,10 @@
+## 2.2.0-beta.10 – Flexible fullscreen tile sizing
+
+- Fullscreen: optional flexible tile sizing under Layout → Tile sizes. Choose 25%, 33%, 50%, 67% or 100% width and compact, normal or tall height for each tile.
+- Automatic sizing allocates space based on tile type and selected information; manual sizes are placed in a non-overlapping grid.
+- Changes appear in the live preview. Save, Cancel, Restore defaults and export/import support the new preferences.
+- Existing fullscreen layouts remain unchanged by default. Many large tiles may require scrolling; on narrow screens tiles stack.
+
 ## 2.2.0-beta.9 – Separate fullscreen panels
 
 - Fixed: separate Track information & history and Artist statistics panels are no longer hidden by fullscreen styles.

@@ -75,6 +75,8 @@ Stel via de integratieopties een optionele Home-knop in met een lokaal dashboard
 
 Je kunt de indeling rechtstreeks in fullscreen bewerken met een live voorbeeld. Optionele nummerstatistieken, stijgers en dalers en klikbare nummerhistorie zijn afzonderlijk beschikbaar via Bewerken → Fullscreen; standaard staan ze uit en spoilervrij verbergt ze.
 
+**Optioneel: flexibele tegelformaten.** Open de fullscreen-editor en kies Indeling → Tegelformaat → Flexibele tegels. Selecteer een tegel en kies de breedte en hoogte afzonderlijk, of laat ze automatisch passend bepalen aan de hand van het tegeltype en de gekozen informatie. De bestaande indeling is standaard; je kunt er altijd naar terugschakelen. De formaten worden per fullscreenprofiel bewaard, ook bij export/import. Veel grote tegels kunnen scrollen vereisen; op smalle schermen staan tegels onder elkaar.
+
 De fullscreenmodus is een schermvullende weergave voor een monitor of tv; deze functie cast of streamt het dashboard niet naar een ander apparaat.
 
 ### 5. Maak je eigen dashboard (optioneel)

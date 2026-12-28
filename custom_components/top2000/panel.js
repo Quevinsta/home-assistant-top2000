@@ -464,7 +464,7 @@ class Top2000Panel extends HTMLElement {
     return ["music-card","countdown-card","program-card","tracks-card","recent-panel","progress-card","companion-card",...this.detailTiles(),...(includeMonitor?["monitor-card"]:[])];
   }
   fullscreenPreset(preset="standard") {
-    const defaults={preset:"standard",cover:"large",coverStyle:"standard",font:"auto",programSize:"normal",monitorMode:"status",header:true,nextCount:5,recentCount:3,currentStats:false,queueStats:false,trackDetails:false,trackInfoMode:"classic",nowPlayingDetailsLayout:"inline",nextHero:"off",heroCover:"normal",factsMode:"off",liveStats:"off",hidden:["recent-panel","companion-card",...this.detailTiles()]};
+    const defaults={sizeMode:"original",tileSizes:{},preset:"standard",cover:"large",coverStyle:"standard",font:"auto",programSize:"normal",monitorMode:"status",header:true,nextCount:5,recentCount:3,currentStats:false,queueStats:false,trackDetails:false,trackInfoMode:"classic",nowPlayingDetailsLayout:"inline",nextHero:"off",heroCover:"normal",factsMode:"off",liveStats:"off",hidden:["recent-panel","companion-card",...this.detailTiles()]};
     const variants={
       standard:{},
       queue:{nextCount:"auto",cover:"large"},
@@ -479,6 +479,68 @@ class Top2000Panel extends HTMLElement {
         ?["music-card","program-card","tracks-card","recent-panel","progress-card","countdown-card","companion-card",...this.detailTiles()]
         :this.fullscreenSegments();
     return {...defaults,...variants[selected],preset:selected,order,customOrder:false};
+  }
+  validateFullscreenSizes(value) {
+    const sizes={};
+    if(!value||typeof value!=="object"||Array.isArray(value))return sizes;
+    for(const id of this.fullscreenSegments(true)){
+      const size=Object.hasOwn(value,id)?value[id]:null;
+      if(!size||typeof size!=="object"||Array.isArray(size))continue;
+      const width=["3","4","6","8","12"].includes(size.width)?size.width:"auto";
+      const height=["1","2","3"].includes(size.height)?size.height:"auto";
+      if(width!=="auto"||height!=="auto")sizes[id]={width,height};
+    }
+    return sizes;
+  }
+  fullscreenTileSize(layout,id,count) {
+    // Relative sizes, not pixel dimensions: the same choices scale with the
+    // display. Information-heavy cards get more space in automatic mode.
+    const suggested={
+      "music-card":[6,layout.factsMode==="expanded"?3:2],
+      "tracks-card":[4,layout.nextCount==="auto"||layout.nextCount>6||layout.nextHero==="on"?3:2],
+      "recent-panel":[4,layout.recentCount>5?3:layout.recentCount<=3?1:2],
+      "current-history-card":[6,2],"artist-stats-card":[6,2],
+      "companion-card":[4,2],"program-card":[3,layout.programSize==="compact"?1:2],
+      "progress-card":[3,layout.liveStats==="expanded"?2:1],
+      "countdown-card":[3,1],"monitor-card":[4,1]
+    };
+    const [width,height]=suggested[id]||[4,1],size=layout.tileSizes?.[id]||{};
+    const autoWidth=count===1?12:count===2?6:width;
+    return {width:["3","4","6","8","12"].includes(size.width)?Number(size.width):autoWidth,
+      height:["1","2","3"].includes(size.height)?Number(size.height):height};
+  }
+  flexibleFullscreenPlacement(layout,visible) {
+    const placement={},occupied=[],ordered=[...new Set([...layout.order,...visible])].filter(id=>visible.includes(id));
+    // Pack in reading order in a 12-column grid. A manual size is never
+    // reduced to fit beside another tile; advance to the next free position.
+    let cursor=0,lastRow=0;
+    for(const id of ordered){
+      const {width,height}=this.fullscreenTileSize(layout,id,ordered.length);
+      let row,col;
+      for(let pos=cursor;;pos++){
+        row=Math.floor(pos/12);col=pos%12;
+        if(col+width>12)continue;
+        let free=true;
+        for(let y=row;y<row+height&&free;y++)for(let x=col;x<col+width;x++)if(occupied[y]?.[x]){free=false;break;}
+        if(free){cursor=pos+1;break;}
+      }
+      for(let y=row;y<row+height;y++){occupied[y]??=Array(12).fill(false);for(let x=col;x<col+width;x++)occupied[y][x]=true;}
+      placement[id]={column:[col+1,col+width+1],row:[row+1,row+height+1]};
+      lastRow=Math.max(lastRow,row+height);
+    }
+    // Expand only automatic widths into empty cells on their right. Manual
+    // widths remain exact, and no existing tile can be covered.
+    for(const id of ordered){
+      const pos=placement[id],size=layout.tileSizes?.[id];
+      if(["3","4","6","8","12"].includes(size?.width))continue;
+      let end=pos.column[1]-1;
+      while(end<12&&Array.from({length:pos.row[1]-pos.row[0]},(_,i)=>pos.row[0]-1+i).every(y=>!occupied[y]?.[end])){
+        for(let y=pos.row[0]-1;y<pos.row[1]-1;y++)occupied[y][end]=true;
+        end++;
+      }
+      pos.column[1]=end+1;
+    }
+    return {placement,rows:Math.max(1,lastRow)};
   }
   validateFullscreen(saved) {
     if(!saved||typeof saved!=="object"||Array.isArray(saved))throw new Error("Invalid fullscreen layout");
@@ -498,7 +560,7 @@ class Top2000Panel extends HTMLElement {
     const hidden=Array.isArray(saved.hidden)?[...new Set(saved.hidden.filter(id=>id!=="music-card"&&this.fullscreenSegments().includes(id)))]:[...defaults.hidden];
     if(!hadCompanion&&!hidden.includes("companion-card"))hidden.push("companion-card");
     for(const id of this.detailTiles())if(!hadDetails.includes(id)&&!hidden.includes(id))hidden.push(id);
-    return {...defaults,monitorMode,order,customOrder:order.some((id,i)=>id!==defaults.order[i]),
+    return {...defaults,sizeMode:saved.sizeMode==="flexible"?"flexible":"original",tileSizes:this.validateFullscreenSizes(saved.tileSizes),monitorMode,order,customOrder:order.some((id,i)=>id!==defaults.order[i]),
       cover:["normal","large","xl"].includes(saved.cover)?saved.cover:defaults.cover,
       coverStyle:saved.coverStyle==="vinyl"?"vinyl":"standard",
       font:["auto","normal","large"].includes(saved.font)?saved.font:defaults.font,
@@ -557,6 +619,7 @@ class Top2000Panel extends HTMLElement {
     return layout;
   }
   fullscreenPlacement(layout, visible) {
+    if(layout.sizeMode==="flexible")return this.flexibleFullscreenPlacement(layout,visible);
     const placement={};
     const placeLower=(lower,width)=>{
       // Only expand to a third row when Companion would otherwise squeeze
@@ -604,6 +667,9 @@ class Top2000Panel extends HTMLElement {
     const visible=this.fullscreenSegments(layout.monitorMode==="tile").filter(id=>{const node=root.querySelector("."+id);return node&&!node.hidden;});
     const {placement,rows}=this.fullscreenPlacement(layout,visible);
     grid.dataset.tvRows=String(rows);
+    main.dataset.tvSizeMode=layout.sizeMode;
+    if(layout.sizeMode==="flexible")grid.style.gridTemplateRows="repeat("+rows+",minmax(76px,1fr))";
+    else grid.style.gridTemplateRows="";
     for(const [id,pos] of Object.entries(placement)){
       const node=root.querySelector("."+id);
       node.style.gridColumn=pos.column.join(" / ");node.style.gridRow=pos.row.join(" / ");
@@ -988,7 +1054,7 @@ class Top2000Panel extends HTMLElement {
     const spoilerToggle=root.getElementById("spoiler-toggle");if(spoilerToggle)spoilerToggle.disabled=true;
     const monitorToggle=root.getElementById("monitor-toggle");if(monitorToggle)monitorToggle.disabled=true;
     const livePreview=!!this._tvMode;
-    let activeCategory="layout";
+    let activeCategory="layout", selectedSizeTile="music-card";
     let profile=livePreview?"fullscreen":this.screenProfile(), draft=this.readLayout(profile);const drafts=new Map([[profile,draft]]);const labels=new Map(this.layoutSegments());
     const editor=document.createElement("section");
     editor.className="layout-editor";
@@ -1037,11 +1103,11 @@ class Top2000Panel extends HTMLElement {
         parent.append(block);return block;
       };
       const fields=parent=>{const el=document.createElement("div");el.className="fullscreen-fields";parent.append(el);return el;};
-      const select=(parent,key,label,options,change=value=>{draft[key]=value;})=>{
+      const select=(parent,key,label,options,change=value=>{draft[key]=value;},selected=draft[key])=>{
         const wrapper=document.createElement("label");wrapper.textContent=label;
         const field=document.createElement("select");field.className="profile-picker";field.setAttribute("aria-label",label);field.dataset.setting=key;
         for(const [value,name] of options){const option=document.createElement("option");option.value=String(value);option.textContent=name;field.append(option);}
-        field.value=String(draft[key]);field.onchange=()=>{change(field.value);preview();};wrapper.append(field);parent.append(wrapper);return wrapper;
+        field.value=String(selected);field.onchange=()=>{change(field.value);preview();};wrapper.append(field);parent.append(wrapper);return wrapper;
       };
       const checkbox=(parent,name,checked,change)=>{
         const label=document.createElement("label"),check=document.createElement("input");check.type="checkbox";check.checked=checked;
@@ -1094,9 +1160,36 @@ class Top2000Panel extends HTMLElement {
         if(profile==="fullscreen")Object.assign(draft,this.validateFullscreen(draft));
         draw();
       });
-      const tileHint=profile==="fullscreen"?(draft.preset==="queue"?this.layoutText("De laatste zichtbare tegel krijgt de hoge rechterkolom. Zet Volgende nummers onderaan voor de lange speellijst.","The last visible tile occupies the tall right column. Place Next tracks last for the long playlist."):this.layoutText("De eerste tegel krijgt de grote bovenste plek. Vink tegels aan en wijzig de volgorde met de pijlen.","The first tile occupies the large top slot. Select tiles and use the arrows to reorder.")):profile==="desktop"?this.layoutText("Vink aan wat je wilt zien. Kies per tegel een kolom en gebruik de pijlen om de volgorde te wijzigen.","Select what to show. Choose a column and use the arrows to reorder."):this.layoutText("Vink aan wat je wilt zien en gebruik de pijlen om tegels te verplaatsen.","Select what to show and use the arrows to reorder.");
+      const tileHint=profile==="fullscreen"?(draft.sizeMode==="flexible"?this.layoutText("Vink tegels aan en wijzig de volgorde met de pijlen. Pas het formaat hieronder per tegel aan.","Select tiles and use arrows to reorder. Adjust each tile size below."):draft.preset==="queue"?this.layoutText("De laatste zichtbare tegel krijgt de hoge rechterkolom. Zet Volgende nummers onderaan voor de lange speellijst.","The last visible tile occupies the tall right column. Place Next tracks last for the long playlist."):this.layoutText("De eerste tegel krijgt de grote bovenste plek. Vink tegels aan en wijzig de volgorde met de pijlen.","The first tile occupies the large top slot. Select tiles and use the arrows to reorder.")):profile==="desktop"?this.layoutText("Vink aan wat je wilt zien. Kies per tegel een kolom en gebruik de pijlen om de volgorde te wijzigen.","Select what to show. Choose a column and use the arrows to reorder."):this.layoutText("Vink aan wat je wilt zien en gebruik de pijlen om tegels te verplaatsen.","Select what to show and use the arrows to reorder.");
       const tileGroup=group(layoutPage,this.layoutText("Tegels tonen en verplaatsen","Show and arrange tiles"),tileHint);
       const rows=document.createElement("div");rows.className="layout-rows";tileGroup.append(rows);
+      if(profile==="fullscreen"){
+        const sizing=group(layoutPage,this.layoutText("Tegelformaat","Tile sizes"));
+        select(fields(sizing),"sizeMode",this.layoutText("Formaatmodus","Sizing mode"),[
+          ["original",this.layoutText("Bestaande indeling","Original layout")],
+          ["flexible",this.layoutText("Flexibele tegels","Flexible tiles")]
+        ],value=>{draft.sizeMode=value;draw();});
+        if(draft.sizeMode==="flexible"){
+          const eligible=draft.order.filter(id=>(draft.nowPlayingDetailsLayout==="panels"||!this.detailTiles().includes(id))&&(id!=="monitor-card"||draft.monitorMode==="tile"));
+          if(!eligible.includes(selectedSizeTile))selectedSizeTile=eligible[0]||"music-card";
+          select(fields(sizing),"sizingTile",this.layoutText("Tegel","Tile"),eligible.map(id=>[id,labels.get(id)]),value=>{selectedSizeTile=value;draw();},selectedSizeTile);
+          const sizes=fields(sizing),size=draft.tileSizes[selectedSizeTile]||{width:"auto",height:"auto"};
+          const updateSize=(dimension,value)=>{
+            const next={...(draft.tileSizes[selectedSizeTile]||{width:"auto",height:"auto"}),[dimension]:value};
+            draft.tileSizes={...draft.tileSizes,[selectedSizeTile]:next};
+            draft.tileSizes=this.validateFullscreenSizes(draft.tileSizes);
+          };
+          select(sizes,"tileWidth",this.layoutText("Breedte","Width"),[
+            ["auto",this.layoutText("Automatisch passend","Fit automatically")],
+            ["3","25%"],["4","33%"],["6","50%"],["8","67%"],["12","100%"]
+          ],value=>updateSize("width",value),size.width);
+          select(sizes,"tileHeight",this.layoutText("Hoogte","Height"),[
+            ["auto",this.layoutText("Automatisch passend","Fit automatically")],
+            ["1",this.layoutText("Compact","Compact")],["2",this.layoutText("Normaal","Normal")],["3",this.layoutText("Hoog","Tall")]
+          ],value=>updateSize("height",value),size.height);
+          const hint=document.createElement("p");hint.className="layout-hint";hint.textContent=this.layoutText("Automatisch verdeelt de ruimte naar tegeltype en gekozen informatie. Op een smal scherm staan de tegels onder elkaar; bij veel grote tegels kan scrollen nodig zijn.","Automatic distributes space by tile type and selected information. On narrow screens tiles stack; many large tiles may require scrolling.");sizing.append(hint);
+        }
+      }
 
       const desktop=profile==="desktop";
       const groupOf=id=>desktop?(draft.columns[id]??3):0;
@@ -1403,6 +1496,7 @@ section{padding:14px;border-radius:16px}.eyebrow{margin-bottom:10px}.music{min-h
 .tv-mode[data-tv-preset=artwork] .grid[data-tv-rows="2"]{grid-template-rows:minmax(0,2fr) minmax(0,1fr)}
 .tv-mode .grid[data-tv-rows="3"]{grid-template-rows:minmax(0,1.05fr) repeat(2,minmax(0,1fr))}
 .tv-mode .grid[data-tv-rows="4"]{grid-template-rows:repeat(4,minmax(0,1fr))}
+.tv-mode[data-tv-size-mode=flexible] .grid{overflow:auto;align-content:stretch;overscroll-behavior:contain}
 .current-history-card,.artist-stats-card{min-width:0;overflow-wrap:anywhere}.current-history-card details,.artist-stats-card details{margin:0}.current-history-card summary,.artist-stats-card summary{cursor:pointer}.track-history-content:empty{display:none}.recent-history-button{width:100%;text-align:left;background:transparent;color:inherit;border:0;border-bottom:1px solid #ffffff16;border-radius:0;padding:8px 0}.recent-history-button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .tv-mode .grid>section{min-height:0;min-width:0;overflow:auto;padding:var(--tv-pad);border-radius:clamp(8px,1.5vmin,18px)}
 .tv-mode .current-history-card summary,.tv-mode .artist-stats-card summary{font-weight:700;overflow-wrap:anywhere}.tv-mode .current-history-card>details,.tv-mode .artist-stats-card>details{display:block}.tv-mode .current-history-card,.tv-mode .artist-stats-card{overscroll-behavior:contain}
@@ -1572,6 +1666,7 @@ main.compact-layout:not(.tv-mode) .program-card.program-compact{padding:10px}
     const musicTextScroll=musicTextKey&&this._musicTextKey===musicTextKey?(root.querySelector?.(".music .copy")?.scrollTop||0):0;
     this._musicTextKey=musicTextKey;
     const previousQueueScroll=this._tvMode?(root.querySelector?.(".tracks-card")?.scrollTop||0):0;
+    const previousFlexibleScroll=this._tvMode&&layout.sizeMode==="flexible"?(root.querySelector?.(".grid")?.scrollTop||0):0;
     const preserved=[this._fullscreenEditor,this._historyDialog?.open?this._historyDialog:null,this._monitorDialog?.open?this._monitorDialog:null].filter(Boolean);
     if(preserved.length){
       // Keep the modal connected (focus, scroll, chosen year and pending request)
@@ -1587,7 +1682,7 @@ main.compact-layout:not(.tv-mode) .program-card.program-compact{padding:10px}
     const home=root.querySelector("a.home-link");
     if(home)home.onclick=event=>this.navigateFullscreenHome(event,homePath);
     if(locked){const countdown=root.querySelector(".countdown-card");if(countdown)countdown.hidden=true;}
-    if(this._tvMode){this.placeFullscreen(root,layout);const queue=root.querySelector(".tracks-card");if(queue&&layout.nextCount!=="auto")queue.scrollTop=previousQueueScroll;const copy=root.querySelector(".music .copy");if(copy)copy.scrollTop=musicTextScroll;}else this._tvObserver?.disconnect();
+    if(this._tvMode){this.placeFullscreen(root,layout);const flexibleGrid=root.querySelector(".grid");if(flexibleGrid&&layout.sizeMode==="flexible")flexibleGrid.scrollTop=previousFlexibleScroll;const queue=root.querySelector(".tracks-card");if(queue&&layout.nextCount!=="auto")queue.scrollTop=previousQueueScroll;const copy=root.querySelector(".music .copy");if(copy)copy.scrollTop=musicTextScroll;}else this._tvObserver?.disconnect();
     this.bindInlineTrackHistory(root,upcoming,this._recentTracks,a.list_year,ids.nowplaying,esc,opened);
     const historyDetail=root.getElementById("current-history");
     if(historyDetail){historyDetail.open=historyOpen;const nested=historyDetail.querySelector?.("details.history-all");if(nested)nested.open=currentAll;if(historyDetail.parentElement)historyDetail.parentElement.scrollTop=historyScroll;}

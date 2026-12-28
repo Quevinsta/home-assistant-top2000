@@ -1,17 +1,17 @@
-# v2.2.0-beta.9
+# v2.2.0-beta.10
 
-**Losse panelen in fullscreen**
+**Flexibele tegelformaten in fullscreen**
 
 ## Nederlands
 
-- Correctie: losse panelen Nummerinformatie & historie en Artiestenstatistieken worden niet meer verborgen door fullscreen-stijlen.
-- Beide panelen openen bij activeren of bij het openen van fullscreen, ook in het live voorbeeld van de dashboardeditor.
-- Tijdens radioprogramma's, nieuws en reclame zonder actief nummer wordt een duidelijke wachtmelding weergegeven; bij het volgende nummer worden de details opnieuw bijgewerkt.
-- De originele weergave blijft standaard en bestaande gekozen indelingen blijven behouden.
+- Fullscreen: optionele flexibele tegelformaten via Indeling → Tegelformaat. Kies per tegel een breedte van 25%, 33%, 50%, 67% of 100%, en een compacte, normale of hoge tegel.
+- Automatisch passend verdeelt de ruimte naar tegeltype en gekozen informatie; handmatige formaten worden in een raster zonder overlap geplaatst.
+- Het live voorbeeld toont wijzigingen direct. Opslaan, annuleren, standaard herstellen en export/import ondersteunen de nieuwe voorkeuren.
+- Bestaande fullscreen-indelingen blijven standaard ongewijzigd. Veel grote tegels kunnen scrollen vereisen; op smalle schermen staan de tegels onder elkaar.
 
 ## English
 
-- Fixed: separate Track information & history and Artist statistics panels are no longer hidden by fullscreen styles.
-- Both panels expand when enabled or when entering fullscreen, including the live layout editor preview.
-- During programmes, news and advertisements without an active track, a clear waiting message is shown; details update when the next track starts.
-- Original display remains the default and existing layout preferences are preserved.
+- Fullscreen: optional flexible tile sizing under Layout → Tile sizes. Choose 25%, 33%, 50%, 67% or 100% width and compact, normal or tall height for each tile.
+- Automatic sizing allocates space based on tile type and selected information; manual sizes are placed in a non-overlapping grid.
+- Changes appear in the live preview. Save, Cancel, Restore defaults and export/import support the new preferences.
+- Existing fullscreen layouts remain unchanged by default. Many large tiles may require scrolling; on narrow screens tiles stack.
