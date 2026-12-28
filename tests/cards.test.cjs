@@ -2187,7 +2187,20 @@ test("Now playing placement defaults to original, is independent of list mode, a
   }
   assert.equal(panel.validateLayout({trackInfoMode:"classic",nowPlayingDetailsLayout:"panels"}).nowPlayingDetailsLayout,"panels");
   assert.equal(panel.validateLayout({trackInfoMode:"unified",nowPlayingDetailsLayout:"inline"}).nowPlayingDetailsLayout,"inline");
-  assert.equal(panel.validateFullscreen({order:panel.fullscreenPreset().order,hidden:[]}).nowPlayingDetailsLayout,"panels");
+  assert.equal(panel.validateFullscreen({order:panel.fullscreenPreset().order,hidden:[]}).nowPlayingDetailsLayout,"inline");
+  // Legacy preferences must not opt in to a new presentation, even if the
+  // previous beta populated tile positions or enabled matching lists.
+  for(const profile of ["desktop","mobile","fullscreen"]){
+    const legacy={trackInfoMode:"unified",order:panel.fullscreenPreset().order,hidden:[],columns:{"music-card":0,"current-history-card":1,"artist-stats-card":2},currentStats:true,trackDetails:true};
+    storage.set(panel.layoutKey(profile),JSON.stringify(legacy));
+    assert.equal(panel.readLayout(profile).nowPlayingDetailsLayout,"inline");
+    assert.equal(panel.readLayout(profile).trackInfoMode,"unified");
+    assert.equal(panel.readLayout(profile).nowPlayingDetailsLayout,"inline");
+    storage.set(panel.layoutKey(profile),JSON.stringify({...legacy,nowPlayingDetailsLayout:"panels"}));
+    assert.equal(panel.readLayout(profile).nowPlayingDetailsLayout,"panels");
+    storage.set(panel.layoutKey(profile),JSON.stringify({...legacy,nowPlayingDetailsLayout:"invalid"}));
+    assert.equal(panel.readLayout(profile).nowPlayingDetailsLayout,"inline");
+  }
 });
 
 test("unified list rows use the same detail presentation and movement in every profile, classic remains unchanged",()=>{
@@ -2285,7 +2298,8 @@ test("Control Center renders unified fullscreen history for both lists with only
   panel.render();
   assert.match(panel.shadowRoot.innerHTML,/data-history-list="upcoming"/);
   assert.match(panel.shadowRoot.innerHTML,/data-history-list="recent"/);
-  assert.match(panel.shadowRoot.innerHTML,/<section class="current-history-card"><details id="current-history"/);
+  assert.match(panel.shadowRoot.innerHTML,/<details id="current-history"[^]*<details id="artist-panel"[^]*<div class="radio-card"/);
+  assert.doesNotMatch(panel.shadowRoot.innerHTML,/<section class="current-history-card"|<section class="artist-stats-card"/);
   storage.set(panel.layoutKey("desktop"),JSON.stringify({trackInfoMode:"classic"}));
   panel.render();
   assert.match(panel.shadowRoot.innerHTML,/<details id="current-history"[^]*<details id="artist-panel"[^]*<div class="radio-card"/);

@@ -368,14 +368,10 @@ class Top2000Panel extends HTMLElement {
       !fullscreen&&Array.isArray(saved.hidden)&&saved.hidden.includes("monitor-card")?"hidden":"status";
   }
   detailTiles(){return ["current-history-card","artist-stats-card"];}
-  nowPlayingDetailsLayout(saved,fullscreen=false){
-    if(["inline","panels"].includes(saved.nowPlayingDetailsLayout))return saved.nowPlayingDetailsLayout;
-    // Keep layouts that previously opted into visible independent tiles.
-    const visibleFullscreen=fullscreen&&Array.isArray(saved.order)&&Array.isArray(saved.hidden)
-      &&this.detailTiles().some(id=>saved.order.includes(id)&&!saved.hidden.includes(id));
-    const relocatedDesktop=!fullscreen&&saved.columns&&this.detailTiles().some(id=>
-      Object.hasOwn(saved.columns,id)&&saved.columns[id]!==saved.columns["music-card"]);
-    return visibleFullscreen||relocatedDesktop||(!fullscreen&&saved.trackInfoMode==="unified")?"panels":"inline";
+  nowPlayingDetailsLayout(saved){
+    // Separate panels are strictly opt-in: older saved ordering, visibility
+    // and list preferences must never select the new presentation.
+    return saved.nowPlayingDetailsLayout==="panels"?"panels":"inline";
   }
   setNowPlayingDetailsLayout(draft,value){
     if(!["inline","panels"].includes(value))return;
@@ -426,7 +422,7 @@ class Top2000Panel extends HTMLElement {
       font:["auto","normal","large"].includes(saved.font)?saved.font:defaults.font,
       programSize:saved.programSize==="compact"?"compact":"normal",
       nextHero:saved.nextHero==="on"?"on":"off",heroCover:["off","small","normal","large"].includes(saved.heroCover)?saved.heroCover:"normal",factsMode:["compact","expanded"].includes(saved.factsMode)?saved.factsMode:"off",liveStats:["compact","expanded"].includes(saved.liveStats)?saved.liveStats:"off",
-      currentStats:saved.currentStats===true,queueStats:saved.queueStats===true,trackDetails:saved.trackDetails===true,trackInfoMode:saved.trackInfoMode==="unified"?"unified":"classic",nowPlayingDetailsLayout:this.nowPlayingDetailsLayout(saved,true),
+      currentStats:saved.currentStats===true,queueStats:saved.queueStats===true,trackDetails:saved.trackDetails===true,trackInfoMode:saved.trackInfoMode==="unified"?"unified":"classic",nowPlayingDetailsLayout:this.nowPlayingDetailsLayout(saved),
       header:typeof saved.header==="boolean"?saved.header:defaults.header,
       nextCount:saved.nextCount==="auto"?"auto":this.trackCount(saved.nextCount,defaults.nextCount),
       recentCount:this.trackCount(saved.recentCount,defaults.recentCount),

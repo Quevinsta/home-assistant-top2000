@@ -1,3 +1,8 @@
+## 2.2.0-beta.5 – Originele weergave standaard voor iedereen
+
+- Bij nieuwe én bestaande instellingen zonder expliciete keuze blijft nummerinformatie in Nu op de radio op de originele plek. Losse panelen worden nooit automatisch geselecteerd op basis van andere instellingen.
+- Een expliciete keuze voor losse panelen en overige dashboardvoorkeuren blijven bewaard.
+
 ## 2.2.0-beta.4 – Eigen keuze voor Nu op de radio
 
 - Nieuwe instelling per schermindeling: originele nummerinformatie in Nu op de radio of losse verplaatsbare panelen voor nummerhistorie en artiestenstatistieken.

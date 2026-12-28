@@ -1,3 +1,8 @@
+## 2.2.0-beta.5 – Original display by default for everyone
+
+- New and existing profiles without an explicit choice retain the original Now playing information placement. Other preferences never implicitly select separate panels.
+- Explicit separate-panel selections and other dashboard preferences are preserved.
+
 ## 2.2.0-beta.4 – Independent Now playing layout
 
 - New setting per screen profile: original Now playing track information or separate movable track history and artist statistics panels.
