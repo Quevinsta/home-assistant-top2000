@@ -372,7 +372,7 @@ class Top2000Panel extends HTMLElement {
     return ["music-card","countdown-card","program-card","tracks-card","recent-panel","progress-card","companion-card",...this.detailTiles(),...(includeMonitor?["monitor-card"]:[])];
   }
   fullscreenPreset(preset="standard") {
-    const defaults={preset:"standard",cover:"large",coverStyle:"standard",font:"auto",programSize:"normal",monitorMode:"status",header:true,nextCount:5,recentCount:3,currentStats:false,queueStats:false,trackDetails:false,nextHero:"off",heroCover:"normal",factsMode:"off",liveStats:"off",hidden:["recent-panel","companion-card",...this.detailTiles()]};
+    const defaults={preset:"standard",cover:"large",coverStyle:"standard",font:"auto",programSize:"normal",monitorMode:"status",header:true,nextCount:5,recentCount:3,currentStats:false,queueStats:false,trackDetails:false,trackInfoMode:"classic",nextHero:"off",heroCover:"normal",factsMode:"off",liveStats:"off",hidden:["recent-panel","companion-card",...this.detailTiles()]};
     const variants={
       standard:{},
       queue:{nextCount:"auto",cover:"large"},
@@ -412,7 +412,7 @@ class Top2000Panel extends HTMLElement {
       font:["auto","normal","large"].includes(saved.font)?saved.font:defaults.font,
       programSize:saved.programSize==="compact"?"compact":"normal",
       nextHero:saved.nextHero==="on"?"on":"off",heroCover:["off","small","normal","large"].includes(saved.heroCover)?saved.heroCover:"normal",factsMode:["compact","expanded"].includes(saved.factsMode)?saved.factsMode:"off",liveStats:["compact","expanded"].includes(saved.liveStats)?saved.liveStats:"off",
-      currentStats:saved.currentStats===true,queueStats:saved.queueStats===true,trackDetails:saved.trackDetails===true,
+      currentStats:saved.currentStats===true,queueStats:saved.queueStats===true,trackDetails:saved.trackDetails===true,trackInfoMode:saved.trackInfoMode==="unified"?"unified":"classic",
       header:typeof saved.header==="boolean"?saved.header:defaults.header,
       nextCount:saved.nextCount==="auto"?"auto":this.trackCount(saved.nextCount,defaults.nextCount),
       recentCount:this.trackCount(saved.recentCount,defaults.recentCount),
@@ -445,7 +445,7 @@ class Top2000Panel extends HTMLElement {
       if(previous)order.splice(order.indexOf(previous)+1,0,id);
       else order.unshift(id);
     }
-    const layout={order,hidden:Array.isArray(saved.hidden)?saved.hidden.filter(id=>ids.includes(id)):[],custom:saved.custom===true,compact:saved.compact===true,coverStyle:saved.coverStyle==="vinyl"?"vinyl":"standard",nextHero:saved.nextHero==="on"?"on":"off",heroCover:["off","small","normal","large"].includes(saved.heroCover)?saved.heroCover:"normal",factsMode:["compact","expanded"].includes(saved.factsMode)?saved.factsMode:"off",liveStats:["compact","expanded"].includes(saved.liveStats)?saved.liveStats:"off",monitorMode:this.monitorMode(saved),programSize:saved.programSize==="compact"?"compact":"normal",nextCount:this.trackCount(saved.nextCount,5),recentCount:this.trackCount(saved.recentCount,3)};
+    const layout={order,hidden:Array.isArray(saved.hidden)?saved.hidden.filter(id=>ids.includes(id)):[],custom:saved.custom===true,compact:saved.compact===true,trackInfoMode:saved.trackInfoMode==="unified"?"unified":"classic",coverStyle:saved.coverStyle==="vinyl"?"vinyl":"standard",nextHero:saved.nextHero==="on"?"on":"off",heroCover:["off","small","normal","large"].includes(saved.heroCover)?saved.heroCover:"normal",factsMode:["compact","expanded"].includes(saved.factsMode)?saved.factsMode:"off",liveStats:["compact","expanded"].includes(saved.liveStats)?saved.liveStats:"off",monitorMode:this.monitorMode(saved),programSize:saved.programSize==="compact"?"compact":"normal",nextCount:this.trackCount(saved.nextCount,5),recentCount:this.trackCount(saved.recentCount,3)};
     if(layout.hidden.includes("music-card"))for(const id of this.detailTiles())if(!saved.order?.includes?.(id)&&!layout.hidden.includes(id))layout.hidden.push(id);
     if(profile==="desktop"){
       const columns=this.defaultDesktopColumns(),main=order.filter(id=>Object.hasOwn(columns,id));
@@ -616,10 +616,10 @@ class Top2000Panel extends HTMLElement {
     rows.forEach((row,i)=>{row.hidden=i>=count;});
   }
   fullscreenHistoryAllowed(layout=this.readLayout("fullscreen")) {
-    return !!this._tvMode&&!this.spoilerEnabled()&&layout.trackDetails===true;
+    return !!this._tvMode&&!this.spoilerEnabled()&&(layout.trackInfoMode==="unified"||layout.trackDetails===true);
   }
   trackMovement(track,layout,spoiler,esc) {
-    return !spoiler&&(!this._tvMode||layout.queueStats)?fullscreenMovement(track,esc):"";
+    return !spoiler&&(!this._tvMode||layout.trackInfoMode==="unified"||layout.queueStats===true)?fullscreenMovement(track,esc):"";
   }
   optionalData(key, request, valid, ttl=3600000, retry=15000) {
     if(typeof this._hass?.callWS!=="function")return null;
@@ -685,11 +685,79 @@ class Top2000Panel extends HTMLElement {
     const movers=result&&layout.liveStats==="expanded"?[["biggest_rise",t("Grootste stijger","Biggest rise")],["biggest_fall",t("Grootste daler","Biggest fall")]].filter(([k])=>result[k]).map(([k,label])=>'<small>'+esc(label)+': '+esc(result[k].artist)+' – '+esc(result[k].title)+' ('+(result[k].change>0?"+":"")+esc(result[k].change)+')</small>').join(""):'';
     return '<div class="live-stats"><div class="eyebrow">'+t("LIVE STATISTIEKEN","LIVE STATISTICS")+'</div>'+ (result?'<div class="fact-lines">'+metrics.map(([n,label])=>'<span><strong>'+esc(n)+'</strong> '+esc(label)+'</span>').join("")+'</div>'+rows+movers+(rows?'<small>'+t("Onbekend uitgavejaar: ","Unknown release year: ")+esc(result.unknown_release_year)+'</small>':''):'<small>'+t("Statistieken ophalen…","Loading statistics…")+'</small>')+'<small>'+t("Op basis van gepasseerde ranglijstposities, niet gemeten luistertijd.","Based on passed ranking positions, not measured listening.")+'</small></div>';
   }
-  fullscreenTrackMarkup(track,index,year,layout,esc) {
-    const content='<b>#'+esc(track.position)+'</b><span>'+esc(track.artist)+'<small>'+esc(track.title)+'</small></span>'+this.trackMovement(track,layout,this.spoilerEnabled(),esc);
+  trackRowContent(track,layout,esc,spoiler=this.spoilerEnabled()) {
+    const inferred=track.inferred===true?'<small>'+esc(this.layoutText("Volgens ranglijst","According to ranking"))+'</small>':"";
+    return '<b>#'+esc(track.position)+'</b><span>'+esc(track.artist)+'<small>'+esc(track.title)+'</small>'+inferred+'</span>'+this.trackMovement(track,layout,spoiler,esc);
+  }
+  trackHistoryKey(track,year,list) {
+    return JSON.stringify([list,year,track.position,track.artist,track.title]);
+  }
+  fullscreenTrackMarkup(track,index,year,layout,esc,list="upcoming",hero="") {
+    const content=hero||this.trackRowContent(track,layout,esc);
+    const cls=hero?"tv-track-row next-hero-row":"track tv-track-row";
+    const attr=list==="recent"?"data-tv-recent":"data-tv-track";
     return this.fullscreenHistoryAllowed(layout)
-      ?'<button type="button" class="track tv-track-row tv-track-button" data-tv-track="'+index+'">'+content+'</button>'
-      :'<div class="track tv-track-row">'+content+'</div>';
+      ?'<button type="button" class="'+cls+' tv-track-button" '+attr+'="'+index+'" data-focus-key="'+esc(year)+'-'+esc(track.position)+'">'+content+'</button>'
+      :'<div class="'+cls+'">'+content+'</div>';
+  }
+  inlineTrackMarkup(track,index,year,layout,esc,list="upcoming",hero="") {
+    const content=hero||this.trackRowContent(track,layout,esc);
+    const cls=hero?"next-hero-row":"track";
+    if(this.spoilerEnabled())return '<div class="'+cls+'">'+content+'</div>';
+    const key=this.trackHistoryKey(track,year,list);
+    const supplied=Array.isArray(track.history)&&track.history.length;
+    return '<details class="track-history" data-history-list="'+list+'" data-history-index="'+index+'" data-history-key="'+esc(key)+'"><summary class="'+cls+'">'+content+'</summary><div class="track-history-content" data-ready="'+(supplied?"true":"false")+'">'+(supplied?(window.top2000TrackHistoryDetail?.(track,year,esc)||'<p class="muted">Geen eenduidige nummerhistorie beschikbaar.</p>'):"")+'</div></details>';
+  }
+  legacyRecentMarkup(track,index,year,layout,esc) {
+    const content=this.trackRowContent(track,layout,esc);
+    return this.spoilerEnabled()?'<div class="track">'+content+'</div>'
+      :'<button type="button" class="track recent-history-button" data-legacy-recent="'+index+'" data-focus-key="'+esc(year)+'-'+esc(track.position)+'">'+content+'</button>';
+  }
+  async fetchTrackHistory(track,year,entity) {
+    if(!track||!Number.isInteger(year)||year<1999||year>2100||!Number.isInteger(track.position)||track.position<1||track.position>2000)return null;
+    if(Array.isArray(track.history)&&track.history.length)return track;
+    const cache=this._trackHistoryRequests??=new Map();
+    const key=JSON.stringify([this._hass.user?.id,entity,year,track.position,track.artist,track.title]);
+    const old=cache.get(key);
+    if(old&&old.until>Date.now())return old.promise;
+    if(cache.size>=100)cache.delete(cache.keys().next().value);
+    const entry={until:Date.now()+3600000};
+    entry.promise=Promise.resolve(this._hass.callWS({type:"top2000/ranking",entity_id:entity,query:"#"+track.position,offset:0})).then(data=>{
+      const match=data?.year===year&&data.tracks?.find(t=>t.position===track.position&&t.artist===track.artist&&t.title===track.title);
+      if(!match&&cache.get(key)===entry)cache.delete(key);
+      return match||null;
+    }).catch(error=>{if(cache.get(key)===entry)cache.delete(key);throw error;});
+    cache.set(key,entry);
+    return entry.promise;
+  }
+  bindInlineTrackHistory(root,upcoming,recent,year,entity,esc,opened) {
+    if(this._tvMode||this.spoilerEnabled())return;
+    const user=this._hass.user?.id;
+    for(const row of root.querySelectorAll?.("details[data-history-key]")||[]){
+      const list=row.dataset.historyList,index=Number(row.dataset.historyIndex);
+      const track=(list==="recent"?recent:upcoming)[index],edition=list==="recent"?track?.year:year;
+      if(!track)continue;
+      const body=row.querySelector(".track-history-content");
+      if(!body)continue;
+      const state=opened.get(row.dataset.historyKey);
+      const restoreNested=()=>{const nested=body.querySelector("details.history-all");if(nested&&state?.all)nested.open=true;};
+      const load=async()=>{
+        if(!row.open||body.dataset.ready==="true"||body.dataset.loading==="true"||this.spoilerEnabled())return;
+        body.dataset.loading="true";
+        body.textContent=this.layoutText("Nummerhistorie ophalen…","Loading track history…");
+        const valid=()=>row.isConnected&&row.open&&!this._tvMode&&!this.spoilerEnabled()&&this._hass.user?.id===user;
+        try{
+          const match=await this.fetchTrackHistory(track,edition,entity);
+          if(!valid())return;
+          body.innerHTML=match?(window.top2000TrackHistoryDetail?.(match,edition,esc)||'<p class="muted">Geen eenduidige nummerhistorie beschikbaar.</p>'):'<p class="muted">Nummerhistorie niet beschikbaar voor deze editie.</p>';
+          body.dataset.ready=match?"true":"false";
+          restoreNested();
+        }catch{if(valid())body.textContent=this.layoutText("Nummerhistorie kon niet worden opgehaald. Open opnieuw om het nog eens te proberen.","Unable to retrieve history. Open again to retry.");}
+        finally{body.dataset.loading="false";}
+      };
+      row.ontoggle=()=>{if(row.open)load();};
+      if(state?.open){row.open=true;restoreNested();load();}
+    }
   }
   playlistHealth(live) {
     const t=this.layoutText.bind(this);
@@ -741,12 +809,12 @@ class Top2000Panel extends HTMLElement {
     const root=this.shadowRoot;
     (root?.querySelector?.(dialog._returnSelector||"#tv-current-history")||root?.querySelector?.(".dashboard-edit"))?.focus?.();
   }
-  async openFullscreenHistory(track,year,entity,returnSelector,esc,recent=false) {
-    const allowed=()=>!this.spoilerEnabled()&&(recent||this.fullscreenHistoryAllowed());
+  async openFullscreenHistory(track,year,entity,returnSelector,esc,legacyRecent=false) {
+    const allowed=()=>!this.spoilerEnabled()&&(legacyRecent?this.readLayout().trackInfoMode!=="unified":this.fullscreenHistoryAllowed());
     if(this._layoutEditing||!allowed()||!track||!Number.isInteger(year)||year<1999||year>2100)return;
     this.closeFullscreenHistory();
     const root=this.shadowRoot, dialog=document.createElement("dialog");
-    dialog.id="fullscreen-history-dialog";dialog._returnSelector=returnSelector;dialog._recent=recent;dialog._user=this._hass.user?.id;
+    dialog.id="fullscreen-history-dialog";dialog._returnSelector=returnSelector;dialog._legacyRecent=legacyRecent;dialog._user=this._hass.user?.id;
     dialog.setAttribute("aria-labelledby","tv-history-title");
     dialog.innerHTML='<div class="tv-history-heading"><div><div class="eyebrow">'+esc(year)+' · Nummerinformatie</div><h2 id="tv-history-title">'+esc(track.artist)+' – '+esc(track.title)+'</h2></div><button type="button" class="tv-history-close" autofocus aria-label="Sluiten">✕</button></div><div class="tv-history-body" aria-live="polite"></div>';
     const body=dialog.querySelector(".tv-history-body");
@@ -775,9 +843,8 @@ class Top2000Panel extends HTMLElement {
     if(!Number.isInteger(track.position)||track.position<1||track.position>2000){display(track);return;}
     body.textContent="Nummerhistorie ophalen…";
     try{
-      const data=await this._hass.callWS({type:"top2000/ranking",entity_id:entity,query:"#"+track.position,offset:0});
+      const match=await this.fetchTrackHistory(track,year,entity);
       if(!valid())return;
-      const match=data.year===year&&data.tracks?.find(t=>t.position===track.position&&t.artist===track.artist&&t.title===track.title);
       if(!match){body.textContent="Nummerhistorie niet beschikbaar voor deze editie.";return;}
       display(match);
     }catch{if(valid())body.textContent="Nummerhistorie kon niet worden opgehaald. Probeer het later opnieuw.";}
@@ -855,6 +922,7 @@ class Top2000Panel extends HTMLElement {
       const programmeLabel=this.layoutText("Formaat radioprogramma","Radio programme size");
       const programmeOptions=[["normal",this.layoutText("Normaal (origineel)","Normal (original)")],["compact",this.layoutText("Compact","Compact")]];
       const extraSelects=select=>{
+        select("trackInfoMode",this.layoutText("Nummerinformatie in de lijsten","Track information in lists"),[["classic",this.layoutText("Bestaande weergave","Existing display")],["unified",this.layoutText("Recent en volgende gelijk","Match recent and upcoming")]],value=>{draft.trackInfoMode=value;if(profile==="fullscreen")draw();});
         select("coverStyle",this.layoutText("Albumhoesstijl · nu op de radio","Artwork style · now playing"),[["standard",this.layoutText("Gewone albumhoes","Standard artwork")],["vinyl",this.layoutText("Albumhoes met LP","Artwork with vinyl")]],value=>{draft.coverStyle=value;});
         select("nextHero",this.layoutText("Eerstvolgende nummer uitlichten","Highlight next track"),[["off",this.layoutText("Uit","Off")],["on",this.layoutText("Aan","On")]],value=>{draft.nextHero=value;});
         select("heroCover",this.layoutText("Albumhoes hierna","Next track artwork"),[["off",this.layoutText("Geen","None")],["small",this.layoutText("Klein","Small")],["normal",this.layoutText("Normaal","Normal")],["large",this.layoutText("Groot","Large")]],value=>{draft.heroCover=value;});
@@ -885,9 +953,13 @@ class Top2000Panel extends HTMLElement {
           label.append(check,document.createTextNode(" "+name));toggles.append(label);
         };
         checkbox(this.layoutText("Bovenste balk tonen","Show header"),draft.header,checked=>{draft.header=checked;});
-        checkbox(this.layoutText("Statistieken huidig nummer","Current track statistics"),draft.currentStats,checked=>{draft.currentStats=checked;});
-        checkbox(this.layoutText("Stijgers en dalers bij volgende en recente nummers","Upcoming and recent ranking changes"),draft.queueStats,checked=>{draft.queueStats=checked;});
-        checkbox(this.layoutText("Klikbare nummerinformatie","Clickable track information"),draft.trackDetails,checked=>{draft.trackDetails=checked;});
+        if(draft.trackInfoMode==="unified"){
+          checkbox(this.layoutText("Nummerinformatie bij Nu op de radio","Track information in Now playing"),draft.currentStats,checked=>{draft.currentStats=checked;});
+        }else{
+          checkbox(this.layoutText("Statistieken huidig nummer","Current track statistics"),draft.currentStats,checked=>{draft.currentStats=checked;});
+          checkbox(this.layoutText("Stijgers en dalers bij volgende en recente nummers","Upcoming and recent ranking changes"),draft.queueStats,checked=>{draft.queueStats=checked;});
+          checkbox(this.layoutText("Klikbare nummerinformatie","Clickable track information"),draft.trackDetails,checked=>{draft.trackDetails=checked;});
+        }
         const orderHint=document.createElement("p");orderHint.className="layout-hint";
         orderHint.textContent=draft.preset==="queue"?this.layoutText("Bij een eigen volgorde krijgt de laatste zichtbare tegel de hoge rechterkolom. Zet Volgende nummers onderaan voor de lange speellijst.","In a custom order, the last visible tile occupies the tall right column. Place Next tracks last for the long playlist."):this.layoutText("De eerste tegel krijgt de grote bovenste plek. De overige tegels volgen in volgorde.","The first tile occupies the large top slot. The remaining tiles follow in order.");
         editor.append(orderHint);
@@ -1039,7 +1111,7 @@ class Top2000Panel extends HTMLElement {
     const test = states[ids.testmodus]?.state === "on" && !locked;
     const layout=this.readLayout();
     const upcomingLimit=layout.nextCount==="auto"?50:layout.nextCount;
-    if(this._historyDialog&&(spoiler||this._historyDialog._user!==this._hass.user?.id||(!this._historyDialog._recent&&!this.fullscreenHistoryAllowed(layout))))this.closeFullscreenHistory();
+    if(this._historyDialog&&(spoiler||this._historyDialog._user!==this._hass.user?.id||(this._historyDialog._legacyRecent?layout.trackInfoMode==="unified":!this.fullscreenHistoryAllowed(layout))))this.closeFullscreenHistory();
     const recent=live.recent_tracks_extended??live.recent_tracks;
     this._recentTracks=Array.isArray(recent)?recent.filter(t=>t&&Number.isInteger(t.position)&&Number.isInteger(t.year)).slice(0,layout.recentCount):[];
     const a = test && !spoiler ? (beschikbaar(ids.test) ? states[ids.test].attributes : {}) : live;
@@ -1048,12 +1120,16 @@ class Top2000Panel extends HTMLElement {
     const c = states[ids.countdown]?.state || "Onbekend";
     const esc = v => String(v ?? "").replace(/[&<>"']/g, x => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]));
     const hero=!spoiler&&!layout.hidden.includes("tracks-card")?this.nextHeroMarkup(upcoming[0],a.list_year,layout,ids.nowplaying,esc,!!(test||live.ranking_active)):"";
+    const listRow=(n,index,year,list,featured="")=>this._tvMode?this.fullscreenTrackMarkup(n,index,year,layout,esc,list,featured):this.inlineTrackMarkup(n,index,year,layout,esc,list,featured);
+    const upcomingRows=upcoming.map((n,index)=>listRow(n,index,a.list_year,"upcoming",index===0?hero:"")).join("");
+    const recentRows=(this._recentTracks||[]).map((n,index)=>layout.trackInfoMode==="unified"?listRow(n,index,n.year,"recent"):this.legacyRecentMarkup(n,index,n.year,layout,esc)).join("");
+    const recentPanelMarkup='<section class="recent-panel"><div class="eyebrow">'+this.layoutText("RECENT AFGESPEELD","RECENTLY PLAYED")+'</div>'+(recentRows||'<p class="muted">'+(locked?this.layoutText("Nog geen live nummers geregistreerd","No live tracks recorded yet"):this.layoutText("Beschikbaar tijdens de Top 2000","Available during the Top 2000"))+'</p>')+'</section>';
     const musicFacts=!spoiler&&!layout.hidden.includes("music-card")&&(test||live.playing_music===true)?this.factsMarkup(a,layout,ids.nowplaying,esc):"";
     const liveStats=!spoiler&&!layout.hidden.includes("progress-card")&&!test?this.liveStatsMarkup(live,layout,ids.nowplaying,esc):"";
     const personalMarkup=this.personalLiveMarkup(live,ids,!spoiler&&!test,esc);
     const currentStats=this._tvMode&&!spoiler&&layout.currentStats&&Array.isArray(a.history)&&a.history.length
       ?'<div class="tv-current-stats">'+(Number.isInteger(a.previous_position)?'<span>'+esc(Number.isInteger(a.list_year)?a.list_year-1:"Vorige editie")+': #'+esc(a.previous_position)+'</span>':"")+fullscreenMovement(a,esc,true)+(Number.isInteger(a.best_position)?'<span>Beste bekende notering: #'+esc(a.best_position)+'</span>':"")+'</div>':"";
-    const currentDetails=this.fullscreenHistoryAllowed(layout)&&layout.hidden.includes("current-history-card")&&Array.isArray(a.history)&&a.history.length
+    const currentDetails=this.fullscreenHistoryAllowed(layout)&&(layout.trackInfoMode==="unified"?layout.currentStats:layout.trackDetails)&&layout.hidden.includes("current-history-card")&&Array.isArray(a.history)&&a.history.length
       ?'<button type="button" class="tv-current-history" id="tv-current-history">Nummerinformatie &amp; historie</button>':"";
     const historyContent=Array.isArray(a.history)&&a.history.length
       ?(window.top2000TrackHistoryDetail?.(a,a.list_year,esc)||'<p class="muted">Geen nummerhistorie beschikbaar.</p>')
@@ -1191,7 +1267,7 @@ section{padding:14px;border-radius:16px}.eyebrow{margin-bottom:10px}.music{min-h
 .tv-mode[data-tv-preset=artwork] .grid[data-tv-rows="2"]{grid-template-rows:minmax(0,2fr) minmax(0,1fr)}
 .tv-mode .grid[data-tv-rows="3"]{grid-template-rows:minmax(0,1.05fr) repeat(2,minmax(0,1fr))}
 .tv-mode .grid[data-tv-rows="4"]{grid-template-rows:repeat(4,minmax(0,1fr))}
-.current-history-card,.artist-stats-card{min-width:0;overflow-wrap:anywhere}.current-history-card details,.artist-stats-card details{margin:0}.current-history-card summary,.artist-stats-card summary{cursor:pointer}.recent-history-button{width:100%;text-align:left;background:transparent;color:inherit;border:0;border-bottom:1px solid #ffffff16;border-radius:0;padding:8px 0}.recent-history-button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.current-history-card,.artist-stats-card{min-width:0;overflow-wrap:anywhere}.current-history-card details,.artist-stats-card details{margin:0}.current-history-card summary,.artist-stats-card summary{cursor:pointer}.track-history-content:empty{display:none}.recent-history-button{width:100%;text-align:left;background:transparent;color:inherit;border:0;border-bottom:1px solid #ffffff16;border-radius:0;padding:8px 0}.recent-history-button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .tv-mode .grid>section{min-height:0;min-width:0;overflow:auto;padding:var(--tv-pad);border-radius:clamp(8px,1.5vmin,18px)}
 .tv-mode .tv-fit-content{display:flow-root;min-width:0;max-width:100%}
 .tv-mode .music-card{display:flex;flex-direction:column}
@@ -1311,7 +1387,7 @@ main.compact-layout:not(.tv-mode) .program-card.program-compact{padding:10px}
 }
 .tv-mode .music .art.vinyl-art{margin-inline-end:calc(min(var(--tv-art),100cqh,45cqw,520px) * .2)}
 .tv-mode[data-tv-preset=artwork] .music .art.vinyl-art{width:min(var(--tv-art),60cqh,82cqw,520px);height:min(var(--tv-art),60cqh,82cqw,520px);max-width:82%;margin-inline-end:calc(min(var(--tv-art),60cqh,82cqw,520px) * .2)}
-</style><main class="${this._tvMode?"tv-mode ":this.screenProfile()==="desktop"&&layout.cover!=="normal"?"desktop-cover-"+layout.cover+" ":""}${festive.theme ? "festive "+festive.theme+(festive.animations?"":" no-motion")+(finale?" finale":"") : ""}"><header>${festiveDecor}<div class="brand"><span class="brand-mark"><img class="brand-logo" referrerpolicy="no-referrer" src="https://cms-assets.nporadio.nl/npoRadio2/NPO-Radio-2-Top-2000-Logo-RGB.png" alt="NPO Radio 2 Top 2000">${christmas?'<svg class="festive-hat" aria-hidden="true" viewBox="0 0 50 40"><path d="M6 29Q13 5 32 3L44 14Q30 10 33 29Z" fill="#d70b20" stroke="#fff" stroke-width="1"/><rect x="4" y="26" width="34" height="10" rx="5" fill="white"/><circle cx="44" cy="14" r="5" fill="white"/></svg>':""}</span><div><h1 class="brand-fallback" hidden>TOP 2000</h1><p class="brand-title">Control Center</p>${festiveGreeting?'<p class="festive-greeting">'+festiveGreeting+(festive.preview?'<span class="festive-preview">· Voorbeeld</span>':"")+'</p>':""}</div></div>${festiveCountdown}<div class="header-actions"><span class="mode">${mode}</span>${statusButton}<button class="home-link spoiler-toggle" id="spoiler-toggle" type="button" aria-label="${this.layoutText("Spoilervrij","Spoiler-free")}" title="${this.layoutText("Spoilervrij","Spoiler-free")} · ${spoiler?this.layoutText("aan","on"):this.layoutText("uit","off")}" aria-pressed="${spoiler}"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7"/><circle cx="12" cy="12" r="3"/>${spoiler?'<path d="M3 3l18 18"/>':""}</svg></button>${homeLink}</div></header><div class="grid"><div class="column"><section class="music-card">${finale?'<p class="festive-finale">✦ De laatste tien nummers!</p>':""}<div class="eyebrow">${test&&!spoiler?"TESTUITZENDING":"NU OP DE RADIO"}</div><div class="music"><div class="copy"${this._tvMode&&musicFacts?' tabindex="0" role="region" aria-label="'+this.layoutText("Nummerinformatie","Track information")+'"':""}>${personalMarkup}<h2>${esc(broadcastLabel || a.artist || (live.connected?(broadcastStatus==="unknown"?"Nummerinformatie onbekend":"Radioprogramma"):"Geen verbinding"))}</h2><p>${esc(a.title || "")}</p><p class="muted">${test&&!spoiler?"Testgegevens":live.playlist_delayed===true?this.layoutText("NPO-metadata: "+playlistHealth.label+(live.playing_music?" · streammetadata":""),"NPO metadata: "+playlistHealth.label+(live.playing_music?" · stream metadata":"")):live.metadata_status==="transition"?"Laatst bekende nummer · metadata wisselt":live.ranking_active?"Live ranglijst":rank!=null?"Historische notering "+esc(a.list_year):"NPO Radio 2"}</p>${spoiler||this._tvMode?"":panelHistoryMarkup(a,esc)}${currentStats}${currentDetails}${this._tvMode?musicFacts:""}</div><div class="art${vinylArtwork?" vinyl-art":""}">${broadcastTile || (!test && live.connected && live.playing_music === false ? '<img class="station-logo" referrerpolicy="no-referrer" src="'+stationUrl+'" alt="'+stationName+'">' : coverMarkup||'<img alt="Top 2000" src="/top2000-artwork-fallback.png">')}${vinylArtwork?'<span class="vinyl-disc" aria-hidden="true"></span>':""}${rank!=null?'<span class="rank">#'+esc(rank)+'</span>':""}</div></div>${this._tvMode?"":musicFacts}<div class="radio-card"><div class="radio-heading"><div class="eyebrow">LIVE RADIO · NPO RADIO 2</div><button class="radio-toggle" id="radio-toggle" role="switch" aria-label="Radiobediening" aria-checked="${radioEnabled}" aria-expanded="${radioEnabled}"><span></span></button></div>${radio}</div></section>${historyCard}${artistCardMarkup}<section class="program-card${layout.programSize==="compact"?" program-compact":""}"><div class="eyebrow">RADIOPROGRAMMA</div><div class="program"><div class="copy"><h2>${esc(p.dj_name || p.program_name || "Niet beschikbaar")}</h2>${p.dj_name && p.program_name ? "<p>"+esc(p.program_name)+"</p>" : ""}</div>${image(p.program_image)}</div>${p.program_progress!=null?bar(p.program_progress):""}${layout.programSize==="compact"?'<div class="program-meta">'+(p.program_progress!=null?'<small>'+esc(p.program_progress)+'% verstreken</small>':"")+'<span class="muted">'+tijd(p.program_start)+' – '+tijd(p.program_end)+'</span></div>':(p.program_progress!=null?'<small>'+esc(p.program_progress)+'% verstreken</small>':"")+'<p class="muted">'+tijd(p.program_start)+' – '+tijd(p.program_end)+'</p>'}<div class="next-program"><div class="eyebrow">HIERNA OP NPO RADIO 2</div><h3>${esc(p.next_dj || p.next_program || "Nog niet bekend")}</h3>${p.next_dj&&p.next_program?"<p>"+esc(p.next_program)+"</p>":""}${p.next_program_start?"<p class=\"muted\">Vanaf "+tijd(p.next_program_start)+" uur</p>":"<p class=\"muted\">"+(p.next_dj||p.next_program?"Starttijd nog niet bekend":"Wachten op de volgende programmering")+"</p>"}</div></section></div><div class="column"><section class="countdown-card"><div class="eyebrow">COUNTDOWN</div>${d.phase==="countdown"?'<div class="clock">'+clock+'</div>':'<h2>'+esc(c)+'</h2>'}<p class="muted">Start: 25 december · 00:00</p>${revealMarkup}${locked || !canManageTest ? "" : '<button id="test">'+(states[ids.testmodus]?.state==="on"?"Testmodus uitschakelen":"Testmodus inschakelen")+'</button>'}</section>${spoiler?"":`<section class="tracks-card"><div class="eyebrow">${test||live.ranking_active?(layout.nextCount==="auto"?"VOLGENDE NUMMERS":layout.nextCount===5?"VOLGENDE VIJF NUMMERS":"VOLGENDE "+layout.nextCount+" NUMMERS"):(layout.nextCount==="auto"?"VOLGENDE NOTERINGEN":layout.nextCount===5?"VOLGENDE VIJF NOTERINGEN":"VOLGENDE "+layout.nextCount+" NOTERINGEN")}</div>${upcoming.map((n,index)=>index===0&&hero?(this._tvMode?(this.fullscreenHistoryAllowed(layout)?'<button type="button" class="tv-track-row next-hero-row" data-tv-track="0">'+hero+'</button>':'<div class="tv-track-row next-hero-row">'+hero+'</div>'):'<details class="track-history"><summary class="next-hero-row">'+hero+'</summary>'+(window.top2000TrackHistoryDetail?.(n,a.list_year,esc)||"")+'</details>'):this._tvMode?this.fullscreenTrackMarkup(n,index,a.list_year,layout,esc):'<details class="track-history"><summary class="track"><b>#'+esc(n.position)+'</b><span>'+esc(n.artist)+'<small>'+esc(n.title)+'</small></span>'+this.trackMovement(n,layout,spoiler,esc)+'</summary>'+(window.top2000TrackHistoryDetail?.(n,a.list_year,esc)||'')+'</details>').join("") || "<p>Geen gegevens beschikbaar</p>"}<p class="muted">${test?"Testlijst":live.ranking_active?"Volgende noteringen":"Historische lijst, geen radiovoorspelling"}</p></section>`}</div><div class="column"><section class="monitor-card"><div class="eyebrow">SERVERMONITORING</div>${monitorRows}</section><section class="progress-card"><div class="eyebrow">RANGLIJSTVOORTGANG</div><h2>${(!spoiler||live.ranking_active)&&rankingProgress!=null?esc(rankingProgress)+"%":d.phase==="countdown"?"0 / 2000":"Nog niet actief"}</h2>${(!spoiler||live.ranking_active)&&rankingProgress!=null?bar(rankingProgress):d.phase==="countdown"?bar(0):""}<p class="muted">${test&&!spoiler?"Testvoortgang":live.ranking_active?"Live voortgang":"Start tijdens de Top 2000"}</p><div class="counts"><div><strong>${played===null?"–":played}</strong><small>Afgespeeld</small></div><div><strong>${played===null?"–":total-played}</strong><small>Resterend</small></div></div><p class="muted">${test&&!spoiler?"Simulatie op basis van notering":live.ranking_active?((live.ranking_intermission||live.playlist_delayed===true&&!Number.isInteger(live.position))?"Laatst bevestigde ranglijstpositie":"Inclusief het huidige nummer bij resterend"):""}</p>${liveStats}</section>${spoiler||(this._tvMode&&layout.hidden.includes("companion-card"))?"":'<section class="companion-card"><div class="eyebrow">TOP 2000 COMPANION</div><top2000-companion id="companion-content"></top2000-companion></section>'}</div></div><div class="utility-grid">${spoiler?"":`<details class="votes-panel" id="votes-panel"><summary>Mijn stemlijst</summary>${voteContent}</details>`}<details class="votes-panel" id="timeline-panel"><summary>Live tijdlijn</summary><top2000-timeline id="timeline-card" style="--top2000-timeline-text:#fff;--top2000-timeline-muted:#b4cbd0;--top2000-timeline-button:#14343e"></top2000-timeline></details>${spoiler?"":`<details class="votes-panel" id="day-planning-panel"><summary>${this.layoutText("Dagplanning","Daily schedule")}</summary><top2000-day-planning id="day-planning-card"></top2000-day-planning></details>`}${spoiler?"":`<details class="votes-panel" id="favorites-panel"><summary>Favorieten</summary><top2000-favorites-card id="favorites-card"></top2000-favorites-card></details>`}${spoiler?"":`<details class="votes-panel" id="ranking-panel"><summary>Ranglijst zoeken</summary><top2000-ranking-card id="ranking-card"></top2000-ranking-card></details>`}${spoiler?"":`<details class="votes-panel" id="insights-panel"><summary>Top 2000 Insights</summary><top2000-insights id="insights-card"></top2000-insights></details>`}</div><footer>Top 2000 Control Center · ${this._panel.config.version ? 'V'+esc(this._panel.config.version) : 'Versie onbekend'}</footer></main>`;
+</style><main class="${this._tvMode?"tv-mode ":this.screenProfile()==="desktop"&&layout.cover!=="normal"?"desktop-cover-"+layout.cover+" ":""}${festive.theme ? "festive "+festive.theme+(festive.animations?"":" no-motion")+(finale?" finale":"") : ""}"><header>${festiveDecor}<div class="brand"><span class="brand-mark"><img class="brand-logo" referrerpolicy="no-referrer" src="https://cms-assets.nporadio.nl/npoRadio2/NPO-Radio-2-Top-2000-Logo-RGB.png" alt="NPO Radio 2 Top 2000">${christmas?'<svg class="festive-hat" aria-hidden="true" viewBox="0 0 50 40"><path d="M6 29Q13 5 32 3L44 14Q30 10 33 29Z" fill="#d70b20" stroke="#fff" stroke-width="1"/><rect x="4" y="26" width="34" height="10" rx="5" fill="white"/><circle cx="44" cy="14" r="5" fill="white"/></svg>':""}</span><div><h1 class="brand-fallback" hidden>TOP 2000</h1><p class="brand-title">Control Center</p>${festiveGreeting?'<p class="festive-greeting">'+festiveGreeting+(festive.preview?'<span class="festive-preview">· Voorbeeld</span>':"")+'</p>':""}</div></div>${festiveCountdown}<div class="header-actions"><span class="mode">${mode}</span>${statusButton}<button class="home-link spoiler-toggle" id="spoiler-toggle" type="button" aria-label="${this.layoutText("Spoilervrij","Spoiler-free")}" title="${this.layoutText("Spoilervrij","Spoiler-free")} · ${spoiler?this.layoutText("aan","on"):this.layoutText("uit","off")}" aria-pressed="${spoiler}"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7"/><circle cx="12" cy="12" r="3"/>${spoiler?'<path d="M3 3l18 18"/>':""}</svg></button>${homeLink}</div></header><div class="grid"><div class="column"><section class="music-card">${finale?'<p class="festive-finale">✦ De laatste tien nummers!</p>':""}<div class="eyebrow">${test&&!spoiler?"TESTUITZENDING":"NU OP DE RADIO"}</div><div class="music"><div class="copy"${this._tvMode&&musicFacts?' tabindex="0" role="region" aria-label="'+this.layoutText("Nummerinformatie","Track information")+'"':""}>${personalMarkup}<h2>${esc(broadcastLabel || a.artist || (live.connected?(broadcastStatus==="unknown"?"Nummerinformatie onbekend":"Radioprogramma"):"Geen verbinding"))}</h2><p>${esc(a.title || "")}</p><p class="muted">${test&&!spoiler?"Testgegevens":live.playlist_delayed===true?this.layoutText("NPO-metadata: "+playlistHealth.label+(live.playing_music?" · streammetadata":""),"NPO metadata: "+playlistHealth.label+(live.playing_music?" · stream metadata":"")):live.metadata_status==="transition"?"Laatst bekende nummer · metadata wisselt":live.ranking_active?"Live ranglijst":rank!=null?"Historische notering "+esc(a.list_year):"NPO Radio 2"}</p>${spoiler||this._tvMode?"":panelHistoryMarkup(a,esc)}${currentStats}${currentDetails}${this._tvMode?musicFacts:""}</div><div class="art${vinylArtwork?" vinyl-art":""}">${broadcastTile || (!test && live.connected && live.playing_music === false ? '<img class="station-logo" referrerpolicy="no-referrer" src="'+stationUrl+'" alt="'+stationName+'">' : coverMarkup||'<img alt="Top 2000" src="/top2000-artwork-fallback.png">')}${vinylArtwork?'<span class="vinyl-disc" aria-hidden="true"></span>':""}${rank!=null?'<span class="rank">#'+esc(rank)+'</span>':""}</div></div>${this._tvMode?"":musicFacts}<div class="radio-card"><div class="radio-heading"><div class="eyebrow">LIVE RADIO · NPO RADIO 2</div><button class="radio-toggle" id="radio-toggle" role="switch" aria-label="Radiobediening" aria-checked="${radioEnabled}" aria-expanded="${radioEnabled}"><span></span></button></div>${radio}</div></section>${historyCard}${artistCardMarkup}<section class="program-card${layout.programSize==="compact"?" program-compact":""}"><div class="eyebrow">RADIOPROGRAMMA</div><div class="program"><div class="copy"><h2>${esc(p.dj_name || p.program_name || "Niet beschikbaar")}</h2>${p.dj_name && p.program_name ? "<p>"+esc(p.program_name)+"</p>" : ""}</div>${image(p.program_image)}</div>${p.program_progress!=null?bar(p.program_progress):""}${layout.programSize==="compact"?'<div class="program-meta">'+(p.program_progress!=null?'<small>'+esc(p.program_progress)+'% verstreken</small>':"")+'<span class="muted">'+tijd(p.program_start)+' – '+tijd(p.program_end)+'</span></div>':(p.program_progress!=null?'<small>'+esc(p.program_progress)+'% verstreken</small>':"")+'<p class="muted">'+tijd(p.program_start)+' – '+tijd(p.program_end)+'</p>'}<div class="next-program"><div class="eyebrow">HIERNA OP NPO RADIO 2</div><h3>${esc(p.next_dj || p.next_program || "Nog niet bekend")}</h3>${p.next_dj&&p.next_program?"<p>"+esc(p.next_program)+"</p>":""}${p.next_program_start?"<p class=\"muted\">Vanaf "+tijd(p.next_program_start)+" uur</p>":"<p class=\"muted\">"+(p.next_dj||p.next_program?"Starttijd nog niet bekend":"Wachten op de volgende programmering")+"</p>"}</div></section></div><div class="column"><section class="countdown-card"><div class="eyebrow">COUNTDOWN</div>${d.phase==="countdown"?'<div class="clock">'+clock+'</div>':'<h2>'+esc(c)+'</h2>'}<p class="muted">Start: 25 december · 00:00</p>${revealMarkup}${locked || !canManageTest ? "" : '<button id="test">'+(states[ids.testmodus]?.state==="on"?"Testmodus uitschakelen":"Testmodus inschakelen")+'</button>'}</section>${spoiler?"":`<section class="tracks-card"><div class="eyebrow">${test||live.ranking_active?(layout.nextCount==="auto"?"VOLGENDE NUMMERS":layout.nextCount===5?"VOLGENDE VIJF NUMMERS":"VOLGENDE "+layout.nextCount+" NUMMERS"):(layout.nextCount==="auto"?"VOLGENDE NOTERINGEN":layout.nextCount===5?"VOLGENDE VIJF NOTERINGEN":"VOLGENDE "+layout.nextCount+" NOTERINGEN")}</div>${upcomingRows || "<p>Geen gegevens beschikbaar</p>"}<p class="muted">${test?"Testlijst":live.ranking_active?"Volgende noteringen":"Historische lijst, geen radiovoorspelling"}</p></section>`}${recentPanelMarkup}</div><div class="column"><section class="monitor-card"><div class="eyebrow">SERVERMONITORING</div>${monitorRows}</section><section class="progress-card"><div class="eyebrow">RANGLIJSTVOORTGANG</div><h2>${(!spoiler||live.ranking_active)&&rankingProgress!=null?esc(rankingProgress)+"%":d.phase==="countdown"?"0 / 2000":"Nog niet actief"}</h2>${(!spoiler||live.ranking_active)&&rankingProgress!=null?bar(rankingProgress):d.phase==="countdown"?bar(0):""}<p class="muted">${test&&!spoiler?"Testvoortgang":live.ranking_active?"Live voortgang":"Start tijdens de Top 2000"}</p><div class="counts"><div><strong>${played===null?"–":played}</strong><small>Afgespeeld</small></div><div><strong>${played===null?"–":total-played}</strong><small>Resterend</small></div></div><p class="muted">${test&&!spoiler?"Simulatie op basis van notering":live.ranking_active?((live.ranking_intermission||live.playlist_delayed===true&&!Number.isInteger(live.position))?"Laatst bevestigde ranglijstpositie":"Inclusief het huidige nummer bij resterend"):""}</p>${liveStats}</section>${spoiler||(this._tvMode&&layout.hidden.includes("companion-card"))?"":'<section class="companion-card"><div class="eyebrow">TOP 2000 COMPANION</div><top2000-companion id="companion-content"></top2000-companion></section>'}</div></div><div class="utility-grid">${spoiler?"":`<details class="votes-panel" id="votes-panel"><summary>Mijn stemlijst</summary>${voteContent}</details>`}<details class="votes-panel" id="timeline-panel"><summary>Live tijdlijn</summary><top2000-timeline id="timeline-card" style="--top2000-timeline-text:#fff;--top2000-timeline-muted:#b4cbd0;--top2000-timeline-button:#14343e"></top2000-timeline></details>${spoiler?"":`<details class="votes-panel" id="day-planning-panel"><summary>${this.layoutText("Dagplanning","Daily schedule")}</summary><top2000-day-planning id="day-planning-card"></top2000-day-planning></details>`}${spoiler?"":`<details class="votes-panel" id="favorites-panel"><summary>Favorieten</summary><top2000-favorites-card id="favorites-card"></top2000-favorites-card></details>`}${spoiler?"":`<details class="votes-panel" id="ranking-panel"><summary>Ranglijst zoeken</summary><top2000-ranking-card id="ranking-card"></top2000-ranking-card></details>`}${spoiler?"":`<details class="votes-panel" id="insights-panel"><summary>Top 2000 Insights</summary><top2000-insights id="insights-card"></top2000-insights></details>`}</div><footer>Top 2000 Control Center · ${this._panel.config.version ? 'V'+esc(this._panel.config.version) : 'Versie onbekend'}</footer></main>`;
     const extraSignature=JSON.stringify([this._hass.user?.id, this.screenProfile(),this.isPhone(),this._tvMode,this._recentTracks,states[ids.votes]?.attributes?.lists,ids.nowplaying,live.timeline_year,live.timeline_count]);
     if (html === this._html && extraSignature===this._extraSignature) { const card=root.getElementById("vote-card"); if(card) card.hass=this._hass; const ranking=root.getElementById("ranking-card"); if(ranking) ranking.hass=this._hass; const companion=root.getElementById("companion-content"); if(companion?.configure)companion.configure(this._hass,ids.nowplaying,live,d.phase,!layout.hidden.includes("companion-card"),ids.votes); return; }
     const scrollSnapshot=capturePanelScroll(this);
@@ -1343,7 +1419,8 @@ main.compact-layout:not(.tv-mode) .program-card.program-compact{padding:10px}
     const detailKey=JSON.stringify([this._hass.user?.id,a.artist,a.title,a.position]);
     const historyScroll=this._detailKey===detailKey?(oldHistory?.parentElement?.scrollTop||0):0;
     const artistScroll=this._detailKey===detailKey?(oldArtist?.parentElement?.scrollTop||0):0;this._detailKey=detailKey;
-    const opened = [...(root.querySelectorAll?.("details.track-history, details.history-all")||[])].map((e,i)=>e.open?i:-1);
+    const opened=new Map([...(root.querySelectorAll?.("details[data-history-key]")||[])].map(e=>[e.dataset.historyKey,{open:e.open,all:e.querySelector("details.history-all")?.open===true}]));
+    const currentAll=oldHistory?.querySelector?.("details.history-all")?.open===true;
     const previousCover=root.querySelector?.(".art img:not(.station-logo)");
     const artworkKey=JSON.stringify([a.artist,a.title,coverSource]);
     const artworkIdentity=JSON.stringify([a.artist,a.title,a.cover_url]);
@@ -1366,22 +1443,14 @@ main.compact-layout:not(.tv-mode) .program-card.program-compact{padding:10px}
     const heroImg=root.querySelector?.(".next-hero-cover");if(heroImg)heroImg.onerror=()=>{heroImg.onerror=null;heroImg.src="/top2000-artwork-fallback.png";};
     if(keepCover){const replacement=root.querySelector?.(".art img:not(.station-logo)");if(replacement)replacement.replaceWith(previousCover);}
 
-    const grid=root.querySelector?.(".grid");
-    if(grid){
-      const extra=document.createElement("section");extra.className="recent-panel";
-      const heading=document.createElement("div");heading.className="eyebrow";heading.textContent=this.layoutText("RECENT AFGESPEELD","RECENTLY PLAYED");extra.append(heading);
-      for(const t of (this._recentTracks||[])){const row=document.createElement(spoiler?"div":"button");row.className=spoiler?"track":"track recent-history-button";if(!spoiler){row.type="button";row.dataset.recentHistory=t.year+"-"+t.position;row.onclick=()=>this.openFullscreenHistory(t,t.year,ids.nowplaying,'[data-recent-history="'+t.year+"-"+t.position+'"]',esc,true);}const rank=document.createElement("b");rank.textContent="#"+t.position;const copy=document.createElement("span");copy.textContent=t.artist;const title=document.createElement("small");title.textContent=t.title;copy.append(title);if(t.inferred===true){const note=document.createElement("small");note.textContent=this.layoutText("Volgens ranglijst","According to ranking");copy.append(note);}row.append(rank,copy);const movement=this.trackMovement(t,layout,spoiler,esc);if(movement)row.insertAdjacentHTML("beforeend",movement);extra.append(row);}
-      if(!(this._recentTracks||[]).length){const p=document.createElement("p");p.className="muted";p.textContent=locked?this.layoutText("Nog geen live nummers geregistreerd","No live tracks recorded yet"):this.layoutText("Beschikbaar tijdens de Top 2000","Available during the Top 2000");extra.append(p);}
-      const column=(root.querySelector(".tracks-card")||root.querySelector(".countdown-card"))?.parentElement;if(column?.classList.contains("column"))column.append(extra);else grid.append(extra);
-    }
     this.applyLayout(root);
     const home=root.querySelector("a.home-link");
     if(home)home.onclick=event=>this.navigateFullscreenHome(event,homePath);
     if(locked){const countdown=root.querySelector(".countdown-card");if(countdown)countdown.hidden=true;}
     if(this._tvMode){this.placeFullscreen(root,layout);const queue=root.querySelector(".tracks-card");if(queue&&layout.nextCount!=="auto")queue.scrollTop=previousQueueScroll;const copy=root.querySelector(".music .copy");if(copy)copy.scrollTop=musicTextScroll;}else this._tvObserver?.disconnect();
-    [...(root.querySelectorAll?.("details.track-history, details.history-all")||[])].forEach((e,i)=>{if(!this._tvMode&&opened.includes(i))e.open=true;});
+    this.bindInlineTrackHistory(root,upcoming,this._recentTracks,a.list_year,ids.nowplaying,esc,opened);
     const historyDetail=root.getElementById("current-history");
-    if(historyDetail){historyDetail.open=historyOpen;if(historyDetail.parentElement)historyDetail.parentElement.scrollTop=historyScroll;}
+    if(historyDetail){historyDetail.open=historyOpen;const nested=historyDetail.querySelector?.("details.history-all");if(nested)nested.open=currentAll;if(historyDetail.parentElement)historyDetail.parentElement.scrollTop=historyScroll;}
     if (animationTimes.length) restoreFestiveAnimationTimes(root, animationTimes);
     const festiveTimer=root.getElementById("festive-clock");
     if(festiveTimer)festiveTimer.textContent=festive.preview?"23:59:59":festiveClock(festive.seconds);
@@ -1464,9 +1533,13 @@ const artwork=root.querySelector?.(".art img:not(.station-logo)");
     if (stationLogo) { const fallbackStation = () => { stationLogo.replaceWith(document.createTextNode(stationName)); }; stationLogo.addEventListener("error", fallbackStation, {once:true}); if (stationLogo.complete && !stationLogo.naturalWidth) fallbackStation(); }
     const currentHistory=root.getElementById("tv-current-history");
     if(currentHistory)currentHistory.onclick=()=>this.openFullscreenHistory(a,a.list_year,ids.nowplaying,"#tv-current-history",esc);
-    for(const button of root.querySelectorAll("[data-tv-track]")){
-      const index=Number(button.dataset.tvTrack);
-      button.onclick=()=>this.openFullscreenHistory(upcoming[index],a.list_year,ids.nowplaying,'[data-tv-track="'+index+'"]',esc);
+    for(const button of root.querySelectorAll("[data-tv-track], [data-tv-recent], [data-legacy-recent]")){
+      const legacy=button.dataset.legacyRecent!==undefined;
+      const recent=legacy||button.dataset.tvRecent!==undefined;
+      const index=Number(legacy?button.dataset.legacyRecent:recent?button.dataset.tvRecent:button.dataset.tvTrack);
+      const track=(recent?this._recentTracks:upcoming)[index],year=recent?track?.year:a.list_year;
+      const selector=(recent?".recent-panel":".tracks-card")+' [data-focus-key="'+year+'-'+track?.position+'"]';
+      button.onclick=()=>this.openFullscreenHistory(track,year,ids.nowplaying,selector,esc,legacy);
     }
     const spoilerToggle=root.getElementById("spoiler-toggle");
     if(spoilerToggle)spoilerToggle.onclick=()=>this.toggleSpoilers();

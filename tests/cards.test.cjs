@@ -2114,6 +2114,7 @@ test("recent history works on desktop and fullscreen regardless of upcoming-trac
     await panel.openFullscreenHistory(track,track.year,"sensor.now","#recent",String,true);
     assert.equal(dialog.open,true);assert.match(body.innerHTML,/Historie/);
     panel.closeFullscreenHistory();
+    panel._trackHistoryRequests.clear(); // force a fresh lookup to exercise a mismatched edition
     panel._hass.callWS=async()=>({year:2025,tracks:[track]});
     await panel.openFullscreenHistory(track,track.year,"sensor.now","#recent",String,true);
     assert.match(body.textContent,/niet beschikbaar/);
@@ -2150,4 +2151,110 @@ test("independent history and artist tiles migrate, preserve old columns, and ca
     }
     assert.equal(cells.size,rows*12);
   }
+});
+
+test("matching history presentation is opt-in per profile and retains legacy fullscreen settings",()=>{
+  const storage=new Map(),panel=fullscreenPanelForTest(storage);
+  for(const profile of ["desktop","mobile","fullscreen"])assert.equal(panel.readLayout(profile).trackInfoMode,"classic");
+  const classic=panel.validateFullscreen({trackDetails:true,queueStats:false,currentStats:false});
+  assert.equal(classic.trackInfoMode,"classic");
+  const unified=panel.validateFullscreen({...classic,trackInfoMode:"unified"});
+  assert.equal(unified.trackDetails,true);assert.equal(unified.queueStats,false);assert.equal(unified.currentStats,false);
+  storage.set(panel.layoutKey("fullscreen"),JSON.stringify(unified));
+  assert.equal(panel.readLayout("fullscreen").trackInfoMode,"unified");
+  assert.equal(panel.readLayout("desktop").trackInfoMode,"classic");
+  assert.equal(panel.readLayout("mobile").trackInfoMode,"classic");
+  assert.equal(panel.validateLayout({trackInfoMode:"unified"},"desktop").trackInfoMode,"unified");
+  assert.equal(panel.validateFullscreen({...unified,trackInfoMode:"classic"}).trackDetails,true);
+  assert.equal(panel.validateFullscreen({trackInfoMode:"bad"}).trackInfoMode,"classic");
+});
+
+test("unified list rows use the same detail presentation and movement in every profile, classic remains unchanged",()=>{
+  const panel=fullscreenPanelForTest(new Map(),{window:{}});
+  const esc=v=>String(v??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll('"',"&quot;");
+  const track={position:10,year:2026,artist:"<test>",title:"Song",previous_position:20,position_change:10};
+  const layout=panel.validateFullscreen({trackInfoMode:"unified",currentStats:false});
+  for(const list of ["upcoming","recent"]){
+    const row=panel.inlineTrackMarkup(track,0,2026,layout,esc,list);
+    assert.match(row,/<details class="track-history"/);assert.match(row,/<summary class="track">/);
+    assert.match(row,/rise.*↑ 10/);assert.match(row,/&lt;test>/);
+  }
+  assert.match(panel.legacyRecentMarkup({...track,inferred:true},0,2026,layout,esc),/recent-history-button.*Volgens ranglijst/);
+  panel._tvMode=true;
+  const upcoming=panel.fullscreenTrackMarkup(track,0,2026,layout,esc);
+  const recent=panel.fullscreenTrackMarkup(track,0,2026,layout,esc,"recent");
+  assert.match(upcoming,/<button[^>]*data-tv-track="0"[^]*↑ 10/);
+  assert.match(recent,/<button[^>]*data-tv-recent="0"[^]*↑ 10/);
+  assert.doesNotMatch(panel.fullscreenTrackMarkup(track,0,2026,panel.fullscreenPreset(),esc),/<button|tv-movement/);
+  assert.match(panel.legacyRecentMarkup(track,0,2026,panel.fullscreenPreset(),esc),/<button/);
+  panel._spoilerEnabled=true;panel._spoilerKey=panel.spoilerKey();
+  assert.doesNotMatch(panel.inlineTrackMarkup(track,0,2026,layout,esc,"recent"),/<details|tv-movement/);
+  assert.doesNotMatch(panel.fullscreenTrackMarkup(track,0,2026,layout,esc,"recent"),/<button|tv-movement/);
+});
+
+test("history lookups are lazy, deduplicated and scoped to user, edition and recording",async()=>{
+  const panel=fullscreenPanelForTest();
+  const track={position:100,artist:"Artist",title:"Song",year:2026};
+  let calls=0,resolve;
+  panel._hass.callWS=()=>{calls++;return new Promise(r=>resolve=r);};
+  const pending=panel.fetchTrackHistory(track,2026,"sensor.now");
+  const duplicate=panel.fetchTrackHistory({...track},2026,"sensor.now");
+  assert.equal(calls,1);
+  const match={...track,history:[{year:2026,position:100}]};
+  resolve({year:2026,tracks:[match]});
+  assert.equal(await pending,match);assert.equal(await duplicate,match);
+  assert.equal(await panel.fetchTrackHistory(track,2026,"sensor.now"),match);assert.equal(calls,1);
+  panel._hass={user:{id:"other"},callWS:async()=>{calls++;return {year:2025,tracks:[match]};}};
+  assert.equal(await panel.fetchTrackHistory(track,2026,"sensor.now"),null);assert.equal(calls,2);
+  panel._hass.callWS=async()=>({year:2026,tracks:[{...match,title:"Different song"}]});
+  assert.equal(await panel.fetchTrackHistory(track,2026,"sensor.now"),null);
+});
+
+test("inline open state follows the exact track, not its row index, and history loads only on expansion",async()=>{
+  const panel=fullscreenPanelForTest(new Map(),{window:{top2000TrackHistoryDetail:detail=>'<p>'+detail.title+'</p>'}});
+  const tracks=[{year:2026,position:11,artist:"Artist",title:"New row"},{year:2026,position:12,artist:"Artist",title:"Previously opened"}];
+  const resultRows=tracks.map((t,i)=>{
+    const content={dataset:{ready:"false"},textContent:"",innerHTML:"",querySelector:()=>null};
+    return {open:false,isConnected:true,dataset:{historyList:"recent",historyIndex:String(i),historyKey:panel.trackHistoryKey(t,2026,"recent")},querySelector:()=>content,content};
+  });
+  let calls=0;
+  panel._hass.callWS=async query=>{calls++;return {year:2026,tracks:[tracks.find(t=>"#"+t.position===query.query)]};};
+  const previous=new Map([[resultRows[1].dataset.historyKey,{open:true,all:false}]]);
+  panel.bindInlineTrackHistory({querySelectorAll:()=>resultRows},[],tracks,2026,"sensor.now",String,previous);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(calls,1);assert.equal(resultRows[0].open,false);assert.equal(resultRows[1].open,true);
+  assert.match(resultRows[1].content.innerHTML,/Previously opened/);
+  resultRows[0].open=true;resultRows[0].ontoggle();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(calls,2);assert.match(resultRows[0].content.innerHTML,/New row/);
+});
+
+test("Control Center renders unified fullscreen history for both lists with only now-playing info optional",()=>{
+  const storage=new Map();
+  class Element {
+    attachShadow(){return this.shadowRoot={innerHTML:"",getElementById:id=>id==="radio-toggle"?{}:null,querySelector:s=>s===".brand-logo"?{addEventListener(){}}:null,querySelectorAll:()=>[]};}
+  }
+  const panel=fullscreenPanelForTest(storage,{HTMLElement:Element,window:{}});
+  const track={artist:"Current",title:"Song",list_year:2026,position:30,ranking_active:true,previous_position:77,position_change:47,best_position:30,history:[{year:2026,position:30}],history_years:[2025,2026],next_tracks:[{position:29,artist:"Upcoming",title:"Secret",previous_position:32,position_change:3}],recent_tracks:[{year:2026,position:31,artist:"Recent",title:"Heard",previous_position:35,position_change:4}]};
+  panel._tvMode=true;panel._panel={config:{entities:{nowplaying:"sensor.now"}}};
+  panel.hass={states:{"sensor.now":{entity_id:"sensor.now",state:"ok",attributes:track}}};
+  assert.match(panel.shadowRoot.innerHTML,/data-legacy-recent="0"/);
+  assert.doesNotMatch(panel.shadowRoot.innerHTML,/data-tv-track="0"/);
+  storage.set(panel.layoutKey("fullscreen"),JSON.stringify({trackInfoMode:"unified",currentStats:false}));
+  panel.render();
+  assert.match(panel.shadowRoot.innerHTML,/data-tv-track="0"[^]*↑ 3/);
+  assert.match(panel.shadowRoot.innerHTML,/data-tv-recent="0"[^]*↑ 4/);
+  assert.doesNotMatch(panel.shadowRoot.innerHTML,/data-legacy-recent="0"|id="tv-current-history"|class="tv-current-stats"/);
+  storage.set(panel.layoutKey("fullscreen"),JSON.stringify({trackInfoMode:"unified",currentStats:true}));
+  panel.render();
+  assert.match(panel.shadowRoot.innerHTML,/id="tv-current-history"/);
+  assert.match(panel.shadowRoot.innerHTML,/class="tv-current-stats"[^]*↑ 47/);
+  panel.toggleSpoilers();
+  assert.doesNotMatch(panel.shadowRoot.innerHTML,/data-tv-track="|data-tv-recent="|id="tv-current-history"|Secret/);
+  panel.toggleSpoilers();
+  panel._tvMode=false;
+  storage.set(panel.layoutKey("desktop"),JSON.stringify({trackInfoMode:"unified"}));
+  panel.render();
+  assert.match(panel.shadowRoot.innerHTML,/data-history-list="upcoming"/);
+  assert.match(panel.shadowRoot.innerHTML,/data-history-list="recent"/);
 });

@@ -1,19 +1,17 @@
-# v2.2.0-beta.1
+# v2.2.0-beta.2
 
-**Browserplayer, recente nummerhistorie en onafhankelijke tegels**
+**Nummerinformatie in beide lijsten op dezelfde manier (optioneel)**
 
 ## Nederlands
 
-- #22: luister op **Dit apparaat (browser)** met afspelen, stoppen, dempen en volume. Dit gebruikt de bestaande NPO-stream rechtstreeks; geen ingebouwde Sendspin-client. Vertraging kan per apparaat verschillen.
-- #23: open de historie en statistieken van recent afgespeelde nummers, ook in fullscreen.
-- #24: verplaats of verberg Nummerinformatie & historie en Artiestenstatistieken afzonderlijk. Activeer de nieuwe tegels in fullscreen via Dashboard bewerken; bestaande indelingen blijven behouden.
-
-Update de app en integratie naar deze bèta. Bestaande HACS stable-installaties blijven op v2.1.5.
+- Via **Dashboard bewerken → Nummerinformatie in de lijsten → Recent en volgende gelijk** kun je beide lijsten gelijk behandelen. Standaard blijft de bestaande weergave behouden, inclusief persoonlijke fullscreen-instellingen.
+- Desktop/mobiel: de nummerhistorie klapt in beide lijsten op dezelfde manier uit. Fullscreen: beide lijsten zijn direct aanklikbaar met dezelfde nummerhistorie en statistieken; stijgers en dalers zijn zichtbaar zonder afzonderlijke opties. Alleen extra informatie bij Nu op de radio blijft optioneel.
+- Nummerhistorie wordt zo nodig pas bij openen opgehaald; geopende details behouden hun nummeridentiteit bij live-updates.
+- De bèta-app behoudt haar eigen app-ID en gegevensmap. Alle functies uit bèta 1 blijven beschikbaar.
 
 ## English
 
-- #22: play on this device (browser) with play, stop, mute and volume. Uses the existing NPO stream directly, not an embedded Sendspin client. Buffering varies by device.
-- #23: open chart history and statistics for recently played tracks, including fullscreen.
-- #24: move or hide track information & history and artist statistics independently. Enable the new fullscreen tiles via Edit dashboard; existing layouts are retained.
-
-Update the app and integration to this beta.
+- Choose **Edit dashboard → Track information in lists → Match recent and upcoming**. Existing display and preferences are retained by default.
+- Both lists expand in the same way on desktop/mobile and open the same history and statistics directly in fullscreen. Only additional Now playing information remains optional.
+- History loads on demand when needed; expanded details stay with the correct track through updates.
+- The beta app retains its separate ID and data directory. All beta 1 features remain available.

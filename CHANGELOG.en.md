@@ -1,3 +1,10 @@
+## 2.2.0-beta.2 – Optional matching track information
+
+- Choose Existing display or Match recent and upcoming in Edit dashboard independently for desktop, mobile and fullscreen. Existing preferences remain unchanged by default.
+- In matching mode both lists expand identically on desktop/mobile and open the same track history and statistics directly in fullscreen. Ranking changes are shown for both lists; only additional Now playing information is separately configurable.
+- Missing track history loads on demand, validates edition, position, artist and title and retains expanded details for the correct track during live updates.
+- The beta app retains its separate app ID and data directory.
+
 ## 2.2.0-beta.1 – Browser player, recent history and independent tiles
 
 - #22: optional playback on this device using the existing NPO radio stream without an extra media player. Play, stop, mute and volume; buffering depends on the browser. Existing Music Assistant players remain supported; this is not an embedded Sendspin client.

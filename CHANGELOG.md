@@ -1,3 +1,10 @@
+## 2.2.0-beta.2 – Nummerinformatie gelijk behandelen (optioneel)
+
+- Via Dashboard bewerken kan per desktop-, mobiele en fullscreenindeling worden gekozen voor Bestaande weergave of Recent en volgende gelijk. De bestaande weergave en voorkeuren blijven standaard behouden.
+- In de gelijkgeschakelde modus klappen recente en volgende nummers op desktop/mobiel op dezelfde manier uit en openen beide in fullscreen direct dezelfde nummerhistorie en statistieken. Stijgers en dalers worden voor beide getoond; alleen de extra nummerinformatie bij Nu op de radio is apart instelbaar.
+- Nummerhistorie wordt zo nodig pas bij openen opgehaald, gecontroleerd op editie, positie, artiest en titel. Geopende details blijven bij het juiste nummer tijdens live-updates.
+- De bèta-app behoudt haar afzonderlijke app-ID en gegevensmap.
+
 ## 2.2.0-beta.1 – Browserplayer, historie en onafhankelijke tegels
 
 - #22: optioneel luisteren op dit apparaat via de bestaande NPO-radiostream, zonder extra mediaspeler. Afspelen, stoppen, dempen en volume; ontvangstvertraging is afhankelijk van de browser. Beschikbare Music Assistant-speakers blijven ondersteund; dit is geen ingebouwde Sendspin-client.
