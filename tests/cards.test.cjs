@@ -1249,8 +1249,20 @@ test("live fullscreen editor previews without saving, restores on cancel, and sa
   assert.equal(panel._tvMode,true);
   assert.equal(panel._layoutEditing,false);
   panel.editLayout(root);
+  const sensor="sensor.example_lyrics";
+  panel._hass.states={[sensor]:{attributes:{media_lyrics:"Fictional placeholder"}}};
+  tab("now").onclick();
+  // Redraw to discover the newly available sensor.
+  field("Nummerinformatie bij Nu op de radio").value="inline";field("Nummerinformatie bij Nu op de radio").onchange();
+  field("Songtekstsensor").value=sensor;field("Songtekstsensor").onchange();
+  tab("layout").onclick();
+  field("Indeling").value="lyrics";field("Indeling").onchange();
+  assert.equal(renders.at(-1).preset,"lyrics");
+  assert.equal(renders.at(-1).lyricsEntity,sensor);
   const preset=field("Indeling");preset.value="queue";preset.onchange();
   assert.equal(renders.at(-1).preset,"queue");
+  assert.equal(field("Songtekstsensor").value,sensor);
+  assert.equal(renders.at(-1).lyricsEntity,sensor);
   programme=field("Formaat radioprogramma");programme.value="compact";programme.onchange();
   field("Formaatmodus").value="flexible";field("Formaatmodus").onchange();
   field("Breedte").value="8";field("Breedte").onchange();
@@ -1259,6 +1271,7 @@ test("live fullscreen editor previews without saving, restores on cancel, and sa
   assert.equal(panel.readLayout().tileSizes["music-card"].width,"8");
   assert.equal(panel.readLayout().programSize,"compact");
   assert.equal(panel.readLayout().preset,"queue");
+  assert.equal(panel.readLayout().lyricsEntity,sensor);
   assert.equal(storage.get(panel.layoutKey("desktop")),desktop);
   panel.editLayout(root);
   click("Standaard herstellen");assert.equal(panel.readLayout().preset,"standard");assert.equal(panel.readLayout().sizeMode,"original");assert.equal(Object.keys(panel.readLayout().tileSizes).length,0);assert.equal(panel.readLayout().programSize,"normal");
@@ -2582,4 +2595,106 @@ test("Fullscreen independent detail cards remain visible, expand, and refresh af
   panel.setNowPlayingDetailsLayout(layout,"inline");
   storage.set(panel.layoutKey("fullscreen"),JSON.stringify(layout));panel.render();
   assert.doesNotMatch(panel.shadowRoot.innerHTML,/<section class="current-history-card"|<section class="artist-stats-card"/);
+});
+
+test("optional lyrics source leaves old layouts untouched and supports all profiles and fullscreen placement",()=>{
+  const panel=fullscreenPanelForTest();
+  const entity="sensor.example_genius_lyrics";
+  for(const profile of ["desktop","mobile","fullscreen"]){
+    const validate=profile==="fullscreen"?saved=>panel.validateFullscreen(saved):saved=>panel.validateLayout(saved,profile);
+    const old=validate({});
+    assert.equal(old.lyricsEntity,"");assert(!old.order.includes("lyrics-card"));
+    const next=validate({...old,lyricsEntity:entity});
+    assert.equal(next.lyricsEntity,entity);assert(next.order.includes("lyrics-card"));assert(!next.hidden.includes("lyrics-card"));
+    assert.deepEqual([...next.order].filter(id=>id!=="lyrics-card"),[...old.order]);
+    assert(validate({...next,hidden:[...next.hidden,"lyrics-card"]}).hidden.includes("lyrics-card"));
+    assert(!validate({...next,lyricsEntity:"https://example.com"}).order.includes("lyrics-card"));
+    if(profile==="fullscreen"){
+      for(const sizeMode of ["original","flexible"]){
+        const configured=validate({...next,sizeMode,tileSizes:{"lyrics-card":{width:"6",height:"3"}}});
+        assert(panel.fullscreenPlacement(configured,configured.order.filter(id=>!configured.hidden.includes(id))).placement["lyrics-card"]);
+      }
+      const queue=validate({...panel.fullscreenPreset("queue"),lyricsEntity:entity});
+      assert.equal(queue.order.at(-1),"tracks-card");
+    }
+  }
+});
+
+test("lyrics only show for the actual active track, using an already-present HA sensor",()=>{
+  const panel=fullscreenPanelForTest();
+  const entity="sensor.example_genius_lyrics",layout=panel.validateLayout({lyricsEntity:entity});
+  const track={artist:"Example Artist",title:"Example title",connected:true,playing_music:true};
+  const source={state:"on",attributes:{media_lyrics:"Fictional placeholder\nSecond line",media_artist:"example artist",media_title:"  Example title "}};
+  const states={[entity]:source};
+  assert.equal(panel.lyricsContent(layout,track,states),"Fictional placeholder\nSecond line");
+  assert.equal(panel.lyricsContent(layout,{...track,title:"Other track"},states),"");
+  assert.equal(panel.lyricsContent(layout,{...track,artist:"Other artist"},states),"");
+  assert.equal(panel.lyricsContent(layout,{...track,playing_music:false},states),"");
+  assert.equal(panel.lyricsContent(layout,{...track,connected:false},states),"");
+  for(const metadata_status of ["news","advertisement","program","transition"])assert.equal(panel.lyricsContent(layout,{...track,metadata_status},states),"");
+  assert.equal(panel.lyricsContent(layout,track,states,true),"");
+  assert.equal(panel.lyricsContent({...layout,hidden:["lyrics-card"]},track,states),"");
+  assert.equal(panel.lyricsContent(layout,track,{}),"");
+  for(const status of ["off","unknown","unavailable"])assert.equal(panel.lyricsContent(layout,track,{[entity]:{...source,state:status}}),"");
+  assert.equal(panel.lyricsContent(layout,track,{[entity]:{...source,attributes:{...source.attributes,media_lyrics:["not text"]}}}),"");
+});
+
+test("lyrics markup updates in all profiles, escapes HTML, and clears stale content",()=>{
+  const storage=new Map();
+  class Element{attachShadow(){return this.shadowRoot={innerHTML:"",getElementById:id=>id==="radio-toggle"?{}:null,querySelector:s=>s===".brand-logo"?{addEventListener(){}}:null,querySelectorAll:()=>[]};}}
+  const panel=fullscreenPanelForTest(storage,{HTMLElement:Element,window:{}});
+  panel._panel={config:{entities:{nowplaying:"sensor.now"}}};
+  const track={artist:"Example",title:"Original",connected:true,playing_music:true};
+  const entity="sensor.example_lyrics";
+  const update=(live=track,state="on")=>{panel.hass={user:{id:"test"},states:{"sensor.now":{entity_id:"sensor.now",state:"ok",attributes:live},[entity]:{entity_id:entity,state,attributes:{media_artist:"Example",media_title:"Original",media_lyrics:"<img src=x onerror=alert(1)>\nPlaceholder"}}}};};
+  for(const profile of ["desktop","mobile","fullscreen"]){
+    panel._tvMode=profile==="fullscreen";panel._screenQuery={matches:profile==="mobile"};
+    storage.set(panel.layoutKey(profile),JSON.stringify({lyricsEntity:entity}));
+    update();
+    assert.match(panel.shadowRoot.innerHTML,/<section class="lyrics-card">[^]*&lt;img src=x onerror=alert\(1\)&gt;/);
+    assert.doesNotMatch(panel.shadowRoot.innerHTML,/<img src=x onerror=alert/);
+    update({...track,title:"Next"});
+    assert.doesNotMatch(panel.shadowRoot.innerHTML,/Placeholder/);
+    assert.match(panel.shadowRoot.innerHTML,/Geen songtekst beschikbaar/);
+    update(track,"off");
+    assert.doesNotMatch(panel.shadowRoot.innerHTML,/Placeholder/);
+    storage.set(panel.layoutKey(profile),JSON.stringify({}));update();
+    assert.doesNotMatch(panel.shadowRoot.innerHTML,/<section class="lyrics-card">/);
+  }
+});
+
+
+test("fullscreen preset switches retain lyrics sensor and the long lyrics layout reserves the right half",()=>{
+  const panel=fullscreenPanelForTest(),entity="sensor.example_lyrics";
+  let layout=panel.validateFullscreen({lyricsEntity:entity});
+  for(const preset of ["queue","artwork","compact","standard","lyrics"]){
+    layout=panel.changeFullscreenPreset(layout,preset);
+    assert.equal(layout.lyricsEntity,entity);
+    assert(layout.order.includes("lyrics-card"));
+    assert(!layout.hidden.includes("lyrics-card"));
+  }
+  assert.equal(layout.cover,"normal");
+  const optional=layout.order.filter(id=>id!=="music-card"&&id!=="lyrics-card");
+  for(let mask=0;mask<(1<<optional.length);mask++){
+    const visible=["music-card","lyrics-card",...optional.filter((_,i)=>mask&(1<<i))];
+    for(const ordered of [layout,{...layout,customOrder:true,order:[...layout.order].reverse()}]){
+      const {placement,rows}=panel.fullscreenPlacement(ordered,visible);
+      assert.deepEqual([...placement["lyrics-card"].column],[7,13]);
+      assert.deepEqual([...placement["lyrics-card"].row],[1,rows+1]);
+      const cells=new Set();
+      assert.equal(Object.keys(placement).length,visible.length);
+      for(const {column:[c1,c2],row:[r1,r2]} of Object.values(placement)){
+        for(let r=r1;r<r2;r++)for(let c=c1;c<c2;c++){
+          const cell=r+":"+c;assert(!cells.has(cell));cells.add(cell);
+        }
+      }
+      assert.equal(cells.size,rows*12);
+    }
+  }
+  const hidden=panel.changeFullscreenPreset({...layout,hidden:[...layout.hidden,"lyrics-card"]},"standard");
+  assert.equal(hidden.lyricsEntity,entity);assert(hidden.hidden.includes("lyrics-card"));
+  assert(!panel.changeFullscreenPreset(hidden,"lyrics").hidden.includes("lyrics-card"));
+  const off=panel.changeFullscreenPreset({}, "lyrics");
+  assert.equal(off.lyricsEntity,"");assert(!off.order.includes("lyrics-card"));
+  assert.equal(panel.fullscreenPlacement(off,["music-card"]).placement["music-card"].column[1],13);
 });

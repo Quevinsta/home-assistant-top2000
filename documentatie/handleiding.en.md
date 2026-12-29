@@ -66,6 +66,8 @@ Open **Settings → Devices & services → Top 2000 → Configure** and disable 
 
 In the integration options, configure an optional Home button using a local dashboard path, for example `/dashboard-tablet/home`. Holiday themes and animations can be disabled independently; set the preview back to `auto` afterwards. Entity IDs may end in `_2` if Home Assistant already had an entity with the same name; use the actual IDs in custom YAML.
 
+**Lyrics tile (optional):** in Edit dashboard → Now playing → Lyrics, select an existing Home Assistant sensor (for example one from your own Genius setup). It must provide state `on` and attributes `media_lyrics`, `media_artist` and `media_title`. Missing or mismatched content and interruptions leave the lyrics blank. Move or hide the tile under Layout; each screen profile has its own setting. Top 2000 does not retrieve or persist lyrics. In fullscreen, changing presets preserves the selected sensor. Choose Layout → Long lyrics for a full-height lyrics tile on the right and a more compact overview on the left.
+
 ### Configure fullscreen
 
 1. Open the Control Center and select **Bewerken** (Edit).

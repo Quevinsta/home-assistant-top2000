@@ -1,25 +1,21 @@
-# v2.2.0
+# v2.2.1
 
-**Meer keuze in het Control Center en AWTRIX**
+**Optionele songteksttegel / Optional lyrics tile**
 
 ## Nederlands
 
-- Optioneel rechtstreeks luisteren op dit apparaat via de NPO Radio 2-stream, naast bestaande Home Assistant-mediaspelers (#22).
-- Volumebediening: kies de schuifregelaar of +/− knoppen; muiswielbediening is optioneel en standaard uit. Op iPhone en iPad gebruikt de browserplayer de volumeknoppen van het apparaat.
-- Recente en volgende nummers kunnen optioneel dezelfde nummerinformatie en statistieken tonen, ook in fullscreen (#23). De historie van recente nummers wordt opgehaald op basis van de juiste editie en notering.
-- Bij Nu op de radio blijft de originele weergave standaard. Wie wil kan nummerhistorie en artiestenstatistieken in losse, verplaatsbare panelen tonen, ook in fullscreen (#24). Tijdens nieuws, reclame en radioprogramma's wachten de panelen op het volgende nummer.
-- Overzichtelijkere dashboardeditor met vier categorieën; optionele flexibele tegelformaten in fullscreen met live voorbeeld.
-- AWTRIX: aparte kleuren voor TOP, 2000, notering en onderste regel, optionele achtergrondkleur en ondersteuning voor AWTRIX NG op TC001 met één scrollende regel en expliciete fontinstelling (#25). AWTRIX 3 en TC002 behouden hun bestaande weergave.
+- #26: optionele songteksttegel in het Control Center, ook in fullscreen. Koppel per schermprofiel een bestaande Home Assistant-songtekstsensor via Dashboard bewerken → Nu op de radio → Songtekst. Top 2000 haalt zelf geen songteksten op.
+- Nieuwe fullscreen-indeling **Lange songtekst** met een hoge songteksttegel rechts en een compacter overzicht links. De gekozen sensor blijft gekoppeld bij het wisselen van indeling.
+- Verbeterde automatische app-detectie, inclusief alternatieve interne hostnamen en waar beschikbaar de geïnstalleerde apps via de Supervisor.
+- De standaardindeling blijft ongewijzigd. Bij vertraagde radiostreams kan de tekst tijdelijk leeg blijven rond een nummerwisseling; verdere synchronisatie volgt in een volgende versie.
 
-Bestaande dashboardvoorkeuren en de originele weergave blijven behouden. Werk zowel de normale Top 2000-app als de HACS-integratie bij naar 2.2.0. De bèta-app blijft afzonderlijk geïnstalleerd; haar gegevens worden niet overschreven.
+Werk zowel de stabiele Top 2000-app als de HACS-integratie bij naar 2.2.1. De bèta-app en haar gegevens blijven afzonderlijk.
 
 ## English
 
-- Optional local browser playback of the NPO Radio 2 stream alongside existing Home Assistant media players (#22).
-- Choose a volume slider or +/− buttons; mouse-wheel control is optional and disabled by default. On iPhone and iPad, browser playback uses device volume buttons.
-- Optional matching track information and statistics for recent and upcoming songs, including fullscreen (#23), with recent track history resolved by edition and chart position.
-- Now playing retains its original layout by default. Track history and artist statistics can optionally be shown as separate movable panels, including fullscreen (#24), with a waiting message during radio interruptions.
-- A clearer four-category dashboard editor and optional flexible fullscreen tile sizes with live preview.
-- AWTRIX: separate colours for TOP, 2000, chart position and bottom line, optional background colour, and AWTRIX NG TC001 support with a single scrolling line and explicit font setting (#25). AWTRIX 3 and TC002 retain their existing layouts.
+- #26: optional lyrics tile in Control Center, including fullscreen. Select an existing Home Assistant lyrics sensor per screen profile under Edit dashboard → Now playing → Lyrics. Top 2000 does not fetch lyrics itself.
+- New **Long lyrics** fullscreen preset with a full-height lyrics tile on the right and a more compact overview on the left. Switching presets preserves the selected sensor.
+- Improved automatic app discovery, including alternate internal hostnames and the Supervisor's installed app list when available.
+- The standard layout is unchanged. Delayed radio streams may leave the lyrics temporarily blank around track changes; further synchronization is planned for a future release.
 
-Existing dashboard preferences and the original default layout are retained. Update both the stable Top 2000 app and the HACS integration to 2.2.0. The beta app remains separate and its data is not overwritten.
+Update both the stable Top 2000 app and the HACS integration to 2.2.1. The beta app and its data remain separate.

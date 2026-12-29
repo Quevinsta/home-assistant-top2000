@@ -9,6 +9,35 @@ from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig,
 from .const import DOMAIN, DEFAULT_URL, STABLE_URLS, BETA_URLS, CONF_SHOW_CONTROL_CENTER, CONF_ALLOW_NON_ADMIN, CONF_FESTIVE_THEME, CONF_FESTIVE_ANIMATIONS, CONF_FESTIVE_PREVIEW, CONF_CUSTOM_SIDEBAR_ICON
 from .api import lees_api
 
+def installed_app_urls(apps, choice):
+    """Build internal Supervisor DNS names only for the selected channel."""
+    if choice not in ("stable", "beta"):
+        return ()
+    suffix = "top2000_beta" if choice == "beta" else "top2000"
+    pattern = rf"(?:[0-9a-f]{{8}}|local)_{suffix}"
+    urls = []
+    for app in apps:
+        slug = app.get("slug") if isinstance(app, dict) else None
+        if isinstance(slug, str) and re.fullmatch(pattern, slug):
+            urls.append(f"http://{slug.replace('_', '-')}:5060")
+    return tuple(dict.fromkeys(urls))
+
+
+def supervisor_urls(hass, choice):
+    """Use HA's cached installed-app list when available, without requiring HA OS."""
+    if choice not in ("stable", "beta"):
+        return ()
+    try:
+        try:
+            from homeassistant.components.hassio import get_apps_list
+        except ImportError:
+            from homeassistant.components.hassio import get_addons_list as get_apps_list
+        return installed_app_urls(get_apps_list(hass), choice)
+    except Exception:
+        # Supervisor may be unavailable, not ready, or absent on HA Container.
+        return ()
+
+
 class Top2000ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
@@ -44,6 +73,8 @@ class Top2000ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             choice = user_input["server_type"]
             address = user_input.get("url", "").strip().rstrip("/")
             candidates = (address,) if choice == "external" else BETA_URLS if choice == "beta" else STABLE_URLS
+            if choice in ("stable", "beta"):
+                candidates = tuple(dict.fromkeys((*candidates, *supervisor_urls(self.hass, choice))))
             results = await asyncio.gather(*(self._bereikbaar(url) for url in candidates))
             url = next((url for url, ok in zip(candidates, results) if ok), None)
             if url is None:

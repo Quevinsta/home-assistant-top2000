@@ -66,6 +66,8 @@ Open **Instellingen → Apparaten en diensten → Top 2000 → Configureren** en
 
 Stel via de integratieopties een optionele Home-knop in met een lokaal dashboardpad, bijvoorbeeld `/dashboard-tablet/home`. Feestdagenthema’s en animaties zijn afzonderlijk uit te schakelen; zet de voorbeeldmodus daarna terug op `auto`. Entiteits-ID’s kunnen op `_2` eindigen wanneer Home Assistant al een gelijknamige entiteit heeft; gebruik de werkelijke ID’s in eigen YAML.
 
+**Songteksttegel (optioneel):** kies in Dashboard bewerken → Nu op de radio → Songtekst een bestaande Home Assistant-sensor (bijvoorbeeld de sensor van je eigen Genius-configuratie). Deze moet de status `on` en de attributen `media_lyrics`, `media_artist` en `media_title` leveren. Bij een ander nummer, onbeschikbare sensor of onderbreking blijft de tekst leeg. Verplaats of verberg de tegel via Indeling; elk schermprofiel heeft zijn eigen keuze. Er worden geen songteksten door Top 2000 opgehaald of opgeslagen. In fullscreen blijft de gekozen sensor gekoppeld wanneer je een andere indeling kiest. Kies Indeling → Lange songtekst voor een hoge songteksttegel rechts en een compacter overzicht links.
+
 ### Fullscreen instellen
 
 1. Open het Control Center en klik op **Bewerken**.

@@ -1,3 +1,23 @@
+## 2.2.1 – Optionele songteksttegel
+
+- Stabiele release met alle verbeteringen uit bèta 1–3 (#26): optionele songtekstsensor, indeling Lange songtekst in fullscreen en behoud van de sensor bij het wisselen van indeling.
+- Verbeterde automatische app-detectie via de Supervisor. Stabiele en bèta-app blijven gescheiden.
+- Bij vertraagde radiostreams kan de songtekst tijdelijk leeg blijven rond een nummerwisseling; verdere synchronisatie is gepland voor een volgende versie.
+
+## 2.2.1-beta.3 – Lange songtekst in fullscreen
+
+- #26: de gekoppelde songtekstsensor blijft behouden bij het kiezen van een andere fullscreen-indeling.
+- Nieuwe optionele indeling Lange songtekst: de volledige rechterhelft voor songteksten, met een compactere weergave van Nu op de radio en de overige tegels links. De standaardindeling blijft ongewijzigd.
+
+## 2.2.1-beta.2 – Automatische app-detectie
+
+- #26: alternatieve interne bèta-hostnaam en automatische detectie via de geïnstalleerde apps van de Supervisor. Geen automatische terugval van beta naar stabiel.
+
+## 2.2.1-beta.1 – Optionele songteksttegel
+
+- #26: koppel per schermprofiel een bestaande HA-songtekstsensor via Dashboard bewerken → Nu op de radio → Songtekst. Tekst verschijnt uitsluitend bij het actuele, overeenkomende nummer; geen eigen songtekstservice.
+- De tegel is optioneel, verplaatsbaar en beschikbaar in fullscreen. Bestaande indelingen blijven behouden.
+
 ## 2.2.0 – Meer keuze in het Control Center en AWTRIX
 
 - Stabiele release met alle verbeteringen uit bèta 1–11 en de laatste TC001-fontcorrectie. Zie de uitgebreide wijzigingen hieronder. De originele dashboardweergave en de stabiele app-ID en gegevensmap blijven behouden.
