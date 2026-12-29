@@ -1,3 +1,8 @@
+## 2.2.2-beta.1 – HACS download statistics
+
+- Releases include a verified `top2000.zip` asset for HACS. Download statistics per version and channel, automatic daily snapshots, README download badge and 1-, 7- and 30-day changes when earlier snapshots are available (#17, #18).
+- No installation telemetry; previously published releases without ZIP assets cannot be measured. The beta app retains its separate identity and data directory.
+
 ## 2.2.1-beta.3 – Long lyrics in fullscreen
 
 - #26: the configured lyrics sensor is preserved when changing fullscreen presets.

@@ -1,15 +1,17 @@
-# v2.2.1-beta.3
+# v2.2.2-beta.1
 
-**Lange songtekst / Long lyrics**
+**HACS-downloadstatistieken / HACS download statistics**
 
 ## Nederlands
 
-- #26: bij het wijzigen van de fullscreen-indeling blijft de gekozen songtekstsensor gekoppeld.
-- Nieuw: **Indeling → Lange songtekst** geeft de volledige rechterhelft aan de songtekst en toont Nu op de radio en de overige tegels compacter links. De bestaande standaardindeling blijft ongewijzigd.
-- Inclusief de eerdere app-detectiecorrectie. De bèta-app behoudt haar eigen ID en gegevensmap.
+- Nieuw: gecontroleerd HACS-releasebestand `top2000.zip`, met downloadstatistieken per release en kanaal.
+- Automatische dagelijkse registratie, downloadbadge in de README en 1-, 7- en 30-daagse verschillen zodra vergelijkingsdata beschikbaar zijn.
+- Geen persoonlijke tracking. Downloads zijn geen unieke installaties; oudere releases zonder ZIP zijn niet meetbaar. De bèta-app blijft afzonderlijk geïnstalleerd.
+- De songtekstfuncties en bestaande dashboardinstellingen blijven ongewijzigd.
 
 ## English
 
-- #26: changing fullscreen presets preserves the selected lyrics sensor.
-- New: **Layout → Long lyrics** uses the full right half for lyrics and a more compact Now playing tile and other tiles on the left. The existing standard layout is unchanged.
-- Includes the previous app discovery fix. The beta app retains its separate identity and data directory.
+- New: verified HACS release asset `top2000.zip`, with download statistics per release and channel.
+- Daily automated snapshots, README download badge and 1-, 7- and 30-day changes when comparison data becomes available.
+- No personal tracking. Downloads are not unique installations; older releases without ZIP assets cannot be measured. The beta app remains separate.
+- Lyrics features and existing dashboard settings are unchanged.

@@ -1,3 +1,8 @@
+## 2.2.2-beta.1 – HACS-downloadstatistieken
+
+- Releases bevatten een gecontroleerd `top2000.zip`-bestand voor HACS. Downloadstatistieken per versie en kanaal, automatische dagelijkse snapshots, README-downloadteller en groei over 1, 7 en 30 dagen zodra vergelijkingsdata bestaan (#17, #18).
+- Geen installatietelemetrie; reeds gepubliceerde releases zonder ZIP zijn niet meetbaar. De bèta-app behoudt haar eigen identiteit en gegevensmap.
+
 ## 2.2.1-beta.3 – Lange songtekst in fullscreen
 
 - #26: de gekoppelde songtekstsensor blijft behouden bij het kiezen van een andere fullscreen-indeling.

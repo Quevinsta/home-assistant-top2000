@@ -11,8 +11,9 @@
 [![Stable release – app and integration](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=app%20%2B%20integration&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacy checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
+[![Release assets downloaded](https://img.shields.io/github/downloads/Quevinsta/home-assistant-top2000/total?label=Release%20assets%20downloaded&cacheSeconds=3600)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/download-stats.yml)
 
-[Installation](#installation) · [Features](#features) · [Screenshots](#screenshots) · [Documentation](#documentation)
+[Installation](#installation) · [Features](#features) · [Screenshots](#screenshots) · [Documentation](#documentation) · [Downloads](#download-statistics)
 
 </div>
 
@@ -80,3 +81,7 @@ Independent community project by Quevinsta, not affiliated with NPO, NPO Radio 2
 Thanks to **Erwin Groenhof** for the historical [Top 2000 Database](https://top2000database.wordpress.com/).
 
 Questions, suggestions or problems? [Open a GitHub issue](https://github.com/Quevinsta/home-assistant-top2000/issues).
+
+## Download statistics
+
+The badge counts GitHub release-asset downloads, not unique or active installations. New HACS releases include `top2000.zip`; older releases without the ZIP cannot be measured. Updates and repeated downloads count. The separately installed Top 2000 server app is not included in the integration statistics. The [Download statistics workflow](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/download-stats.yml) records daily totals and per-version counts, distinguishes stable and prerelease versions, and shows 1-, 7- and 30-day changes when earlier snapshots are available. JSON snapshots are retained for 90 days. No tracking is added to Home Assistant.
