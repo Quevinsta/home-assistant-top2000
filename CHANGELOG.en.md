@@ -1,3 +1,8 @@
+## 2.2.1-beta.3 – Long lyrics in fullscreen
+
+- #26: the configured lyrics sensor is preserved when changing fullscreen presets.
+- New optional Long lyrics preset: the full right half for lyrics, with a more compact Now playing tile and other tiles on the left. The standard layout is unchanged.
+
 ## 2.2.1-beta.2 – Automatic app discovery
 
 - #26: alternate internal beta hostname and automatic discovery using the Supervisor installed-app list. No automatic fallback from beta to stable.

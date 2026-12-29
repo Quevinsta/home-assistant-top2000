@@ -1,3 +1,8 @@
+## 2.2.1-beta.3 – Lange songtekst in fullscreen
+
+- #26: de gekoppelde songtekstsensor blijft behouden bij het kiezen van een andere fullscreen-indeling.
+- Nieuwe optionele indeling Lange songtekst: de volledige rechterhelft voor songteksten, met een compactere weergave van Nu op de radio en de overige tegels links. De standaardindeling blijft ongewijzigd.
+
 ## 2.2.1-beta.2 – Automatische app-detectie
 
 - #26: alternatieve interne bèta-hostnaam en automatische detectie via de geïnstalleerde apps van de Supervisor. Geen automatische terugval van beta naar stabiel.

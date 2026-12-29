@@ -1249,8 +1249,20 @@ test("live fullscreen editor previews without saving, restores on cancel, and sa
   assert.equal(panel._tvMode,true);
   assert.equal(panel._layoutEditing,false);
   panel.editLayout(root);
+  const sensor="sensor.example_lyrics";
+  panel._hass.states={[sensor]:{attributes:{media_lyrics:"Fictional placeholder"}}};
+  tab("now").onclick();
+  // Redraw to discover the newly available sensor.
+  field("Nummerinformatie bij Nu op de radio").value="inline";field("Nummerinformatie bij Nu op de radio").onchange();
+  field("Songtekstsensor").value=sensor;field("Songtekstsensor").onchange();
+  tab("layout").onclick();
+  field("Indeling").value="lyrics";field("Indeling").onchange();
+  assert.equal(renders.at(-1).preset,"lyrics");
+  assert.equal(renders.at(-1).lyricsEntity,sensor);
   const preset=field("Indeling");preset.value="queue";preset.onchange();
   assert.equal(renders.at(-1).preset,"queue");
+  assert.equal(field("Songtekstsensor").value,sensor);
+  assert.equal(renders.at(-1).lyricsEntity,sensor);
   programme=field("Formaat radioprogramma");programme.value="compact";programme.onchange();
   field("Formaatmodus").value="flexible";field("Formaatmodus").onchange();
   field("Breedte").value="8";field("Breedte").onchange();
@@ -1259,6 +1271,7 @@ test("live fullscreen editor previews without saving, restores on cancel, and sa
   assert.equal(panel.readLayout().tileSizes["music-card"].width,"8");
   assert.equal(panel.readLayout().programSize,"compact");
   assert.equal(panel.readLayout().preset,"queue");
+  assert.equal(panel.readLayout().lyricsEntity,sensor);
   assert.equal(storage.get(panel.layoutKey("desktop")),desktop);
   panel.editLayout(root);
   click("Standaard herstellen");assert.equal(panel.readLayout().preset,"standard");assert.equal(panel.readLayout().sizeMode,"original");assert.equal(Object.keys(panel.readLayout().tileSizes).length,0);assert.equal(panel.readLayout().programSize,"normal");
@@ -2648,4 +2661,40 @@ test("lyrics markup updates in all profiles, escapes HTML, and clears stale cont
     storage.set(panel.layoutKey(profile),JSON.stringify({}));update();
     assert.doesNotMatch(panel.shadowRoot.innerHTML,/<section class="lyrics-card">/);
   }
+});
+
+
+test("fullscreen preset switches retain lyrics sensor and the long lyrics layout reserves the right half",()=>{
+  const panel=fullscreenPanelForTest(),entity="sensor.example_lyrics";
+  let layout=panel.validateFullscreen({lyricsEntity:entity});
+  for(const preset of ["queue","artwork","compact","standard","lyrics"]){
+    layout=panel.changeFullscreenPreset(layout,preset);
+    assert.equal(layout.lyricsEntity,entity);
+    assert(layout.order.includes("lyrics-card"));
+    assert(!layout.hidden.includes("lyrics-card"));
+  }
+  assert.equal(layout.cover,"normal");
+  const optional=layout.order.filter(id=>id!=="music-card"&&id!=="lyrics-card");
+  for(let mask=0;mask<(1<<optional.length);mask++){
+    const visible=["music-card","lyrics-card",...optional.filter((_,i)=>mask&(1<<i))];
+    for(const ordered of [layout,{...layout,customOrder:true,order:[...layout.order].reverse()}]){
+      const {placement,rows}=panel.fullscreenPlacement(ordered,visible);
+      assert.deepEqual([...placement["lyrics-card"].column],[7,13]);
+      assert.deepEqual([...placement["lyrics-card"].row],[1,rows+1]);
+      const cells=new Set();
+      assert.equal(Object.keys(placement).length,visible.length);
+      for(const {column:[c1,c2],row:[r1,r2]} of Object.values(placement)){
+        for(let r=r1;r<r2;r++)for(let c=c1;c<c2;c++){
+          const cell=r+":"+c;assert(!cells.has(cell));cells.add(cell);
+        }
+      }
+      assert.equal(cells.size,rows*12);
+    }
+  }
+  const hidden=panel.changeFullscreenPreset({...layout,hidden:[...layout.hidden,"lyrics-card"]},"standard");
+  assert.equal(hidden.lyricsEntity,entity);assert(hidden.hidden.includes("lyrics-card"));
+  assert(!panel.changeFullscreenPreset(hidden,"lyrics").hidden.includes("lyrics-card"));
+  const off=panel.changeFullscreenPreset({}, "lyrics");
+  assert.equal(off.lyricsEntity,"");assert(!off.order.includes("lyrics-card"));
+  assert.equal(panel.fullscreenPlacement(off,["music-card"]).placement["music-card"].column[1],13);
 });

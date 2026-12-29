@@ -477,7 +477,8 @@ class Top2000Panel extends HTMLElement {
       standard:{},
       queue:{nextCount:"auto",cover:"large"},
       artwork:{cover:"xl",hidden:["recent-panel","tracks-card","program-card","companion-card",...this.detailTiles()]},
-      compact:{cover:"normal",font:"normal",hidden:["companion-card",...this.detailTiles()],nextCount:"auto"}
+      compact:{cover:"normal",font:"normal",hidden:["companion-card",...this.detailTiles()],nextCount:"auto"},
+      lyrics:{cover:"normal",font:"normal",hidden:["recent-panel","companion-card","countdown-card",...this.detailTiles()],nextCount:5}
     };
     const selected=typeof preset==="string"&&Object.hasOwn(variants,preset)?preset:"standard";
     // Match the actual reading order of each existing preset.
@@ -487,6 +488,13 @@ class Top2000Panel extends HTMLElement {
         ?["music-card","program-card","tracks-card","recent-panel","progress-card","countdown-card","companion-card",...this.detailTiles()]
         :this.fullscreenSegments();
     return {...defaults,...variants[selected],preset:selected,order,customOrder:false};
+  }
+  changeFullscreenPreset(layout,preset) {
+    // A visual preset must not disconnect an already configured source.
+    const lyricsEntity=this.lyricsEntity(layout.lyricsEntity);
+    const next=this.fullscreenPreset(preset);
+    if(lyricsEntity&&preset!=="lyrics"&&layout.hidden?.includes("lyrics-card"))next.hidden.push("lyrics-card");
+    return this.validateFullscreen({...next,lyricsEntity});
   }
   validateFullscreenSizes(value) {
     const sizes={};
@@ -637,7 +645,7 @@ class Top2000Panel extends HTMLElement {
     const placeLower=(lower,width)=>{
       // Only expand to a third row when Companion would otherwise squeeze
       // the lower tiles into unusually narrow columns.
-      const limit=width===8?3:4;
+      const limit=width===6?2:width===8?3:4;
       const count=Math.ceil(lower.length/limit);
       const groups=Array.from({length:count},(_,i)=>lower.slice(Math.floor(i*lower.length/count),Math.floor((i+1)*lower.length/count)));
       groups.forEach((group,row)=>group.forEach((id,i)=>placement[id]={
@@ -645,6 +653,15 @@ class Top2000Panel extends HTMLElement {
       }));
       return groups.length+1;
     };
+    if(layout.preset==="lyrics"&&visible.includes("lyrics-card")){
+      // Keep the lyrics in a dedicated full-height half of the screen.
+      const ordered=[...new Set([...layout.order,...visible])].filter(id=>visible.includes(id)&&id!=="lyrics-card");
+      const upper=ordered.shift();
+      if(upper)placement[upper]={column:[1,7],row:[1,2]};
+      const rows=upper?placeLower(ordered,6):1;
+      placement["lyrics-card"]={column:[upper?7:1,13],row:[1,rows+1]};
+      return {placement,rows};
+    }
     if(layout.customOrder){
       const ordered=layout.order.filter(id=>visible.includes(id));
       // Reassign the preset's large and small slots in the selected order.
@@ -1133,7 +1150,8 @@ class Top2000Panel extends HTMLElement {
       const appearance=group(layoutPage,this.layoutText("Schermweergave","Screen appearance"));
       const layoutFields=fields(appearance),layoutToggles=toggles(appearance);
       if(profile==="fullscreen"){
-        select(layoutFields,"preset",this.layoutText("Indeling","Layout"),[["standard",this.layoutText("Standaard","Standard")],["queue",this.layoutText("Lange speellijst","Long playlist")],["artwork",this.layoutText("Albumhoes centraal","Artwork focus")],["compact",this.layoutText("Compact overzicht","Compact overview")]],value=>{Object.assign(draft,this.fullscreenPreset(value));draw();});
+        select(layoutFields,"preset",this.layoutText("Indeling","Layout"),[["standard",this.layoutText("Standaard","Standard")],["queue",this.layoutText("Lange speellijst","Long playlist")],["artwork",this.layoutText("Albumhoes centraal","Artwork focus")],["compact",this.layoutText("Compact overzicht","Compact overview")],["lyrics",this.layoutText("Lange songtekst","Long lyrics")]],value=>{Object.assign(draft,this.changeFullscreenPreset(draft,value));draw();});
+        if(draft.preset==="lyrics"&&!draft.lyricsEntity){const hint=document.createElement("p");hint.className="layout-hint";hint.textContent=this.layoutText("Selecteer een songtekstsensor bij Nu op de radio om de lange songtekstweergave te activeren.","Select a lyrics sensor under Now playing to activate the long lyrics layout.");appearance.append(hint);}
         select(layoutFields,"font",this.layoutText("Tekstgrootte","Text size"),[["auto",this.layoutText("Automatisch","Automatic")],["normal",this.layoutText("Normaal","Normal")],["large",this.layoutText("Groot","Large")]]);
         checkbox(layoutToggles,this.layoutText("Bovenste balk tonen","Show header"),draft.header,checked=>{draft.header=checked;});
       }else{
@@ -1209,7 +1227,7 @@ class Top2000Panel extends HTMLElement {
           const hint=document.createElement("p");hint.className="layout-hint";hint.textContent=this.layoutText("Automatisch verdeelt de ruimte naar tegeltype en gekozen informatie. Op een smal scherm staan de tegels onder elkaar; bij veel grote tegels kan scrollen nodig zijn.","Automatic distributes space by tile type and selected information. On narrow screens tiles stack; many large tiles may require scrolling.");sizing.append(hint);
         }
       }
-      const tileHint=profile==="fullscreen"?(draft.sizeMode==="flexible"?this.layoutText("Vink tegels aan en wijzig de volgorde met de pijlen. Pas het formaat hierboven per tegel aan.","Select tiles and use arrows to reorder. Adjust each tile size above."):draft.preset==="queue"?this.layoutText("De laatste zichtbare tegel krijgt de hoge rechterkolom. Zet Volgende nummers onderaan voor de lange speellijst.","The last visible tile occupies the tall right column. Place Next tracks last for the long playlist."):this.layoutText("De eerste tegel krijgt de grote bovenste plek. Vink tegels aan en wijzig de volgorde met de pijlen.","The first tile occupies the large top slot. Select tiles and use the arrows to reorder.")):profile==="desktop"?this.layoutText("Vink aan wat je wilt zien. Kies per tegel een kolom en gebruik de pijlen om de volgorde te wijzigen.","Select what to show. Choose a column and use the arrows to reorder."):this.layoutText("Vink aan wat je wilt zien en gebruik de pijlen om tegels te verplaatsen.","Select what to show and use the arrows to reorder.");
+      const tileHint=profile==="fullscreen"?(draft.sizeMode==="flexible"?this.layoutText("Vink tegels aan en wijzig de volgorde met de pijlen. Pas het formaat hierboven per tegel aan.","Select tiles and use arrows to reorder. Adjust each tile size above."):draft.preset==="lyrics"?this.layoutText("De songtekst krijgt de volledige rechterhelft. De overige tegels staan links; wijzig hun volgorde met de pijlen.","Lyrics occupy the full right half. Other tiles sit on the left; use the arrows to reorder them."):draft.preset==="queue"?this.layoutText("De laatste zichtbare tegel krijgt de hoge rechterkolom. Zet Volgende nummers onderaan voor de lange speellijst.","The last visible tile occupies the tall right column. Place Next tracks last for the long playlist."):this.layoutText("De eerste tegel krijgt de grote bovenste plek. Vink tegels aan en wijzig de volgorde met de pijlen.","The first tile occupies the large top slot. Select tiles and use the arrows to reorder.")):profile==="desktop"?this.layoutText("Vink aan wat je wilt zien. Kies per tegel een kolom en gebruik de pijlen om de volgorde te wijzigen.","Select what to show. Choose a column and use the arrows to reorder."):this.layoutText("Vink aan wat je wilt zien en gebruik de pijlen om tegels te verplaatsen.","Select what to show and use the arrows to reorder.");
       const tileGroup=group(layoutPage,this.layoutText("Tegels tonen en verplaatsen","Show and arrange tiles"),tileHint);
       const rows=document.createElement("div");rows.className="layout-rows";tileGroup.append(rows);
 
@@ -1518,6 +1536,7 @@ section{padding:14px;border-radius:16px}.eyebrow{margin-bottom:10px}.music{min-h
 .tv-mode .grid{flex:1;min-height:0;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:minmax(0,1.25fr) minmax(0,1fr);gap:var(--tv-gap);align-items:stretch}
 .tv-mode .grid[data-tv-rows="1"]{grid-template-rows:minmax(0,1fr)}
 .tv-mode[data-tv-preset=compact] .grid[data-tv-rows="2"]{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+.tv-mode[data-tv-preset=lyrics][data-tv-size-mode=original] .grid[data-tv-rows="2"]{grid-template-rows:minmax(0,0.8fr) minmax(0,1.2fr)}
 .tv-mode[data-tv-preset=artwork] .grid[data-tv-rows="2"]{grid-template-rows:minmax(0,2fr) minmax(0,1fr)}
 .tv-mode .grid[data-tv-rows="3"]{grid-template-rows:minmax(0,1.05fr) repeat(2,minmax(0,1fr))}
 .tv-mode .grid[data-tv-rows="4"]{grid-template-rows:repeat(4,minmax(0,1fr))}
