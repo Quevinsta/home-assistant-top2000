@@ -5,6 +5,8 @@ from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 VELDEN = {
+    "music-facts": {"year": int, "position": int},
+    "live-insights": {"year": int, "played": int, "artist_count": int, "decades": list, "unknown_release_year": int},
     "companion-schedule": {"year": int, "phase": str, "as_of": str, "ready": bool, "tracks": list},
     "companion-artwork": {"year": int, "position": int},
     "day-planning": {"year": int, "days": list, "day": int, "status": str, "total": int, "offset": int, "page_size": int, "tracks": list},
@@ -51,6 +53,25 @@ def valideer(pad, gegevens):
     for veld, soort in VELDEN[pad].items():
         if not isinstance(gegevens.get(veld), soort):
             raise ValueError("Ongeldig API-veld: " + veld)
+    if pad == "music-facts":
+        if type(gegevens["year"]) is not int or not 1999 <= gegevens["year"] <= 2100 or type(gegevens["position"]) is not int or not 1 <= gegevens["position"] <= 2000:
+            raise ValueError("Ongeldige notering")
+        article = gegevens.get("article")
+        if article is not None:
+            if not isinstance(article, dict) or article.get("language") not in ("nl", "en") or not isinstance(article.get("text"), str) or len(article["text"]) > 1000 or not isinstance(article.get("source"), str) or not isinstance(article.get("url"), str):
+                raise ValueError("Ongeldig artikel")
+            parts = urlsplit(article["url"])
+            if parts.scheme != "https" or parts.netloc != article["language"] + ".wikipedia.org" or not parts.path.startswith("/wiki/"):
+                raise ValueError("Ongeldige bron")
+    if pad == "live-insights":
+        played = gegevens["played"]
+        if type(played) is not int or not 0 <= played <= 2000 or not 0 <= gegevens["artist_count"] <= played or not 0 <= gegevens["unknown_release_year"] <= played or len(gegevens["decades"]) > 21:
+            raise ValueError("Ongeldige live-statistieken")
+        for row in gegevens["decades"]:
+            if not isinstance(row, dict) or type(row.get("decade")) is not int or not 1900 <= row["decade"] <= 2100 or row["decade"] % 10 or type(row.get("count")) is not int or not 0 <= row["count"] <= played:
+                raise ValueError("Ongeldig decennium")
+        if sum(r["count"] for r in gegevens["decades"]) + gegevens["unknown_release_year"] != played:
+            raise ValueError("Onjuiste verdeling")
     if pad == "companion-schedule":
         year = gegevens["year"]
         now = datetime.fromisoformat(gegevens["as_of"])
@@ -105,9 +126,11 @@ def valideer(pad, gegevens):
                 rows = stats.get(key)
                 if not isinstance(rows, list) or len(rows) > limit or any(not isinstance(row, dict) for row in rows):
                     raise ValueError("Ongeldige statistieken")
-            for key in ("incoming", "removed"):
+            for key in ("incoming", "removed", "debuts", "returns", "uninterrupted"):
                 if key in stats:
                     rows = stats[key]
+                    if key in ("debuts", "returns", "uninterrupted") and rows is None:
+                        continue
                     if not isinstance(rows, list) or len(rows) > 2000 or any(not isinstance(row, dict) or type(row.get("position")) is not int or not 1 <= row["position"] <= 2000 or not all(isinstance(row.get(k), str) for k in ("artist", "title")) for row in rows):
                         raise ValueError("Ongeldige lijstvergelijking")
     if pad == "artist-insights":

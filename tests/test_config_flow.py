@@ -1,5 +1,6 @@
 import ast
 import asyncio
+import re
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import IsolatedAsyncioTestCase
@@ -13,15 +14,15 @@ tree = ast.parse((ROOT / "config_flow.py").read_text())
 methods = [n for c in tree.body if isinstance(c, ast.ClassDef) and c.name == "Top2000ConfigFlow"
            for n in c.body if isinstance(n, ast.AsyncFunctionDef) and n.name in
            ("async_step_user", "async_step_reconfigure", "_server_step")]
-namespace = dict(constants, asyncio=asyncio, vol=SimpleNamespace(
+namespace = dict(constants, asyncio=asyncio, re=re, supervisor_urls=lambda hass, choice: (), vol=SimpleNamespace(
     Required=lambda key, default: (key, default), Optional=lambda key, default: (key, default),
     Schema=lambda fields: fields), SelectSelector=lambda config: config,
     SelectSelectorConfig=lambda **kw: "selector", SelectSelectorMode=SimpleNamespace(DROPDOWN="dropdown"))
-exec(compile(ast.Module(body=methods, type_ignores=[]), "config_flow.py", "exec"), namespace)
+exec(compile(ast.Module(body=[n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "installed_app_urls"]+methods, type_ignores=[]), "config_flow.py", "exec"), namespace)
 
 
 class DiscoveryTest(IsolatedAsyncioTestCase):
-    async def run_flow(self, reachable, user_input=None, entry=None, others=()):
+    async def run_flow(self, reachable, user_input=None, entry=None, others=(), installed=()):
         manager = SimpleNamespace(async_update_entry=Mock(), async_reload=AsyncMock())
         flow = SimpleNamespace(
             _bereikbaar=AsyncMock(side_effect=lambda url: url in reachable),
@@ -36,7 +37,12 @@ class DiscoveryTest(IsolatedAsyncioTestCase):
         )
         flow._server_step = partial(namespace["_server_step"], flow)
         method = "async_step_reconfigure" if entry else "async_step_user"
-        result = await namespace[method](flow, user_input)
+        old = namespace["supervisor_urls"]
+        namespace["supervisor_urls"] = lambda hass, choice: namespace["installed_app_urls"](installed, choice)
+        try:
+            result = await namespace[method](flow, user_input)
+        finally:
+            namespace["supervisor_urls"] = old
         return result, flow
 
     async def test_internal_address_priority(self):
@@ -91,3 +97,24 @@ class DiscoveryTest(IsolatedAsyncioTestCase):
         result, flow = await self.run_flow(set(), {"server_type": "beta"}, entry=entry)
         self.assertEqual(result["errors"]["base"], "cannot_connect")
         flow.hass.config_entries.async_reload.assert_not_awaited()
+
+    async def test_reported_beta_hostname(self):
+        url = "http://ab2b25ce-top2000-beta:5060"
+        result, _ = await self.run_flow({url}, {"server_type": "beta"})
+        self.assertEqual(result["data"]["url"], url)
+
+    async def test_supervisor_dynamic_discovery_keeps_channels_separate(self):
+        apps = [{"slug":"deadbeef_top2000"}, {"slug":"abc01234_top2000_beta"},
+                {"slug":"local_top2000_beta"}, {"slug":"abc01234_other_top2000_beta"},
+                {"slug":"malicious.example_top2000_beta"}, {}, None]
+        beta = "http://abc01234-top2000-beta:5060"
+        stable = "http://deadbeef-top2000:5060"
+        self.assertEqual(namespace["installed_app_urls"](apps,"beta"),(beta,"http://local-top2000-beta:5060"))
+        self.assertEqual(namespace["installed_app_urls"](apps,"stable"),(stable,))
+        result, flow = await self.run_flow({beta,stable},{"server_type":"beta"},installed=apps)
+        self.assertEqual(result["data"]["url"],beta)
+        self.assertNotIn(stable, [call.args[0] for call in flow._bereikbaar.await_args_list])
+        result, _ = await self.run_flow({stable},{"server_type":"beta"},installed=apps)
+        self.assertEqual(result["errors"]["base"],"cannot_connect")
+        result, _ = await self.run_flow({stable,beta},{"server_type":"stable"},installed=apps)
+        self.assertEqual(result["data"]["url"],stable)

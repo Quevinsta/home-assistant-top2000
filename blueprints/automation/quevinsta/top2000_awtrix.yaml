@@ -42,7 +42,9 @@ blueprint:
           options:
             - label: AWTRIX 3 (TC001)
               value: awtrix3
-            - label: AWTRIX NG (TC002)
+            - label: AWTRIX NG (TC001, 32x8)
+              value: ng_tc001
+            - label: AWTRIX NG (TC002, 52x16)
               value: ng
     prefix:
       name: AWTRIX MQTT prefix
@@ -59,18 +61,67 @@ blueprint:
       default: nporadio2
       selector:
         text:
+    use_background_color:
+      name: Eigen achtergrondkleur / Custom background color
+      description: Uit behoudt de oorspronkelijke achtergrond / Off keeps the original background
+      default: false
+      selector:
+        boolean:
+    background_color:
+      name: Achtergrondkleur / Background color
+      description: Achtergrond van de Top 2000-app (AWTRIX 3 en NG) / Background of the Top 2000 app (AWTRIX 3 and NG)
+      default: [0, 0, 0]
+      selector:
+        color_rgb:
     color:
-      name: Tekstkleur / Text color
+      name: Kleur bovenste regel / Top row color
+      description: Kleur van TOP (en 2000 zonder aparte kleur); ook de tekstkleur op AWTRIX 3 / TOP color (and 2000 unless separate); also the text color on AWTRIX 3
       default: [209, 5, 5]
+      selector:
+        color_rgb:
+    separate_2000_color:
+      name: Aparte kleur 2000 (NG) / Separate 2000 color (NG)
+      description: Geef 2000 een eigen kleur, los van TOP. Op TC002 met live notering en icoon is alleen ruimte voor TOP en de notering / Color 2000 separately from TOP. On TC002 with a live rank and icon only TOP and rank fit
+      default: false
+      selector:
+        boolean:
+    color_2000:
+      name: Kleur 2000 (NG) / 2000 color (NG)
+      default: [255, 255, 255]
+      selector:
+        color_rgb:
+    separate_rank_color:
+      name: Aparte kleur notering (NG) / Separate rank color (NG)
+      description: Geef de notering (#1989) een eigen kleur, los van TOP2000 / Color the rank (#1989) independently of TOP2000
+      default: false
+      selector:
+        boolean:
+    rank_color:
+      name: Kleur notering (NG) / Rank color (NG)
+      description: Schakel stijgers en dalers kleuren uit voor een vaste kleur / Disable color rises and falls for a fixed color
+      default: [255, 255, 255]
+      selector:
+        color_rgb:
+    separate_track_color:
+      name: Aparte kleur onderste regel (NG) / Separate bottom row color (NG)
+      description: "TC002: onderste regel. TC001: scrollende tekst. Uit gebruikt TOP2000-kleur / TC002: bottom row. TC001: scrolling text. Off uses TOP2000 color"
+      default: false
+      selector:
+        boolean:
+    track_color:
+      name: Kleur artiest en titel (NG) / Artist and title color (NG)
+      description: Artiest, titel, countdown en status / Artist, title, countdown and status
+      default: [255, 255, 255]
       selector:
         color_rgb:
     movement:
       name: Stijgers en dalers kleuren / Color rises and falls
+      description: "TC001 NG: alleen de notering; TC002: bij een aparte noteringskleur alleen de notering, anders de bovenste regel en eventueel de onderste / TC001 NG: rank only; TC002: rank only with a separate rank color, otherwise the top row and optionally the bottom row"
       default: true
       selector:
         boolean:
     track_font:
-      name: Lettertype artiest en titel (NG) / Artist and title font (NG)
+      name: Lettertype artiest en titel (NG TC002) / Artist and title font (NG TC002)
       default: matrix-chunky8x
       selector:
         select:
@@ -81,6 +132,17 @@ blueprint:
             - matrix-light8
             - matrix-light6
             - large
+    tc001_font:
+      name: Lettertype (AWTRIX NG TC001)
+      description: Lettertype voor de scrollende regel op het TC001-scherm (32x8) / Font for the scrolling line on TC001 (32x8)
+      default: small
+      selector:
+        select:
+          options:
+            - small
+            - large
+            - matrix-light6
+            - matrix-chunky8x6
     scroll:
       name: Scrollsnelheid / Scroll speed (%)
       default: 80
@@ -103,9 +165,18 @@ variables:
   prefix: !input prefix
   show_icon: !input show_icon
   icon: !input icon
+  use_background_color: !input use_background_color
+  background_color: !input background_color
   color: !input color
+  separate_2000_color: !input separate_2000_color
+  color_2000: !input color_2000
+  separate_rank_color: !input separate_rank_color
+  rank_color: !input rank_color
+  separate_track_color: !input separate_track_color
+  track_color: !input track_color
   movement: !input movement
   track_font: !input track_font
+  tc001_font: !input tc001_font
   scroll: !input scroll
   show_countdown: !input show_countdown
 triggers:
@@ -127,10 +198,10 @@ actions:
     value_template: "{{ (prefix | trim).rstrip('/') | length > 0 and '+' not in prefix and '#' not in prefix }}"
   - action: mqtt.publish
     data:
-      topic: "{{ (prefix | trim).rstrip('/') }}/{{ 'cmd/apps/pushed' if firmware == 'ng' else 'custom' }}/quevinsta_top2000"
+      topic: "{{ (prefix | trim).rstrip('/') }}/{{ 'cmd/apps/pushed' if firmware in ['ng', 'ng_tc001'] else 'custom' }}/quevinsta_top2000"
       retain: false
       payload: >-
-        {%- set phase = state_attr(cd, 'phase') if has_value(cd) else none -%}
+        {%- set phase = state_attr(cd, 'phase') if has_value(cd) else state_attr(np, 'phase') -%}
         {%- set testing = phase == 'countdown' and is_state(sw, 'on') -%}
         {%- set source = ts if testing else np -%}
         {%- set rank = state_attr(source, 'position') -%}
@@ -147,7 +218,17 @@ actions:
         {%- set selected_color = ([60, 220, 125] if change > 0 else [255, 90, 100]) if movement and change is number and change != 0 else color -%}
         {%- set countdown_visible = phase == 'countdown' and show_countdown and not testing -%}
         {%- set active_icon = icon | trim if show_icon else '' -%}
-        {%- if valid or countdown_visible -%}
+        {%- set live_visible = phase == 'live' -%}
+        {%- set status = state_attr(np, 'metadata_status') -%}
+        {%- set live_detail = 'GEEN VERBINDING' if not has_value(np) or state_attr(np, 'connected') != true else
+            'NOS JOURNAAL' if status == 'news' else 'RECLAME' if status == 'advertisement' else
+            'RADIOPROGRAMMA' if (status == 'program' or (status == 'unknown'
+              and state_attr(np, 'playing_music') == false
+              and state_attr(np, 'playlist_state') == 'program'
+              and state_attr(np, 'playlist_delayed') == false)) else
+            artist ~ ' - ' ~ title if state_attr(np, 'playing_music') == true and artist and title else
+            'NUMMERINFORMATIE ONBEKEND' -%}
+        {%- if valid or countdown_visible or live_visible -%}
           {%- set heading = 'TOP2000 #' ~ rank if valid else 'TOP2000' -%}
           {%- set minutes = state_attr(cd, 'minutes') -%}
           {%- set countdown_text = states(cd) ~ ' ' ~ ('%02d' | format(minutes)) ~ 'M' if minutes is integer and 0 <= minutes < 60 else states(cd) -%}
@@ -158,21 +239,84 @@ actions:
             {%- set total = days * 1440 + hours * 60 + minutes + (1 if seconds > 0 else 0) -%}
             {%- set countdown_text = (total // 1440) ~ 'D ' ~ (total % 1440 // 60) ~ 'U ' ~ ('%02d' | format(total % 60)) ~ 'M' -%}
           {%- endif -%}
-          {%- set detail = ('TEST ' if testing else '') ~ artist ~ ' - ' ~ title if valid else countdown_text -%}
+          {%- set detail = ('TEST ' if testing else '') ~ artist ~ ' - ' ~ title if valid else live_detail if live_visible else countdown_text -%}
           {%- set heading_color = selected_color if valid else color -%}
           {%- if firmware == 'ng' -%}
+            {%- set split_rank = valid and separate_rank_color -%}
+            {%- set label_color = color if split_rank else heading_color -%}
+            {%- set detail_color = track_color if separate_track_color else label_color -%}
             {%- set x = 16 if active_icon else 0 -%}
-            {%- set regions = [
-              dict(id='heading', box=[x, 0, 52-x, 6], text=('TOP#' ~ rank if valid and active_icon else heading) | upper, font='small', color=heading_color, textCase='upper', scroll='static'),
-              dict(id='track', box=[x, 6, 52-x, 10], text=(detail if valid or not active_icon else detail | replace(' ', '')) | upper, font=(track_font if valid else 'large'), color=heading_color, textCase='upper', scroll=dict(mode='wrap', speed=scroll | int, whenFits='static'))
+            {%- set split_2000 = separate_2000_color and not (valid and active_icon) -%}
+            {%- if split_2000 -%}
+              {%- set rank_text = '#' ~ rank if valid else '' -%}
+              {%- set rank_width = 4 * (rank_text | length) -%}
+              {%- set gap = 2 if valid else 0 -%}
+              {%- set start = x + (52 - x - 28 - rank_width - gap) // 2 -%}
+              {%- set regions = [
+                dict(id='heading', box=[start, 0, 12, 6], text='TOP', font='small', color=label_color, textCase='upper', scroll='static', align='end'),
+                dict(id='year', box=[start+12, 0, 16, 6], text='2000', font='small', color=color_2000, textCase='upper', scroll='static', align='start')
+              ] -%}
+              {%- if valid -%}
+                {%- set rank_display_color = selected_color if movement and change is number and change != 0 else rank_color if split_rank else heading_color -%}
+                {%- set regions = regions + [
+                  dict(id='rank', box=[start+28+gap, 0, rank_width, 6], text=rank_text, font='small', color=rank_display_color, textCase='upper', scroll='static', align='start')
+                ] -%}
+              {%- endif -%}
+            {%- elif split_rank -%}
+              {%- set rank_text = '#' ~ rank -%}
+              {%- set rank_display_color = selected_color if movement and change is number and change != 0 else rank_color -%}
+              {%- set label_width = 12 if active_icon else 28 -%}
+              {%- set rank_width = 4 * (rank_text | length) -%}
+              {%- set gap = 0 if active_icon else 2 -%}
+              {%- set start = x + (52 - x - label_width - rank_width - gap) // 2 -%}
+              {%- set regions = [
+                dict(id='heading', box=[start, 0, label_width, 6], text='TOP' if active_icon else 'TOP2000', font='small', color=label_color, textCase='upper', scroll='static', align='end'),
+                dict(id='rank', box=[start+label_width+gap, 0, rank_width, 6], text=rank_text, font='small', color=rank_display_color, textCase='upper', scroll='static', align='start')
+              ] -%}
+            {%- else -%}
+              {%- set regions = [
+                dict(id='heading', box=[x, 0, 52-x, 6], text=('TOP#' ~ rank if valid and active_icon else heading) | upper, font='small', color=heading_color, textCase='upper', scroll='static')
+              ] -%}
+            {%- endif -%}
+            {%- set regions = regions + [
+              dict(id='track', box=[x, 6, 52-x, 10], text=(detail if valid or live_visible or not active_icon else detail | replace(' ', '')) | upper, font=(track_font if valid or live_visible else 'large'), color=detail_color, textCase='upper', scroll=dict(mode='wrap', speed=scroll | int, whenFits='static'))
             ] -%}
             {%- if active_icon -%}
               {%- set regions = regions + [dict(id='logo', box=[0, 0, 16, 16], icon=active_icon)] -%}
             {%- endif -%}
-            {{ dict(layout=dict(version=1, regions=regions), lifetimeMs=90000, lifetimeExpiry='remove') | to_json }}
+            {%- set app_layout = dict(version=1, regions=regions) -%}
+            {%- if use_background_color -%}
+              {%- set app_layout = dict(app_layout, backgroundColor='#%02X%02X%02X' | format(background_color[0], background_color[1], background_color[2])) -%}
+            {%- endif -%}
+            {{ dict(layout=app_layout, lifetimeMs=90000, lifetimeExpiry='remove') | to_json }}
+          {%- elif firmware == 'ng_tc001' -%}
+            {%- set label_hex = '#%02X%02X%02X' | format(color[0], color[1], color[2]) -%}
+            {%- set year_rgb = color_2000 if separate_2000_color else color -%}
+            {%- set detail_rgb = track_color if separate_track_color else color -%}
+            {%- set movement_active = valid and movement and change is number and change != 0 -%}
+            {%- set rank_rgb = selected_color if movement_active else rank_color if separate_rank_color else color -%}
+            {%- set message = (heading ~ ' ' ~ detail) | upper -%}
+            {%- if separate_2000_color or (valid and separate_rank_color) or separate_track_color or movement_active -%}
+              {%- set fragments = [dict(text='TOP', color=label_hex), dict(text='2000', color='#%02X%02X%02X' | format(year_rgb[0], year_rgb[1], year_rgb[2]))] -%}
+              {%- if valid -%}
+                {%- set fragments = fragments + [dict(text=' #' ~ rank, color='#%02X%02X%02X' | format(rank_rgb[0], rank_rgb[1], rank_rgb[2]))] -%}
+              {%- endif -%}
+              {%- set message = fragments + [dict(text=' ' ~ (detail | upper), color='#%02X%02X%02X' | format(detail_rgb[0], detail_rgb[1], detail_rgb[2]))] -%}
+            {%- endif -%}
+            {%- set app_payload = dict(text=message, textColor=label_hex, textCase='upper', font=tc001_font if tc001_font in ['small', 'large', 'matrix-light6', 'matrix-chunky8x6'] else 'small', scroll=dict(mode='wrap', speed=scroll | int, whenFits='static'), lifetimeMs=90000, lifetimeExpiry='remove') -%}
+            {%- if active_icon -%}{%- set app_payload = dict(app_payload, icon=active_icon) -%}{%- endif -%}
+            {%- if use_background_color -%}
+              {%- set bg_hex = '#%02X%02X%02X' | format(background_color[0], background_color[1], background_color[2]) -%}
+              {%- set app_payload = dict(app_payload, backgroundColor=bg_hex, draw=[['rectFill', 0, 0, 32, 8, bg_hex]], textInFront=true) -%}
+            {%- endif -%}
+            {{ app_payload | to_json }}
           {%- else -%}
-            {%- set message = ('TEST ' if testing else '') ~ '#' ~ rank ~ ' ' ~ artist ~ ' - ' ~ title if valid else 'TOP 2000 ' ~ countdown_text -%}
-            {{ dict(text=message | upper, icon=active_icon, color=heading_color, scrollSpeed=scroll | int, lifetime=90) | to_json }}
+            {%- set message = ('TEST ' if testing else '') ~ '#' ~ rank ~ ' ' ~ artist ~ ' - ' ~ title if valid else 'TOP 2000 ' ~ detail -%}
+            {%- set app_payload = dict(text=message | upper, icon=active_icon, color=heading_color, scrollSpeed=scroll | int, lifetime=90) -%}
+            {%- if use_background_color -%}
+              {%- set app_payload = dict(app_payload, background=background_color) -%}
+            {%- endif -%}
+            {{ app_payload | to_json }}
           {%- endif -%}
         {%- endif -%}
 mode: restart
