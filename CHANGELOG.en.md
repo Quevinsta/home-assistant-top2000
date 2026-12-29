@@ -1,3 +1,7 @@
+## 2.2.1-beta.2 – Automatic app discovery
+
+- #26: alternate internal beta hostname and automatic discovery using the Supervisor installed-app list. No automatic fallback from beta to stable.
+
 ## 2.2.1-beta.1 – Optional lyrics tile
 
 - #26: select an existing HA lyrics sensor per screen profile under Edit dashboard → Now playing → Lyrics. Text appears only for the matching live track; no built-in lyrics service.

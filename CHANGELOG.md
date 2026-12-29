@@ -1,3 +1,7 @@
+## 2.2.1-beta.2 – Automatische app-detectie
+
+- #26: alternatieve interne bèta-hostnaam en automatische detectie via de geïnstalleerde apps van de Supervisor. Geen automatische terugval van beta naar stabiel.
+
 ## 2.2.1-beta.1 – Optionele songteksttegel
 
 - #26: koppel per schermprofiel een bestaande HA-songtekstsensor via Dashboard bewerken → Nu op de radio → Songtekst. Tekst verschijnt uitsluitend bij het actuele, overeenkomende nummer; geen eigen songtekstservice.

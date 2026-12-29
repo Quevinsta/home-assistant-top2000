@@ -1,19 +1,15 @@
-# v2.2.1-beta.1
+# v2.2.1-beta.2
 
-**Optionele songteksttegel / Optional lyrics tile**
+**Automatische app-detectie / Automatic app discovery**
 
 ## Nederlands
 
-- #26: optionele songteksttegel in het Control Center voor desktop, mobiel en fullscreen. Kies bij Dashboard bewerken → Nu op de radio → Songtekst een bestaande Home Assistant-sensor.
-- De tegel leest alleen de lokaal beschikbare sensorwaarden `media_lyrics`, `media_artist` en `media_title`; Top 2000 haalt zelf geen songteksten op.
-- Alleen wanneer de sensor aan staat, het aangesloten live nummer overeenkomt en muziek wordt afgespeeld, wordt de tekst getoond. Tijdens onderbrekingen, bij een ontbrekende tekst of bij een nummerwissel wordt oude tekst niet getoond.
-- Verplaats en verberg de tegel via Indeling; bestaande dashboards blijven standaard ongewijzigd. De afzonderlijke bèta-app behoudt haar eigen ID en gegevensmap.
-- Inclusief de laatste TC001-blueprintcorrecties.
+- #26: automatische detectie van de bèta-app met de gemelde alternatieve interne hostnaam.
+- Op Home Assistant OS gebruikt de integratie waar beschikbaar de lijst van geïnstalleerde apps uit de Supervisor om ook andere repository-ID’s te herkennen. De stabiele en bèta-app blijven strikt gescheiden. Externe/handmatige URL’s blijven mogelijk.
+- Inclusief de optionele songteksttegel uit bèta 1. De bèta-app behoudt haar eigen ID en gegevensmap.
 
 ## English
 
-- #26: optional lyrics tile for desktop, mobile and fullscreen. Select an existing Home Assistant sensor under Edit dashboard → Now playing → Lyrics.
-- The tile reads only locally available attributes `media_lyrics`, `media_artist` and `media_title`; Top 2000 does not retrieve lyrics itself.
-- Text appears only when the sensor is on and the current live recording matches. Interruptions, missing text and track changes clear stale text.
-- Move and hide the tile under Layout. Existing dashboards are unchanged by default; the beta app retains its separate identity and data directory.
-- Includes the latest TC001 blueprint corrections.
+- #26: automatic detection of the beta app using the reported alternate internal hostname.
+- On Home Assistant OS, the integration also uses the Supervisor installed-app list when available, resolving other repository IDs while keeping stable and beta separate. External/manual URLs remain supported.
+- Includes the optional lyrics tile from beta 1. The beta app retains its separate identity and data directory.
