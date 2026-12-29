@@ -1,40 +1,163 @@
-## 2.0.0-beta.8 – Compacte bediening en serverstatus
+## 2.2.1-beta.3 – Lange songtekst in fullscreen
 
-- Compacte pictogramknoppen met toegankelijke labels in desktop-, mobiele en fullscreenweergave.
-- Servermonitoring standaard via een gekleurde statusknop met live bijgewerkt detailvenster. Kies per profiel voor statusknop, oorspronkelijke tegel of verborgen monitoring.
-- De instellingen worden opgeslagen en meegenomen bij export/import.
-- Kerstmuts blijft bij het logo op dezelfde relatieve positie in alle schermindelingen.
+- #26: de gekoppelde songtekstsensor blijft behouden bij het kiezen van een andere fullscreen-indeling.
+- Nieuwe optionele indeling Lange songtekst: de volledige rechterhelft voor songteksten, met een compactere weergave van Nu op de radio en de overige tegels links. De standaardindeling blijft ongewijzigd.
 
-## 2.0.0-beta.7 – Compacter radioprogramma
+## 2.2.1-beta.2 – Automatische app-detectie
 
-- Kleinere DJ-afbeelding, compactere typografie, voortgang en uitzendtijd op één regel en een minder hoge volgende-programmaweergave. Alle bestaande informatie blijft beschikbaar.
-- Kies per desktop-, mobiel- en fullscreenprofiel tussen Normaal (origineel, standaard) en Compact. De instellingen worden bewaard en meegenomen bij export/import.
+- #26: alternatieve interne bèta-hostnaam en automatische detectie via de geïnstalleerde apps van de Supervisor. Geen automatische terugval van beta naar stabiel.
 
-## 2.0.0-beta.6 – Fullscreen en desktop op maat
+## 2.2.1-beta.1 – Optionele songteksttegel
 
-- Meer hoogte voor kleine tegels in fullscreenindelingen met drie rijen.
-- Radioprogramma, Companion, countdown en ranglijstvoortgang schalen automatisch binnen de tegel; uitklapbare Companion-instellingen blijven scrollbaar.
-- Desktop behoudt drie onafhankelijke kolommen, ook bij een eigen indeling. Kies per hoofdtegel links, midden of rechts; uitklapbare onderdelen blijven apart onderaan.
+- #26: koppel per schermprofiel een bestaande HA-songtekstsensor via Dashboard bewerken → Nu op de radio → Songtekst. Tekst verschijnt uitsluitend bij het actuele, overeenkomende nummer; geen eigen songtekstservice.
+- De tegel is optioneel, verplaatsbaar en beschikbaar in fullscreen. Bestaande indelingen blijven behouden.
 
-## 2.0.0-beta.5 – Companion in fullscreen
+## 2.2.0 – Meer keuze in het Control Center en AWTRIX
 
-- Companion optioneel in fullscreen, standaard verborgen; bestaande indelingen blijven behouden.
-- Tegelvolgorde, live preview en spoilervrije modus blijven werken.
+- Stabiele release met alle verbeteringen uit bèta 1–11 en de laatste TC001-fontcorrectie. Zie de uitgebreide wijzigingen hieronder. De originele dashboardweergave en de stabiele app-ID en gegevensmap blijven behouden.
 
-- Live-labels voor stemlijstnummers en favorieten, met een waarschuwing binnen vijf noteringen voor een favoriet.
-- Dagplanning filteren op stemlijst, favorieten of beide; filteren gebeurt vóór paginering.
-- Kies 0–10 extra persoonlijke vervolgnummers (standaard 3); keuze wordt per gebruiker en integratie in de browser bewaard.
-- Voortgang op basis van uniek gekoppelde stemmen, met herkende afgeronde en nog geplande nummers afzonderlijk.
+## 2.2.0-beta.11 – Tegelformaat en AWTRIX NG TC001
 
-## 2.0.0-beta.2 – Compacte Companion
+- Fullscreen: Tegelformaat staat nu direct boven de lange tegellijst in de categorie Indeling. De editor toont ook de integratieversie.
+- AWTRIX: aparte firmwarekeuze voor AWTRIX NG op TC001 (32 × 8). Deze gebruikt het NG MQTT-protocol met één scrollende tekstregel, zonder het niet-ondersteunde layout-veld.
+- De TC001-optie ondersteunt de optionele tekstkleuren, achtergrond en stemlijstmeldingen; AWTRIX 3 en AWTRIX NG op TC002 behouden hun bestaande gedrag.
 
-- Compacte standaardweergave; vervolgnummers en instellingen zijn uitklapbaar.
+## 2.2.0-beta.10 – Flexibele tegelformaten in fullscreen
 
-## 2.0.0-beta.1 – Top 2000 Companion
+- Fullscreen: optionele flexibele tegelformaten via Indeling → Tegelformaat. Kies per tegel een breedte van 25%, 33%, 50%, 67% of 100%, en een compacte, normale of hoge tegel.
+- Automatisch passend verdeelt de ruimte naar tegeltype en gekozen informatie; handmatige formaten worden in een raster zonder overlap geplaatst.
+- Het live voorbeeld toont wijzigingen direct. Opslaan, annuleren, standaard herstellen en export/import ondersteunen de nieuwe voorkeuren.
+- Bestaande fullscreen-indelingen blijven standaard ongewijzigd. Veel grote tegels kunnen scrollen vereisen; op smalle schermen staan de tegels onder elkaar.
 
-- Persoonlijke planning in het Control Center: eerstvolgend stemlijst- of favorietnummer, albumhoes, notering en officieel uurblok waar beschikbaar.
-- Dagoverzicht zonder dubbele noteringen en voortgang op basis van herkende, afgeronde nummers; geen fictieve luistertijd.
-- Afzonderlijk instelbare tegel voor desktop en mobiel; verborgen in spoilervrij en fullscreen.
+## 2.2.0-beta.9 – Losse panelen in fullscreen
+
+- Correctie: losse panelen Nummerinformatie & historie en Artiestenstatistieken worden niet meer verborgen door fullscreen-stijlen.
+- Beide panelen openen bij activeren of bij het openen van fullscreen, ook in het live voorbeeld van de dashboardeditor.
+- Tijdens radioprogramma's, nieuws en reclame zonder actief nummer wordt een duidelijke wachtmelding weergegeven; bij het volgende nummer worden de details opnieuw bijgewerkt.
+- De originele weergave blijft standaard en bestaande gekozen indelingen blijven behouden.
+
+## 2.2.0-beta.8 – Browservolume op iPhone en iPad
+
+- Bij luisteren op dit apparaat (browser) worden de volumeregelaar, +/− knoppen en muiswielinstellingen niet getoond op iPhone, iPad en browsers die webvolume niet ondersteunen.
+- Een duidelijke melding verwijst naar de volumeknoppen van het apparaat. Afspelen, stoppen en dempen blijven beschikbaar.
+- Sonos en andere Home Assistant-mediaspelers behouden hun eigen volumebediening, ook op iOS. Bestaande voorkeuren blijven behouden.
+
+## 2.2.0-beta.7 – Volumeregeling en overzichtelijke nummerinstellingen
+
+- Volumeregeling: kies de bestaande schuifregelaar (standaard) of knoppen + en − (1% per stap).
+- Muiswielbediening is optioneel en standaard uit, ook bij luisteren op dit apparaat (browser). Beide voorkeuren worden per gebruiker en browser onthouden.
+- Snelle volumewijzigingen worden op volgorde verwerkt zonder geforceerde dashboardverversing na elke geslaagde opdracht.
+- Dashboard bewerken > Nummers heeft een brede keuze voor nummerinformatie en twee uitgelijnde aantallen; op kleine schermen staan de velden onder elkaar.
+- AWTRIX NG: optionele achtergrondkleur, standaard zwart.
+
+## 2.2.0-beta.6 – Overzichtelijk dashboard bewerken en AWTRIX-kleuren
+
+- Dashboard bewerken heeft vier categorieën: Indeling, Nu op de radio, Nummers en Overige. Alleen de gekozen categorie is zichtbaar. Opslaan en annuleren blijven direct beschikbaar.
+- Instellingen voor de albumhoes, nummerinformatie, speellijsten, radioprogramma, monitoring en beheer staan logisch gegroepeerd. Schermprofielen en opgeslagen voorkeuren blijven behouden.
+- AWTRIX NG: TOP, 2000, notering en onderste regel kunnen optioneel afzonderlijk gekleurd worden. Met een icoon blijft de bestaande compacte live-indeling TOP#notering behouden.
+
+## 2.2.0-beta.5 – Originele weergave standaard voor iedereen
+
+- Bij nieuwe én bestaande instellingen zonder expliciete keuze blijft nummerinformatie in Nu op de radio op de originele plek. Losse panelen worden nooit automatisch geselecteerd op basis van andere instellingen.
+- Een expliciete keuze voor losse panelen en overige dashboardvoorkeuren blijven bewaard.
+
+## 2.2.0-beta.4 – Eigen keuze voor Nu op de radio
+
+- Nieuwe instelling per schermindeling: originele nummerinformatie in Nu op de radio of losse verplaatsbare panelen voor nummerhistorie en artiestenstatistieken.
+- Deze keuze is onafhankelijk van de instelling voor recente en volgende nummers; bestaande bewust ingeschakelde losse panelen blijven behouden.
+- Inclusief de historiecorrectie uit bèta 3.
+
+## 2.2.0-beta.3 – Nummerhistorie en originele weergave
+
+- Recente nummers gebruiken de bevestigde editie en notering om historie op te halen, ook als de radiometadata anders gespeld is.
+- In de originele weergave staan nummerhistorie en artiestenstatistieken weer uitklapbaar in Nu op de radio. De gelijkgetrokken weergave en losse tegels blijven beschikbaar.
+- AWTRIX NG: optionele aparte kleur voor de notering.
+
+## 2.2.0-beta.2 – Nummerinformatie gelijk behandelen (optioneel)
+
+- Via Dashboard bewerken kan per desktop-, mobiele en fullscreenindeling worden gekozen voor Bestaande weergave of Recent en volgende gelijk. De bestaande weergave en voorkeuren blijven standaard behouden.
+- In de gelijkgeschakelde modus klappen recente en volgende nummers op desktop/mobiel op dezelfde manier uit en openen beide in fullscreen direct dezelfde nummerhistorie en statistieken. Stijgers en dalers worden voor beide getoond; alleen de extra nummerinformatie bij Nu op de radio is apart instelbaar.
+- Nummerhistorie wordt zo nodig pas bij openen opgehaald, gecontroleerd op editie, positie, artiest en titel. Geopende details blijven bij het juiste nummer tijdens live-updates.
+- De bèta-app behoudt haar afzonderlijke app-ID en gegevensmap.
+
+## 2.2.0-beta.1 – Browserplayer, historie en onafhankelijke tegels
+
+- #22: optioneel luisteren op dit apparaat via de bestaande NPO-radiostream, zonder extra mediaspeler. Afspelen, stoppen, dempen en volume; ontvangstvertraging is afhankelijk van de browser. Beschikbare Music Assistant-speakers blijven ondersteund; dit is geen ingebouwde Sendspin-client.
+- #23: recent afgespeelde nummers zijn aanklikbaar voor nummerhistorie en statistieken, ook in fullscreen. Historie wordt opgehaald op basis van de juiste editie, positie, artiest en titel. De aanduiding Volgens ranglijst blijft behouden.
+- #24: Nummerinformatie & historie en Artiestenstatistieken zijn onafhankelijke, verplaatsbare tegels. In bestaande fullscreen-indelingen zijn ze standaard verborgen om de layout te behouden; activeer ze via Dashboard bewerken. Spoilervrij wordt gerespecteerd.
+
+## 2.1.5 – Normale radio-onderbrekingen correct weergegeven
+
+- Als de NPO-playlist een normale onderbreking aangeeft en de stream tijdelijk geen bruikbare titel doorgeeft, tonen het Control Center, de losse kaart, de sensor en de AWTRIX-blueprint Radioprogramma in plaats van Nummerinformatie onbekend. Bevestigd nieuws en reclame behouden hun eigen label. De grenswaarden van zeven en vijftien minuten en de registratie van bevestigde noteringen blijven ongewijzigd.
+
+## 2.1.4 – Snellere waarschuwing bij ontbrekende NPO-metadata
+
+- Servermonitoring onderscheidt actuele NPO-metadata, radioprogramma, vertraagd (7 minuten) en vermoedelijk uitgevallen (15 minuten), gerekend vanaf de gepubliceerde eindtijd van het laatste nummer tijdens de Top 2000. Lange nummers tellen dus niet als storing. De laatste NPO-starttijd is zichtbaar; API-fouten worden direct gemeld en zonder gegevens blijft de status onbekend. De radiostreamstatus en laatst bevestigde ranglijstpositie blijven onafhankelijk. Automatisch herstel bij nieuwe metadata.
+
+## 2.1.3 – Bestand tegen NPO-metadatastoringen
+
+- Bij een mislukte playlist-opvraag of wanneer het laatste nummer meer dan tien minuten geleden eindigde, toont het Control Center een waarschuwing. Tijdens de live-editie blijft verse, eenduidig herkenbare ICY-streammetadata bruikbaar; een vastgelopen titel of onzekere match telt niet mee. De laatst bevestigde notering, recente nummers en volgende noteringen blijven behouden. Zodra de playlist weer actueel is wordt automatisch teruggeschakeld.
+- De muiswielbediening van de volumeregelaar (suggestie #20) is optioneel en staat standaard uit. De voorkeur wordt per gebruiker en browser onthouden voor het Control Center en de losse radiokaart; gewoon slepen blijft mogelijk.
+
+## 2.1.2 – Correcte Top 2000-dj’s
+
+- De app gebruikt voor de twaalf vaste tijdblokken van 25–31 december 2026 het officiële NPO-presentatieschema wanneer de programmagids afwijkt. Dit geldt ook voor de volgende dj, de losse kaarten en Home Assistant-sensoren. Buiten de bevestigde tijdblokken blijft de reguliere programma-API leidend.
+
+## 2.1.1 – Fullscreen albumhoes en Music Facts
+
+- In fullscreen staat Music Facts in de tekstkolom naast de albumhoes. Lange informatie kan binnen die kolom worden gescrold, zonder dat de hoes kleiner wordt. De leespositie blijft behouden bij updates van hetzelfde nummer en begint opnieuw bij het volgende nummer.
+- De noteringsbadge schaalt mee met de werkelijke breedte van de albumhoes, ook op tablets. Desktop- en mobiele weergaven blijven ongewijzigd.
+- Optionele albumhoesstijl met een deels uitstekende vinylplaat, uitsluitend bij Nu op de radio. Afzonderlijk instelbaar per weergave; standaard uit. De LP verschijnt alleen bij geladen albumhoezen.
+- Music Facts toont een knop Lees verder op Wikipedia bij een beschikbaar artikel, met bron- en licentievermelding. In fullscreen wordt het fragment compact weergegeven.
+
+## 2.1.0 – Music Facts & Insights
+
+- Optioneel het eerstvolgende nummer uitlichten in de bestaande lijst, inclusief instelbaar albumhoesformaat (of zonder hoes). Het gekozen aantal noteringen blijft ongewijzigd.
+- Music Facts bij Nu op de radio: bekende release- en ranglijstgegevens. In uitgebreide modus wordt een kort, eenduidig gekoppeld Wikipedia-fragment opgehaald (NL, daarna EN), met bronvermelding. Ontbrekende gegevens worden niet ingevuld.
+- Live statistieken bij Ranglijstvoortgang: artiesten, nummers die niet in de vorige editie stonden, decennia en grootste stijgers/dalers op basis van gepasseerde posities; geen gemeten luisterhistorie.
+- Insights onderscheidt debuten en terugkeerders en toont nummers met een onafgebroken notering vanaf 1999 wanneer het volledige archief beschikbaar is, plus oudste/nieuwste bekende nummers en gemiddelde leeftijd.
+- Nieuwe dashboardopties staan standaard uit, zijn afzonderlijk instelbaar per weergave en respecteren Spoilervrij.
+
+## 2.0.6 – Betrouwbaardere nummerherkenning
+
+- De officiële NPO Radio 2-playlist levert tijdens de Top 2000 ook de positie in de titel (bijvoorbeeld #1842: Waterloo Sunset). De app gebruikt die expliciete positie voor alle 2.000 nummers bij een actueel, uniek playlistitem en een volledig geladen huidige editie. Nieuws, reclame, tegenstrijdige bevestigde matches en verouderde playlistgegevens krijgen geen nieuwe positie; zonder bruikbare notering blijft de bestaande herkenning beschikbaar. De positie wordt los van de titel verwerkt, ook voor albumhoezen.
+- Prince – I Would Die For You wordt gekoppeld aan Prince & The Revolution – I Would Die 4 U wanneer de officiële ranglijst één eenduidige overeenkomst bevat. Exacte matches houden voorrang; verschillende uitvoeringen worden niet automatisch samengevoegd.
+
+## 2.0.5 – Volledige recente noteringen en stabiel mobiel scrollen
+
+- 'Recent afgespeeld' vult ontbrekende posities aan vanuit de officiële ranglijst zodra de live voortgang ze heeft gepasseerd. Aanvullingen krijgen het label 'Volgens ranglijst'; de waargenomen live-tijdlijn en herkenningstellers blijven ongewijzigd.
+- Taylor Swift-nummers met een ontbrekende Taylor’s Version-vermelding worden herkend als de basistitel eenduidig overeenkomt. Exacte matches houden voorrang.
+- Het mobiele Control Center bewaart de zichtbare scrollpositie bij automatische updates. De Companion behoudt de bestaande inhoud terwijl een nieuwe update wordt opgehaald.
+
+## 2.0.4 – Companion: juiste voortgang stemlijst
+
+- De Companion telt stemlijstnummers als afgespeeld zodra de bevestigde ranglijstvoortgang hun positie gepasseerd is, ook wanneer die nummers niet afzonderlijk zijn herkend. Het huidige nummer telt pas mee na bevestigde afronding. De teller blijft beschikbaar bij tijdelijke onderbrekingen; testgegevens en verstreken geplande uitzendtijden tellen niet mee. De afzonderlijke telling van herkende nummers blijft zichtbaar in de details.
+
+## 2.0.3 – Betere herkenning en volumebediening
+
+- Artiesten met een achteraan geplaatst lidwoord (zoals Script, The) worden ook herkend als The Script. De correctie geldt voor ranglijst-, playlist- en albumhoesmatching, met behoud van de controle op unieke matches.
+- De volumeregelaar van het Control Center en de losse radiokaart is bedienbaar met het muiswiel (suggestie #20). Scroll boven de schuifregelaar om het volume in stappen van één procentpunt aan te passen; buiten de regelaar blijft scrollen normaal werken.
+
+## 2.0.2 – Stabielere radiostream en Home in fullscreen
+
+- Een langdurig verschil tussen ICY-radiometadata en de NPO-playlist veroorzaakt niet langer een geforceerde herverbinding. Bij een echte stream- of netwerkfout herstelt de app de verbinding automatisch.
+- De instelbare Home-knop is ook in fullscreen beschikbaar. Bij aanklikken wordt fullscreen afgesloten en opent het gekozen Home Assistant-dashboard. Zonder ingesteld dashboardpad blijft de knop verborgen.
+
+## 2.0.1 – Live ranglijst blijft zichtbaar
+
+- Het Control Center en de losse dashboardkaarten bewaren de laatst bevestigde ranglijstpositie en de volgende nummers tijdens tijdelijke onderbrekingen, ook na een herstart.
+- Bij radioprogramma, reclame of NOS Journaal wordt het laatst herkende nummer opgenomen in recent afgespeeld. Bij onbekende metadata of verbindingsverlies wordt geen afspeelstatus verzonnen.
+- AWTRIX 3 en AWTRIX NG blijven tijdens de live-uitzending een status tonen in plaats van een leeg scherm. Importeer de bijgewerkte AWTRIX-schermblueprint opnieuw en herlaad de automatiseringen.
+
+## 2.0.0 – Top 2000 Companion en een compacter Control Center
+
+- **Top 2000 Companion:** persoonlijke planning met eerstvolgend stemlijst- of favorietnummer, albumhoes, notering en officieel uurblok waar beschikbaar. Compacte tegel met uitklapbare vervolgnummers en instellingen.
+- Kies je stemlijst en favorietenlijst, stel 0–10 extra vervolgnummers in (standaard 3) en bekijk de dagtelling, gekoppelde stemmen en herkende afgeronde nummers. Dubbele noteringen tellen niet dubbel; er wordt geen persoonlijke luistertijd geregistreerd.
+- Live-labels bij nummers uit je stemlijst en favorieten, met een waarschuwing binnen vijf noteringen voor een favoriet. Filter de dagplanning op stemlijst, favorieten of beide.
+- Companion is optioneel in fullscreen (standaard uit). Desktop behoudt onafhankelijke kolommen met vrij instelbare tegelvolgorde; fullscreen schaalt radioprogramma, Companion, countdown en ranglijstvoortgang binnen de beschikbare ruimte.
+- Kies per schermprofiel Normaal of Compact voor het radioprogramma, met dezelfde inhoud. De oorspronkelijke weergave blijft standaard.
+- Compacte pictogramknoppen met toegankelijke labels op desktop, mobiel en fullscreen. Servermonitoring opent standaard via een gekleurde statusknop een live bijgewerkt detailvenster; de oorspronkelijke tegel en verbergen blijven per profiel beschikbaar.
+- De kerstmuts schaalt mee met het logo en blijft op dezelfde relatieve positie in alle weergaven. Indelingsinstellingen blijven per schermprofiel opgeslagen en exporteerbaar.
 
 ## 1.9.9
 

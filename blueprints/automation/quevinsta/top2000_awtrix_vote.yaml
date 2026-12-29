@@ -13,7 +13,9 @@ blueprint:
           options:
             - label: AWTRIX 3 (TC001)
               value: awtrix3
-            - label: AWTRIX NG (TC002)
+            - label: AWTRIX NG (TC001, 32x8)
+              value: ng_tc001
+            - label: AWTRIX NG (TC002, 52x16)
               value: ng
     prefix:
       name: AWTRIX MQTT prefix
@@ -62,8 +64,8 @@ conditions:
 actions:
   - action: mqtt.publish
     data:
-      topic: "{{ (prefix | trim).rstrip('/') }}/{{ 'cmd/notify' if firmware == 'ng' else 'notify' }}"
+      topic: "{{ (prefix | trim).rstrip('/') }}/{{ 'cmd/notify' if firmware in ['ng', 'ng_tc001'] else 'notify' }}"
       retain: false
       payload: >-
-        {{ (dict(text=('TEST ' if trigger.event.data.test else '') ~ '#' ~ (trigger.event.data.position | default('?', true)) ~ ' ' ~ trigger.event.data.artist ~ ' - ' ~ trigger.event.data.title, icon=icon, textColor=[255, 190, 60], durationMs=12000) if firmware == 'ng' else dict(text=('TEST ' if trigger.event.data.test else '') ~ '#' ~ (trigger.event.data.position | default('?', true)) ~ ' ' ~ trigger.event.data.artist ~ ' - ' ~ trigger.event.data.title, icon=icon, color=[255, 190, 60], duration=12)) | to_json }}
+        {{ (dict(text=('TEST ' if trigger.event.data.test else '') ~ '#' ~ (trigger.event.data.position | default('?', true)) ~ ' ' ~ trigger.event.data.artist ~ ' - ' ~ trigger.event.data.title, icon=icon, textColor=[255, 190, 60], durationMs=12000) if firmware in ['ng', 'ng_tc001'] else dict(text=('TEST ' if trigger.event.data.test else '') ~ '#' ~ (trigger.event.data.position | default('?', true)) ~ ' ' ~ trigger.event.data.artist ~ ' - ' ~ trigger.event.data.title, icon=icon, color=[255, 190, 60], duration=12)) | to_json }}
 mode: queued

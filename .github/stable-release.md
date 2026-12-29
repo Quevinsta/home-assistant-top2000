@@ -1,19 +1,21 @@
-# v1.9.9
+# v2.1.5
 
-**Passende countdown & instelbare desktopalbumhoes**
+**Normale radio-onderbrekingen correct weergegeven**
 
 ## Nederlands
 
-- Countdown in fullscreen schaalt cijfers en labels naar de beschikbare tegelbreedte, ook bij de lange speellijst.
-- Kies in het Control Center via **Bewerken → Desktop** de albumhoesgrootte Normaal, Groot of Extra groot. De albumhoes blijft binnen de tegel.
-- Desktop, mobiel en fullscreen behouden afzonderlijke instellingen. De bestaande indeling en opties voor ranglijstbewegingen blijven behouden.
+- Tijdens een normale onderbreking in de NPO-playlist wordt bij ontbrekende streammetadata **Radioprogramma** getoond in plaats van **Nummerinformatie onbekend**.
+- Dit geldt voor het Control Center, de losse dashboardkaart, de Now Playing-sensor en de AWTRIX-blueprint.
+- Bevestigd nieuws en reclame behouden hun eigen label.
+- De waarschuwing na zeven minuten en de vermoedelijke uitval na vijftien minuten blijven ongewijzigd. De laatst bevestigde ranglijstpositie blijft behouden.
 
-Werk zowel de app als de integratie bij naar 1.9.9. De officiële ranglijst en uurplanning van 2026 blijven behouden. De live-uitzending van 2026 is nog niet in de praktijk getest.
+Werk de app en integratie bij naar 2.1.5. Importeer de bijgewerkte AWTRIX-blueprint opnieuw als je deze gebruikt.
 
 ## English
 
-- Fullscreen countdown digits and labels fit the available tile width, including the long playlist layout.
-- In the Control Center, choose Normal, Large or Extra large artwork under **Edit → Desktop**. Artwork fits the tile.
-- Desktop, mobile and fullscreen retain independent settings. Existing layouts and rank movement options are preserved.
+- Normal NPO playlist breaks with missing stream metadata now display **Radio programme** instead of **Unknown track information**.
+- This applies to the Control Center, standalone dashboard card, Now Playing sensor and AWTRIX blueprint.
+- Confirmed news and advertising retain their own labels.
+- The seven-minute warning and fifteen-minute likely-outage thresholds remain unchanged. The last confirmed chart position is retained.
 
-Update both the app and integration to 1.9.9. The official 2026 ranking and hourly schedule are retained. The 2026 live broadcast has not yet been tested in practice.
+Update the app and integration to 2.1.5. Re-import the updated AWTRIX blueprint if you use it.

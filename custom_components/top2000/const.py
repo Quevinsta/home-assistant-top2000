@@ -23,6 +23,7 @@ BETA_URLS = (
     "http://0c0ee718-top2000-beta:5060",
     "http://bc139a2f-top2000-beta:5060",
     "http://80e4453e-top2000-beta:5060",
+    "http://ab2b25ce-top2000-beta:5060",
 )
 
 CONF_CUSTOM_SIDEBAR_ICON = "custom_sidebar_icon"

@@ -155,11 +155,117 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
     getCardSize() { return specs[this.kind][2]; }
     connectedCallback() { this.render(); if (this.kind === "countdown") this.timer = setInterval(() => this.render(), 1000); }
     disconnectedCallback() { clearInterval(this.timer); }
+    radioWheelEnabled(value) {
+      // Opt in per Home Assistant user and browser; older installations default off.
+      const key = "top2000.radio.volumeWheel." + (this._hass?.user?.id || "anonymous");
+      if (typeof value === "boolean") {
+        this._radioWheelFallback = {key,value};
+        try { localStorage.setItem(key,String(value)); } catch {}
+        return value;
+      }
+      try {
+        const saved=localStorage.getItem(key);
+        if (saved != null) return saved === "true";
+      } catch {}
+      return this._radioWheelFallback?.key === key && this._radioWheelFallback.value === true;
+    }
+    radioVolumeMode(value) {
+      const key="top2000.radio.volumeControl."+(this._hass?.user?.id||"anonymous");
+      if(value==="slider"||value==="buttons"){
+        this._radioVolumeModeFallback={key,value};
+        try{localStorage.setItem(key,value);}catch{}
+        return value;
+      }
+      try{const saved=localStorage.getItem(key);if(saved!=null)return saved==="buttons"?"buttons":"slider";}catch{}
+      return this._radioVolumeModeFallback?.key===key?this._radioVolumeModeFallback.value:"slider";
+    }
+    radioVolumeKey(player) {return JSON.stringify([this._hass?.user?.id||"anonymous",player?.entity_id]);}
+    radioVolumeLevel(player) {
+      const reported=player?.attributes?.volume_level;
+      if(!Number.isFinite(reported))return null;
+      const key=this.radioVolumeKey(player),pending=this._radioVolumePending?.get(key);
+      const percent=Math.max(0,Math.min(100,Math.round(reported*100)));
+      if(pending){
+        if((pending.settled&&pending.percent===percent)||pending.until<=Date.now())this._radioVolumePending.delete(key);
+        else return pending.percent;
+      }
+      return percent;
+    }
+    setRadioVolumeLevel(player,percent) {
+      const key=this.radioVolumeKey(player),user=this._hass?.user?.id;
+      const pending=this._radioVolumePending??=new Map();
+      if(pending.size>=32&&!pending.has(key))pending.delete(pending.keys().next().value);
+      const entry={percent,settled:false,until:Date.now()+15000};pending.set(key,entry);
+      // Serialize service calls and skip superseded queued values, so rapid taps
+      // cannot cause a late older command to overwrite a newer volume.
+      const job=(this._radioVolumeQueue||Promise.resolve()).catch(()=>{}).then(async()=>{
+        if(this._hass?.user?.id!==user||pending.get(key)!==entry)return;
+        const result=await this.action("media_player","volume_set",{entity_id:player.entity_id,volume_level:percent/100});
+        if(pending.get(key)!==entry)return;
+        if(result===false){pending.delete(key);this.render();}
+        else {entry.settled=true;entry.until=Date.now()+4000;}
+      });
+      this._radioVolumeQueue=job;return job;
+    }
+    radioVolumeMarkup(prefix,percent) {
+      const buttons=this.radioVolumeMode()==="buttons";
+      return '<div class="volume-control" id="'+prefix+'-control">'+
+        (buttons?'<div class="volume-stepper"><button type="button" id="'+prefix+'-down" aria-label="Volume omlaag" '+(percent<=0?"disabled":"")+'>−</button><output id="'+prefix+'-label" aria-live="polite">Volume '+percent+'%</output><button type="button" id="'+prefix+'-up" aria-label="Volume omhoog" '+(percent>=100?"disabled":"")+'>+</button></div>':
+        '<label id="'+prefix+'-label" for="'+prefix+'">Volume '+percent+'%</label><input id="'+prefix+'" title="Sleep om het volume te wijzigen" type="range" min="0" max="100" step="1" value="'+percent+'">')+'</div>';
+    }
+    radioVolumePreferences(prefix) {
+      const buttons=this.radioVolumeMode()==="buttons";
+      return '<div class="volume-preferences"><label for="'+prefix+'-mode">Volumeregeling</label><select id="'+prefix+'-mode"><option value="slider" '+(!buttons?"selected":"")+'>Schuifregelaar</option><option value="buttons" '+(buttons?"selected":"")+'>Knoppen + en −</option></select><label class="volume-wheel" for="'+prefix+'-wheel"><input id="'+prefix+'-wheel" type="checkbox" '+(this.radioWheelEnabled()?"checked":"")+'> Volume aanpassen met muiswiel</label></div>';
+    }
+    bindRadioVolumePreferences(root,prefix) {
+      const mode=root.getElementById(prefix+"-mode"),wheel=root.getElementById(prefix+"-wheel");
+      if(mode)mode.onchange=()=>{this.radioVolumeMode(mode.value);this.render();root.getElementById(prefix+"-mode")?.focus?.();};
+      if(wheel){wheel.checked=this.radioWheelEnabled();wheel.onchange=()=>this.radioWheelEnabled(wheel.checked===true);}
+    }
+    bindRadioVolume(volume, player, label, wheelToggle, options={}) {
+      if(wheelToggle){wheelToggle.checked=this.radioWheelEnabled();wheelToggle.onchange=()=>this.radioWheelEnabled(wheelToggle.checked===true);}
+      if ((!volume&&!options.down&&!options.up)||(!player&&!options.local))return;
+      let percent=volume?Number(volume.value):Number(options.initial);
+      const update=value=>{
+        if(!Number.isFinite(value)||value<0||value>100)return;
+        percent=value;
+        if(volume)volume.value=String(percent);
+        if(label)label.textContent="Volume "+percent+"%";
+        if(options.down)options.down.disabled=percent<=0;
+        if(options.up)options.up.disabled=percent>=100;
+        return options.local?options.local(percent):this.setRadioVolumeLevel(player,percent);
+      };
+      if(volume)volume[options.local?"oninput":"onchange"]=()=>update(Number(volume.value));
+      const step=delta=>{
+        const current=volume?Number(volume.value):percent;
+        if(!Number.isFinite(current))return;
+        const next=Math.max(0,Math.min(100,current+delta));
+        if(next!==current)return update(next);
+      };
+      if(options.down)options.down.onclick=()=>step(-1);
+      if(options.up)options.up.onclick=()=>step(1);
+      const wheelTarget=volume||options.container;
+      wheelTarget?.addEventListener?.("wheel",event=>{
+        if(!this.radioWheelEnabled()){
+          if(volume?.matches?.(":focus"))volume.blur?.();
+          return;
+        }
+        if(volume?.disabled||event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||
+           !Number.isFinite(event.deltaY)||!event.deltaY||Math.abs(event.deltaX||0)>Math.abs(event.deltaY))return;
+        event.preventDefault();
+        return step(event.deltaY<0?1:-1);
+      },{passive:false});
+    }
+    bindRadioVolumeControls(root,prefix,player,initial,local) {
+      this.bindRadioVolume(root.getElementById(prefix),player,root.getElementById(prefix+"-label"),null,{
+        initial,local,down:root.getElementById(prefix+"-down"),up:root.getElementById(prefix+"-up"),container:root.getElementById(prefix+"-control")
+      });
+    }
     async action(domain, service, data) {
       let success = false;
       try { await this._hass.callService(domain, service, data); this.error = ""; success = true; }
       catch { this.error = "Opdracht mislukt. Controleer de entiteit."; }
-      this.render();
+      if(service!=="volume_set"||!success)this.render();
       return success;
     }
     async rankingFavorite(index,listId){
@@ -211,7 +317,10 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
       const artState=!test&&a.cover_id&&instance?Object.values(hass.states).find(e=>e.entity_id.startsWith("image.")&&registryKey(hass,e.entity_id)===instance&&e.attributes?.top2000_cover_id===a.cover_id)?.attributes:null;
       const localPicture=/^\/api\/image_proxy\/image\.[a-z0-9_]+\?/.test(artState?.entity_picture||"")?artState.entity_picture:null;
       const coverSource=localPicture?localPicture+"&cover="+encodeURIComponent(a.cover_id):a.cover_url;
-    const broadcastStatus=a===live&&live.connected&&live.playing_music===false?live.metadata_status:null;
+    const broadcastStatus=a===live&&live.connected&&live.playing_music===false
+      ?(["news","advertisement"].includes(live.metadata_status)?live.metadata_status
+        :live.metadata_status==="unknown"&&live.playlist_state==="program"&&live.playlist_delayed===false?"program"
+        :live.metadata_status):null;
     const stationIsTop2000=live.phase==="live"||d.phase==="live";
     const stationMarkup=!test&&live.connected&&live.playing_music===false?'<img class="station-logo" referrerpolicy="no-referrer" style="object-fit:contain;padding:8px" src="'+(stationIsTop2000?"https://cms-assets.nporadio.nl/npoRadio2/NPO-Radio-2-Top-2000-Logo-RGB.png":"https://www.nporadio2.nl/svg/npo_radio2_logo.svg")+'" alt="'+(stationIsTop2000?"NPO Radio 2 Top 2000":"NPO Radio 2")+'">':"";
     const broadcastLabel=broadcastStatus==="advertisement"?"Reclame":broadcastStatus==="news"?"NOS Journaal":null;
@@ -220,8 +329,9 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
 
       const rank = a.position ?? a.historical_position;
       const total = Number(a.total) || 2000;
+    const rankingProgress = !test && live.ranking_active ? live.ranking_progress ?? a.progress : a.progress;
       const activeRank = (test || live.ranking_active) && a.position != null ? Number(a.position) : null;
-      const played = activeRank !== null && Number.isInteger(activeRank) && activeRank >= 1 && activeRank <= total ? total-activeRank : d.phase === "countdown" && !test ? 0 : null;
+      const played = !test && live.ranking_active && Number.isInteger(live.ranking_played) ? live.ranking_played : activeRank !== null && Number.isInteger(activeRank) && activeRank >= 1 && activeRank <= total ? total-activeRank : d.phase === "countdown" && !test ? 0 : null;
       const missing = instanceAmbiguous(hass,c) ? "<p class='muted'>Meerdere Top 2000-instanties gevonden. Kies een Top 2000-instantie in de kaartconfiguratie.</p>" : "<p class='muted'>Geen gegevens beschikbaar. Controleer de kaartconfiguratie.</p>";
       const stats=list=>{const tracks=Array.isArray(list.tracks)?list.tracks:[],ranks=tracks.map(t=>t.position).filter(n=>Number.isInteger(n)&&n>0),changes=tracks.filter(t=>Number.isInteger(t.position)&&Number.isInteger(t.previous_position)).map(t=>({name:t.artist+" – "+t.title,delta:t.previous_position-t.position}));return '<div class="status"><span>'+esc(list.label)+'</span><b>'+ranks.length+' / '+tracks.length+' genoteerd</b></div>'+(ranks.length?'<p>Hoogste: #'+Math.min(...ranks)+' · Laagste: #'+Math.max(...ranks)+'</p>':"")+[["Stijgers",changes.filter(t=>t.delta>0).sort((a,b)=>b.delta-a.delta)],["Dalers",changes.filter(t=>t.delta<0).sort((a,b)=>a.delta-b.delta)]].map(([label,rows])=>'<p class="muted">'+label+': '+(rows.length?rows.slice(0,3).map(t=>esc(t.name)+" ("+(t.delta>0?"+":"")+t.delta+")").join(", "):"Geen vergelijkingsgegevens")+'</p>').join("");};
       if(kind==="countdown")this.hidden=c.hide_during_live===true&&locked;
@@ -229,11 +339,11 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
       switch (kind) {
         case "now-playing":
           if (!available(state(test?"test":"nowplaying"))) { body = missing; break; }
-          body = '<div class="media now-playing"><div class="copy"><h2>'+esc(broadcastLabel || a.artist || (live.connected?(live.metadata_status==="unknown"?"Nummerinformatie onbekend":"Radioprogramma"):"Geen verbinding"))+'</h2><p>'+esc(a.title || "")+'</p><small>'+esc(test?"Testmodus":live.metadata_status==="transition"?"Laatst bekende nummer · metadata wisselt":live.ranking_active?"Live ranglijst":rank!=null?"Historische notering "+(a.list_year||""):"NPO Radio 2")+'</small>'+historyMarkup(a,esc)+(c.show_cover===false&&rank!=null&&c.show_rank!==false?'<b class="rank">#'+esc(rank)+'</b>':"")+'</div>'+(c.show_cover!==false?'<div class="art">'+(broadcastTile||stationMarkup||coverMarkup||'<img alt="Top 2000" src="/top2000-artwork-fallback.png">')+(rank!=null&&c.show_rank!==false?'<b class="rank">#'+esc(rank)+'</b>':"")+'</div>':"")+'</div>'+(Array.isArray(a.history)&&a.history.length?'<details id="current-history" class="track-history"><summary>Nummerinformatie &amp; historie</summary>'+trackHistoryDetail(a,a.list_year,esc)+'</details>':""); break;
+          body = '<div class="media now-playing"><div class="copy"><h2>'+esc(broadcastLabel || a.artist || (live.connected?(broadcastStatus==="unknown"?"Nummerinformatie onbekend":"Radioprogramma"):"Geen verbinding"))+'</h2><p>'+esc(a.title || "")+'</p><small>'+esc(test?"Testmodus":live.metadata_status==="transition"?"Laatst bekende nummer · metadata wisselt":live.ranking_active?"Live ranglijst":rank!=null?"Historische notering "+(a.list_year||""):"NPO Radio 2")+'</small>'+historyMarkup(a,esc)+(c.show_cover===false&&rank!=null&&c.show_rank!==false?'<b class="rank">#'+esc(rank)+'</b>':"")+'</div>'+(c.show_cover!==false?'<div class="art">'+(broadcastTile||stationMarkup||coverMarkup||'<img alt="Top 2000" src="/top2000-artwork-fallback.png">')+(rank!=null&&c.show_rank!==false?'<b class="rank">#'+esc(rank)+'</b>':"")+'</div>':"")+'</div>'+(Array.isArray(a.history)&&a.history.length?'<details id="current-history" class="track-history"><summary>Nummerinformatie &amp; historie</summary>'+trackHistoryDetail(a,a.list_year,esc)+'</details>':""); break;
         case "recent-tracks": {
           const recent=live.recent_tracks_extended??live.recent_tracks;
           const history=Array.isArray(recent)?recent.slice(0,countLimit(c.count,3)):[];
-          body=history.map(t=>'<div class="track"><b>#'+esc(t.position)+'</b><span>'+esc(t.artist)+'<small>'+esc(t.title)+'</small></span></div>').join("")||'<p class="muted">Beschikbaar tijdens de Top 2000</p>';break;
+          body=history.map(t=>'<div class="track"><b>#'+esc(t.position)+'</b><span>'+esc(t.artist)+'<small>'+esc(t.title)+'</small>'+(t.inferred===true?'<small>Volgens ranglijst</small>':'')+'</span></div>').join("")||'<p class="muted">Beschikbaar tijdens de Top 2000</p>';break;
         }
         case "vote-statistics": {
           const lists=attrs("votes").lists;
@@ -250,7 +360,7 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
           body = '<div class="media"><div><h2>'+esc(p.dj_name||p.program_name||"Niet beschikbaar")+'</h2><p>'+esc(p.dj_name?p.program_name:"")+'</p><small>'+time(p.program_start)+' – '+time(p.program_end)+'</small></div>'+(c.show_cover!==false?image(p.program_image):"")+'</div>'+(p.program_progress!=null?bar(p.program_progress):"")+'<p class="muted">Hierna: '+esc(p.next_dj||p.next_program||"Nog niet bekend")+'</p>'; break;
         case "progress":
           if (!available(state(test?"test":"nowplaying"))) { body = missing; break; }
-          body = '<h2>'+esc(a.progress!=null&&(test||live.ranking_active)?a.progress+"%":played===0?"0 / "+total:"Nog niet actief")+'</h2>'+bar(test||live.ranking_active?a.progress:0)+'<div class="counts"><span>Afgespeeld <b>'+esc(played??"–")+'</b></span><span>Resterend <b>'+esc(played===null?"–":total-played)+'</b></span></div>'; break;
+          body = '<h2>'+esc(rankingProgress!=null&&(test||live.ranking_active)?rankingProgress+"%":played===0?"0 / "+total:"Nog niet actief")+'</h2>'+bar(test||live.ranking_active?rankingProgress:0)+'<div class="counts"><span>Afgespeeld <b>'+esc(played??"–")+'</b></span><span>Resterend <b>'+esc(played===null?"–":total-played)+'</b></span></div>'; break;
         case "next-tracks": {
           const n = countLimit(c.count,5);
           const next=a.next_tracks_extended??a.next_tracks;
@@ -295,7 +405,7 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
           body = (Array.isArray(v.summaries)?v.summaries.map(s=>'<div class="status"><span>'+esc(s.label)+'</span><b>'+esc(s.matched??"–")+' / '+esc(s.total)+' genoteerd</b></div>'+(v.observed_completed?.[s.id]!=null?'<div class="status"><span>Geregistreerd afgespeeld</span><b>'+esc(v.observed_completed[s.id])+'</b></div>':'')+(c.compact?'<progress class="vote-progress" aria-label="Genoteerde nummers" max="'+Math.max(1,Number(s.total)||0)+'" '+(s.matched==null?'value="0"':'value="'+Math.max(0,Number(s.matched)||0)+'"')+'></progress>':'')).join(""):"") + (v.ready ? "" : '<p class="muted">Wacht op de officiële ranglijst '+esc(v.year)+'</p>')+
             (Array.isArray(v.lists)?v.lists:[]).map(list=>'<details class="vote-list" data-vote-key="tracks:'+esc(list.id??list.label)+'"><summary>'+esc(list.label)+' · '+esc(list.tracks.length)+' nummers</summary><div class="vote-tracks" style="max-height:300px;overflow:auto;overscroll-behavior:contain">'+list.tracks.map(t=>{
               const r=t.position, current=v.current_position;
-              const status=!v.ready?"Nog onbekend":r==null?(t.ambiguous?"Meerdere matches":"Geen exacte match"):current==null?"Genoteerd":r>current?"Gepasseerd":r===current?"Nu op de radio":r===current-1?"Hierna":"Nog te gaan";
+              const status=!v.ready?"Nog onbekend":r==null?(t.ambiguous?"Meerdere matches":"Geen exacte match"):current==null?"Genoteerd":r>current?"Gepasseerd":r===current?(v.ranking_intermission?"Gepasseerd":v.current_position_live===false?"Laatst herkend":"Nu op de radio"):r===current-1?"Hierna":"Nog te gaan";
               return '<div class="track"><b>'+esc(r==null?"–":"#"+r)+'</b><div>'+esc(t.artist)+'<small>'+esc(t.title)+' · '+esc(status)+airtimeSuffix(t)+'</small></div></div>';
             }).join("")+'</div></details><details class="vote-list" data-vote-key="stats:'+esc(list.id??list.label)+'"><summary>Stemlijststatistieken'+(v.lists.length>1?' – '+esc(list.label):'')+'</summary>'+stats(list)+'</details>').join("");
           if (!v.lists?.length) body += '<p>Importeer je stemlijst in de Top 2000-app (Serverbeheer).</p>';
@@ -310,13 +420,13 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
           player = players.find(e=>e.entity_id===(this.selected??c.speaker));
           const features = Number(player?.attributes.supported_features)||0;
           canStop = player?.state==="playing" && !!(features&4097);
-          body = '<label for="speaker">Afspelen op</label><select id="speaker"><option value="">Kies een speaker</option>'+players.map(e=>'<option value="'+esc(e.entity_id)+'" '+(e===player?"selected":"")+'>'+esc((e.attributes.friendly_name||e.entity_id)+" ("+e.entity_id+")")+'</option>').join("")+'</select><div class="buttons"><button id="play" '+(!player?"disabled":"")+'>▶ Luisteren</button><button id="stop" '+(!canStop?"disabled":"")+'>■ Stop</button></div><small>'+esc(player?.state==="playing"&&isRadio(player)?"NPO Radio 2 speelt":player?"Speakerstatus: "+player.state:"Selecteer een speaker")+'</small>'+(isBrowserMod(hass,player)&&(player.attributes.is_volume_muted===true||player.attributes.audio_interaction_required===true)?'<button id="unmute">Geluid inschakelen</button><small>Tik zo nodig op het scherm van de speler.</small>':"")+((features&4)&&Number.isFinite(player.attributes.volume_level)?'<label for="volume">Volume '+Math.round(player.attributes.volume_level*100)+'%</label><input id="volume" type="range" min="0" max="100" value="'+Math.round(player.attributes.volume_level*100)+'">':""); break;
+          body = '<label for="speaker">Afspelen op</label><select id="speaker"><option value="">Kies een speaker</option>'+players.map(e=>'<option value="'+esc(e.entity_id)+'" '+(e===player?"selected":"")+'>'+esc((e.attributes.friendly_name||e.entity_id)+" ("+e.entity_id+")")+'</option>').join("")+'</select><div class="buttons"><button id="play" '+(!player?"disabled":"")+'>▶ Luisteren</button><button id="stop" '+(!canStop?"disabled":"")+'>■ Stop</button></div><small>'+esc(player?.state==="playing"&&isRadio(player)?"NPO Radio 2 speelt":player?"Speakerstatus: "+player.state:"Selecteer een speaker")+'</small>'+(isBrowserMod(hass,player)&&(player.attributes.is_volume_muted===true||player.attributes.audio_interaction_required===true)?'<button id="unmute">Geluid inschakelen</button><small>Tik zo nodig op het scherm van de speler.</small>':"")+((features&4)&&Number.isFinite(this.radioVolumeLevel(player))?this.radioVolumeMarkup("volume",this.radioVolumeLevel(player)):"")+this.radioVolumePreferences("volume"); break;
         }
       }
       const branded = c.style !== "theme";
       const brandCss = branded ? 'ha-card.top2000-brand{--ha-card-background:transparent;--ha-card-border-width:0px;--ha-card-box-shadow:none;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;backdrop-filter:none!important} .top2000-surface{box-sizing:border-box;--primary-text-color:#fff;--secondary-text-color:#b4cbd0;--primary-color:#e50914;--divider-color:#ffffff16;--secondary-background-color:#ffffff09;--card-background-color:#102c35;--text-primary-color:#fff;background:linear-gradient(145deg,#102c35,#071923 75%);color:#fff;border:1px solid #ffffff12;border-radius:18px;box-shadow:0 6px 20px #0002;padding:18px}.heading{font-size:11px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;margin-bottom:14px}.media img{width:clamp(76px,25%,140px);height:auto;aspect-ratio:1;flex-shrink:0;border-radius:12px}.rank{transform:rotate(-5deg);background:linear-gradient(145deg,#f00032,#c90025);font-size:22px;font-weight:900;box-shadow:0 4px 14px #0008}.clock strong,.track b{color:#ff5261}.clock strong{display:block;font-variant-numeric:tabular-nums}.bar i{background:#e50914}button{background:#c90920;color:white;font-weight:700;border:0}.warn{color:#ffc56b}' : "";
       const sizeCss = kind === "now-playing" ? ':host{container-type:inline-size}.now-playing{min-height:150px;gap:16px}.now-playing h2{font-size:22px;line-height:1.25}.now-playing p{margin-top:7px}.now-playing .copy{flex:1;min-width:0}.now-playing .art{position:relative;display:grid;place-items:center;flex-shrink:0;width:140px;height:140px;border-radius:12px;background:#ffffff0b}.now-playing .broadcast-tile{width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#14343e;color:white;border-radius:inherit;text-align:center;gap:6px}.now-playing .broadcast-tile strong{font-size:26px;letter-spacing:1px}.now-playing .broadcast-tile small{color:#b4cbd0}.now-playing .art img{width:100%;height:100%;object-fit:cover;border-radius:12px}.now-playing .art .rank{position:absolute;right:2px;bottom:5px;font-size:26px;padding:5px 9px;margin:0;line-height:1.1}.now-playing .art ha-icon{--mdc-icon-size:48px}@container (max-width:420px){.now-playing{min-height:110px;gap:10px}.now-playing h2{font-size:20px}.now-playing .art{width:clamp(76px,29cqw,140px);height:clamp(76px,29cqw,140px)}.now-playing .art .rank{font-size:22px}}' : "";
-      const html = '<style>:host{display:block}ha-card{padding:16px;color:var(--primary-text-color);background:var(--ha-card-background,var(--card-background-color));box-sizing:border-box}h2,p{margin:4px 0;overflow-wrap:anywhere}h2{font-size:20px;line-height:1.2}.history-info{margin-top:8px;display:grid;gap:3px;min-width:0;overflow-wrap:anywhere;font-size:12px;line-height:1.4;color:var(--secondary-text-color)}.history-summary{display:flex;flex-wrap:wrap;column-gap:10px;row-gap:2px;align-items:baseline}.history-best,.history-years{display:block}.history-years{font-size:11px;opacity:.85}.history-info .rise{color:#70e4a4}.history-info .fall{color:#ff9ca5}small,.muted,label{color:var(--secondary-text-color);font-size:12px}small{display:block}.heading{font-size:13px;font-weight:600;margin-bottom:12px;color:var(--secondary-text-color)}.media{display:flex;gap:12px;align-items:center;justify-content:space-between}.media>div{min-width:0}.media img{width:76px;height:76px;object-fit:cover;border-radius:8px}.rank{display:inline-block;background:#c90920;color:white;padding:3px 8px;border-radius:6px;margin-top:6px}.bar{height:7px;background:var(--divider-color);border-radius:5px;overflow:hidden;margin:12px 0}.bar i{display:block;height:100%;background:var(--primary-color,#c90920)}.clock,.counts,.buttons{display:flex;gap:8px;justify-content:space-between}.clock div{flex:1;min-width:0;text-align:center;background:var(--secondary-background-color);border-radius:8px;padding:6px 2px}.clock strong{font-size:clamp(16px,4vw,25px)}.clock small{font-size:10px}.counts b{display:block;font-size:20px}.track,.status{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--divider-color)}.track b{color:var(--primary-color)}.status{justify-content:space-between}.status b{text-align:right}button,select{font:inherit;padding:9px;border-radius:8px;border:1px solid var(--divider-color);width:100%;box-sizing:border-box}button{cursor:pointer;background:var(--primary-color);color:var(--text-primary-color,#fff);margin:8px 0}button:disabled{opacity:.45;cursor:default}select{background:var(--card-background-color);color:var(--primary-text-color);margin:5px 0}input[type=range]{width:100%;accent-color:var(--primary-color)}.warn{color:var(--error-color)}'+brandCss+sizeCss+(kind==="votes"&&c.compact?'ha-card.top2000-brand .top2000-surface{padding:0;background:transparent;border:0;box-shadow:none}.heading{display:none}.vote-list{margin:6px 0;border-top:1px solid var(--divider-color);padding:7px 0}.vote-list summary{cursor:pointer;font-weight:500}.vote-progress{display:block;width:100%;height:5px;accent-color:#ce0921;margin:4px 0 8px}.vote-test button{width:auto;padding:7px 12px}.vote-test select{margin-bottom:5px}':'')+(kind==="ranking"&&c.compact?'ha-card.top2000-brand .top2000-surface{padding:0;background:transparent;border:0;box-shadow:none}.heading{display:none}.compact-search{display:flex;align-items:center;gap:8px;margin:0 0 8px}.compact-search input{flex:1;min-width:0;width:0;box-sizing:border-box;height:40px;padding:8px 12px;border:1px solid var(--divider-color);border-radius:8px;background:var(--card-background-color);color:var(--primary-text-color);font:inherit}.compact-search button{flex:0 0 42px;width:42px;height:40px;margin:0;padding:6px;display:grid;place-items:center}.compact-search ha-icon{--mdc-icon-size:22px}':'')+'.track-history{border-bottom:1px solid var(--divider-color)}.track-history summary{cursor:pointer;padding:10px 0;display:flex;gap:12px;align-items:center}.track-history summary::after{content:"▾";margin-left:auto}.track-history summary>span{flex:1}.track-history summary .ranking-star{flex:0 0 32px;width:32px;min-width:32px;height:32px;padding:0;margin:0;background:transparent;color:var(--primary-color);border:1px solid currentColor;border-radius:8px;font-size:23px;line-height:1;display:grid;place-items:center}.track-history summary .ranking-star:hover{background:rgba(127,127,127,.15)}.track-history[open] summary::after{content:"▴"}.track-history summary b{color:var(--primary-color)}.track-history summary span{min-width:0;overflow-wrap:anywhere}.history-detail{padding:10px;border-radius:10px;background:var(--secondary-background-color)}.history-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px;font-size:12px}.history-metrics strong{display:block;font-size:14px}.history-row{display:flex;justify-content:space-between;padding:5px 0;font-size:12px;border-bottom:1px solid var(--divider-color)}</style><ha-card'+(branded?' class="top2000-brand"><section class="top2000-surface"':'')+'><div class="heading">'+esc(c.title||specs[kind][0])+'</div>'+body+(this.error?'<p class="warn" role="status">'+esc(this.error)+'</p>':"")+(branded?'</section>':'')+'</ha-card>';
+      const html = '<style>:host{display:block}ha-card{padding:16px;color:var(--primary-text-color);background:var(--ha-card-background,var(--card-background-color));box-sizing:border-box}h2,p{margin:4px 0;overflow-wrap:anywhere}h2{font-size:20px;line-height:1.2}.history-info{margin-top:8px;display:grid;gap:3px;min-width:0;overflow-wrap:anywhere;font-size:12px;line-height:1.4;color:var(--secondary-text-color)}.history-summary{display:flex;flex-wrap:wrap;column-gap:10px;row-gap:2px;align-items:baseline}.history-best,.history-years{display:block}.history-years{font-size:11px;opacity:.85}.history-info .rise{color:#70e4a4}.history-info .fall{color:#ff9ca5}small,.muted,label{color:var(--secondary-text-color);font-size:12px}small{display:block}.heading{font-size:13px;font-weight:600;margin-bottom:12px;color:var(--secondary-text-color)}.media{display:flex;gap:12px;align-items:center;justify-content:space-between}.media>div{min-width:0}.media img{width:76px;height:76px;object-fit:cover;border-radius:8px}.rank{display:inline-block;background:#c90920;color:white;padding:3px 8px;border-radius:6px;margin-top:6px}.bar{height:7px;background:var(--divider-color);border-radius:5px;overflow:hidden;margin:12px 0}.bar i{display:block;height:100%;background:var(--primary-color,#c90920)}.clock,.counts,.buttons{display:flex;gap:8px;justify-content:space-between}.clock div{flex:1;min-width:0;text-align:center;background:var(--secondary-background-color);border-radius:8px;padding:6px 2px}.clock strong{font-size:clamp(16px,4vw,25px)}.clock small{font-size:10px}.counts b{display:block;font-size:20px}.track,.status{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--divider-color)}.track b{color:var(--primary-color)}.status{justify-content:space-between}.status b{text-align:right}button,select{font:inherit;padding:9px;border-radius:8px;border:1px solid var(--divider-color);width:100%;box-sizing:border-box}button{cursor:pointer;background:var(--primary-color);color:var(--text-primary-color,#fff);margin:8px 0}button:disabled{opacity:.45;cursor:default}select{background:var(--card-background-color);color:var(--primary-text-color);margin:5px 0}input[type=range]{width:100%;accent-color:var(--primary-color)}.volume-stepper{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center;margin:6px 0}.volume-stepper button{width:44px;min-width:44px;height:40px;margin:0;padding:0;font-size:23px;line-height:1}.volume-stepper output{text-align:center;font-variant-numeric:tabular-nums;font-weight:600}.volume-preferences{margin-top:8px}.volume-preferences select{width:100%;margin-bottom:6px}.volume-wheel{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}.volume-wheel input[type=checkbox]{width:16px;height:16px;flex-shrink:0;accent-color:var(--primary-color)}.warn{color:var(--error-color)}'+brandCss+sizeCss+(kind==="votes"&&c.compact?'ha-card.top2000-brand .top2000-surface{padding:0;background:transparent;border:0;box-shadow:none}.heading{display:none}.vote-list{margin:6px 0;border-top:1px solid var(--divider-color);padding:7px 0}.vote-list summary{cursor:pointer;font-weight:500}.vote-progress{display:block;width:100%;height:5px;accent-color:#ce0921;margin:4px 0 8px}.vote-test button{width:auto;padding:7px 12px}.vote-test select{margin-bottom:5px}':'')+(kind==="ranking"&&c.compact?'ha-card.top2000-brand .top2000-surface{padding:0;background:transparent;border:0;box-shadow:none}.heading{display:none}.compact-search{display:flex;align-items:center;gap:8px;margin:0 0 8px}.compact-search input{flex:1;min-width:0;width:0;box-sizing:border-box;height:40px;padding:8px 12px;border:1px solid var(--divider-color);border-radius:8px;background:var(--card-background-color);color:var(--primary-text-color);font:inherit}.compact-search button{flex:0 0 42px;width:42px;height:40px;margin:0;padding:6px;display:grid;place-items:center}.compact-search ha-icon{--mdc-icon-size:22px}':'')+'.track-history{border-bottom:1px solid var(--divider-color)}.track-history summary{cursor:pointer;padding:10px 0;display:flex;gap:12px;align-items:center}.track-history summary::after{content:"▾";margin-left:auto}.track-history summary>span{flex:1}.track-history summary .ranking-star{flex:0 0 32px;width:32px;min-width:32px;height:32px;padding:0;margin:0;background:transparent;color:var(--primary-color);border:1px solid currentColor;border-radius:8px;font-size:23px;line-height:1;display:grid;place-items:center}.track-history summary .ranking-star:hover{background:rgba(127,127,127,.15)}.track-history[open] summary::after{content:"▴"}.track-history summary b{color:var(--primary-color)}.track-history summary span{min-width:0;overflow-wrap:anywhere}.history-detail{padding:10px;border-radius:10px;background:var(--secondary-background-color)}.history-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px;font-size:12px}.history-metrics strong{display:block;font-size:14px}.history-row{display:flex;justify-content:space-between;padding:5px 0;font-size:12px;border-bottom:1px solid var(--divider-color)}</style><ha-card'+(branded?' class="top2000-brand"><section class="top2000-surface"':'')+'><div class="heading">'+esc(c.title||specs[kind][0])+'</div>'+body+(this.error?'<p class="warn" role="status">'+esc(this.error)+'</p>':"")+(branded?'</section>':'')+'</ha-card>';
       if (html === this.html) return;
       if(kind==="ranking" && this.shadowRoot?.activeElement?.id==="ranking-query" && !this.rankingBusy) return;
       this.html = html;
@@ -386,7 +496,7 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
       on("play","onclick",async()=>{if(!player)return; let url=streamUrl,browserMod=isBrowserMod(this._hass,player);try{const r=await this._hass.callWS({type:"config/entity_registry/get",entity_id:player.entity_id});if(r.platform)browserMod=r.platform==="browser_mod";if(r.platform==="sonos")url="x-rincon-mp3radio://icecast.omroep.nl/radio2-bb-mp3";}catch{if(String(player.attributes.media_content_id||"").startsWith("x-rincon-"))url="x-rincon-mp3radio://icecast.omroep.nl/radio2-bb-mp3";}const started=await this.action("media_player","play_media",{entity_id:player.entity_id,media_content_id:url,media_content_type:"music"});const current=this._hass.states[player.entity_id];if(started&&browserMod&&(current?.attributes?.is_volume_muted===true||current?.attributes?.audio_interaction_required===true))await this.action("media_player","volume_mute",{entity_id:player.entity_id,is_volume_muted:false});});
       on("unmute","onclick",()=>{if(isBrowserMod(this._hass,player))this.action("media_player","volume_mute",{entity_id:player.entity_id,is_volume_muted:false});});
       on("stop","onclick",()=>{if(!player)return;const e=this._hass.states[player.entity_id],f=Number(e?.attributes?.supported_features)||0;if(e?.state==="playing"&&(f&4097)&&(isRadio(e)||window.confirm("De actieve radiostream kan niet worden herkend. Wil je de huidige weergave stoppen?")))this.action("media_player",f&4096?"media_stop":"media_pause",{entity_id:player.entity_id});});
-      on("volume","onchange",e=>{if(player)this.action("media_player","volume_set",{entity_id:player.entity_id,volume_level:Number(e.target.value)/100});});
+      if(kind==="radio"){this.bindRadioVolumePreferences(root,"volume");if(player)this.bindRadioVolumeControls(root,"volume",player,this.radioVolumeLevel(player));}
     }
   }
   // HA calls getConfigElement without hass, then assigns hass and config to the editor.

@@ -21,21 +21,27 @@ from zoneinfo import ZoneInfo
 if __package__:
     from .broadcast_schedule import schedule_for, build_schedule, download_schedule, OFFICIAL_PDF_URLS
     from .cover_matching import LOOKUP_VERSION, select_artwork, title_words
-    from .playlist import URL as PLAYLIST_URL, trusted_image, parse_playlist, matching_track, active_track, broadcast_type
+    from .playlist import URL as PLAYLIST_URL, trusted_image, parse_playlist, matching_track, active_track, broadcast_type, playlist_status, fresh_icy_during_outage, LIVE_PLAYLIST_GAP_GRACE, PLAYLIST_OUTAGE_GRACE
     from .reveal import reveal_status, import_due, excel_links, edition_changes, comparison_key
     from .live_checks import phase_at, radio_snapshot, simulation_steps, classify_stream_title, metadata_transition, settle_metadata
+    from .music_facts import background
+    from .presenters import official_presenter
 elif __name__ == "__main__":
     from broadcast_schedule import schedule_for, build_schedule, download_schedule, OFFICIAL_PDF_URLS
     from cover_matching import LOOKUP_VERSION, select_artwork, title_words
-    from playlist import URL as PLAYLIST_URL, trusted_image, parse_playlist, matching_track, active_track, broadcast_type
+    from playlist import URL as PLAYLIST_URL, trusted_image, parse_playlist, matching_track, active_track, broadcast_type, playlist_status, fresh_icy_during_outage, LIVE_PLAYLIST_GAP_GRACE, PLAYLIST_OUTAGE_GRACE
     from reveal import reveal_status, import_due, excel_links, edition_changes, comparison_key
     from live_checks import phase_at, radio_snapshot, simulation_steps, classify_stream_title, metadata_transition, settle_metadata
+    from music_facts import background
+    from presenters import official_presenter
 else:
     from top2000.broadcast_schedule import schedule_for, build_schedule, download_schedule, OFFICIAL_PDF_URLS
     from top2000.cover_matching import LOOKUP_VERSION, select_artwork, title_words
-    from top2000.playlist import URL as PLAYLIST_URL, trusted_image, parse_playlist, matching_track, active_track, broadcast_type
+    from top2000.playlist import URL as PLAYLIST_URL, trusted_image, parse_playlist, matching_track, active_track, broadcast_type, playlist_status, fresh_icy_during_outage, LIVE_PLAYLIST_GAP_GRACE, PLAYLIST_OUTAGE_GRACE
     from top2000.reveal import reveal_status, import_due, excel_links, edition_changes, comparison_key
     from top2000.live_checks import phase_at, radio_snapshot, simulation_steps, classify_stream_title, metadata_transition, settle_metadata
+    from top2000.music_facts import background
+    from top2000.presenters import official_presenter
 
 def lees_appversie():
     """Read the version from the same manifest Home Assistant uses."""
@@ -245,6 +251,20 @@ def artist_case_key(value):
 ARTIST_CREDIT_SEPARATOR = re.compile(r"(\s+(?:&|feat\.?|ft\.?|featuring)\s+)", re.IGNORECASE)
 
 
+def unsort_artist(value):
+    """Expand explicit trailing articles in catalog-style artist credits.
+
+    Do not strip articles, reverse personal names, or reorder collaborators.
+    """
+    if not isinstance(value, str):
+        return value
+    def unsort_part(part):
+        match = re.fullmatch(r"\s*([^,]+?),\s*(the|de|het)\s*", part, re.IGNORECASE)
+        return f"{match.group(2).capitalize()} {match.group(1).strip()}" if match else part
+    return "".join(unsort_part(part) if i % 2 == 0 else part
+                   for i, part in enumerate(ARTIST_CREDIT_SEPARATOR.split(value)))
+
+
 def display_artist(value):
     if not isinstance(value, str):
         return value
@@ -275,7 +295,7 @@ def build_artist_spellings(editions):
 
 
 def radio_artist(value):
-    value = display_artist(value)
+    value = display_artist(unsort_artist(value))
     if not isinstance(value, str):
         return value
     key = artist_case_key(value)
@@ -293,12 +313,12 @@ def normalize_artist(value):
         return normalize(value)
     # Normalize explicit aliases for each member without dropping any credit
     # or changing its order. Keep the existing separator normalization.
-    parts = ARTIST_CREDIT_SEPARATOR.split(value)
+    parts = ARTIST_CREDIT_SEPARATOR.split(unsort_artist(value))
     if len(parts) > 1:
         return "".join(ARTIST_ALIASES.get(normalize(part), normalize(part))
                        if i % 2 == 0 else normalize(part)
                        for i, part in enumerate(parts))
-    key = normalize(value)
+    key = normalize(parts[0])
     return ARTIST_ALIASES.get(key, key)
 
 
@@ -413,7 +433,10 @@ def playlist_worker():
 
 def playlist_snapshot():
     with playlist_lock:
-        return list(playlist_rows) if time.time() - playlist_updated <= 90 else [], playlist_error
+        # Keep the last known rows for stale-title detection. A failed or old
+        # fetch is explicitly marked, so cached rows cannot become live tracks.
+        expired = time.time() - playlist_updated > 90
+        return list(playlist_rows), playlist_error or ("StaleFetch" if expired else None)
 
 def npo_cover(artist, title):
     rows, _ = playlist_snapshot()
@@ -454,7 +477,7 @@ def cover_url(artist, title, *, priority=0):
 live_cover_selection = {"key": None, "url": None}
 
 
-def live_cover_url(current):
+def live_cover_url(current, official_artwork=None):
     artist, title = current.get("artist"), current.get("title")
     key = (normalize_artist(artist), normalize(title))
     if not current.get("playing_music") or not all(key):
@@ -462,7 +485,7 @@ def live_cover_url(current):
         return None
     if live_cover_selection["key"] != key:
         live_cover_selection.update(key=key, url=None)
-    candidate = cover_url(artist, title)
+    candidate = official_artwork or cover_url(artist, title)
     if not live_cover_selection["url"] and candidate:
         live_cover_selection["url"] = candidate
     return live_cover_selection["url"]
@@ -770,6 +793,37 @@ def year_variant_matches(artist, title):
     return matches
 
 
+def taylor_version_matches(artist, title):
+    """Bridge the omitted Taylor's Version credit for a unique Taylor Swift song."""
+    artist_key = normalize_artist(artist)
+    if artist_key != normalize_artist("Taylor Swift"):
+        return []
+    def variant(value):
+        value = str(value or "").strip()
+        match = re.search(r"\s*(?:\(Taylor['’]s Version\)|\[Taylor['’]s Version\])$", value, re.IGNORECASE)
+        return (normalize(value[:match.start()]), True) if match else (normalize(value), False)
+    base, tagged = variant(title)
+    if not base:
+        return []
+    candidates = []
+    for track in tracks:
+        if track["_artist"] != artist_key:
+            continue
+        other_base, other_tagged = variant(track["title"])
+        if base == other_base and (tagged or other_tagged):
+            candidates.append(track)
+    return candidates
+
+
+# Known equivalent credits for individual recordings. Never normalize a
+# collaboration or a number/word substitution for every song by an artist.
+TRACK_ALIASES = {
+    (normalize_artist(artist), normalize(title)): "prince_i_would_die_4_u"
+    for artist in ("Prince", "Prince & The Revolution")
+    for title in ("I Would Die 4 U", "I Would Die For You")
+}
+
+
 @database_lezer
 def find_track(artist, title):
 
@@ -794,12 +848,27 @@ def find_track(artist, title):
     if len(exact) > 1:
         return None, None, "ambiguous"
 
+    alias = TRACK_ALIASES.get((a, t))
+    if alias is not None:
+        equivalent = [
+            track for track in tracks
+            if TRACK_ALIASES.get((track["_artist"], track["_title"])) == alias
+        ]
+        if len(equivalent) == 1:
+            return equivalent[0], 100.0, "track_alias"
+        # A known alias must not silently resolve to a different recording.
+        return None, None, "ambiguous" if equivalent else None
+
     variants = year_variant_matches(artist, title)
     if variants:
         _, year = title_year_variant(title)
         if len(variants) == 1 and (not year or not variants[0][1] or year == variants[0][1]):
             return variants[0][0], 100.0, "year_variant"
         return None, None, "ambiguous"
+
+    versions = taylor_version_matches(artist, title)
+    if versions:
+        return (versions[0], 100.0, "title_variant") if len(versions) == 1 else (None, None, "ambiguous")
 
     candidates = []
 
@@ -971,6 +1040,7 @@ def radio_monitor():
                 last_diagnostic = 0
                 mismatch_since = None
                 mismatch_pair = None
+                mismatch_reported = False
 
                 while True:
 
@@ -983,21 +1053,27 @@ def radio_monitor():
                         last_contact=timestamp()
                     )
 
-                    # Empty ICY blocks are normal. Reconnect only on sustained,
-                    # independent playlist disagreement while ICY reports music.
+                    # Empty ICY blocks are normal. The web playlist and the ICY
+                    # stream can differ in timing or naming, even for long tracks.
+                    # Disagreement is diagnostic, not a transport failure.
                     snapshot = get_radio()
-                    active = active_track(playlist_snapshot()[0], datetime.now(TZ))
+                    rows, failure = playlist_snapshot()
+                    active = active_track(rows, datetime.now(TZ)) if not failure else None
                     mismatch = (active and snapshot.get("playing_music") and
+                                snapshot.get("metadata_status") == "music" and
                                 (normalize_artist(active["artist"]), normalize(active["title"])) !=
                                 (normalize_artist(snapshot.get("artist")), normalize(snapshot.get("title"))))
                     if mismatch:
                         pair = (snapshot["artist"], snapshot["title"], active["artist"], active["title"])
                         if pair != mismatch_pair:
                             mismatch_since, mismatch_pair = time.monotonic(), pair
-                        if time.monotonic() - mismatch_since >= 90:
-                            raise ConnectionError("Radiometadata blijft achter bij playlist")
+                            mismatch_reported = False
+                        if not mismatch_reported and time.monotonic() - mismatch_since >= 90:
+                            print("[METADATA] ICY en playlist wijken af; radiostream blijft verbonden", flush=True)
+                            mismatch_reported = True
                     else:
                         mismatch_since, mismatch_pair = None, None
+                        mismatch_reported = False
 
                     if metadata_length == 0:
                         if time.monotonic() - last_diagnostic >= 60:
@@ -1097,14 +1173,31 @@ def upcoming_rankings(position):
     return rows
 
 
+def preceding_rankings(position):
+    """Official rows already passed by a confirmed live ranking cursor."""
+    rows = []
+    for rank in range(position + 1, min(2001, position + 51)):
+        row = positions.get(rank)
+        if row is None:
+            continue
+        history = history_for(row)
+        rows.append(dict({k: row[k] for k in ("position", "artist", "title")},
+                         **{k: history[k] for k in ("previous_position", "position_change", "new_since_previous") if k in history}))
+    return rows
+
+
 @database_lezer
-def ranking_data(artist, title, test=False):
+def ranking_data(artist, title, test=False, *, official_track=None, require_confirmed=False):
 
     if artist and title:
         artist, title = repair_metadata(artist, title)
-    track, confidence, method = find_track(
-        artist, title
-    )
+    if (official_track is not None and not test and list_year == YEAR
+            and phase() == "live" and positions.get(official_track.get("position")) is official_track):
+        track, confidence, method = official_track, 100.0, "npo_position"
+    else:
+        track, confidence, method = find_track(artist, title)
+        if require_confirmed and method == "fuzzy":
+            track, confidence, method = None, None, None
 
     active = (
         list_year == YEAR
@@ -1126,6 +1219,7 @@ def ranking_data(artist, title, test=False):
         "next_position": None,
         "next_tracks": [],
         "next_tracks_extended": [],
+        "preceding_rankings": [],
         "ranking_active": active
     }
 
@@ -1134,11 +1228,16 @@ def ranking_data(artist, title, test=False):
 
     position = track["position"]
     result.update(history_for(track))
+    result["release_year"] = track.get("release_year")
+    artist_key = normalize_artist(track["artist"])
+    result["artist_edition_count"] = sum((t.get("_artist") or normalize_artist(t["artist"])) == artist_key for t in positions.values())
 
     next_track = positions.get(position - 1)
     result["next_tracks_extended"] = upcoming_rankings(position)
 
     result["next_tracks"] = result["next_tracks_extended"][:5]
+    if active:
+        result["preceding_rankings"] = preceding_rankings(position)
 
     if not active and not test:
         result["historical_position"] = position
@@ -1199,7 +1298,7 @@ def parse_schedule(payload):
         if end <= start:
             continue
         result.append(dict(start=start, end=end, name=item['title'].strip(),
-                           dj=presenter_names(item.get('presenters')),
+                           dj=official_presenter(start, end, item['title'], presenter_names(item.get('presenters'))),
                            image=item.get('image_url_200x200') or item.get('image_url')))
     if not result:
         raise ValueError('Lege programmering')
@@ -1276,14 +1375,43 @@ def home():
     })
 
 
+def live_playlist_status(rows, failure, now):
+    # Source health is independent of audio transport and ICY recognition.
+    # An expected long track stays current until its published end.
+    delayed, latest = playlist_status(rows, failure, now, live=START <= now < END)
+    active = not delayed and active_track(rows, now) is not None
+    if latest is None:
+        state = "unknown"
+    elif now >= latest["end"] + PLAYLIST_OUTAGE_GRACE:
+        state = "outage"
+    elif delayed:
+        state = "delayed"
+    elif active:
+        state = "current"
+    elif now >= latest["end"]:
+        state = "program"
+    else:
+        state = "unknown"  # Ambiguous overlapping rows.
+    return {
+        "playlist_state": state,
+        "playlist_delayed": delayed,
+        "playlist_active": active,
+        "playlist_last_track_start": latest["start"].isoformat() if latest else None,
+        "playlist_last_track_end": latest["end"].isoformat() if latest else None,
+    }, latest
+
+
 @app.route("/health")
 @database_lezer
 def health():
 
     current = get_radio()
+    rows, failure = playlist_snapshot()
+    playlist, _ = live_playlist_status(rows, failure, datetime.now(TZ))
 
     return jsonify({
         "status": "healthy",
+        **playlist,
         "app_version": APP_VERSION,
         "ranking_search": True,
         "radio_connected": current["connected"],
@@ -1300,23 +1428,85 @@ def radio2():
     return jsonify(get_radio())
 
 
+@database_lezer
+def resolve_live_metadata(current, rows, playlist_failure, now):
+    """Use a fresh, unique, explicitly ranked NPO track, not a time estimate.
+
+    ICY remains authoritative for interruptions and a conflicting confirmed
+    song (the web and audio streams do not always change at the same instant).
+    """
+    current = dict(current)
+    current.setdefault("metadata_source", "icy")
+    playlist, latest = live_playlist_status(rows, playlist_failure, now)
+    current.update(playlist)
+    delayed = playlist["playlist_delayed"]
+    active = active_track(rows, now) if not delayed else None
+    # In a live edition, generic programme markers during an outage cannot
+    # establish that a song ended. An unchanged ICY title cannot either.
+    if delayed and START <= now < END and current.get("connected"):
+        stale = not fresh_icy_during_outage(current, now)
+        if latest and current.get("playing_music") and now >= latest["end"] + LIVE_PLAYLIST_GAP_GRACE:
+            # Reconnecting may re-deliver the old title with a new timestamp.
+            stale = stale or (normalize_artist(current.get("artist")) == normalize_artist(latest["artist"])
+                              and normalize(current.get("title")) == normalize(latest["title"]))
+        if stale or current.get("metadata_status") in {"program", "transition", "unknown"}:
+            current.update(artist=None, title=None, playing_music=False,
+                           metadata_status="unknown", metadata_source="unavailable")
+    # When the playlist recovers, an old unchanged ICY title must not veto an
+    # actually current playlist entry forever. Keep normal short disagreements.
+    if active and START <= now < END and current.get("connected"):
+        stale = bool(current.get("last_updated")) and not fresh_icy_during_outage(current, now)
+        if current.get("playing_music"):
+            old_row = matching_track(rows, current.get("artist"), current.get("title"), normalize_artist, normalize)
+            stale = stale or (old_row is not None and now >= old_row["end"] + LIVE_PLAYLIST_GAP_GRACE)
+        if stale:
+            current.update(artist=None, title=None, playing_music=False,
+                           metadata_status="unknown", metadata_source="unavailable")
+    official = None
+    artwork = None
+    kind = current.get("metadata_status")
+    if not current.get("connected") or kind in {"news", "advertisement", "transition"}:
+        return current, official, artwork
+    if (active and START <= now < END and list_year == YEAR and phase() == "live"
+            and len(positions) == 2000 and len(tracks) == 2000):
+        rank = active.get("position")
+        row = positions.get(rank) if type(rank) is int and 1 <= rank <= 2000 else None
+        if row is not None:
+            # Never transfer a contradictory explicit credit to another rank.
+            # Unmatched names are expected: the numbered NPO entry itself is
+            # authoritative even when artist AND title use different spellings.
+            api_track, _, api_method = find_track(active["artist"], active["title"])
+            icy_track, _, icy_method = (find_track(current.get("artist"), current.get("title"))
+                                        if current.get("playing_music") else (None, None, None))
+            api_conflict = api_track is not None and api_track["position"] != rank and api_method != "fuzzy"
+            icy_conflict = icy_track is not None and icy_track["position"] != rank and icy_method != "fuzzy"
+            if not api_conflict and not icy_conflict and kind in {"music", "program", "unknown"}:
+                official = row
+                artwork = active.get("image")
+                current.update(artist=radio_artist(row["artist"]), title=row["title"],
+                               playing_music=True, metadata_status="music",
+                               metadata_source="npo_position")
+                return current, official, artwork
+
+    # Keep the existing ordinary playlist fallback; a numbered row that could
+    # not be validated must not bypass the checks above during the live edition.
+    if active and not current.get("playing_music") and kind in {"unknown", "program"} and (
+            active.get("position") is None or not START <= now < END):
+        artist, title = repair_metadata(active["artist"], active["title"])
+        current.update(artist=artist, title=title, playing_music=True, metadata_status="music",
+                       metadata_source="npo_playlist")
+    return current, official, artwork
+
+
 @app.route("/nowplaying")
 @database_lezer
 def nowplaying():
 
-    current = get_radio()
     rows, playlist_failure = playlist_snapshot()
-    # Only a single explicitly time-bounded active record can supplement generic ICY.
-    # Do not override explicit news/advertisements or a known music title.
-    active = active_track(rows, datetime.now(TZ))
-    if (active and current.get("connected") and not current.get("playing_music")
-            and current.get("metadata_status") in {"unknown", "program"}):
-        artist, title = repair_metadata(active["artist"], active["title"])
-        current.update(artist=artist, title=title, playing_music=True, metadata_status="music",
-                       metadata_source="npo_playlist")
-    current.setdefault("metadata_source", "icy")
+    current, official, official_artwork = resolve_live_metadata(
+        get_radio(), rows, playlist_failure, datetime.now(TZ))
     current["broadcast_type"] = broadcast_type(current)
-    current["playlist_available"] = bool(rows)
+    current["playlist_available"] = bool(rows) and not playlist_failure
     current["playlist_error"] = playlist_failure
     if list_year == YEAR and phase() == "countdown" and len(positions) == 2000:
         if datetime.now(TZ) >= START - timedelta(minutes=30):
@@ -1327,7 +1517,7 @@ def nowplaying():
     if current["connected"] and current["playing_music"]:
         prefetch_covers(current["artist"], current["title"])
 
-    artwork = live_cover_url(current)
+    artwork = live_cover_url(current, official_artwork)
     return jsonify({
         **current,
         **program_data(),
@@ -1335,7 +1525,9 @@ def nowplaying():
         "cover_id": local_cover_id(artwork),
         **ranking_data(
             current["artist"],
-            current["title"]
+            current["title"],
+            official_track=official,
+            require_confirmed=current["playlist_delayed"] and phase() == "live"
         ),
         "year": YEAR,
         "phase": phase(),
@@ -1369,10 +1561,12 @@ def estimate_anchor():
     now = datetime.now(TZ)
     if now < START:
         return START, 2000
-    current = get_radio()
+    rows, playlist_failure = playlist_snapshot()
+    current, official, _ = resolve_live_metadata(get_radio(), rows, playlist_failure, now)
     if now >= END or not current.get("connected") or not current.get("playing_music"):
         return now, None
-    match = ranking_data(current.get("artist"), current.get("title"))
+    match = ranking_data(current.get("artist"), current.get("title"), official_track=official,
+                         require_confirmed=current["playlist_delayed"])
     return now, match.get("position")
 
 
@@ -1407,6 +1601,7 @@ def edition_insights(edition, loaded):
     labels = {}
     decades = Counter()
     unknown = 0
+    release_years = []
     for track in sorted(loaded, key=lambda t: t["position"]):
         artist = track["_artist"]
         artists[artist] += 1
@@ -1416,6 +1611,7 @@ def edition_insights(edition, loaded):
             if not year.is_integer() or not 1900 <= year <= edition:
                 raise ValueError()
             decades[int(year) // 10 * 10] += 1
+            release_years.append((int(year), track))
         except (ValueError, TypeError, OverflowError):
             unknown += 1
     previous = history_indexes.get(edition - 1)
@@ -1440,6 +1636,31 @@ def edition_insights(edition, loaded):
         ambiguous_keys.update(key for key, ranks in previous.items() if len(ranks) > 1)
     ambiguous_current = sum(len(current.get(key, [])) for key in ambiguous_keys)
     ambiguous_previous = sum(len((previous or {}).get(key, [])) for key in ambiguous_keys)
+    # Only distinguish a debut from a return, or claim an unbroken run,
+    # if every historical edition is present and the identity is unambiguous.
+    complete_archive = all(y in history_indexes for y in range(ARCHIVE_MIN_YEAR, edition + 1))
+    by_rank = {t["position"]: t for t in loaded}
+    debuts, returns, uninterrupted = [], [], []
+    if complete_archive:
+        for item in incoming:
+            original = by_rank[item["position"]]
+            h = history_for(original, edition)
+            if h.get("history_complete"):
+                (returns if len(h["history"]) > 1 else debuts).append(item)
+        for t in loaded:
+            h = history_for(t, edition)
+            if h.get("history_complete") and len(h["history"]) == edition - ARCHIVE_MIN_YEAR + 1:
+                uninterrupted.append(dict(position=t["position"], artist=t["artist"], title=t["title"]))
+    def release_row(item):
+        year, t = item
+        return dict(position=t["position"], artist=t["artist"], title=t["title"], release_year=year)
+    extra = dict(archive_complete=complete_archive,
+                 debuts=debuts if complete_archive and previous is not None else None,
+                 returns=returns if complete_archive and previous is not None else None,
+                 uninterrupted=sorted(uninterrupted, key=lambda t:t["position"]) if complete_archive else None,
+                 oldest=release_row(min(release_years, key=lambda t:(t[0], t[1]["position"]))) if release_years else None,
+                 newest=release_row(min(release_years, key=lambda t:(-t[0], t[1]["position"]))) if release_years else None,
+                 average_age=round(edition - sum(y for y, _ in release_years)/len(release_years), 1) if release_years else None)
     return dict(year=edition, total=len(loaded), artist_count=len(artists),
                 top_artists=[dict(artist=labels[k], count=v) for k,v in sorted(artists.items(), key=lambda kv: (-kv[1], kv[0]))[:10]],
                 decades=[dict(decade=k, count=v) for k,v in sorted(decades.items())],
@@ -1449,7 +1670,7 @@ def edition_insights(edition, loaded):
                 ambiguous_current=ambiguous_current if previous is not None else None,
                 ambiguous_previous=ambiguous_previous if previous is not None else None,
                 rises=sorted(rises, key=lambda t: (-t["change"], t["position"]))[:10],
-                falls=sorted(falls, key=lambda t: (t["change"], t["position"]))[:10])
+                falls=sorted(falls, key=lambda t: (t["change"], t["position"]))[:10], **extra)
 
 
 @app.route("/insights")
@@ -1500,6 +1721,59 @@ def artist_insights(artist, editions):
     return {"artist": artist, "years": counts, "total": sum(r["count"] for r in counts),
             "unique_tracks": len(songs), "best": best,
             "tracks": sorted(songs.values(), key=lambda t: (t["best_position"], t["title"]))}
+
+
+def live_insight_stats(loaded, played, edition):
+    from collections import Counter
+    rows = [t for t in loaded if t["position"] > 2000 - played]
+    artists, decades = Counter(), Counter()
+    unknown, incoming, movements = 0, 0, []
+    previous_available = edition - 1 in history_indexes
+    for t in rows:
+        artists[normalize_artist(t["artist"])] += 1
+        try:
+            year = float(t.get("release_year"))
+            if not year.is_integer() or not 1900 <= year <= edition:
+                raise ValueError()
+            decades[int(year)//10*10] += 1
+        except (ValueError, TypeError, OverflowError):
+            unknown += 1
+        h = history_for(t, edition)
+        incoming += int(h.get("new_since_previous") is True)
+        if h.get("position_change") is not None:
+            movements.append(dict(position=t["position"], artist=t["artist"], title=t["title"], change=h["position_change"]))
+    return dict(year=edition, played=len(rows), artist_count=len(artists),
+                decades=[dict(decade=k,count=v) for k,v in sorted(decades.items())],
+                unknown_release_year=unknown, incoming=incoming if previous_available else None,
+                biggest_rise=max((t for t in movements if t["change"]>0), key=lambda t:t["change"], default=None),
+                biggest_fall=min((t for t in movements if t["change"]<0), key=lambda t:t["change"], default=None))
+
+
+@app.route("/live-insights")
+@database_lezer
+def live_insights():
+    try:
+        year, played = int(request.args["year"]), int(request.args["played"])
+    except (KeyError, ValueError):
+        return jsonify(error="Ongeldige voortgang"), 400
+    if not 0 <= played <= 2000 or year != YEAR or list_year != year or len(positions) != 2000:
+        return jsonify(error="Ranglijst niet beschikbaar"), 404
+    return jsonify(live_insight_stats(positions.values(), played, year))
+
+
+@app.route("/music-facts")
+def music_facts():
+    try:
+        year, rank = int(request.args["year"]), int(request.args["position"])
+    except (KeyError, ValueError):
+        return jsonify(error="Ongeldige notering"), 400
+    with database_lock:
+        track = positions.get(rank) if year == list_year else None
+        if not track:
+            return jsonify(error="Notering niet beschikbaar"), 404
+        artist, title = track["artist"], track["title"]
+    # External metadata must never hold the database lock or block live polling.
+    return jsonify(year=year, position=rank, article=background(artist, title))
 
 
 @app.route("/artist-insights")

@@ -1,12 +1,15 @@
-# v2.0.0-beta.8
-**Compacte bediening en serverstatus**
+# v2.2.1-beta.3
 
-- Strakkere knoppenbalk met pictogrammen op desktop, mobiel en fullscreen.
-- Servermonitoring neemt standaard geen dashboardtegel meer in. De statusknop toont groen, oranje of rood en opent de bestaande monitoringgegevens in een live bijgewerkt venster.
-- Kies per profiel via Bewerken tussen Statusknop, Dashboardtegel en Verbergen. Instellingen blijven bewaard bij export/import.
+**Lange songtekst / Long lyrics**
 
-- De kerstmuts schaalt mee met het logo op desktop, mobiel en fullscreen.
+## Nederlands
+
+- #26: bij het wijzigen van de fullscreen-indeling blijft de gekozen songtekstsensor gekoppeld.
+- Nieuw: **Indeling → Lange songtekst** geeft de volledige rechterhelft aan de songtekst en toont Nu op de radio en de overige tegels compacter links. De bestaande standaardindeling blijft ongewijzigd.
+- Inclusief de eerdere app-detectiecorrectie. De bèta-app behoudt haar eigen ID en gegevensmap.
 
 ## English
 
-Compact icon controls across desktop, mobile and fullscreen. Server monitoring is available in a color-coded status button with a live-updating dialog, keeping the dashboard clear. Choose the button, the original tile or hidden monitoring independently for each layout. The Christmas hat now scales and stays anchored to the logo in every layout.
+- #26: changing fullscreen presets preserves the selected lyrics sensor.
+- New: **Layout → Long lyrics** uses the full right half for lyrics and a more compact Now playing tile and other tiles on the left. The existing standard layout is unchanged.
+- Includes the previous app discovery fix. The beta app retains its separate identity and data directory.

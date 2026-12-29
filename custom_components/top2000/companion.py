@@ -107,6 +107,26 @@ def personal_day(schedule, votes, favorites, history, live, kind="personal", day
 
 
 
+def completed_vote_count(history, live, year, phase, ranks):
+    """Count passed ranks, not personal listening or elapsed airtime.
+
+    Use the same confirmed cursor as ranking progress, including a confirmed
+    non-music intermission. A lower verified rank also covers missed metadata.
+    """
+    if phase not in {"live", "finished"}:
+        return 0
+    state = migrate(history)
+    last = state["current"]
+    cutoffs = []
+    if last and last["year"] == year:
+        cutoffs.append(last["position"] - int(state["intermission"]))
+    current = track_from_live(live)
+    if (current and current["year"] == year
+            and live.get("metadata_status") not in {"transition", "unknown", "program", "news", "advertisement"}):
+        cutoffs.append(current["position"])
+    return sum(rank > min(cutoffs) for rank in ranks) if cutoffs else 0
+
+
 def companion_summary(schedule, votes, favorites, history, live, vote_id=None, favorite_id=None):
     """Keep actual observations separate from planning and deduplicate by rank."""
     year, phase = schedule["year"], schedule["phase"]
@@ -124,7 +144,9 @@ def companion_summary(schedule, votes, favorites, history, live, vote_id=None, f
     rank_set = vote_ranks(votes, year, selected_vote["id"]) if selected_vote else set()
     observed = listening_summary(history, [{"id": selected_vote["id"], "tracks": [{"position": rank} for rank in rank_set]}], year) if selected_vote and votes_known else {}
     progress = {"total": len(selected_vote["tracks"]), "matched": len(rank_set),
-                "observed": observed.get(selected_vote["id"], 0)} if selected_vote and votes_known else None
+                "observed": observed.get(selected_vote["id"], 0),
+                "played": completed_vote_count(history, live, year, phase, rank_set)
+                } if selected_vote and votes_known else None
     upcoming, schedule_only, planning_unavailable = planned_personal_tracks(
         schedule, history, live, rank_set, favorite_matcher(selected_favorites))
     today = sum(planned_date(t) == day for t in upcoming)

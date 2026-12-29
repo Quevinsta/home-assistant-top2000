@@ -133,3 +133,21 @@ class ScheduleMergeTests(unittest.TestCase):
         incoming = [row(0,3,"New")]
         self.assertEqual([x["name"] for x in server.merge_schedule(old,incoming,midnight)],
                          ["New","Next"])
+
+    def test_program_api_uses_corrected_current_and_upcoming_presenters(self):
+        from datetime import datetime
+        payload = {"success": True, "data": [
+            {"startdatetime": "2026-12-26T14:00:00+01:00",
+             "stopdatetime": "2026-12-26T16:00:00+01:00",
+             "title": "NPO Radio 2 Top 2000", "presenters": [{"name": "Jorien Renkema"}]},
+            {"startdatetime": "2026-12-26T16:00:00+01:00",
+             "stopdatetime": "2026-12-26T18:00:00+01:00",
+             "title": "NPO Radio 2 Top 2000", "presenters": [{"name": "Other"}]},
+        ]}
+        schedule = server.parse_schedule(payload)
+        with patch.object(server, "program_schedule", schedule):
+            result = server.program_data(datetime(2026, 12, 26, 14, 52, tzinfo=server.TZ))
+            self.assertEqual(result["dj_name"], "Paul Rabbering")
+            self.assertEqual(result["next_dj"], "Ruud de Wild")
+            self.assertEqual(result["program_start"], "2026-12-26T14:00:00+01:00")
+            self.assertEqual(server.program_data(datetime(2026, 12, 26, 16, tzinfo=server.TZ))["dj_name"], "Ruud de Wild")
