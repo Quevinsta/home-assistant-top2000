@@ -11,8 +11,9 @@
 [![Stabiele release – app en integratie](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=app%20%2B%20integratie&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacycontrole](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
+[![Releasebestanden gedownload](https://img.shields.io/github/downloads/Quevinsta/home-assistant-top2000/total?label=Releasebestanden%20gedownload&cacheSeconds=3600)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/download-stats.yml)
 
-[Installatie](#installatie) · [Functies](#functies) · [Screenshots](#screenshots) · [Documentatie](#documentatie)
+[Installatie](#installatie) · [Functies](#functies) · [Screenshots](#screenshots) · [Documentatie](#documentatie) · [Downloads](#downloadstatistieken)
 
 </div>
 
@@ -80,3 +81,7 @@ Onafhankelijk communityproject van Quevinsta, niet verbonden aan NPO, NPO Radio 
 Met dank aan **Erwin Groenhof** voor de historische [Top 2000 Database](https://top2000database.wordpress.com/).
 
 Vragen, suggesties of problemen? [Open een GitHub-issue](https://github.com/Quevinsta/home-assistant-top2000/issues).
+
+## Downloadstatistieken
+
+De badge telt downloads van GitHub-releasebestanden, niet unieke of actieve installaties. Nieuwe HACS-releases bevatten `top2000.zip`; oudere releases zonder ZIP zijn niet meetbaar. Ook updates en herhaalde downloads tellen mee. De afzonderlijk geïnstalleerde Top 2000-server-app telt niet mee in de integratiestatistieken. De [Download statistics-workflow](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/download-stats.yml) registreert dagelijkse totalen en aantallen per versie, maakt onderscheid tussen stabiel en bèta en toont verschillen over 1, 7 en 30 dagen zodra eerdere snapshots beschikbaar zijn. JSON-snapshots blijven 90 dagen beschikbaar. Er wordt geen tracking toegevoegd aan Home Assistant.

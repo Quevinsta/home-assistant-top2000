@@ -1,21 +1,21 @@
-# v2.2.1
+# v2.2.2
 
-**Optionele songteksttegel / Optional lyrics tile**
+**HACS-downloadstatistieken / HACS download statistics**
 
 ## Nederlands
 
-- #26: optionele songteksttegel in het Control Center, ook in fullscreen. Koppel per schermprofiel een bestaande Home Assistant-songtekstsensor via Dashboard bewerken → Nu op de radio → Songtekst. Top 2000 haalt zelf geen songteksten op.
-- Nieuwe fullscreen-indeling **Lange songtekst** met een hoge songteksttegel rechts en een compacter overzicht links. De gekozen sensor blijft gekoppeld bij het wisselen van indeling.
-- Verbeterde automatische app-detectie, inclusief alternatieve interne hostnamen en waar beschikbaar de geïnstalleerde apps via de Supervisor.
-- De standaardindeling blijft ongewijzigd. Bij vertraagde radiostreams kan de tekst tijdelijk leeg blijven rond een nummerwisseling; verdere synchronisatie volgt in een volgende versie.
+- Nieuw: gecontroleerd HACS-releasebestand `top2000.zip`, met downloadstatistieken per release en kanaal (#17, #18).
+- Automatische dagelijkse registratie, downloadbadge in de README en 1-, 7- en 30-daagse verschillen zodra vergelijkingsdata beschikbaar zijn.
+- Geen persoonlijke tracking. Downloads zijn geen unieke installaties; oudere releases zonder ZIP zijn niet meetbaar. De afzonderlijke server-app wordt niet meegeteld.
+- Bestaande dashboardinstellingen en functionaliteit blijven ongewijzigd.
 
-Werk zowel de stabiele Top 2000-app als de HACS-integratie bij naar 2.2.1. De bèta-app en haar gegevens blijven afzonderlijk.
+Werk zowel de stabiele Top 2000-app als de HACS-integratie bij naar 2.2.2. De bèta-app en haar gegevens blijven afzonderlijk.
 
 ## English
 
-- #26: optional lyrics tile in Control Center, including fullscreen. Select an existing Home Assistant lyrics sensor per screen profile under Edit dashboard → Now playing → Lyrics. Top 2000 does not fetch lyrics itself.
-- New **Long lyrics** fullscreen preset with a full-height lyrics tile on the right and a more compact overview on the left. Switching presets preserves the selected sensor.
-- Improved automatic app discovery, including alternate internal hostnames and the Supervisor's installed app list when available.
-- The standard layout is unchanged. Delayed radio streams may leave the lyrics temporarily blank around track changes; further synchronization is planned for a future release.
+- New: verified HACS release asset `top2000.zip`, with download statistics per release and channel (#17, #18).
+- Daily automated snapshots, README download badge and 1-, 7- and 30-day changes when comparison data becomes available.
+- No personal tracking. Downloads are not unique installations; older releases without ZIP assets cannot be measured. The separate server app is not counted.
+- Existing dashboard preferences and functionality are unchanged.
 
-Update both the stable Top 2000 app and the HACS integration to 2.2.1. The beta app and its data remain separate.
+Update both the stable Top 2000 app and the HACS integration to 2.2.2. The beta app and its data remain separate.

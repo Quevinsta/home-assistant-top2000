@@ -1,3 +1,8 @@
+## 2.2.2 – HACS-downloadstatistieken
+
+- Releases bevatten een gecontroleerd `top2000.zip`-bestand voor HACS. Downloadstatistieken per versie en kanaal, automatische dagelijkse snapshots, README-downloadteller en groei over 1, 7 en 30 dagen zodra vergelijkingsdata bestaan (#17, #18).
+- Geen installatietelemetrie; reeds gepubliceerde releases zonder ZIP zijn niet meetbaar. Stabiele en bèta-app behouden hun afzonderlijke identiteit en gegevensmappen.
+
 ## 2.2.1 – Optionele songteksttegel
 
 - Stabiele release met alle verbeteringen uit bèta 1–3 (#26): optionele songtekstsensor, indeling Lange songtekst in fullscreen en behoud van de sensor bij het wisselen van indeling.

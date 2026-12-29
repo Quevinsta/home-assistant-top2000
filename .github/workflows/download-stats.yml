@@ -1,0 +1,29 @@
+name: Download statistics
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Collect public release asset counts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/download-stats.py
+      - name: Determine snapshot date
+        id: date
+        run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: download-stats-${{ steps.date.outputs.day }}
+          path: download-stats.json
+          retention-days: 90
+          overwrite: true

@@ -27,3 +27,5 @@ jobs:
         run: node --check custom_components/top2000/panel.js
       - name: Dashboardkaarttests uitvoeren
         run: node --test tests/*.test.cjs
+      - name: Verify release ZIP
+        run: python3 .github/scripts/package-integration.py top2000
