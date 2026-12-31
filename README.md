@@ -15,7 +15,7 @@
 
 [Installatie](#installatie) · [Functies](#functies) · [Screenshots](#screenshots) · [Documentatie](#documentatie) · [Downloads](#downloadstatistieken)
 
-<a href="https://ko-fi.com/quevinsta"><img src="https://img.shields.io/badge/Trakteer%20me%20op%20koffie-FF5E5B?style=for-the-badge&amp;logo=ko-fi&amp;logoColor=white" height="38" alt="Trakteer me op koffie via Ko-fi"></a>
+<a href="https://ko-fi.com/quevinsta"><img src="documentatie/ko-fi-support.png" width="420" alt="Steun Quevinsta via Ko-fi"></a>
 
 Blij met de integratie? [Steun de ontwikkeling met een kopje koffie](https://ko-fi.com/quevinsta). De integratie blijft gratis.
 

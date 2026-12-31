@@ -15,7 +15,7 @@
 
 [Installation](#installation) · [Features](#features) · [Screenshots](#screenshots) · [Documentation](#documentation) · [Downloads](#download-statistics)
 
-<a href="https://ko-fi.com/quevinsta"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-FF5E5B?style=for-the-badge&amp;logo=ko-fi&amp;logoColor=white" height="38" alt="Buy me a coffee via Ko-fi"></a>
+<a href="https://ko-fi.com/quevinsta"><img src="documentatie/ko-fi-support.png" width="420" alt="Support Quevinsta on Ko-fi"></a>
 
 Enjoy the integration? [Support development with a coffee](https://ko-fi.com/quevinsta). The integration remains free.
 
