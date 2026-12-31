@@ -12,9 +12,10 @@
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacy checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
 [![Release assets downloaded](https://img.shields.io/github/downloads/Quevinsta/home-assistant-top2000/total?label=Release%20assets%20downloaded&cacheSeconds=3600)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/download-stats.yml)
-[![Support on Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20development-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/quevinsta)
 
 [Installation](#installation) · [Features](#features) · [Screenshots](#screenshots) · [Documentation](#documentation) · [Downloads](#download-statistics)
+
+<a href="https://ko-fi.com/quevinsta"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-FF5E5B?style=for-the-badge&amp;logo=ko-fi&amp;logoColor=white" height="38" alt="Buy me a coffee via Ko-fi"></a>
 
 Enjoy the integration? [Support development with a coffee](https://ko-fi.com/quevinsta). The integration remains free.
 
