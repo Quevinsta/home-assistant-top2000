@@ -12,8 +12,11 @@
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)
 [![Privacycontrole](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/privacy.yml)
 [![Releasebestanden gedownload](https://img.shields.io/github/downloads/Quevinsta/home-assistant-top2000/total?label=Releasebestanden%20gedownload&cacheSeconds=3600)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/download-stats.yml)
+[![Steun via Ko-fi](https://img.shields.io/badge/Ko--fi-Steun%20de%20ontwikkeling-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/quevinsta)
 
 [Installatie](#installatie) · [Functies](#functies) · [Screenshots](#screenshots) · [Documentatie](#documentatie) · [Downloads](#downloadstatistieken)
+
+Blij met de integratie? [Steun de ontwikkeling met een kopje koffie](https://ko-fi.com/quevinsta). De integratie blijft gratis.
 
 </div>
 
