@@ -1,3 +1,12 @@
+# Register the stop handler before imports or startup work, because the app
+# is the container's foreground/PID 1 process (start.py execs this script).
+if __name__ == "__main__":
+    if __package__:
+        from .shutdown import install_shutdown_handler
+    else:
+        from shutdown import install_shutdown_handler
+    install_shutdown_handler()
+
 import os
 import secrets
 import hmac

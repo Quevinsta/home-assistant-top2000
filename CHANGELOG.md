@@ -1,3 +1,7 @@
+## 2.2.4 – App netjes afsluiten
+
+- De Top 2000-app verwerkt stopverzoeken van Home Assistant (SIGTERM) en sluit af met een succesvolle exitstatus, in plaats van te wachten op geforceerde beëindiging. (#27)
+
 ## 2.2.3 – Voorbereiding Top 2000 2027
 
 - Het editiejaar volgt standaard de Nederlandse kalender bij het starten van de app; een handmatige jaarkeuze blijft mogelijk.

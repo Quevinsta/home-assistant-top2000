@@ -1,3 +1,7 @@
+## 2.2.4 – Clean app shutdown
+
+- The Top 2000 app handles Home Assistant stop requests (SIGTERM) and exits successfully rather than waiting for forced termination. (#27)
+
 ## 2.2.3 – Preparing for Top 2000 2027
 
 - The edition year follows the Dutch calendar at app startup by default; manual year selection remains available.
