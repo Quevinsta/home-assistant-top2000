@@ -2698,3 +2698,66 @@ test("fullscreen preset switches retain lyrics sensor and the long lyrics layout
   assert.equal(off.lyricsEntity,"");assert(!off.order.includes("lyrics-card"));
   assert.equal(panel.fullscreenPlacement(off,["music-card"]).placement["music-card"].column[1],13);
 });
+
+test("Discover auto mode follows the edition, preserves manual preferences and respects test/spoiler/fullscreen",()=>{
+  const storage=new Map(),panel=fullscreenPanelForTest(storage);
+  assert.equal(panel.dashboardView(),"auto");
+  assert.equal(panel.useDiscover("countdown",false,false,false),true);
+  assert.equal(panel.useDiscover("finished",false,false,false),true);
+  assert.equal(panel.useDiscover("live",true,false,false),false);
+  assert.equal(panel.useDiscover(undefined,false,false,false),false);
+  assert.equal(panel.useDiscover("countdown",false,true,false),false);
+  assert.equal(panel.useDiscover("countdown",false,false,true),false);
+  panel._tvMode=true;assert.equal(panel.useDiscover("countdown",false,false,false),false);panel._tvMode=false;
+  panel.dashboardView("control");assert.equal(panel.useDiscover("countdown",false,false,false),false);
+  const reopened=fullscreenPanelForTest(storage);assert.equal(reopened.dashboardView(),"control");
+  reopened._hass.user.id="another";assert.equal(reopened.dashboardView(),"auto");
+  reopened.dashboardView("discover");assert.equal(reopened.useDiscover("live",true,false,false),true);
+  assert.equal(reopened.useDiscover("live",true,false,true),false);
+  reopened.dashboardView("auto");assert.equal(reopened.useDiscover("live",true,false,false),false);
+});
+
+test("Discover track of the day changes at Amsterdam midnight, not UTC midnight",()=>{
+  const panel=fullscreenPanelForTest();
+  const before=panel.discoverDate(new Date("2026-12-31T22:59:59Z"));
+  const after=panel.discoverDate(new Date("2026-12-31T23:00:00Z"));
+  assert.equal(before,"2026-12-31");assert.equal(after,"2027-01-01");
+  assert.equal(panel.discoverDate(new Date("2027-01-01T22:59:59Z")),after);
+  assert.notEqual(panel.discoverRank(before),panel.discoverRank(after));
+  assert.equal(panel.discoverRank(after),panel.discoverRank("2027-01-01"));
+  for(let day=1;day<=31;day++){const rank=panel.discoverRank("2027-01-"+String(day).padStart(2,"0"));assert(rank>=1&&rank<=2000);}
+});
+
+test("Discover uses only the actual loaded edition, escapes metadata and retrieves historical album cover",async()=>{
+  const panel=fullscreenPanelForTest(new Map(),{window:{}});
+  const requests=[],img={src:""},card={innerHTML:"",querySelector:s=>s==="#discover-cover"?img:null};
+  const root={getElementById:id=>id==="discover-track"?card:null};
+  panel._discoverRendered=true;
+  const rank=panel.discoverRank("2027-01-01");
+  panel._hass.callWS=async request=>{
+    requests.push(request);
+    if(request.type==="top2000/ranking")return {year:2026,tracks:[{position:rank,artist:"<Artist>",title:"Song & title",best_position:1}]};
+    return {year:2026,position:rank,cover_url:"https://example.com/cover.jpg"};
+  };
+  await panel.loadDiscoverTrack(root,{nowplaying:"sensor.now"},{list_year:2026},"2027-01-01");
+  assert.match(card.innerHTML,/&lt;Artist&gt;/);assert.match(card.innerHTML,/Song &amp; title/);
+  assert.match(card.innerHTML,/2026/);assert.equal(img.src,"https://example.com/cover.jpg");
+  assert.equal(requests[0].query,"#"+rank);assert.equal(requests[1].year,2026);
+  await panel.loadDiscoverTrack(root,{nowplaying:"sensor.now"},{list_year:2026},"2027-01-01");
+  assert.equal(requests.length,2);
+  await panel.loadDiscoverTrack(root,{nowplaying:"sensor.now"},{list_year:2027},"2027-01-01");
+  assert.match(card.innerHTML,/Importeer eerst/);assert.equal(requests.length,3);
+});
+
+test("Discover ignores an outstanding track response after switching to Control Center",async()=>{
+  const panel=fullscreenPanelForTest(new Map(),{window:{}});
+  const card={innerHTML:""},root={getElementById:()=>card};
+  let resolve;
+  panel._discoverRendered=true;
+  panel._hass.callWS=()=>new Promise(r=>resolve=r);
+  const rank=panel.discoverRank("2027-01-01");
+  const pending=panel.loadDiscoverTrack(root,{nowplaying:"sensor.now"},{list_year:2026},"2027-01-01");
+  panel._discoverRendered=false;panel._discoverRequest=null;
+  resolve({year:2026,tracks:[{position:rank,artist:"Secret",title:"Song"}]});
+  await pending;assert.doesNotMatch(card.innerHTML,/Secret/);
+});

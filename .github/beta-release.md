@@ -1,20 +1,20 @@
-# v2.2.3-beta.1
+# v2.3.0-beta.1
 
-**Voorbereiding editie 2027 / Preparing for the 2027 edition**
+**Top 2000 Discover – het hele jaar door / all year round**
 
 ## Nederlands
 
-- Het editiejaar volgt standaard de Nederlandse kalender bij het starten van de app; een handmatige jaarkeuze blijft mogelijk.
-- De countdown gaat naar de volgende editie. De bekendmakingsdatum blijft onbekend totdat deze is bevestigd.
-- Vanaf december wordt automatisch naar de officiële Excel-lijst en PDF-uitzendplanning van de gekozen nieuwe editie gezocht. De gegevens worden op editie en volledigheid gecontroleerd.
-- Bestaande ranglijsten, stemlijsten en dashboardinstellingen blijven behouden; de limiet van tien stemlijsten geldt voortaan per editie.
-- De officiële uitzendtijden en DJ-indeling van 2027 zijn nog niet bevestigd; 2026 wordt niet als 2027 gebruikt.
+- Nieuw Discover-dashboard voor het hele jaar, met een dagelijkse nummerselectie uit de meest recente geïmporteerde ranglijst, albumhoes, nummerhistorie en artiestenstatistieken.
+- Automatische weergave: buiten de uitzending Discover; tijdens de uitzending het vertrouwde Control Center. De keuze Automatisch, Control Center of Discover is per gebruiker en browser instelbaar.
+- Het bestaande Control Center, fullscreenindelingen, testmodus en spoilervrije weergave blijven behouden.
+- Compacte countdown, huidige NPO Radio 2-metadata, toegang tot ranglijst zoeken, favorieten en Insights. Geen NL Radio of Music Assistant vereist voor Discover.
+- Fase 1: persoonlijke stemlijstfuncties, muziekquiz, Music Assistant en NL Radio-koppeling worden in volgende bèta's verder ontwikkeld.
 
 ## English
 
-- The edition year follows the Dutch calendar at app startup by default; manual year selection remains available.
-- The countdown targets the new edition. The publication date remains unknown until confirmed.
-- From December, the app looks for the official Excel ranking and PDF broadcast schedule of the new edition and validates their year and completeness.
-- Existing rankings, vote lists and dashboard settings are retained; the ten-list limit now applies per edition.
-- The official 2027 schedule and presenters are not yet confirmed; 2026 data is not reused as 2027.
+- New year-round Discover dashboard, with a daily track from the latest imported ranking, artwork, chart history and artist statistics.
+- Automatic view: Discover outside the broadcast; the familiar Control Center during the broadcast. Users can select Automatic, Control Center or Discover per browser and user.
+- Existing Control Center, fullscreen layouts, test mode and spoiler-free mode are preserved.
+- Compact countdown, current NPO Radio 2 metadata, ranking search, favorites and Insights. NL Radio and Music Assistant are not required for Discover.
+- Phase 1: personal voting list features, music quiz, Music Assistant and NL Radio integration are planned for later betas.
 

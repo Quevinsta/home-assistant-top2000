@@ -85,6 +85,19 @@ class ScheduleTests(unittest.TestCase):
                 self.assertFalse(result["ready"])
                 self.assertEqual(result["tracks"], [])
 
+    def test_discover_artwork_for_previous_edition(self):
+        track = dict(position=330, artist="Example", title="Song")
+        client = server.app.test_client()
+        with patch.object(server, "YEAR", 2027), patch.object(server, "list_year", 2026), \
+                patch.object(server, "positions", {330: track}), \
+                patch.object(server, "cover_url", return_value="https://is1-ssl.mzstatic.com/image.jpg") as cover:
+            result = client.get("/companion-artwork?year=2026&position=330")
+            self.assertEqual(result.status_code, 200)
+            self.assertEqual(result.json["year"], 2026)
+            self.assertEqual(result.json["position"], 330)
+            cover.assert_called_once_with("Example", "Song", priority=2)
+            self.assertEqual(client.get("/companion-artwork?year=2027&position=330").status_code, 404)
+
     def test_pdf_structure(self):
         starts = OFFICIAL_HOURS[2026]
         lines = []

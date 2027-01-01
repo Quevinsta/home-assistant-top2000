@@ -1,3 +1,11 @@
+## 2.3.0-beta.1 – Top 2000 Discover
+
+- New year-round Discover dashboard, with a daily track from the latest imported ranking, artwork, chart history and artist statistics.
+- Automatic view: Discover outside the broadcast; the familiar Control Center during the broadcast. Users can select Automatic, Control Center or Discover per browser and user.
+- Existing Control Center, fullscreen layouts, test mode and spoiler-free mode are preserved.
+- Compact countdown, current NPO Radio 2 metadata, ranking search, favorites and Insights. NL Radio and Music Assistant are not required for Discover.
+- Phase 1: personal voting list features, music quiz, Music Assistant and NL Radio integration are planned for later betas.
+
 ## 2.2.3-beta.1 – Preparing for Top 2000 2027
 
 - The edition year follows the Dutch calendar at app startup by default; manual year selection remains available.

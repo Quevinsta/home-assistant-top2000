@@ -1815,7 +1815,7 @@ def companion_artwork():
         position = int(request.args["position"])
     except (ValueError, KeyError):
         return jsonify(error="Ongeldige notering"), 400
-    if year != YEAR or list_year != year or not 1 <= position <= 2000 or position not in positions:
+    if list_year != year or not 1 <= position <= 2000 or position not in positions:
         return jsonify(error="Notering niet beschikbaar"), 404
     track = positions[position]
     url = cover_url(track["artist"], track["title"], priority=2)
