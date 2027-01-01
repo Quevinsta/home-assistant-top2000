@@ -635,7 +635,7 @@ test("Control Center layout order applies to every card including recent tracks 
 
 test("Control Center utility panels use compact responsive grid with full-width open panels",()=>{
   const source=fs.readFileSync(path.join(__dirname,"../custom_components/top2000/panel.js"),"utf8");
-  assert.match(source,/<div class="utility-grid">[^]*id="votes-panel"[^]*id="timeline-panel"[^]*id="day-planning-panel"[^]*id="favorites-panel"[^]*id="ranking-panel"[^]*id="insights-panel"[^]*<\/details>\x60\}<\/div><footer>/);
+  assert.match(source,/<div class="utility-grid">[^]*id="votes-panel"[^]*id="timeline-panel"[^]*id="day-planning-panel"[^]*id="favorites-panel"[^]*id="ranking-panel"[^]*id="insights-panel"[^]*<\/details>\x60\}<\/div><footer[^>]*>/);
   assert.match(source,/\.utility-grid\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
   assert.match(source,/\.votes-panel\[open\]\{grid-column:1\/-1/);
   assert.match(source,/@media\(max-width:850px\)\{\.utility-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
@@ -2820,7 +2820,10 @@ test("Discover uses the same official logo and configured Home icon as Control C
   assert.match(html,/id="discover-logo"[^>]+NPO-Radio-2-Top-2000-Logo-RGB\.png/);
   assert.match(html,/<a class="home-link" href="\/lovelace\/home"[^>]*><svg/);
   assert.match(html,/id="discover-draft-form"/);assert.match(html,/id="discover-quiz-content"/);assert.match(html,/id="discover-player"/);
-  assert.doesNotMatch(html,/<a[^>]*href="https?:/);
+  const external=[...html.matchAll(/<a[^>]*href="https?:[^"]+"[^>]*>/g)].map(m=>m[0]);
+  assert.equal(external.length,2);
+  for(const link of external){assert.match(link,/href="https:\/\/ko-fi\.com\/quevinsta"/);assert.match(link,/target="_blank" rel="noopener noreferrer"/);}
+  assert.match(html,/<a class="kofi-icon"/);assert.match(html,/<a class="kofi-button"/);
 });
 
 test("Discover NL Radio is opt-in, handles breaks and summarizes known history",async()=>{
@@ -2841,4 +2844,26 @@ test("Discover NL Radio is opt-in, handles breaks and summarizes known history",
   await panel.updateDiscoverRadio(root,ids,live);assert.equal(calls,1);
   assert.match(elements["discover-nl-content"].textContent,/Geen actuele/);
   panel._hass.user.id="another";assert.equal(panel.discoverRadioPreference(),"");
+});
+
+test("Ko-fi header and footer links stay independent from Home and disappear in fullscreen",()=>{
+  class Element {
+    attachShadow(){return this.shadowRoot={innerHTML:"",getElementById:id=>id==="radio-toggle"?{}:null,querySelector:s=>s===".brand-logo"?{addEventListener(){}}:null,querySelectorAll:()=>[]};}
+  }
+  const panel=fullscreenPanelForTest(new Map(),{HTMLElement:Element,window:{}});
+  panel._panel={config:{entities:{nowplaying:"sensor.now"},home_dashboard_path:"/lovelace/home"}};
+  panel.hass={...panel._hass,language:"nl",states:{"sensor.now":{entity_id:"sensor.now",state:"ok",attributes:{artist:"Artist",title:"Song",list_year:2026,phase:"live"}}}};
+  let html=panel.shadowRoot.innerHTML;
+  assert.match(html,/<a class="home-link" href="\/lovelace\/home"/);
+  assert.match(html,/<a class="kofi-icon" href="https:\/\/ko-fi\.com\/quevinsta" target="_blank" rel="noopener noreferrer"/);
+  assert.match(html,/<footer class="support-footer"><a class="kofi-button"/);
+  assert.match(html,/Steun Quevinsta/);
+  panel._hass.language="en";panel._html=null;panel.render();
+  assert.match(panel.shadowRoot.innerHTML,/Support Quevinsta/);
+  panel._tvMode=true;panel.render();
+  assert.doesNotMatch(panel.shadowRoot.innerHTML,/<a class="kofi-(icon|button)"/);
+  assert.doesNotMatch(panel.shadowRoot.innerHTML,/href="https:\/\/ko-fi\.com/);
+  assert.match(panel.shadowRoot.innerHTML,/<a class="home-link" href="\/lovelace\/home"/);
+  panel._tvMode=false;panel.render();
+  assert.match(panel.shadowRoot.innerHTML,/<a class="kofi-icon"/);
 });

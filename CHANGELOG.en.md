@@ -1,3 +1,9 @@
+## 2.3.0-beta.4 – Ko-fi support
+
+- A subtle Ko-fi coffee icon next to Home and a more prominent support link in the footer of Control Center and Discover.
+- Links open Quevinsta's Ko-fi page in a new tab. No external widgets, pop-ups or automatic requests.
+- Support links are hidden in fullscreen. Existing settings and behavior remain unchanged.
+
 ## 2.3.0-beta.3 – Discover: NL Radio, statistics and AWTRIX
 
 - Optional NL Radio link in Discover: choose a station (off by default). See known chart positions of current songs across available editions; ambiguous matches are not presented as certain.

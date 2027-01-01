@@ -1,3 +1,9 @@
+## 2.3.0-beta.4 – Ko-fi ondersteuning
+
+- Een subtiel Ko-fi-koffie-icoon naast de Home-knop en een opvallendere steunlink in de footer van het Control Center en Discover.
+- De links openen de Ko-fi-pagina van Quevinsta in een nieuw tabblad. Geen externe widgets, pop-ups of automatische verzoeken.
+- De steunlinks zijn niet zichtbaar in fullscreen. Bestaande instellingen en werking blijven ongewijzigd.
+
 ## 2.3.0-beta.3 – Discover: NL Radio, statistieken en AWTRIX
 
 - Optionele NL Radio-koppeling in Discover: kies zelf een zender (standaard uit). Bekijk de bekende noteringen van actuele nummers in alle beschikbare edities; onduidelijke matches worden niet als zeker getoond.
