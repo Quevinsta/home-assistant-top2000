@@ -14,6 +14,7 @@ from homeassistant.helpers import entity_registry
 from homeassistant.helpers.storage import Store
 from .const import DOMAIN, CONF_SHOW_CONTROL_CENTER, CONF_ALLOW_NON_ADMIN, CONF_FESTIVE_THEME, CONF_FESTIVE_ANIMATIONS, CONF_FESTIVE_PREVIEW, CONF_CUSTOM_SIDEBAR_ICON
 from .api import lees_api
+from .discover import DailyTrackCache
 from .favorites import clean_lists, events as favorite_events
 from .drafts import get_draft, update_draft
 from .recent import RecentHistory, listening_summary
@@ -65,6 +66,8 @@ async def async_setup_entry(hass, entry):
     recent = RecentHistory(Store(hass, 1, "top2000_recent_" + entry.entry_id))
     await recent.load()
 
+    daily = DailyTrackCache()
+
     async def ophalen():
         paden = ("nowplaying", "countdown", "program", "test", "health", "votes")
         waarden = await asyncio.gather(
@@ -87,6 +90,11 @@ async def async_setup_entry(hass, entry):
             live["recent_tracks_extended"] = recent.completed_display()
             live["timeline_count"] = len(recent.state["timeline"])
             live["timeline_year"] = (recent.state.get("current") or {}).get("year")
+        # Optional historical lookup: never block normal radio polling on a failure.
+        if live is not None:
+            snapshot = await daily.get(sessie, url, live.get("list_year"), live.get("phase"))
+            if snapshot:
+                gegevens["daily_track"] = snapshot
         votes = gegevens.get("votes")
         if votes is not None and votes.get("ready"):
             votes["observed_completed"] = listening_summary(
@@ -260,6 +268,8 @@ async def async_unload_entry(hass, entry):
     vol.Optional("day_planning", default=False): bool,
     vol.Optional("day"): vol.All(int, vol.Range(min=0, max=6)),
     vol.Optional("artist"): vol.All(str, vol.Length(min=1, max=160)),
+    vol.Optional("track_title"): vol.All(str, vol.Length(min=1, max=300)),
+    vol.Optional("track_artist"): vol.All(str, vol.Length(min=1, max=300)),
     vol.Optional("year"): vol.All(int, vol.Range(min=1999, max=2100)),
     vol.Optional("offset", default=0): vol.All(int, vol.Range(min=0, max=2000)),
 })
@@ -295,6 +305,11 @@ async def websocket_ranking(hass, connection, msg):
             if "day" in msg:
                 params["day"] = msg["day"]
             result = await lees_api(async_get_clientsession(hass), entry.data["url"].rstrip("/"), "day-planning", params=params)
+        elif "track_artist" in msg or "track_title" in msg:
+            if "track_artist" not in msg or "track_title" not in msg:
+                raise ValueError("Artiest of titel ontbreekt")
+            result = await lees_api(async_get_clientsession(hass), entry.data["url"].rstrip("/"), "track-history",
+                                    params={"artist": msg["track_artist"], "title": msg["track_title"]})
         elif "artist" in msg:
             result = await lees_api(async_get_clientsession(hass), entry.data["url"].rstrip("/"), "artist-insights", params={"artist": msg["artist"]})
         elif msg.get("insights"):

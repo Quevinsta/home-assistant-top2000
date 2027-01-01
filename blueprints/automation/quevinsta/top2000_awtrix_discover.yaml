@@ -1,0 +1,103 @@
+blueprint:
+  name: Top 2000 - AWTRIX Nummer van de dag / Track of the day
+  description: >-
+    Optionele Discover-weergave buiten de live Top 2000. Verloopt automatisch
+    zodra de uitzending begint of de sensor onbeschikbaar is.
+    Optional Discover display outside the live chart; expires automatically.
+  domain: automation
+  input:
+    daily:
+      name: Nummer van de dag / Track of the day
+      selector:
+        entity:
+          domain: sensor
+          integration: top2000
+    countdown:
+      name: Top 2000 Countdown
+      selector:
+        entity:
+          domain: sensor
+          integration: top2000
+    test_switch:
+      name: Top 2000 Testmodus / Test mode
+      selector:
+        entity:
+          domain: switch
+          integration: top2000
+    prefix:
+      name: AWTRIX MQTT prefix
+      selector:
+        text:
+    firmware:
+      name: AWTRIX firmware
+      default: awtrix3
+      selector:
+        select:
+          options:
+            - label: AWTRIX 3 (TC001)
+              value: awtrix3
+            - label: AWTRIX NG (TC001, 32x8)
+              value: ng_tc001
+            - label: AWTRIX NG (TC002, 52x16)
+              value: ng
+    color:
+      name: Tekstkleur / Text color
+      default: [255, 255, 255]
+      selector:
+        color_rgb:
+    background:
+      name: Achtergrondkleur / Background color
+      default: [0, 0, 0]
+      selector:
+        color_rgb:
+variables:
+  daily: !input daily
+  cd: !input countdown
+  sw: !input test_switch
+  prefix: !input prefix
+  firmware: !input firmware
+  color: !input color
+  background: !input background
+triggers:
+  - trigger: homeassistant
+    event: start
+  - trigger: time_pattern
+    minutes: "/1"
+  - trigger: state
+    entity_id: !input daily
+  - trigger: state
+    entity_id: !input countdown
+    attribute: phase
+  - trigger: state
+    entity_id: !input test_switch
+conditions:
+  - condition: template
+    value_template: >-
+      {{ (prefix | trim).rstrip('/') | length > 0 and '+' not in prefix and '#' not in prefix
+         and has_value(daily) and has_value(cd) and is_state(sw, 'off')
+         and state_attr(cd, 'phase') in ['countdown', 'finished']
+         and state_attr(daily, 'position') is number
+         and 1 <= state_attr(daily, 'position') <= 2000
+         and (state_attr(daily, 'artist') | default('', true) | length > 0)
+         and (state_attr(daily, 'title') | default('', true) | length > 0) }}
+actions:
+  - action: mqtt.publish
+    data:
+      topic: "{{ (prefix | trim).rstrip('/') }}/{{ 'cmd/apps/pushed' if firmware in ['ng', 'ng_tc001'] else 'custom' }}/quevinsta_top2000_discover"
+      retain: false
+      payload: >-
+        {%- set heading = 'DAG #' ~ state_attr(daily, 'position') -%}
+        {%- set detail = (state_attr(daily, 'artist') ~ ' - ' ~ state_attr(daily, 'title')) | upper -%}
+        {%- set fg = '#%02X%02X%02X' | format(color[0], color[1], color[2]) -%}
+        {%- set bg = '#%02X%02X%02X' | format(background[0], background[1], background[2]) -%}
+        {%- if firmware == 'ng' -%}
+          {{ dict(layout=dict(version=1, backgroundColor=bg, regions=[
+            dict(id='heading', box=[0,0,52,6], text=heading, font='small', color=color, scroll='static'),
+            dict(id='track', box=[0,6,52,10], text=detail, font='large', color=color, scroll=dict(mode='wrap', speed=50, whenFits='static'))
+          ]), lifetimeMs=90000, lifetimeExpiry='remove') | to_json }}
+        {%- elif firmware == 'ng_tc001' -%}
+          {{ dict(text=heading ~ ' ' ~ detail, textColor=fg, backgroundColor=bg, draw=[['rectFill',0,0,32,8,bg]], textInFront=true, font='small', scroll=dict(mode='wrap', speed=50, whenFits='static'), lifetimeMs=90000, lifetimeExpiry='remove') | to_json }}
+        {%- else -%}
+          {{ dict(text=heading ~ ' ' ~ detail, color=color, background=background, scrollSpeed=50, lifetime=90) | to_json }}
+        {%- endif -%}
+mode: restart

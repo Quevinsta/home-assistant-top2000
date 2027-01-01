@@ -1855,6 +1855,26 @@ def day_planning():
     return jsonify(year=YEAR, days=days, day=day, status=status, total=len(rows), offset=offset, page_size=50, schedule_source="official" if has_schedule else "estimated", tracks=rows[offset:offset+50])
 
 
+def archive_track_history(artist, title):
+    """Only unambiguous matches in loaded editions; no fuzzy title search."""
+    key = comparison_key({"artist": artist, "_artist": normalize_artist(artist), "_title": normalize(title)})
+    years = sorted(history_indexes)
+    matches = {year: history_indexes[year].get(key, []) for year in years}
+    return {"years": years,
+            "history": [{"year": year, "position": ranks[0]} for year, ranks in matches.items() if len(ranks) == 1],
+            "ambiguous_years": [year for year, ranks in matches.items() if len(ranks) > 1]}
+
+
+@app.route("/track-history")
+@database_lezer
+def track_history():
+    artist = request.args.get("artist", "").strip()
+    title = request.args.get("title", "").strip()
+    if not artist or not title or len(artist) > 300 or len(title) > 300:
+        return jsonify(error="Ongeldige artiest of titel"), 400
+    return jsonify(archive_track_history(artist, title))
+
+
 @app.route("/ranking")
 @database_lezer
 def ranking_search():

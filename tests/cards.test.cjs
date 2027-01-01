@@ -2822,3 +2822,23 @@ test("Discover uses the same official logo and configured Home icon as Control C
   assert.match(html,/id="discover-draft-form"/);assert.match(html,/id="discover-quiz-content"/);assert.match(html,/id="discover-player"/);
   assert.doesNotMatch(html,/<a[^>]*href="https?:/);
 });
+
+test("Discover NL Radio is opt-in, handles breaks and summarizes known history",async()=>{
+  const panel=fullscreenPanelForTest(new Map());
+  panel._discoverRendered=true;
+  const station={state:"Artist - Song",attributes:{nl_radio_kind:"now_playing",station:"Radio ABC",artist:"Artist",title:"Song",broadcast_kind:null}};
+  panel._hass.states={"sensor.radio_abc":station,"sensor.other":{state:"x",attributes:{station:"Other"}}};
+  const elements={"discover-nl-radio":{},"discover-nl-station":{},"discover-nl-content":{innerHTML:""}};
+  const root={getElementById:id=>elements[id]},ids={nowplaying:"sensor.now"},live={list_year:2026};
+  let calls=0;
+  panel._hass.callWS=async request=>{calls++;assert.equal(request.track_artist,"Artist");assert.equal(request.track_title,"Song");return {years:[2024,2025,2026],history:[{year:2024,position:23},{year:2026,position:55}],ambiguous_years:[]};};
+  await panel.updateDiscoverRadio(root,ids,live);assert.equal(calls,0);
+  panel.discoverRadioPreference("sensor.radio_abc");
+  await panel.updateDiscoverRadio(root,ids,live);assert.equal(calls,1);
+  assert.match(elements["discover-nl-content"].innerHTML,/#23/);
+  await panel.updateDiscoverRadio(root,ids,live);assert.equal(calls,1);
+  station.attributes.broadcast_kind="news";
+  await panel.updateDiscoverRadio(root,ids,live);assert.equal(calls,1);
+  assert.match(elements["discover-nl-content"].textContent,/Geen actuele/);
+  panel._hass.user.id="another";assert.equal(panel.discoverRadioPreference(),"");
+});

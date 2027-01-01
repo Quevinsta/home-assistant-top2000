@@ -15,7 +15,7 @@ Loader.add_constructor("!input", lambda loader, node: ("input", loader.construct
 class BlueprintsTest(unittest.TestCase):
     def test_inputs_and_templates(self):
         paths = list(ROOT.glob("*.yaml"))
-        self.assertEqual(len(paths), 8)
+        self.assertEqual(len(paths), 9)
         env = Environment()
         env.filters["to_json"] = json.dumps
         for path in paths:
@@ -33,6 +33,35 @@ class BlueprintsTest(unittest.TestCase):
                 elif isinstance(value, str) and ("{{" in value or "{%" in value):
                     env.parse(value)
             walk(doc)
+
+    def test_discover_awtrix_payload_and_live_guard(self):
+        doc = yaml.load((ROOT / "top2000_awtrix_discover.yaml").read_text(), Loader=Loader)
+        env = Environment(undefined=StrictUndefined)
+        env.filters["to_json"] = json.dumps
+        attrs = {"daily": {"position": 1989, "artist": "Artist", "title": 'Song "quoted"'}, "cd": {"phase": "countdown"}}
+        states = {"daily": "Artist - Song", "cd": "Countdown", "sw": "off"}
+        env.globals.update(state_attr=lambda entity, key: attrs[entity].get(key),
+                           has_value=lambda entity: states[entity] not in ("unknown", "unavailable"),
+                           is_state=lambda entity, state: states[entity] == state)
+        args = dict(daily="daily", cd="cd", sw="sw", prefix="awtrix", color=[255, 255, 255], background=[1, 2, 3])
+        action = doc["actions"][0]["data"]
+        condition = env.from_string(doc["conditions"][0]["value_template"])
+        self.assertEqual(condition.render(**args), "True")
+        for firmware in ("awtrix3", "ng_tc001", "ng"):
+            payload = json.loads(env.from_string(action["payload"]).render(firmware=firmware, **args))
+            topic = env.from_string(action["topic"]).render(firmware=firmware, **args)
+            self.assertTrue(topic.endswith("/quevinsta_top2000_discover"))
+            self.assertEqual(payload.get("lifetime", payload.get("lifetimeMs", 0) // 1000), 90)
+            if firmware == "ng":
+                self.assertEqual(payload["layout"]["regions"][0]["text"], "DAG #1989")
+                self.assertEqual(payload["layout"]["backgroundColor"], "#010203")
+            else:
+                self.assertIn('SONG "QUOTED"', payload["text"])
+        attrs["cd"]["phase"] = "live"
+        self.assertEqual(condition.render(**args), "False")
+        attrs["cd"]["phase"] = "countdown"
+        states["sw"] = "on"
+        self.assertEqual(condition.render(**args), "False")
 
     def test_awtrix_refresh_triggers(self):
         doc = yaml.load((ROOT / "top2000_awtrix.yaml").read_text(), Loader=Loader)

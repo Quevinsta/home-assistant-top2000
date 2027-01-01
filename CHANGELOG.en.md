@@ -1,3 +1,11 @@
+## 2.3.0-beta.3 – Discover: NL Radio, statistics and AWTRIX
+
+- Optional NL Radio link in Discover: choose a station (off by default). See known chart positions of current songs across available editions; ambiguous matches are not presented as certain.
+- Additional daily track statistics: best, first and last known ranking and number of known entries.
+- New track-of-the-day sensor using the same Amsterdam-time daily selection as Discover.
+- Separate optional AWTRIX Discover blueprint for AWTRIX 3 and NG (TC001/TC002), with text and background colors. Outside the live broadcast and test mode only; display expires within 90 seconds.
+- Control Center, official logo, Home button and automatic switching remain unchanged.
+
 ## 2.3.0-beta.2 – Discover: personal voting draft, quiz and Music Assistant
 
 - Discover uses the same official NPO Radio 2 Top 2000 logo, red/petrol header, Home and spoiler-free controls as Control Center. Home follows the configured local dashboard link.

@@ -1,3 +1,11 @@
+## 2.3.0-beta.3 – Discover: NL Radio, statistieken en AWTRIX
+
+- Optionele NL Radio-koppeling in Discover: kies zelf een zender (standaard uit). Bekijk de bekende noteringen van actuele nummers in alle beschikbare edities; onduidelijke matches worden niet als zeker getoond.
+- Extra statistieken bij het nummer van de dag: beste, eerste en laatste bekende notering en aantal bekende noteringen.
+- Nieuwe sensor Nummer van de dag, met dezelfde dagelijkse selectie in Nederlandse tijd als Discover.
+- Losse optionele AWTRIX Discover-blueprint voor AWTRIX 3 en NG (TC001/TC002), met tekst- en achtergrondkleur. Alleen buiten de live-uitzending en testmodus; weergave verloopt binnen 90 seconden.
+- Control Center, officiële logo, Home-knop en automatische wisseling blijven behouden.
+
 ## 2.3.0-beta.2 – Discover: persoonlijke stemlijst, quiz en Music Assistant
 
 - Discover gebruikt hetzelfde officiële NPO Radio 2 Top 2000-logo, rood-petrolheader, Home- en Spoilervrij-knoppen als het Control Center. De Home-knop volgt dezelfde ingestelde lokale dashboardlink.

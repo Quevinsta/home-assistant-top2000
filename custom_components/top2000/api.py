@@ -5,6 +5,7 @@ from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 VELDEN = {
+    "track-history": {"years": list, "history": list, "ambiguous_years": list},
     "music-facts": {"year": int, "position": int},
     "live-insights": {"year": int, "played": int, "artist_count": int, "decades": list, "unknown_release_year": int},
     "companion-schedule": {"year": int, "phase": str, "as_of": str, "ready": bool, "tracks": list},
@@ -53,6 +54,22 @@ def valideer(pad, gegevens):
     for veld, soort in VELDEN[pad].items():
         if not isinstance(gegevens.get(veld), soort):
             raise ValueError("Ongeldig API-veld: " + veld)
+    if pad == "track-history":
+        years, history, ambiguous = (gegevens[k] for k in ("years", "history", "ambiguous_years"))
+        if any(len(rows) > 102 for rows in (years, history, ambiguous)):
+            raise ValueError("Te veel edities")
+        if any(type(y) is not int or not 1999 <= y <= 2100 for y in years + ambiguous):
+            raise ValueError("Ongeldig editiejaar")
+        if years != sorted(set(years)) or ambiguous != sorted(set(ambiguous)) or not set(ambiguous) <= set(years):
+            raise ValueError("Ongeldige edities")
+        matched = []
+        for row in history:
+            if (not isinstance(row, dict) or type(row.get("year")) is not int or row["year"] not in years
+                    or row["year"] in ambiguous or type(row.get("position")) is not int or not 1 <= row["position"] <= 2000):
+                raise ValueError("Ongeldige historie")
+            matched.append(row["year"])
+        if matched != sorted(set(matched)):
+            raise ValueError("Dubbele notering")
     if pad == "music-facts":
         if type(gegevens["year"]) is not int or not 1999 <= gegevens["year"] <= 2100 or type(gegevens["position"]) is not int or not 1 <= gegevens["position"] <= 2000:
             raise ValueError("Ongeldige notering")

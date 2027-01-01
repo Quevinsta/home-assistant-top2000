@@ -12,6 +12,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
             ("countdown", "Top 2000 Countdown", "top_2000_countdown"),
             ("program", "NPO Radio 2 Programma", "npo_radio_2_programma"),
             ("test", "Top 2000 Test", "top_2000_test"),
+            ("daily_track", "Top 2000 Nummer van de dag", "top_2000_nummer_van_de_dag"),
             ("votes", "Top 2000 Mijn stemlijst", "top_2000_stemlijst"),
         )])
     async_add_entities([VoteDetail(coordinator, entry, key, name) for key, name in (("volgende", "Volgende nummer"), ("gepasseerd", "Gepasseerd"), ("resterend", "Resterend"))])

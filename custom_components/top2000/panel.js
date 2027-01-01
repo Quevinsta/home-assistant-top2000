@@ -1561,6 +1561,66 @@ class Top2000Panel extends HTMLElement {
     }catch{quiz.error=true;}
     finally{if(this._discoverQuiz===quiz&&this._discoverRendered){quiz.loading=false;this.renderDiscoverQuiz(root);}}
   }
+  discoverRadioPreference(value) {
+    const key="top2000.discover.nlradio.v1."+(this._hass?.user?.id||"default");
+    if(typeof value==="string"){
+      this._discoverRadioPreference={key,value};
+      try{localStorage.setItem(key,value);}catch{}
+      return value;
+    }
+    if(this._discoverRadioPreference?.key===key)return this._discoverRadioPreference.value;
+    try{return localStorage.getItem(key)||"";}catch{return "";}
+  }
+  discoverRadioStations() {
+    return Object.entries(this._hass?.states||{}).filter(([id,state])=>id.startsWith("sensor.")&&
+      state.attributes?.nl_radio_kind==="now_playing"&&typeof state.attributes.station==="string")
+      .map(([id,state])=>({id,state,label:state.attributes.station})).sort((a,b)=>a.label.localeCompare(b.label));
+  }
+  discoverHistoryStats(history,years=[],ambiguous=[]) {
+    const rows=(Array.isArray(history)?history:[]).filter(r=>Number.isInteger(r?.year)&&Number.isInteger(r?.position)&&r.position>=1&&r.position<=2000).sort((a,b)=>a.year-b.year);
+    if(!rows.length)return "";
+    const best=rows.reduce((a,b)=>b.position<a.position?b:a);
+    const first=rows[0],last=rows[rows.length-1],esc=v=>this.discoverEscape(v);
+    const stats=[[this.layoutText("Beste notering","Best ranking"),"#"+best.position+" · "+best.year],[this.layoutText("Eerste bekend","First known"),first.year],[this.layoutText("Laatste bekend","Last known"),"#"+last.position+" · "+last.year],[this.layoutText("Bekende noteringen","Known rankings"),rows.length]];
+    return '<div class="discover-stats">'+stats.map(([label,value])=>'<div><span class="muted">'+label+'</span><strong>'+esc(value)+'</strong></div>').join("")+'</div>'+
+      (years.length?'<p class="muted">'+this.layoutText("Gebaseerd op beschikbare edities: ","Based on available editions: ")+esc(years.length)+(ambiguous.length?" · "+this.layoutText("Onduidelijke matches: ","Ambiguous matches: ")+esc(ambiguous.length):"")+'</p>':"");
+  }
+  async updateDiscoverRadio(root,ids,live) {
+    const section=root.getElementById("discover-nl-radio"),select=root.getElementById("discover-nl-station"),content=root.getElementById("discover-nl-content");
+    if(!section||!select||!content)return;
+    const stations=this.discoverRadioStations(),pref=this.discoverRadioPreference();
+    section.hidden=!stations.length&&!pref;
+    const options=JSON.stringify(stations.map(s=>[s.id,s.label]));
+    if(select._options!==options||select._selected!==pref){
+      select._options=options;select._selected=pref;
+      select.innerHTML='<option value="">'+this.layoutText("Uit","Off")+'</option>'+stations.map(s=>'<option value="'+this.discoverEscape(s.id)+'">'+this.discoverEscape(s.label)+'</option>').join("")+
+        (pref&&!stations.some(s=>s.id===pref)?'<option value="'+this.discoverEscape(pref)+'">'+this.layoutText("Zender niet beschikbaar","Station unavailable")+'</option>':"");
+      select.value=pref;
+    }
+    select.onchange=()=>{this.discoverRadioPreference(select.value);this._discoverRadioRequest=null;this.updateDiscoverRadio(root,ids,live);};
+    const station=stations.find(s=>s.id===pref),a=station?.state.attributes;
+    const track=station&&!["unavailable","unknown"].includes(station.state.state)&&!a.broadcast_kind&&
+      typeof a.artist==="string"&&typeof a.title==="string"&&a.artist.trim()&&a.title.trim()&&a.artist.length<=300&&a.title.length<=300?{artist:a.artist,title:a.title}:null;
+    const key=JSON.stringify([this._hass.user?.id,ids.nowplaying,live.list_year,pref,track?.artist,track?.title]);
+    if(this._discoverRadioRequest?.key===key&&this._discoverRadioRequest?.content===content)return;
+    const request={key,content};this._discoverRadioRequest=request;
+    const valid=()=>this._discoverRadioRequest===request&&this._discoverRendered&&!this.spoilerEnabled();
+    if(!pref){content.textContent=this.layoutText("Kies een zender om de Top 2000-historie van actuele nummers te bekijken.","Select a station to see the Top 2000 history of current songs.");return;}
+    if(!track){content.textContent=this.layoutText("Geen actuele nummerinformatie beschikbaar.","No current track information available.");return;}
+    const esc=v=>this.discoverEscape(v);
+    const heading='<h3>'+esc(track.artist)+'</h3><p>'+esc(track.title)+'</p>';
+    content.innerHTML=heading+'<p class="muted">'+this.layoutText("Historie ophalen…","Loading history…")+'</p>';
+    try{
+      const data=await this._hass.callWS({type:"top2000/ranking",entity_id:ids.nowplaying,track_artist:track.artist,track_title:track.title});
+      if(!valid())return;
+      const stats=this.discoverHistoryStats(data.history,data.years,data.ambiguous_years);
+      content.innerHTML=heading+(stats||'<p class="muted">'+(data.ambiguous_years?.length?this.layoutText("Geen eenduidige match in de beschikbare edities.","No unambiguous match in available editions."):this.layoutText("Geen notering gevonden in de beschikbare edities.","No ranking found in available editions."))+'</p>');
+    }catch{
+      if(!valid())return;
+      content.innerHTML=heading+'<p class="muted">'+this.layoutText("Historie niet beschikbaar.","History unavailable.")+'</p><button id="discover-nl-retry">'+this.layoutText("Opnieuw proberen","Retry")+'</button>';
+      const retry=content.querySelector?.("#discover-nl-retry");if(retry)retry.onclick=()=>{this._discoverRadioRequest=null;this.updateDiscoverRadio(root,ids,live);};
+    }
+  }
   async loadDiscoverTrack(root,ids,live,date) {
     const entity=ids.nowplaying,position=this.discoverRank(date);
     const key=JSON.stringify([this._hass.user?.id,entity,live.list_year??null,date]);
@@ -1583,6 +1643,7 @@ class Top2000Panel extends HTMLElement {
         return;
       }
       card.innerHTML='<div class="daily-track"><img id="discover-cover" src="'+fallback+'" alt="" referrerpolicy="no-referrer"><div><div class="rank">#'+esc(t.position)+' <span class="muted">· '+esc(data.year)+'</span></div><h2>'+esc(t.artist)+'</h2><p>'+esc(t.title)+'</p>'+(Number.isInteger(t.best_position)?'<span class="muted">'+this.layoutText("Beste bekende notering","Best known ranking")+' #'+esc(t.best_position)+'</span>':"")+'</div></div><details><summary>'+this.layoutText("Nummerinformatie &amp; historie","Track information &amp; history")+'</summary>'+(window.top2000TrackHistoryDetail?.(t,data.year,esc)||'<p class="muted">'+this.layoutText("Geen nummerhistorie beschikbaar.","No track history available.")+'</p>')+'</details><details id="discover-artist-panel"><summary>'+this.layoutText("Artiestenstatistieken","Artist statistics")+'</summary><top2000-artist-insights id="discover-artist"></top2000-artist-insights></details>';
+      card.innerHTML+=this.discoverHistoryStats(t.history,t.history_years,t.history_ambiguous_years);
       card.innerHTML+='<div class="daily-actions"><button id="discover-daily-play">'+this.layoutText("▶ Afspelen","▶ Play")+'</button><button id="discover-daily-add">'+this.layoutText("+ Mijn stemlijst","+ My voting list")+'</button></div><p class="muted" id="discover-daily-status" role="status"></p>';
       const play=card.querySelector?.("#discover-daily-play"),add=card.querySelector?.("#discover-daily-add");
       if(play)play.onclick=()=>{if(valid())this.discoverPlay(root,t);};
@@ -1609,7 +1670,7 @@ class Top2000Panel extends HTMLElement {
     const fresh=!this._discoverRendered||signature!==this._discoverSignature;
     if(fresh){
       this.closeFullscreenHistory();this.closeMonitor();this._html=null;
-      this._discoverRendered=true;this._discoverSignature=signature;this._discoverTrackKey=null;this._discoverRequest=null;this._discoverDraft=null;this._discoverQuiz=null;
+      this._discoverRendered=true;this._discoverSignature=signature;this._discoverTrackKey=null;this._discoverRequest=null;this._discoverDraft=null;this._discoverQuiz=null;this._discoverRadioRequest=null;
       const homePath=this._panel.config.home_dashboard_path;
       const homeLink=typeof homePath==="string"&&/^\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*\/?$/.test(homePath)?'<a class="home-link" href="'+esc(homePath)+'" aria-label="'+this.layoutText("Naar eigen dashboard","Go to home dashboard")+'" title="Home"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 10 12 3l9 7v11h-7v-7h-4v7H3z"/></svg></a>':"";
       root.innerHTML=`<style>
@@ -1624,6 +1685,7 @@ section{padding:20px;background:linear-gradient(145deg,#132e39,#0c212a);border:1
 .dashboard-view{display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:13px;color:#b4cad1}.mode{font-size:11px;font-weight:700;letter-spacing:1px;border:1px solid #ffffff26;border-radius:20px;padding:7px 10px;background:#08222a}.dashboard-view select,button{background:#16333f;color:#fff;border:1px solid #ffffff38;border-radius:9px;padding:9px 12px;font:inherit;cursor:pointer}button{margin-top:8px}.header-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.header-controls button{margin:0}.home-link{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;flex-shrink:0;padding:0!important;margin:0;color:#fff;text-decoration:none;border:1px solid #ffffff38;border-radius:9px;background:#132a35}
 #discover-countdown{font-size:clamp(22px,3vw,32px);font-weight:800;color:#ff6273;margin:10px 0}.radio-copy{margin:8px 0;line-height:1.4}.tools h3{margin-bottom:10px}footer{color:#9cb7bf;font-size:12px;text-align:right}
 .daily-actions,.draft-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.daily-actions button:first-child{background:#d30b24;border-color:#d30b24}.discover-playback{margin-top:16px;padding-top:12px;border-top:1px solid #ffffff16}.discover-playback label,.draft-form label{display:grid;gap:5px;font-size:13px;color:#b4cad1}.discover-playback select,.draft-form input,textarea{width:100%;background:#14343e;color:#fff;border:1px solid #ffffff38;border-radius:8px;padding:10px;font:inherit;min-width:0}.draft-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.draft-form button{grid-column:1/-1;margin:0}.draft-rows{max-height:300px;overflow:auto}.draft-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #ffffff16}.draft-row strong{overflow-wrap:anywhere}.draft-actions{flex-wrap:nowrap;flex-shrink:0}.draft-actions button{margin:0;padding:6px 10px}.quiz-title{font-weight:750;font-size:19px;margin:10px 0}.quiz-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.quiz-options button{margin:0;white-space:normal;overflow-wrap:anywhere}.quiz-options .correct{background:#13623b}.quiz-options .incorrect{background:#932636}.quiz-options button:disabled{cursor:default}#discover-quiz-content h3{margin:8px 0}
+.discover-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.discover-stats>div{display:grid;gap:4px;padding:10px;background:#ffffff0a;border-radius:8px}.discover-stats strong{font-size:17px}#discover-nl-radio[hidden]{display:none}#discover-nl-radio select{width:100%;margin:8px 0;background:#14343e;color:#fff;border:1px solid #ffffff38;border-radius:8px;padding:10px;font:inherit}
 @media(max-width:850px){main{padding:12px}.daily,.side,.tools{grid-column:1/-1}.side{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.brand-mark{width:130px}.brand-title{font-size:18px}header{padding:10px 12px}}
 @media(max-width:480px){section{padding:14px}.side{grid-template-columns:1fr}.daily-track{grid-template-columns:100px minmax(0,1fr);gap:12px}.brand-mark{width:clamp(90px,31vw,130px)}.brand-title{font-size:16px}.header-controls{width:100%}}
@@ -1632,6 +1694,7 @@ section{padding:20px;background:linear-gradient(145deg,#132e39,#0c212a);border:1
 <div class="side"><section><div class="eyebrow">${this.layoutText("VOLGENDE TOP 2000","NEXT TOP 2000")}</div><div id="discover-countdown">–</div><p id="discover-start" class="muted"></p><p id="discover-reveal" class="muted"></p></section><section><div class="eyebrow">${this.layoutText("NU OP NPO RADIO 2","NOW ON NPO RADIO 2")}</div><p class="radio-copy" id="discover-radio"></p><button id="discover-live">${this.layoutText("Kies Control Center","Choose Control Center")}</button></section></div>
 <section class="tools"><div class="eyebrow">${this.layoutText("MIJN STEMLIJST","MY VOTING LIST")}</div><h3 id="discover-draft-count">–</h3><p class="muted">${this.layoutText("Persoonlijke voorbereiding · nog geen officiële stem","Personal draft · not submitted to NPO")}</p><form id="discover-draft-form" class="draft-form"><label>${this.layoutText("Artiest","Artist")}<input id="discover-draft-artist" required maxlength="300"></label><label>${this.layoutText("Titel","Title")}<input id="discover-draft-title" required maxlength="300"></label><button type="submit">${this.layoutText("Toevoegen","Add")}</button></form><div id="discover-draft-list"></div><div class="daily-actions"><button id="discover-draft-copy">${this.layoutText("Kopieer lijst","Copy list")}</button><button id="discover-draft-refresh">${this.layoutText("Vernieuwen","Refresh")}</button></div><textarea id="discover-draft-export" readonly hidden aria-label="${this.layoutText("Stemlijst kopiëren","Copy draft")}"></textarea><p class="muted" id="discover-draft-status" role="status"></p></section>
 <section class="tools"><div class="eyebrow">${this.layoutText("MUZIEKQUIZ","MUSIC QUIZ")}</div><div id="discover-quiz-content"></div></section>
+<section class="tools" id="discover-nl-radio" hidden><div class="eyebrow">NL RADIO · ${this.layoutText("NUMMERHISTORIE","TRACK HISTORY")}</div><label>${this.layoutText("Geselecteerde zender","Selected station")}<select id="discover-nl-station"></select></label><div id="discover-nl-content" aria-live="polite"></div></section>
 <section class="tools"><h3>${this.layoutText("Ranglijst zoeken","Search ranking")}</h3><top2000-ranking-card id="discover-ranking"></top2000-ranking-card></section>
 <section class="tools"><h3>${this.layoutText("Favorieten","Favorites")}</h3><top2000-favorites-card id="discover-favorites"></top2000-favorites-card></section>
 <section class="full"><h3>Top 2000 Insights</h3><top2000-insights id="discover-insights"></top2000-insights></section>
@@ -1672,6 +1735,7 @@ section{padding:20px;background:linear-gradient(145deg,#132e39,#0c212a);border:1
     this.discoverCountdown(root,d);
     this.discoverPlayerPicker(root);
     this.loadDiscoverTrack(root,ids,live,this.discoverDate());
+    this.updateDiscoverRadio(root,ids,live);
   }
   render() {
     if (!this._hass || !this._panel) return;
