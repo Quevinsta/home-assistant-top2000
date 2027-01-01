@@ -46,7 +46,7 @@ Aanbevolen: **Home Assistant OS** (amd64 of aarch64), met Apps en Marketplace. G
 
 [![Repository toevoegen](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FQuevinsta%2Fhome-assistant-top2000)
 
-Installeer en start de app. Open de webinterface, selecteer editiejaar 2026 en importeer de officiële ranglijst (2.000 nummers).
+Installeer en start de app. Het editiejaar volgt standaard de Nederlandse kalender. De officiële ranglijst wordt automatisch gezocht zodra de editie in december beschikbaar komt; handmatige import blijft mogelijk.
 
 ### 2. Installeer de integratie
 

@@ -1,3 +1,11 @@
+## 2.2.3 – Voorbereiding Top 2000 2027
+
+- Het editiejaar volgt standaard de Nederlandse kalender bij het starten van de app; een handmatige jaarkeuze blijft mogelijk.
+- De countdown gaat naar de volgende editie. De bekendmakingsdatum blijft onbekend totdat deze is bevestigd.
+- Vanaf december wordt automatisch naar de officiële Excel-lijst en PDF-uitzendplanning van de gekozen nieuwe editie gezocht. De gegevens worden op editie en volledigheid gecontroleerd.
+- Bestaande ranglijsten, stemlijsten en dashboardinstellingen blijven behouden; de limiet van tien stemlijsten geldt voortaan per editie.
+- De officiële uitzendtijden en DJ-indeling van 2027 zijn nog niet bevestigd; 2026 wordt niet als 2027 gebruikt.
+
 ## 2.2.2 – HACS-downloadstatistieken
 
 - Releases bevatten een gecontroleerd `top2000.zip`-bestand voor HACS. Downloadstatistieken per versie en kanaal, automatische dagelijkse snapshots, README-downloadteller en groei over 1, 7 en 30 dagen zodra vergelijkingsdata bestaan (#17, #18).

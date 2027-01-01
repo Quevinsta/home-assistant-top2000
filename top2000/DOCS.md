@@ -2,7 +2,9 @@
 
 # Top 2000-app
 
-Appversie 1.8.0. De beheerpagina toont het Top 2000-logo, serverstatus en ranglijststatus in rood-petrolstijl. Start de app, open de webinterface en kies het editiejaar van het officiële Excel-bestand. Selecteer het XLS- of XLSX-bestand en klik op **Ranglijst importeren**. Controleer of 2000 / 2000 nummers zijn geladen.
+De beheerpagina toont het Top 2000-logo, serverstatus en ranglijststatus in rood-petrolstijl. Start de app, open de webinterface en kies het editiejaar van het officiële Excel-bestand. Selecteer het XLS- of XLSX-bestand en klik op **Ranglijst importeren**. Controleer of 2000 / 2000 nummers zijn geladen.
+
+**Editiejaar:** standaard automatisch (`automatisch_jaar: true`), volgens Europe/Amsterdam bij het starten van de app. Zet dit uit en kies `jaar` om een historische editie te gebruiken. Bestaande lijsten en stemmen blijven bewaard. Zonder bevestigde bekendmakingsdatum wordt vanaf 1 december naar de officiële lijst gezocht. Herstart de app na de volgende jaarwisseling.
 
 Installeer vervolgens de Top 2000-integratie via Marketplace. De app uit deze repository wordt normaal automatisch gevonden. Het Control Center verschijnt standaard in de zijbalk voor beheerders; dit is instelbaar in de integratie.
 

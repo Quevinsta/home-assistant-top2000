@@ -6,6 +6,7 @@ Only factual rank boundaries are stored, not the PDF or its artwork.
 from datetime import datetime, timedelta
 from io import BytesIO
 import re
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 TZ = ZoneInfo("Europe/Amsterdam")
@@ -86,11 +87,14 @@ def parse_schedule_text(year, text):
     return starts
 
 
-def download_schedule(year):
-    """Read only a fixed verified NPO PDF, with bounded download and page count."""
+def download_schedule(year, url=None):
+    """Read an official NPO PDF, with bounded download and page count."""
     from pypdf import PdfReader
     import requests
-    url = OFFICIAL_PDF_URLS[year]
+    url = url or OFFICIAL_PDF_URLS[year]
+    parsed = urlsplit(url)
+    if parsed.scheme != 'https' or parsed.netloc != 'cms-assets.nporadio.nl' or not parsed.path.lower().endswith('.pdf'):
+        raise ValueError('Untrusted PDF URL')
     raw = bytearray()
     with requests.get(url, stream=True, timeout=(5, 15), allow_redirects=False) as response:
         if response.status_code != 200:

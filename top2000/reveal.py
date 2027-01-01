@@ -2,29 +2,43 @@
 from datetime import datetime
 from pathlib import PurePosixPath
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
 
 def reveal_start(year, tz):
     return datetime(2026, 12, 14, 12, 30, tzinfo=tz) if year == 2026 else None
 
+def configured_year(settings, now=None):
+    """Existing installs follow the Amsterdam calendar unless manually pinned."""
+    tz = ZoneInfo("Europe/Amsterdam")
+    if settings.get("automatisch_jaar", True):
+        return (now.astimezone(tz) if now is not None else datetime.now(tz)).year
+    return int(settings["jaar"])
+
+
 def import_due(year, now, settings, loaded):
-    if loaded or not settings.get("enabled", year == 2026):
+    if loaded or not settings.get("enabled", year >= 2026):
         return False
     start = reveal_start(year, now.tzinfo)
-    if start and now < start:
+    # Unknown publication date: check conservatively during December, not all year.
+    earliest = start or datetime(year, 12, 1, tzinfo=now.tzinfo)
+    if now < earliest or now.year != year:
         return False
     checked = settings.get("checked_at", 0)
     return (settings.get("checked_year") != year or
             bool(start and checked < start.timestamp()) or
             now.timestamp() - checked >= (300 if start else 21600))
 
+
 def reveal_status(year, now, settings, loaded):
-    start = reveal_start(year, now.tzinfo)
-    if not start:
+    if year < 2026 or now.year != year:
         return None
-    status = ("loaded" if loaded else "countdown" if now < start else
-              "waiting" if settings.get("enabled", True) else "disabled")
-    return dict(year=year, start=start.isoformat(), end=start.replace(hour=13, minute=0).isoformat(),
-                status=status, enabled=bool(settings.get("enabled", True)),
+    start = reveal_start(year, now.tzinfo)
+    enabled = bool(settings.get("enabled", True))
+    status = ("loaded" if loaded else "countdown" if start and now < start else
+              "waiting" if enabled else "disabled")
+    return dict(year=year, start=start.isoformat() if start else None,
+                end=start.replace(hour=13, minute=0).isoformat() if start else None,
+                status=status, enabled=enabled,
                 checked_at=settings.get("checked_at") if settings.get("checked_year")==year else None)
 
 def excel_links(links, year, edition_years):

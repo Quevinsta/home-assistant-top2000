@@ -46,7 +46,7 @@ Recommended: **Home Assistant OS** (amd64 or aarch64), with Apps and Marketplace
 
 [![Add repository](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FQuevinsta%2Fhome-assistant-top2000)
 
-Install and start the app. Open its web interface, select the 2026 edition and import the official ranking (2,000 tracks).
+Install and start the app. The edition year follows the Dutch calendar by default. The official ranking is checked automatically in December; manual import remains available.
 
 ### 2. Install the integration
 

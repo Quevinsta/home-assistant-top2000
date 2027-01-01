@@ -1,3 +1,11 @@
+## 2.2.3 – Preparing for Top 2000 2027
+
+- The edition year follows the Dutch calendar at app startup by default; manual year selection remains available.
+- The countdown targets the new edition. The publication date remains unknown until confirmed.
+- From December, the app looks for the official Excel ranking and PDF broadcast schedule of the new edition and validates their year and completeness.
+- Existing rankings, vote lists and dashboard settings are retained; the ten-list limit now applies per edition.
+- The official 2027 schedule and presenters are not yet confirmed; 2026 data is not reused as 2027.
+
 ## 2.2.2 – HACS download statistics
 
 - Releases include a verified `top2000.zip` asset for HACS. Download statistics per version and channel, automatic daily snapshots, README download badge and 1-, 7- and 30-day changes when earlier snapshots are available (#17, #18).
