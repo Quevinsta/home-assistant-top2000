@@ -109,7 +109,7 @@ class Top2000Panel extends HTMLElement {
   }
   disconnectedCallback() {
     clearInterval(this._timer);
-    this._discoverRequest=null;this._discoverTrackKey=null;this._discoverRendered=false;
+    this._discoverRequest=null;this._discoverTrackKey=null;this._discoverRendered=false;this._discoverDraft=null;this._discoverQuiz=null;
     this.stopBrowserRadio(false);
     this.closeFullscreenHistory();
     this.closeMonitor();
@@ -1389,6 +1389,178 @@ class Top2000Panel extends HTMLElement {
     const days=Math.floor(remaining/86400),hours=Math.floor(remaining/3600)%24,minutes=Math.floor(remaining/60)%60;
     node.textContent=days+this.layoutText(" dagen · "," days · ")+String(hours).padStart(2,"0")+":"+String(minutes).padStart(2,"0");
   }
+  discoverEscape(value) {
+    return String(value??"").replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]));
+  }
+  discoverPlayers() {
+    if(!this._hass?.services?.music_assistant?.play_media)return [];
+    return Object.entries(this._hass.states||{}).filter(([id,s])=>id.startsWith("media_player.")&&
+      !["unavailable","unknown"].includes(s.state)&&(this._hass.entities?.[id]?.platform==="music_assistant"||
+        typeof s.attributes?.mass_player_id==="string")).map(([id,s])=>({id,label:s.attributes?.friendly_name||id}))
+      .sort((a,b)=>a.label.localeCompare(b.label));
+  }
+  discoverPlayerPicker(root) {
+    const select=root.getElementById("discover-player"),note=root.getElementById("discover-player-note");
+    if(!select)return;
+    const players=this.discoverPlayers(),key="top2000.discover.player."+(this._hass.user?.id||"default");
+    let stored="";try{stored=localStorage.getItem(key)||"";}catch{}
+    const selected=players.some(p=>p.id===(select.value||stored))?(select.value||stored):"";
+    const signature=JSON.stringify([players,key]);
+    if(select._signature!==signature){
+      select._signature=signature;
+      select.innerHTML='<option value="">'+this.layoutText("Kies een Music Assistant-speler","Select a Music Assistant player")+'</option>'+players.map(p=>'<option value="'+this.discoverEscape(p.id)+'">'+this.discoverEscape(p.label)+'</option>').join("");
+      select.value=selected;
+    }
+    select.disabled=!players.length;
+    select.onchange=()=>{try{localStorage.setItem(key,select.value);}catch{}};
+    if(note)note.textContent=players.length?"":this.layoutText("Music Assistant is optioneel. Geen geschikte speler gevonden.","Music Assistant is optional. No suitable player found.");
+  }
+  async discoverPlay(root,track) {
+    const status=root.getElementById("discover-player-status"),player=root.getElementById("discover-player")?.value;
+    if(!player||!this.discoverPlayers().some(p=>p.id===player)){
+      if(status)status.textContent=this.layoutText("Kies eerst een beschikbare Music Assistant-speler.","Select an available Music Assistant player first.");
+      return false;
+    }
+    if(!this._discoverRendered||this.spoilerEnabled()||!track?.artist||!track?.title)return false;
+    if(status)status.textContent=this.layoutText("Afspelen aanvragen…","Requesting playback…");
+    try{
+      await this._hass.callService("music_assistant","play_media",{media_id:track.title,artist:track.artist,media_type:"track",enqueue:"play"},{entity_id:player});
+      if(status)status.textContent=this.layoutText("Afspeelopdracht verzonden.","Playback requested.");
+      return true;
+    }catch{
+      if(status)status.textContent=this.layoutText("Afspelen niet gelukt. Controleer Music Assistant en de muziekbibliotheek.","Playback failed. Check Music Assistant and your music library.");
+      return false;
+    }
+  }
+  draftContext(ids,d) {
+    if(!ids.nowplaying||!Number.isInteger(d.year))return null;
+    return {entity_id:ids.nowplaying,year:d.year};
+  }
+  draftTrackKey(t) {
+    return [t.artist,t.title].map(v=>String(v||"").normalize("NFKC").toLowerCase().trim().replace(/\s+/g," ")).join("\u0000");
+  }
+  renderDiscoverDraft(root) {
+    const node=root.getElementById("discover-draft-list"),label=root.getElementById("discover-draft-count");
+    if(!node)return;
+    const draft=this._discoverDraft,tracks=draft?.data?.tracks||[];
+    if(label)label.textContent=(draft?.context?.year??"")+" · "+tracks.length+"/35";
+    if(!draft?.data){
+      node.innerHTML='<p class="muted">'+(draft?.error?this.layoutText("Stemlijst niet beschikbaar.","Draft unavailable."):this.layoutText("Stemlijst ophalen…","Loading draft…"))+'</p>';
+      return;
+    }
+    node.innerHTML=tracks.length?'<div class="draft-rows">'+tracks.map((t,i)=>'<div class="draft-row"><div><strong>'+this.discoverEscape(t.artist)+'</strong><p class="muted">'+this.discoverEscape(t.title)+'</p></div><div class="draft-actions"><button data-draft-play="'+i+'" title="'+this.layoutText("Afspelen","Play")+'" aria-label="'+this.layoutText("Afspelen","Play")+'">▶</button><button data-draft-remove="'+i+'" title="'+this.layoutText("Verwijderen","Remove")+'" aria-label="'+this.layoutText("Verwijderen","Remove")+'"'+(draft.busy?' disabled':'')+'>×</button></div></div>').join("")+'</div>':'<p class="muted">'+this.layoutText("Je lijst is nog leeg. Voeg nummers toe wanneer je ze ontdekt.","Your list is empty. Add tracks as you discover them.")+'</p>';
+    for(const button of node.querySelectorAll?.("[data-draft-remove]")||[])button.onclick=()=>this.saveDiscoverDraft(root,tracks.filter((_,i)=>i!==Number(button.dataset.draftRemove)));
+    for(const button of node.querySelectorAll?.("[data-draft-play]")||[])button.onclick=()=>this.discoverPlay(root,tracks[Number(button.dataset.draftPlay)]);
+  }
+  async loadDiscoverDraft(root,context) {
+    if(!context){this._discoverDraft={error:true};this.renderDiscoverDraft(root);return;}
+    const draft={context,busy:true};this._discoverDraft=draft;
+    this.renderDiscoverDraft(root);
+    try{
+      const data=await this._hass.callWS({type:"top2000/draft",...context});
+      if(this._discoverDraft!==draft||!this._discoverRendered)return;
+      if(data?.year!==context.year||!Array.isArray(data.tracks)||!Number.isInteger(data.revision))throw Error("Invalid draft");
+      draft.data=data;
+    }catch{draft.error=true;}
+    finally{if(this._discoverDraft===draft&&this._discoverRendered){draft.busy=false;this.renderDiscoverDraft(root);}}
+  }
+  draftNotice(root,message) {
+    const node=root.getElementById("discover-draft-status");if(node)node.textContent=message;
+  }
+  async saveDiscoverDraft(root,tracks) {
+    const draft=this._discoverDraft;
+    if(!draft?.data||draft.busy||!this._discoverRendered||this.spoilerEnabled())return false;
+    if(tracks.length>35){this.draftNotice(root,this.layoutText("Maximaal 35 nummers.","Maximum 35 tracks."));return false;}
+    draft.busy=true;this.renderDiscoverDraft(root);
+    try{
+      const result=await this._hass.callWS({type:"top2000/draft",...draft.context,revision:draft.data.revision,tracks});
+      if(this._discoverDraft!==draft||!this._discoverRendered)return false;
+      if(result?.year!==draft.context.year||!Array.isArray(result.tracks)||!Number.isInteger(result.revision))throw Error("Invalid draft");
+      draft.data=result;this.draftNotice(root,this.layoutText("Stemlijst opgeslagen.","Draft saved."));return true;
+    }catch(error){
+      if(this._discoverDraft===draft&&this._discoverRendered){
+        this.draftNotice(root,error?.code==="conflict"?this.layoutText("Lijst elders gewijzigd. Vernieuw eerst.","List changed elsewhere. Refresh first."):this.layoutText("Stemlijst niet opgeslagen.","Draft not saved."));
+      }
+      return false;
+    }finally{if(this._discoverDraft===draft&&this._discoverRendered){draft.busy=false;this.renderDiscoverDraft(root);}}
+  }
+  async addDiscoverDraft(root,track) {
+    const tracks=this._discoverDraft?.data?.tracks;
+    if(!tracks){this.draftNotice(root,this.layoutText("Stemlijst nog niet beschikbaar.","Draft not available yet."));return false;}
+    const artist=String(track?.artist||"").trim(),title=String(track?.title||"").trim();
+    if(!artist||!title||artist.length>300||title.length>300)return false;
+    const item={artist,title};
+    if(tracks.some(t=>this.draftTrackKey(t)===this.draftTrackKey(item))){
+      this.draftNotice(root,this.layoutText("Dit nummer staat al in je lijst.","This track is already in your list."));return false;
+    }
+    return this.saveDiscoverDraft(root,[...tracks,item]);
+  }
+  bindDiscoverDraft(root,context) {
+    const form=root.getElementById("discover-draft-form"),refresh=root.getElementById("discover-draft-refresh"),copy=root.getElementById("discover-draft-copy");
+    for(const id of ["discover-draft-artist","discover-draft-title","discover-draft-export"]){const input=root.getElementById(id);if(input)for(const event of ["keydown","keyup","keypress"])input.addEventListener?.(event,e=>e.stopPropagation());}
+    if(form)form.onsubmit=async event=>{
+      event.preventDefault();
+      const artist=root.getElementById("discover-draft-artist"),title=root.getElementById("discover-draft-title");
+      if(await this.addDiscoverDraft(root,{artist:artist.value,title:title.value})){artist.value="";title.value="";}
+    };
+    if(refresh)refresh.onclick=()=>{if(!this._discoverDraft?.busy)this.loadDiscoverDraft(root,context);};
+    if(copy)copy.onclick=async()=>{
+      const tracks=this._discoverDraft?.data?.tracks;if(!tracks?.length)return;
+      try{await navigator.clipboard.writeText(tracks.map(t=>t.artist+" | "+t.title).join("\n"));this.draftNotice(root,this.layoutText("Stemlijst gekopieerd.","Draft copied."));}
+      catch{const text=root.getElementById("discover-draft-export");if(text){text.hidden=false;text.value=tracks.map(t=>t.artist+" | "+t.title).join("\n");text.focus();text.select();}}
+    };
+    this.loadDiscoverDraft(root,context);
+  }
+  discoverQuizQuestion(data,seed) {
+    const choices=[];
+    for(const track of data?.tracks||[]){
+      if(!Number.isInteger(track.position)||typeof track.artist!=="string"||!track.artist.trim()||typeof track.title!=="string"||!track.title.trim())continue;
+      if(!choices.some(t=>t.artist.trim().toLowerCase()===track.artist.trim().toLowerCase()))choices.push(track);
+    }
+    if(choices.length<4||!Number.isInteger(data.year))return null;
+    const selected=Array.from({length:4},(_,i)=>choices[(seed+i)%choices.length]);
+    const answer=selected[seed%4],shift=Math.floor(seed/4)%4;
+    return {year:data.year,position:answer.position,title:answer.title,answer:answer.artist,
+      options:[...selected.slice(shift),...selected.slice(0,shift)].map(t=>t.artist)};
+  }
+  renderDiscoverQuiz(root) {
+    const node=root.getElementById("discover-quiz-content");if(!node)return;
+    const quiz=this._discoverQuiz,esc=v=>this.discoverEscape(v);
+    if(!quiz||quiz.loading){node.innerHTML='<p class="muted">'+this.layoutText("Vraag ophalen…","Loading question…")+'</p>';return;}
+    if(quiz.error){node.innerHTML='<p class="muted">'+this.layoutText("Quiz niet beschikbaar. Importeer een ranglijst of probeer opnieuw.","Quiz unavailable. Import a ranking or try again.")+'</p><button id="discover-quiz-next">'+this.layoutText("Opnieuw proberen","Retry")+'</button>';}
+    else if(quiz.step>=5){node.innerHTML='<h2>'+esc(quiz.score)+'/5</h2><p class="muted">'+this.layoutText("Quiz afgerond!","Quiz complete!")+'</p><button id="discover-quiz-next">'+this.layoutText("Opnieuw spelen","Play again")+'</button>';}
+    else if(quiz.question){
+      const q=quiz.question;
+      node.innerHTML='<p class="muted">'+this.layoutText("Vraag ","Question ")+(quiz.step+1)+'/5 · '+this.layoutText("Score ","Score ")+quiz.score+'</p><h3>'+this.layoutText("Welke artiest stond met dit nummer op","Which artist charted with this track at")+' #'+esc(q.position)+' ('+esc(q.year)+')?</h3><p class="quiz-title">'+esc(q.title)+'</p><div class="quiz-options">'+q.options.map((artist,i)=>'<button data-quiz-answer="'+i+'"'+(quiz.answered?' disabled':'')+' class="'+(quiz.answered?(artist===q.answer?"correct":artist===quiz.selected?"incorrect":""):"")+'">'+esc(artist)+'</button>').join("")+'</div>'+(quiz.answered?'<p role="status">'+(quiz.selected===q.answer?this.layoutText("Goed!","Correct!"):this.layoutText("Het juiste antwoord is: ","The correct answer is: ")+esc(q.answer))+'</p><button id="discover-quiz-next">'+this.layoutText("Volgende","Next")+'</button>':"");
+      for(const button of node.querySelectorAll?.("[data-quiz-answer]")||[])button.onclick=()=>{
+        if(this._discoverQuiz!==quiz||quiz.answered||!this._discoverRendered||this.spoilerEnabled())return;
+        quiz.selected=q.options[Number(button.dataset.quizAnswer)];quiz.answered=true;
+        if(quiz.selected===q.answer)quiz.score++;
+        this.renderDiscoverQuiz(root);
+      };
+    }else node.innerHTML='<button id="discover-quiz-next">'+this.layoutText("Start muziekquiz","Start music quiz")+'</button>';
+    const next=node.querySelector?.("#discover-quiz-next");
+    if(next)next.onclick=()=>{
+      if(this._discoverQuiz!==quiz||!this._discoverRendered)return;
+      if(quiz.step>=5){quiz.step=0;quiz.score=0;quiz.round++;}
+      else if(quiz.answered)quiz.step++;
+      this.loadDiscoverQuiz(root,quiz);
+    };
+  }
+  async loadDiscoverQuiz(root,quiz) {
+    if(this._discoverQuiz!==quiz||quiz.loading)return;
+    if(quiz.step>=5){quiz.question=null;this.renderDiscoverQuiz(root);return;}
+    quiz.loading=true;quiz.answered=false;quiz.selected=null;quiz.error=false;
+    this.renderDiscoverQuiz(root);
+    try{
+      const seed=this.discoverRank(this.discoverDate())+quiz.step*317+quiz.round*71;
+      const data=await this._hass.callWS({type:"top2000/ranking",entity_id:quiz.entity,query:"",offset:seed%1951});
+      if(this._discoverQuiz!==quiz||!this._discoverRendered||this.spoilerEnabled())return;
+      quiz.question=this.discoverQuizQuestion(data,seed);
+      if(!quiz.question||(Number.isInteger(quiz.year)&&quiz.question.year!==quiz.year))quiz.error=true;
+    }catch{quiz.error=true;}
+    finally{if(this._discoverQuiz===quiz&&this._discoverRendered){quiz.loading=false;this.renderDiscoverQuiz(root);}}
+  }
   async loadDiscoverTrack(root,ids,live,date) {
     const entity=ids.nowplaying,position=this.discoverRank(date);
     const key=JSON.stringify([this._hass.user?.id,entity,live.list_year??null,date]);
@@ -1411,6 +1583,10 @@ class Top2000Panel extends HTMLElement {
         return;
       }
       card.innerHTML='<div class="daily-track"><img id="discover-cover" src="'+fallback+'" alt="" referrerpolicy="no-referrer"><div><div class="rank">#'+esc(t.position)+' <span class="muted">· '+esc(data.year)+'</span></div><h2>'+esc(t.artist)+'</h2><p>'+esc(t.title)+'</p>'+(Number.isInteger(t.best_position)?'<span class="muted">'+this.layoutText("Beste bekende notering","Best known ranking")+' #'+esc(t.best_position)+'</span>':"")+'</div></div><details><summary>'+this.layoutText("Nummerinformatie &amp; historie","Track information &amp; history")+'</summary>'+(window.top2000TrackHistoryDetail?.(t,data.year,esc)||'<p class="muted">'+this.layoutText("Geen nummerhistorie beschikbaar.","No track history available.")+'</p>')+'</details><details id="discover-artist-panel"><summary>'+this.layoutText("Artiestenstatistieken","Artist statistics")+'</summary><top2000-artist-insights id="discover-artist"></top2000-artist-insights></details>';
+      card.innerHTML+='<div class="daily-actions"><button id="discover-daily-play">'+this.layoutText("▶ Afspelen","▶ Play")+'</button><button id="discover-daily-add">'+this.layoutText("+ Mijn stemlijst","+ My voting list")+'</button></div><p class="muted" id="discover-daily-status" role="status"></p>';
+      const play=card.querySelector?.("#discover-daily-play"),add=card.querySelector?.("#discover-daily-add");
+      if(play)play.onclick=()=>{if(valid())this.discoverPlay(root,t);};
+      if(add)add.onclick=async()=>{if(!valid())return;const ok=await this.addDiscoverDraft(root,t);const status=card.querySelector?.("#discover-daily-status");if(valid()&&status)status.textContent=ok?this.layoutText("Toegevoegd aan je stemlijst.","Added to your draft."):this.layoutText("Niet toegevoegd; controleer je stemlijst.","Not added; check your draft.");};
       const artistPanel=card.querySelector?.("#discover-artist-panel"),artist=card.querySelector?.("#discover-artist");
       if(artistPanel&&artist)artistPanel.ontoggle=()=>{if(artistPanel.open&&valid()){artist.configure(this._hass,entity,t.artist);artist.ensureLoaded();}};
       try{
@@ -1428,40 +1604,59 @@ class Top2000Panel extends HTMLElement {
   }
   renderDiscover(ids,live,d) {
     const root=this.shadowRoot||this.attachShadow({mode:"open"});
-    const signature=JSON.stringify([this._hass.user?.id,this._hass.language,ids.nowplaying,ids.votes,this.dashboardView()]);
+    const signature=JSON.stringify([this._hass.user?.id,this._hass.language,ids.nowplaying,ids.votes,this.dashboardView(),d.year,live.list_year,this._panel.config.home_dashboard_path]);
     const esc=v=>String(v??"").replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]));
     const fresh=!this._discoverRendered||signature!==this._discoverSignature;
     if(fresh){
       this.closeFullscreenHistory();this.closeMonitor();this._html=null;
-      this._discoverRendered=true;this._discoverSignature=signature;this._discoverTrackKey=null;this._discoverRequest=null;
+      this._discoverRendered=true;this._discoverSignature=signature;this._discoverTrackKey=null;this._discoverRequest=null;this._discoverDraft=null;this._discoverQuiz=null;
       const homePath=this._panel.config.home_dashboard_path;
-      const homeLink=typeof homePath==="string"&&/^\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*\/?$/.test(homePath)?'<a class="discover-home" href="'+esc(homePath)+'">'+this.layoutText("Home","Home")+'</a>':"";
+      const homeLink=typeof homePath==="string"&&/^\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*\/?$/.test(homePath)?'<a class="home-link" href="'+esc(homePath)+'" aria-label="'+this.layoutText("Naar eigen dashboard","Go to home dashboard")+'" title="Home"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 10 12 3l9 7v11h-7v-7h-4v7H3z"/></svg></a>':"";
       root.innerHTML=`<style>
-:host{display:block;color:#f1f8f8;background:#071b24;min-height:100vh;font-family:inherit}
-*{box-sizing:border-box}main{max-width:1450px;margin:auto;padding:24px;display:grid;gap:18px}
-header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:22px;border-radius:20px;background:linear-gradient(112deg,#9f1724,#df071a 39%,#0d3741 40%,#0a1f2c 100%)}
-.brand{display:flex;align-items:center;gap:15px}.brand img{width:64px;height:64px;object-fit:contain;filter:drop-shadow(0 2px 6px #0005)}
+:host{display:block;color:#f1f8f8;background:#04131f;min-height:100vh;font:15px system-ui}
+*{box-sizing:border-box}main{max-width:1280px;margin:auto;padding:20px;display:grid;gap:16px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 22px;border-radius:20px;background:linear-gradient(125deg,#901c20,#e50914 43%,#06434b 44%,#04131f)}
+.brand{display:flex;align-items:center;gap:15px}.brand-mark{position:relative;display:block;width:240px;aspect-ratio:5/2;flex-shrink:0}.brand-logo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.brand-title{font-size:22px;font-weight:800}.brand-logo[hidden],.brand-mark[hidden],.brand-fallback[hidden]{display:none}
 h1,h2,h3,p{margin:0;overflow-wrap:anywhere}h1{font-size:clamp(23px,3vw,34px);line-height:1.15}h2{font-size:clamp(20px,3vw,32px)}h3{font-size:18px}
 section{padding:20px;background:linear-gradient(145deg,#132e39,#0c212a);border:1px solid #ffffff16;border-radius:17px;min-width:0}
 .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}.daily{grid-column:span 8}.side{grid-column:span 4;display:grid;gap:16px;align-content:start}.tools{grid-column:span 6}.full{grid-column:1/-1}
 .eyebrow{font-size:11px;font-weight:700;letter-spacing:1.6px;color:#b1c7ce;margin-bottom:12px}.muted{color:#b4cad1;font-size:13px;line-height:1.5}.daily-track{display:grid;grid-template-columns:minmax(90px,180px) minmax(0,1fr);align-items:center;gap:20px}.daily-track img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:#10252e}.daily-track p{font-size:18px;margin:6px 0}.rank{color:#ff6273;font-size:24px;font-weight:800;margin-bottom:7px}.rank .muted{font-size:14px}details{margin-top:16px;border-top:1px solid #ffffff15;padding-top:12px}summary{cursor:pointer;font-weight:650}summary:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid #9ed5ff;outline-offset:3px}
-.dashboard-view{display:flex;align-items:center;gap:8px;font-size:13px}.dashboard-view select,button{background:#16333f;color:#fff;border:1px solid #ffffff38;border-radius:9px;padding:9px 12px;font:inherit;cursor:pointer}button{margin-top:8px}.header-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.header-controls button{margin:0}.discover-home{color:#fff;text-decoration:none;padding:9px 12px;border:1px solid #ffffff38;border-radius:9px;background:#16333f;font-size:13px}
+.dashboard-view{display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:13px;color:#b4cad1}.mode{font-size:11px;font-weight:700;letter-spacing:1px;border:1px solid #ffffff26;border-radius:20px;padding:7px 10px;background:#08222a}.dashboard-view select,button{background:#16333f;color:#fff;border:1px solid #ffffff38;border-radius:9px;padding:9px 12px;font:inherit;cursor:pointer}button{margin-top:8px}.header-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.header-controls button{margin:0}.home-link{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;flex-shrink:0;padding:0!important;margin:0;color:#fff;text-decoration:none;border:1px solid #ffffff38;border-radius:9px;background:#132a35}
 #discover-countdown{font-size:clamp(22px,3vw,32px);font-weight:800;color:#ff6273;margin:10px 0}.radio-copy{margin:8px 0;line-height:1.4}.tools h3{margin-bottom:10px}footer{color:#9cb7bf;font-size:12px;text-align:right}
+.daily-actions,.draft-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.daily-actions button:first-child{background:#d30b24;border-color:#d30b24}.discover-playback{margin-top:16px;padding-top:12px;border-top:1px solid #ffffff16}.discover-playback label,.draft-form label{display:grid;gap:5px;font-size:13px;color:#b4cad1}.discover-playback select,.draft-form input,textarea{width:100%;background:#14343e;color:#fff;border:1px solid #ffffff38;border-radius:8px;padding:10px;font:inherit;min-width:0}.draft-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.draft-form button{grid-column:1/-1;margin:0}.draft-rows{max-height:300px;overflow:auto}.draft-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #ffffff16}.draft-row strong{overflow-wrap:anywhere}.draft-actions{flex-wrap:nowrap;flex-shrink:0}.draft-actions button{margin:0;padding:6px 10px}.quiz-title{font-weight:750;font-size:19px;margin:10px 0}.quiz-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.quiz-options button{margin:0;white-space:normal;overflow-wrap:anywhere}.quiz-options .correct{background:#13623b}.quiz-options .incorrect{background:#932636}.quiz-options button:disabled{cursor:default}#discover-quiz-content h3{margin:8px 0}
 @media(max-width:850px){main{padding:12px}.daily,.side,.tools{grid-column:1/-1}.side{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:480px){section{padding:14px}.side{grid-template-columns:1fr}.daily-track{grid-template-columns:100px minmax(0,1fr);gap:12px}.brand img{width:48px;height:48px}.header-controls{width:100%}}
-</style><main><header><div class="brand"><img src="/top2000-artwork-fallback.png" alt="Top 2000"><div><h1>Top 2000 Discover</h1><p class="muted">${this.layoutText("De lijst der lijsten, het hele jaar door.","The chart of charts, all year round.")}</p></div></div><div class="header-controls">${this.dashboardSelector()}${homeLink}<button id="discover-spoiler">${this.layoutText("Spoilervrij","Spoiler-free")}</button></div></header>
-<div class="grid"><section class="daily"><div class="eyebrow">${this.layoutText("NUMMER VAN DE DAG","TRACK OF THE DAY")}</div><div id="discover-track"></div></section>
+@media(max-width:650px){.brand-mark{width:130px}.brand-title{font-size:18px}header{padding:10px 12px}}
+@media(max-width:480px){section{padding:14px}.side{grid-template-columns:1fr}.daily-track{grid-template-columns:100px minmax(0,1fr);gap:12px}.brand-mark{width:clamp(90px,31vw,130px)}.brand-title{font-size:16px}.header-controls{width:100%}}
+</style><main><header><div class="brand"><span class="brand-mark"><img class="brand-logo" id="discover-logo" referrerpolicy="no-referrer" src="https://cms-assets.nporadio.nl/npoRadio2/NPO-Radio-2-Top-2000-Logo-RGB.png" alt="NPO Radio 2 Top 2000"></span><div><h1 class="brand-fallback" id="discover-logo-fallback" hidden>TOP 2000</h1><p class="brand-title">Discover</p><p class="muted">${this.layoutText("De lijst der lijsten, het hele jaar door.","The chart of charts, all year round.")}</p></div></div><div class="header-controls"><span class="mode">DISCOVER</span>${homeLink}<button class="home-link" id="discover-spoiler" aria-label="${this.layoutText("Spoilervrij","Spoiler-free")}" title="${this.layoutText("Spoilervrij","Spoiler-free")}"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></header>${this.dashboardSelector()}
+<div class="grid"><section class="daily"><div class="eyebrow">${this.layoutText("NUMMER VAN DE DAG","TRACK OF THE DAY")}</div><div id="discover-track"></div><div class="discover-playback"><label>${this.layoutText("Afspelen via Music Assistant","Play using Music Assistant")}<select id="discover-player"></select></label><p class="muted" id="discover-player-note"></p><p class="muted" id="discover-player-status" role="status"></p></div></section>
 <div class="side"><section><div class="eyebrow">${this.layoutText("VOLGENDE TOP 2000","NEXT TOP 2000")}</div><div id="discover-countdown">–</div><p id="discover-start" class="muted"></p><p id="discover-reveal" class="muted"></p></section><section><div class="eyebrow">${this.layoutText("NU OP NPO RADIO 2","NOW ON NPO RADIO 2")}</div><p class="radio-copy" id="discover-radio"></p><button id="discover-live">${this.layoutText("Kies Control Center","Choose Control Center")}</button></section></div>
+<section class="tools"><div class="eyebrow">${this.layoutText("MIJN STEMLIJST","MY VOTING LIST")}</div><h3 id="discover-draft-count">–</h3><p class="muted">${this.layoutText("Persoonlijke voorbereiding · nog geen officiële stem","Personal draft · not submitted to NPO")}</p><form id="discover-draft-form" class="draft-form"><label>${this.layoutText("Artiest","Artist")}<input id="discover-draft-artist" required maxlength="300"></label><label>${this.layoutText("Titel","Title")}<input id="discover-draft-title" required maxlength="300"></label><button type="submit">${this.layoutText("Toevoegen","Add")}</button></form><div id="discover-draft-list"></div><div class="daily-actions"><button id="discover-draft-copy">${this.layoutText("Kopieer lijst","Copy list")}</button><button id="discover-draft-refresh">${this.layoutText("Vernieuwen","Refresh")}</button></div><textarea id="discover-draft-export" readonly hidden aria-label="${this.layoutText("Stemlijst kopiëren","Copy draft")}"></textarea><p class="muted" id="discover-draft-status" role="status"></p></section>
+<section class="tools"><div class="eyebrow">${this.layoutText("MUZIEKQUIZ","MUSIC QUIZ")}</div><div id="discover-quiz-content"></div></section>
 <section class="tools"><h3>${this.layoutText("Ranglijst zoeken","Search ranking")}</h3><top2000-ranking-card id="discover-ranking"></top2000-ranking-card></section>
 <section class="tools"><h3>${this.layoutText("Favorieten","Favorites")}</h3><top2000-favorites-card id="discover-favorites"></top2000-favorites-card></section>
 <section class="full"><h3>Top 2000 Insights</h3><top2000-insights id="discover-insights"></top2000-insights></section>
 </div><footer>Top 2000 Discover · ${esc(this._panel.config.version||"")}</footer></main>`;
       this.bindDashboardSelector(root);
+      const logo=root.getElementById("discover-logo");
+      if(logo){const fallback=()=>{logo.hidden=true;const mark=logo.closest?.(".brand-mark");if(mark)mark.hidden=true;const label=root.getElementById("discover-logo-fallback");if(label)label.hidden=false;};logo.addEventListener("error",fallback,{once:true});if(logo.complete&&!logo.naturalWidth)fallback();}
+      this.bindDiscoverDraft(root,this.draftContext(ids,d));
+      this._discoverQuiz={entity:ids.nowplaying,year:live.list_year,step:0,round:0,score:0};
+      this.renderDiscoverQuiz(root);
       const spoilerButton=root.getElementById("discover-spoiler");if(spoilerButton)spoilerButton.onclick=()=>this.toggleSpoilers();
       const liveButton=root.getElementById("discover-live");if(liveButton)liveButton.onclick=()=>{this.dashboardView("control");this.render();};
-      for(const [tag,id,config] of [["top2000-ranking-card","discover-ranking",{nowplaying:ids.nowplaying,compact:true}],["top2000-favorites-card","discover-favorites",{nowplaying:ids.nowplaying,votes:ids.votes,compact:true}],["top2000-insights","discover-insights",null]]){
+      for(const [tag,id,config] of [["top2000-ranking-card","discover-ranking",{nowplaying:ids.nowplaying,compact:true,discover_actions:true}],["top2000-favorites-card","discover-favorites",{nowplaying:ids.nowplaying,votes:ids.votes,compact:true}],["top2000-insights","discover-insights",null]]){
         const card=root.getElementById(id);
         if(!card)continue;
+        if(id==="discover-ranking")card.addEventListener?.("top2000-discover-action",async event=>{
+          if(!this._discoverRendered||signature!==this._discoverSignature||this.spoilerEnabled())return;
+          const track=event.detail?.track;if(!track)return;
+          const action=event.detail.action;
+          if(!["play","draft"].includes(action))return;
+          const ok=await (action==="play"?this.discoverPlay(root,track):this.addDiscoverDraft(root,track));
+          if(!card.isConnected||signature!==this._discoverSignature||!this._discoverRendered)return;
+          card.discoverStatus=action==="play"?(ok?this.layoutText("Afspeelopdracht verzonden.","Playback requested."):this.layoutText("Kies een Music Assistant-speler of controleer de verbinding.","Select a Music Assistant player or check the connection.")):(ok?this.layoutText("Toegevoegd aan je stemlijst.","Added to your draft."):this.layoutText("Niet toegevoegd; controleer je stemlijst.","Not added; check your draft."));
+          card.render?.();
+        });
         customElements.whenDefined(tag).then(()=>{if(!card.isConnected||!this._discoverRendered||signature!==this._discoverSignature)return;if(config){card.setConfig(config);card.hass=this._hass;}else{card.configure(this._hass,ids.nowplaying);card.ensureLoaded();}});
       }
     }else{
@@ -1475,6 +1670,7 @@ section{padding:20px;background:linear-gradient(145deg,#132e39,#0c212a);border:1
     const radio=root.getElementById("discover-radio");
     if(radio)radio.textContent=live.connected===false?this.layoutText("Radiostream offline","Radio stream offline"):[live.artist,live.title].filter(Boolean).join(" – ")||this.layoutText("Radioprogramma","Radio programme");
     this.discoverCountdown(root,d);
+    this.discoverPlayerPicker(root);
     this.loadDiscoverTrack(root,ids,live,this.discoverDate());
   }
   render() {
@@ -1491,7 +1687,7 @@ section{padding:20px;background:linear-gradient(145deg,#132e39,#0c212a);border:1
     const locked = live.ranking_active || live.phase === "live" || d.phase === "live";
     const test = states[ids.testmodus]?.state === "on" && !locked;
     if(this.useDiscover(d.phase||live.phase,locked,test,spoiler)){this.renderDiscover(ids,live,d);return;}
-    if(this._discoverRendered){this._discoverRendered=false;this._discoverRequest=null;this._discoverTrackKey=null;this._html=null;}
+    if(this._discoverRendered){this._discoverRendered=false;this._discoverRequest=null;this._discoverTrackKey=null;this._discoverDraft=null;this._discoverQuiz=null;this._html=null;}
 
     const layout=this.readLayout();
     const upcomingLimit=layout.nextCount==="auto"?50:layout.nextCount;

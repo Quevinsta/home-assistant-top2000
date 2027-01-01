@@ -15,6 +15,7 @@ from homeassistant.helpers.storage import Store
 from .const import DOMAIN, CONF_SHOW_CONTROL_CENTER, CONF_ALLOW_NON_ADMIN, CONF_FESTIVE_THEME, CONF_FESTIVE_ANIMATIONS, CONF_FESTIVE_PREVIEW, CONF_CUSTOM_SIDEBAR_ICON
 from .api import lees_api
 from .favorites import clean_lists, events as favorite_events
+from .drafts import get_draft, update_draft
 from .recent import RecentHistory, listening_summary
 from .companion import companion_summary, personal_day, personal_status
 
@@ -37,6 +38,9 @@ async def async_setup_entry(hass, entry):
     if not hass.data.get("top2000_favorites_ws"):
         websocket_api.async_register_command(hass, websocket_favorites)
         hass.data["top2000_favorites_ws"] = True
+    if not hass.data.get("top2000_draft_ws"):
+        websocket_api.async_register_command(hass, websocket_draft)
+        hass.data["top2000_draft_ws"] = True
     if not hass.data.get("top2000_timeline_ws"):
         websocket_api.async_register_command(hass, websocket_timeline)
         hass.data["top2000_timeline_ws"] = True
@@ -53,6 +57,8 @@ async def async_setup_entry(hass, entry):
     favorite_data = await favorite_store.async_load() or {"lists": [], "sent": []}
     favorite_lock = asyncio.Lock()
     favorites = {"store": favorite_store, "data": favorite_data, "lock": favorite_lock}
+    draft_store = Store(hass, 1, "top2000_drafts_" + entry.entry_id, private=True)
+    drafts = {"store": draft_store, "data": await draft_store.async_load() or {}, "lock": asyncio.Lock()}
     ranking_store = Store(hass, 1, "top2000_ranking_events_" + entry.entry_id)
     ranking_sent = set(await ranking_store.async_load() or [])
 
@@ -123,6 +129,7 @@ async def async_setup_entry(hass, entry):
     await coordinator.async_config_entry_first_refresh()
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
     hass.data.setdefault("top2000_favorites", {})[entry.entry_id] = favorites
+    hass.data.setdefault("top2000_drafts", {})[entry.entry_id] = drafts
     hass.data.setdefault("top2000_timeline", {})[entry.entry_id] = recent
     await hass.config_entries.async_forward_entry_setups(entry, ["sensor", "switch", "binary_sensor", "image", "calendar"])
     try:
@@ -237,6 +244,7 @@ async def async_unload_entry(hass, entry):
     if gelukt:
         hass.data[DOMAIN].pop(entry.entry_id, None)
         hass.data.get("top2000_favorites", {}).pop(entry.entry_id, None)
+        hass.data.get("top2000_drafts", {}).pop(entry.entry_id, None)
         hass.data.get("top2000_timeline", {}).pop(entry.entry_id, None)
         await async_sync_panel(hass)
     return gelukt
@@ -420,6 +428,49 @@ async def websocket_favorites(hass, connection, msg):
                                      live.get("year"), favorites=True) if history else {}
         connection.send_result(msg["id"], {"lists": state["data"]["lists"],
             "revision": state["data"].get("revision", 0), "observed_completed": observed})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "top2000/draft",
+    vol.Required("entity_id"): str,
+    vol.Required("year"): vol.All(int, vol.Range(min=1999, max=2100)),
+    vol.Optional("tracks"): vol.All(list, vol.Length(max=35)),
+    vol.Optional("revision"): vol.All(int, vol.Range(min=0)),
+})
+@websocket_api.async_response
+async def websocket_draft(hass, connection, msg):
+    entity_id = msg["entity_id"]
+    entity = entity_registry.async_get(hass).async_get(entity_id)
+    if (entity is None or entity.platform != DOMAIN
+            or not entity.unique_id.endswith("_nowplaying")
+            or not connection.user.permissions.check_entity(entity_id, POLICY_READ)):
+        connection.send_error(msg["id"], "unauthorized", "Geen toegang")
+        return
+    state = hass.data.get("top2000_drafts", {}).get(entity.config_entry_id)
+    coordinator = hass.data.get(DOMAIN, {}).get(entity.config_entry_id)
+    if state is None or coordinator is None:
+        connection.send_error(msg["id"], "not_found", "Integratie niet geladen")
+        return
+    user_id, year = connection.user.id, msg["year"]
+    # Allow reading a previously prepared edition, but never edits to a different
+    # edition than the currently configured countdown.
+    active_year = (coordinator.data or {}).get("countdown", {}).get("year")
+    async with state["lock"]:
+        if "tracks" in msg:
+            if type(active_year) is not int or year != active_year:
+                connection.send_error(msg["id"], "edition_changed", "Editie gewijzigd; vernieuw eerst")
+                return
+            try:
+                updated = update_draft(state["data"], user_id, year, msg.get("revision"), msg["tracks"])
+                await state["store"].async_save(updated)
+                state["data"] = updated
+            except RuntimeError:
+                connection.send_error(msg["id"], "conflict", "Lijst gewijzigd; vernieuw eerst")
+                return
+            except (ValueError, TypeError, OSError):
+                connection.send_error(msg["id"], "invalid", "Stemlijst niet opgeslagen")
+                return
+        connection.send_result(msg["id"], get_draft(state["data"], user_id, year))
 
 
 @websocket_api.websocket_command({

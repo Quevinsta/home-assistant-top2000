@@ -2761,3 +2761,64 @@ test("Discover ignores an outstanding track response after switching to Control 
   resolve({year:2026,tracks:[{position:rank,artist:"Secret",title:"Song"}]});
   await pending;assert.doesNotMatch(card.innerHTML,/Secret/);
 });
+
+test("Discover music quiz has four unique artists and does not put every answer in the same slot",()=>{
+  const panel=fullscreenPanelForTest();
+  const data={year:2026,tracks:Array.from({length:50},(_,i)=>({position:i+1,artist:"Artist "+(i%8),title:"Track "+i}))};
+  const slots=new Set();
+  for(let seed=10;seed<30;seed++){
+    const q=panel.discoverQuizQuestion(data,seed);
+    assert.equal(q.year,2026);assert.equal(q.options.length,4);assert.equal(new Set(q.options).size,4);
+    assert(q.options.includes(q.answer));assert.equal(data.tracks[q.position-1].title,q.title);
+    slots.add(q.options.indexOf(q.answer));
+  }
+  assert(slots.size>1);
+  assert.equal(panel.discoverQuizQuestion({year:2026,tracks:data.tracks.slice(0,2)},7),null);
+});
+
+test("Discover sends explicit Music Assistant track playback only to a selected MA player",async()=>{
+  const panel=fullscreenPanelForTest(),calls=[];
+  panel._discoverRendered=true;
+  panel._hass.services={music_assistant:{play_media:{}}};
+  panel._hass.entities={"media_player.ma":{platform:"music_assistant"},"media_player.tv":{platform:"cast"}};
+  panel._hass.states={"media_player.ma":{state:"idle",attributes:{friendly_name:"Speaker"}},"media_player.tv":{state:"idle",attributes:{friendly_name:"TV"}}};
+  panel._hass.callService=async(...args)=>calls.push(args);
+  const player={value:"media_player.tv"},status={textContent:""},root={getElementById:id=>id==="discover-player"?player:status};
+  const track={artist:"Artist",title:"Song"};
+  assert.equal(await panel.discoverPlay(root,track),false);assert.equal(calls.length,0);
+  player.value="media_player.ma";
+  assert.equal(await panel.discoverPlay(root,track),true);
+  assert.equal(calls[0][0],"music_assistant");assert.equal(calls[0][1],"play_media");
+  assert.equal(calls[0][2].media_id,"Song");assert.equal(calls[0][2].artist,"Artist");assert.equal(calls[0][2].media_type,"track");
+  assert.equal(calls[0][3].entity_id,"media_player.ma");
+  panel._discoverRendered=false;assert.equal(await panel.discoverPlay(root,track),false);
+  assert.equal(calls.length,1);
+});
+
+test("Discover draft saves per-edition changes with revision and rejects duplicate tracks",async()=>{
+  const panel=fullscreenPanelForTest(),requests=[];
+  panel._discoverRendered=true;
+  panel._discoverDraft={context:{entity_id:"sensor.now",year:2027},data:{year:2027,revision:0,tracks:[]}};
+  const root={getElementById:()=>null};
+  panel._hass.callWS=async request=>{requests.push(request);return {year:2027,revision:request.revision+1,tracks:request.tracks};};
+  assert.equal(await panel.addDiscoverDraft(root,{artist:"Artist",title:"Track"}),true);
+  assert.equal(requests[0].year,2027);assert.equal(requests[0].revision,0);assert.equal(requests[0].type,"top2000/draft");
+  assert.equal(panel._discoverDraft.data.revision,1);
+  assert.equal(await panel.addDiscoverDraft(root,{artist:" artist ",title:"TRACK"}),false);
+  assert.equal(requests.length,1);
+});
+
+test("Discover uses the same official logo and configured Home icon as Control Center",()=>{
+  class DiscoverElement {
+    attachShadow(){return this.shadowRoot={innerHTML:"",getElementById:()=>null};}
+  }
+  const panel=fullscreenPanelForTest(new Map(),{HTMLElement:DiscoverElement});
+  panel._panel={config:{home_dashboard_path:"/lovelace/home",version:"2.3.0-beta.2"}};
+  panel._hass.language="nl";
+  panel.renderDiscover({nowplaying:"sensor.now"}, {list_year:2026},{phase:"countdown",year:2027});
+  const html=panel.shadowRoot.innerHTML;
+  assert.match(html,/id="discover-logo"[^>]+NPO-Radio-2-Top-2000-Logo-RGB\.png/);
+  assert.match(html,/<a class="home-link" href="\/lovelace\/home"[^>]*><svg/);
+  assert.match(html,/id="discover-draft-form"/);assert.match(html,/id="discover-quiz-content"/);assert.match(html,/id="discover-player"/);
+  assert.doesNotMatch(html,/<a[^>]*href="https?:/);
+});

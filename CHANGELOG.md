@@ -1,3 +1,11 @@
+## 2.3.0-beta.2 – Discover: persoonlijke stemlijst, quiz en Music Assistant
+
+- Discover gebruikt hetzelfde officiële NPO Radio 2 Top 2000-logo, rood-petrolheader, Home- en Spoilervrij-knoppen als het Control Center. De Home-knop volgt dezelfde ingestelde lokale dashboardlink.
+- Persoonlijke conceptstemlijst met maximaal 35 nummers per editie, lokaal opgeslagen per Home Assistant-gebruiker. Voeg handmatig, via het nummer van de dag of vanuit de ranglijst nummers toe. Verwijderen en kopiëren zijn mogelijk; er wordt niet automatisch bij NPO gestemd. Bestaande stemlijsten en favorieten blijven ongewijzigd.
+- Muziekquiz: vijf vragen over artiesten en noteringen uit de geïmporteerde ranglijst, met score en antwoordfeedback. Geen audio of Music Assistant nodig.
+- Optioneel afspelen via een geselecteerde Music Assistant-speler, vanuit het nummer van de dag, ranglijst of conceptstemlijst. Het nummer wordt gezocht op artiest en titel; beschikbaarheid hangt af van de eigen muziekdiensten.
+- Automatisch wisselen en handmatige weergave blijven behouden. De NL Radio-koppeling en extra AWTRIX-functies volgen in een latere bèta.
+
 ## 2.3.0-beta.1 – Top 2000 Discover
 
 - Nieuw Discover-dashboard voor het hele jaar, met een dagelijkse nummerselectie uit de meest recente geïmporteerde ranglijst, albumhoes, nummerhistorie en artiestenstatistieken.

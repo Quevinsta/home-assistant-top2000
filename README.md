@@ -8,7 +8,7 @@
 
 **De lijst der lijsten, rechtstreeks in jouw Home Assistant.**
 
-**Bèta: Top 2000 Discover.** Buiten de uitzending verschijnt automatisch Discover met het nummer van de dag, historie, favorieten en Insights. Via Weergave kun je Automatisch, Control Center of Discover kiezen. Tijdens de uitzending verschijnt in de automatische modus het vertrouwde Control Center.
+**Bèta: Top 2000 Discover.** Buiten de uitzending verschijnt automatisch Discover met het nummer van de dag, historie, favorieten en Insights. Via Weergave kun je Automatisch, Control Center of Discover kiezen. Tijdens de uitzending verschijnt in de automatische modus het vertrouwde Control Center. Maak ook een persoonlijke conceptstemlijst (maximaal 35 nummers per editie), speel de muziekquiz en luister optioneel via Music Assistant. De gebruikersspecifieke lijst blijft lokaal; er wordt niet automatisch bij NPO gestemd.
 
 [![Stabiele release – app en integratie](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=app%20%2B%20integratie&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automatische controles](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)

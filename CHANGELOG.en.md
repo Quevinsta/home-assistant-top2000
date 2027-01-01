@@ -1,3 +1,11 @@
+## 2.3.0-beta.2 – Discover: personal voting draft, quiz and Music Assistant
+
+- Discover uses the same official NPO Radio 2 Top 2000 logo, red/petrol header, Home and spoiler-free controls as Control Center. Home follows the configured local dashboard link.
+- Personal voting draft of up to 35 tracks per edition, stored locally per Home Assistant user. Add manually, from the track of the day or ranking search. Remove and copy tracks; no automatic NPO submission. Existing imported voting lists and favorites are unchanged.
+- Music quiz: five chart and artist questions from the imported ranking, with score and answer feedback. Audio and Music Assistant are not required.
+- Optional playback through a selected Music Assistant player from the track of the day, ranking search or draft. Tracks are searched by artist and title; availability depends on the user's own music providers.
+- Automatic switching and manual view selection remain available. NL Radio integration and additional AWTRIX functions are planned for a later beta.
+
 ## 2.3.0-beta.1 – Top 2000 Discover
 
 - New year-round Discover dashboard, with a daily track from the latest imported ranking, artwork, chart history and artist statistics.

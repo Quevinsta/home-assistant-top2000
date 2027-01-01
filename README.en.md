@@ -8,7 +8,7 @@
 
 **The greatest chart, right inside your Home Assistant.**
 
-**Beta: Top 2000 Discover.** Outside the broadcast, Discover automatically displays the track of the day, history, favorites and Insights. Select Automatic, Control Center or Discover in the view selector. Automatic mode returns to the familiar Control Center during the broadcast.
+**Beta: Top 2000 Discover.** Outside the broadcast, Discover automatically displays the track of the day, history, favorites and Insights. Select Automatic, Control Center or Discover in the view selector. Automatic mode returns to the familiar Control Center during the broadcast. Build a personal voting draft (up to 35 tracks per edition), play the music quiz and optionally listen via Music Assistant. The user-specific draft is local; no automatic NPO submission.
 
 [![Stable release – app and integration](https://img.shields.io/github/v/release/Quevinsta/home-assistant-top2000?label=app%20%2B%20integration&cacheSeconds=300)](https://github.com/Quevinsta/home-assistant-top2000/releases/latest)
 [![Automated checks](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml/badge.svg)](https://github.com/Quevinsta/home-assistant-top2000/actions/workflows/tests.yml)

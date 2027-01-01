@@ -378,9 +378,10 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
           if(this.rankingError)body+='<p role="status">'+esc(this.rankingError)+'</p>';
           if(result) {
             body+='<small>'+esc(result.year??"Geen lijst")+' · '+(result.official?"Huidige editie":"Historische lijst")+' · '+esc(result.total)+' resultaten</small>';
-            body+=(result.tracks||[]).map((t,index)=>'<details class="track-history"><summary><b>#'+esc(t.position)+'</b><span>'+esc(t.artist)+'<small>'+esc(t.title)+airtimeSuffix(t)+'</small></span>'+(hass.user?.is_admin===true?'<button type="button" class="ranking-star" id="ranking-fav-'+index+'" aria-label="Toevoegen aan favorieten" title="Toevoegen aan favorieten" '+(this.favoriteBusy?'disabled':'')+'>☆</button>':'')+'</summary>'+trackHistoryDetail(t,result.year,esc)+'</details>').join("");
+            body+=(result.tracks||[]).map((t,index)=>'<details class="track-history"><summary><b>#'+esc(t.position)+'</b><span>'+esc(t.artist)+'<small>'+esc(t.title)+airtimeSuffix(t)+'</small></span>'+(hass.user?.is_admin===true?'<button type="button" class="ranking-star" id="ranking-fav-'+index+'" aria-label="Toevoegen aan favorieten" title="Toevoegen aan favorieten" '+(this.favoriteBusy?'disabled':'')+'>☆</button>':'')+'</summary>'+trackHistoryDetail(t,result.year,esc)+(c.discover_actions?'<div class="buttons"><button type="button" id="ranking-discover-play-'+index+'">▶ '+(String(hass.language||"nl").startsWith("en")?"Play":"Afspelen")+'</button><button type="button" id="ranking-discover-draft-'+index+'">+ '+(String(hass.language||"nl").startsWith("en")?"My voting list":"Mijn stemlijst")+'</button></div>':"")+'</details>').join("");
             if(hass.user?.is_admin===true&&this.favoriteChoice?.lists.length){body+='<div><small>'+esc(this.favoriteChoice.track.artist)+' – '+esc(this.favoriteChoice.track.title)+'</small><select id="ranking-fav-list" aria-label="Favorietenlijst">'+this.favoriteChoice.lists.map(l=>'<option value="'+esc(l.id)+'">'+esc(l.label)+'</option>').join("")+'</select><button id="ranking-fav-save" '+(this.favoriteBusy?'disabled':'')+'>Toevoegen</button><button id="ranking-fav-cancel">Annuleren</button></div>';}
             if(this.favoriteStatus)body+='<small role="status">'+esc(this.favoriteStatus)+'</small>';
+            if(c.discover_actions&&this.discoverStatus)body+='<small role="status">'+esc(this.discoverStatus)+'</small>';
             if(result.official)body+='<small>Officiële NPO-uurblokken indien beschikbaar; ca. = schatting. Exacte uitzendminuut niet bekend.</small>';
             const total=Number(result.total)||0, offset=Number(result.offset)||0;
             const count=(result.tracks||[]).length;
@@ -466,6 +467,13 @@ if (typeof window !== "undefined") window.top2000TrackHistoryDetail = trackHisto
         }
         on("ranking-form","onsubmit",e=>{e.preventDefault();this.rankingQuery=(this.rankingDraft||"").trim();this.searchRanking(0);});
         (this.rankingResult?.tracks||[]).forEach((_,index)=>on("ranking-fav-"+index,"onclick",e=>{e.preventDefault();e.stopPropagation();return this.rankingFavorite(index);}));
+        if(c.discover_actions)(this.rankingResult?.tracks||[]).forEach((track,index)=>{
+          for(const action of ["play","draft"])on("ranking-discover-"+action+"-"+index,"onclick",e=>{
+            e.preventDefault();e.stopPropagation();
+            this.dispatchEvent(new CustomEvent("top2000-discover-action",{detail:{action,track:{artist:track.artist,title:track.title}}}));
+          });
+        });
+
         on("ranking-fav-save","onclick",()=>{const choice=this.favoriteChoice,list=root.getElementById("ranking-fav-list");if(choice&&list&&choice.entity===idFor(this._hass,this.config,"nowplaying"))return this.rankingFavorite(choice.index,list.value);});
         on("ranking-fav-cancel","onclick",()=>{this.favoriteChoice=null;this.favoriteStatus="";this.render();});
         on("ranking-prev","onclick",()=>this.searchRanking(Math.max(0,this.rankingResult.offset-5)));

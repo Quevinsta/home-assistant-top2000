@@ -1,20 +1,20 @@
-# v2.3.0-beta.1
+# v2.3.0-beta.2
 
-**Top 2000 Discover – het hele jaar door / all year round**
+**Top 2000 Discover – stemlijst, quiz en muziek / voting draft, quiz and music**
 
 ## Nederlands
 
-- Nieuw Discover-dashboard voor het hele jaar, met een dagelijkse nummerselectie uit de meest recente geïmporteerde ranglijst, albumhoes, nummerhistorie en artiestenstatistieken.
-- Automatische weergave: buiten de uitzending Discover; tijdens de uitzending het vertrouwde Control Center. De keuze Automatisch, Control Center of Discover is per gebruiker en browser instelbaar.
-- Het bestaande Control Center, fullscreenindelingen, testmodus en spoilervrije weergave blijven behouden.
-- Compacte countdown, huidige NPO Radio 2-metadata, toegang tot ranglijst zoeken, favorieten en Insights. Geen NL Radio of Music Assistant vereist voor Discover.
-- Fase 1: persoonlijke stemlijstfuncties, muziekquiz, Music Assistant en NL Radio-koppeling worden in volgende bèta's verder ontwikkeld.
+- Discover gebruikt hetzelfde officiële NPO Radio 2 Top 2000-logo, rood-petrolheader, Home- en Spoilervrij-knoppen als het Control Center. De Home-knop volgt dezelfde ingestelde lokale dashboardlink.
+- Persoonlijke conceptstemlijst met maximaal 35 nummers per editie, lokaal opgeslagen per Home Assistant-gebruiker. Voeg handmatig, via het nummer van de dag of vanuit de ranglijst nummers toe. Verwijderen en kopiëren zijn mogelijk; er wordt niet automatisch bij NPO gestemd. Bestaande stemlijsten en favorieten blijven ongewijzigd.
+- Muziekquiz: vijf vragen over artiesten en noteringen uit de geïmporteerde ranglijst, met score en antwoordfeedback. Geen audio of Music Assistant nodig.
+- Optioneel afspelen via een geselecteerde Music Assistant-speler, vanuit het nummer van de dag, ranglijst of conceptstemlijst. Het nummer wordt gezocht op artiest en titel; beschikbaarheid hangt af van de eigen muziekdiensten.
+- Automatisch wisselen en handmatige weergave blijven behouden. De NL Radio-koppeling en extra AWTRIX-functies volgen in een latere bèta.
 
 ## English
 
-- New year-round Discover dashboard, with a daily track from the latest imported ranking, artwork, chart history and artist statistics.
-- Automatic view: Discover outside the broadcast; the familiar Control Center during the broadcast. Users can select Automatic, Control Center or Discover per browser and user.
-- Existing Control Center, fullscreen layouts, test mode and spoiler-free mode are preserved.
-- Compact countdown, current NPO Radio 2 metadata, ranking search, favorites and Insights. NL Radio and Music Assistant are not required for Discover.
-- Phase 1: personal voting list features, music quiz, Music Assistant and NL Radio integration are planned for later betas.
+- Discover uses the same official NPO Radio 2 Top 2000 logo, red/petrol header, Home and spoiler-free controls as Control Center. Home follows the configured local dashboard link.
+- Personal voting draft of up to 35 tracks per edition, stored locally per Home Assistant user. Add manually, from the track of the day or ranking search. Remove and copy tracks; no automatic NPO submission. Existing imported voting lists and favorites are unchanged.
+- Music quiz: five chart and artist questions from the imported ranking, with score and answer feedback. Audio and Music Assistant are not required.
+- Optional playback through a selected Music Assistant player from the track of the day, ranking search or draft. Tracks are searched by artist and title; availability depends on the user's own music providers.
+- Automatic switching and manual view selection remain available. NL Radio integration and additional AWTRIX functions are planned for a later beta.
 
