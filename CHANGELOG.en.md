@@ -1,3 +1,7 @@
+## 2.3.0-beta.5 – Clean app shutdown
+
+- The Top 2000 app handles Home Assistant stop requests (SIGTERM) and exits successfully rather than waiting for forced termination. (#27)
+
 ## 2.3.0-beta.4 – Ko-fi support
 
 - A subtle Ko-fi coffee icon next to Home and a more prominent support link in the footer of Control Center and Discover.

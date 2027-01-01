@@ -1,3 +1,7 @@
+## 2.3.0-beta.5 – App netjes afsluiten
+
+- De Top 2000-app verwerkt stopverzoeken van Home Assistant (SIGTERM) en sluit af met een succesvolle exitstatus, in plaats van te wachten op geforceerde beëindiging. (#27)
+
 ## 2.3.0-beta.4 – Ko-fi ondersteuning
 
 - Een subtiel Ko-fi-koffie-icoon naast de Home-knop en een opvallendere steunlink in de footer van het Control Center en Discover.

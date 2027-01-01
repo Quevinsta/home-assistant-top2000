@@ -1,15 +1,11 @@
-# v2.3.0-beta.4
+# v2.3.0-beta.5
 
-**Top 2000 – Ko-fi ondersteuning / Ko-fi support**
+**App netjes afsluiten / Clean app shutdown**
 
 ## Nederlands
 
-- Een subtiel Ko-fi-koffie-icoon naast de Home-knop en een opvallendere steunlink in de footer van het Control Center en Discover.
-- De links openen de Ko-fi-pagina van Quevinsta in een nieuw tabblad. Geen externe widgets, pop-ups of automatische verzoeken.
-- De steunlinks zijn niet zichtbaar in fullscreen. Bestaande instellingen en werking blijven ongewijzigd.
+- De Top 2000-app verwerkt stopverzoeken van Home Assistant (SIGTERM) en sluit af met een succesvolle exitstatus, in plaats van te wachten op geforceerde beëindiging. (#27)
 
 ## English
 
-- A subtle Ko-fi coffee icon next to Home and a more prominent support link in the footer of Control Center and Discover.
-- Links open Quevinsta's Ko-fi page in a new tab. No external widgets, pop-ups or automatic requests.
-- Support links are hidden in fullscreen. Existing settings and behavior remain unchanged.
+- The Top 2000 app handles Home Assistant stop requests (SIGTERM) and exits successfully rather than waiting for forced termination. (#27)
