@@ -24,6 +24,17 @@ class VoteTests(unittest.TestCase):
             server.parse_vote_page(html,"other")
         with self.assertRaises(ValueError):
             server.fetch_vote_list("https://example.org/")
+    def test_vote_limit_resets_for_new_edition(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(server, "DATA_DIR", Path(tmp)), patch.object(server, "YEAR", 2027):
+            old = [dict(id=str(i), label=f"Old {i}", year=2026, tracks=[]) for i in range(10)]
+            server.save_votes(old)
+            for i in range(10):
+                server.manage_votes(dict(vote_action="manual", vote_label=f"New {i}", vote_manual="Artist | Song"))
+            self.assertEqual(server.read_votes()[:10], old)
+            self.assertEqual(len(server.read_votes()), 20)
+            with self.assertRaises(ValueError):
+                server.manage_votes(dict(vote_action="manual", vote_label="Too many", vote_manual="Artist | Song"))
+
     def test_storage_and_match(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(server,"DATA_DIR",Path(tmp)):
             server.manage_votes({"vote_action":"manual","vote_label":"Test","vote_manual":"Artist | Song"})

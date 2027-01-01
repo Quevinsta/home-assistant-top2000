@@ -98,6 +98,21 @@ class ScheduleTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 parse_schedule_text(2026, "\n".join(changed))
 
+    def test_future_schedule_discovery(self):
+        good = "https://cms-assets.nporadio.nl/npoRadio2/NPORADIO2TOP2000-2027.pdf"
+        with patch.object(server, "YEAR", 2027), patch.object(server, "official_links", return_value=[
+            good.replace("2027", "2026"), good.replace("cms-assets.nporadio.nl", "example.org"), good
+        ]):
+            self.assertEqual(server.discover_current_schedule(), good)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(server, "YEAR", 2027), \
+                patch.object(server, "DATA_DIR", Path(tmp)), patch.object(server, "broadcast_schedule", {}), \
+                patch.object(server, "discover_current_schedule", return_value=good), \
+                patch.object(server, "download_schedule", return_value=OFFICIAL_HOURS[2026]) as download:
+            self.assertTrue(server.refresh_broadcast_schedule())
+            download.assert_called_once_with(2027, good)
+            self.assertEqual(len(server.broadcast_schedule), 2000)
+            self.assertEqual(server.broadcast_schedule[2000][0].year, 2027)
+
     def test_refresh_and_offline_cache(self):
         revised = OFFICIAL_HOURS[2026].copy()
         revised[1] -= 1

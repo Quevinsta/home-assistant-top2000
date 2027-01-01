@@ -1,5 +1,5 @@
 name: Top 2000 (Beta)
-version: '2.2.2-beta.1'
+version: '2.2.3-beta.1'
 slug: top2000_beta
 description: Volg de NPO Radio 2 Top 2000 in Home Assistant
 arch:
@@ -15,8 +15,10 @@ ports_description:
 map:
   - share:rw
 options:
-  jaar: 2026
+  automatisch_jaar: true
+  jaar: 2027
 schema:
+  automatisch_jaar: bool
   jaar: int(2000,2100)
 
 ingress: true

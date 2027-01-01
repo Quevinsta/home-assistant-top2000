@@ -2,7 +2,7 @@
 
 # Top 2000 app
 
-App version 1.8.0. The management page shows the Top 2000 logo, server status and ranking status in a red and petrol colour scheme. Start the app, open its web interface and select the edition year of the official Excel file. Select the XLS or XLSX file and click **Ranglijst importeren** (Import ranking). Check that 2,000 / 2,000 tracks have loaded.
+The management page shows the Top 2000 logo, server status and ranking status in a red and petrol colour scheme. Start the app, open its web interface and select the edition year of the official Excel file. Select the XLS or XLSX file and click **Ranglijst importeren** (Import ranking). Check that 2,000 / 2,000 tracks have loaded.
 
 Next install the Top 2000 integration through Marketplace. The app from this repository is normally detected automatically. The Control Center appears in the sidebar for administrators by default; this is configurable in the integration.
 
@@ -16,3 +16,6 @@ The local `/ranking` route supports `q` (artist, title or position) and `offset`
 
 ## Historical rankings
 Import official Excel rankings from 2020 onward. Only the current or previous edition becomes active. Older editions are used for history. Management preserves expanded sections and scroll position after actions.
+
+
+**Edition year:** automatic by default (`automatisch_jaar: true`), using Europe/Amsterdam at app startup. To use a historical edition instead, disable the automatic setting and select `jaar`. Existing lists and votes are retained. The official ranking is checked from 1 December when no announcement date is confirmed. Restart the app after the next calendar-year rollover.

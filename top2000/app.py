@@ -72,7 +72,7 @@ def database_lezer(functie):
 import_token = secrets.token_urlsafe(32)
 
 TZ = ZoneInfo("Europe/Amsterdam")
-YEAR = int(os.environ.get("TOP2000_YEAR", "2026"))
+YEAR = int(os.environ.get("TOP2000_YEAR", str(datetime.now(TZ).year)))
 MIN_EDITION_YEAR = 2020
 ARCHIVE_MIN_YEAR = 1999
 ARCHIVE_URL = "https://top2000database.wordpress.com/wp-content/uploads/2025/12/251225-top-2000-database-2025.xlsx"
@@ -133,12 +133,16 @@ def load_schedule_cache():
 def refresh_broadcast_schedule():
     """Never replace a valid schedule with an incomplete or failed download."""
     global broadcast_schedule
-    if YEAR not in OFFICIAL_PDF_URLS:
-        return False
     import tempfile
     temp = None
     try:
-        ranks = download_schedule(YEAR)
+        if YEAR in OFFICIAL_PDF_URLS:
+            ranks = download_schedule(YEAR)
+        else:
+            url = discover_current_schedule()
+            if not url:
+                return False
+            ranks = download_schedule(YEAR, url)
         schedule = build_schedule(YEAR, ranks)
         DATA_DIR.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=DATA_DIR, delete=False) as f:
@@ -158,11 +162,15 @@ def refresh_broadcast_schedule():
 
 
 def broadcast_schedule_worker():
-    if YEAR not in OFFICIAL_PDF_URLS:
+    if YEAR < 2026:
         return
     while datetime.now(TZ) < END:
+        # The next edition's PDF is not expected before December.
+        if YEAR not in OFFICIAL_PDF_URLS and datetime.now(TZ) < datetime(YEAR, 12, 1, tzinfo=TZ):
+            time.sleep(6 * 3600)
+            continue
         success = refresh_broadcast_schedule()
-        time.sleep(6 * 3600 if success else 30 * 60)
+        time.sleep(6 * 3600 if success or YEAR not in OFFICIAL_PDF_URLS else 30 * 60)
 
 
 def timestamp():
@@ -2054,8 +2062,8 @@ def manage_votes(form):
         if existing:
             existing["tracks"] = items
         else:
-            if len(lists) >= VOTE_LIMIT:
-                raise ValueError("Maximaal tien stemlijsten; verwijder eerst een lijst.")
+            if sum(v["year"] == YEAR for v in lists) >= VOTE_LIMIT:
+                raise ValueError("Maximaal tien stemlijsten per editie; verwijder eerst een lijst.")
             lists.append(dict(id=secrets.token_hex(12), label=label, year=YEAR, tracks=items))
         save_votes(lists)
     return "Stemlijst opgeslagen."
@@ -2223,16 +2231,29 @@ def official_links(url, host):
             and urlsplit(link).netloc == host]
 
 def discover_current_ranking():
-    # The official download menu is rendered dynamically. Prefer a verified
-    # published URL for the configured edition, without scraping that menu.
+    # Prefer the exact verified URL when the edition is known.
     if YEAR in OFFICIAL_RANKINGS:
         return OFFICIAL_RANKINGS[YEAR]
+    return discover_current_document(lambda links: excel_links(links, YEAR, edition_years))
+
+
+def discover_current_schedule():
+    def pdf_links(links):
+        return [link for link in links if urlsplit(link).scheme == "https"
+                and urlsplit(link).netloc == "cms-assets.nporadio.nl"
+                and Path(urlsplit(link).path).suffix.lower() == ".pdf"
+                and edition_years(Path(urlsplit(link).path).stem) == [YEAR]
+                and "top2000" in normalize(Path(urlsplit(link).path).stem)]
+    return discover_current_document(pdf_links)
+
+
+def discover_current_document(filter_links):
     from urllib.parse import urlsplit
     roots = ["https://www.nporadio2.nl/top2000", "https://www.nporadio2.nl/"]
     articles = set()
     for root in roots:
         try:
-            direct = excel_links(official_links(root, "cms-assets.nporadio.nl"), YEAR, edition_years)
+            direct = filter_links(official_links(root, "cms-assets.nporadio.nl"))
             if direct:
                 return direct[0]
             pages = official_links(root, "www.nporadio2.nl")
@@ -2243,7 +2264,7 @@ def discover_current_ranking():
                         and "lijst" in urlsplit(p).path)
     for article in sorted(articles)[:8]:
         try:
-            links = excel_links(official_links(article, "cms-assets.nporadio.nl"), YEAR, edition_years)
+            links = filter_links(official_links(article, "cms-assets.nporadio.nl"))
         except requests.RequestException:
             continue
         if links:
@@ -2253,9 +2274,14 @@ def discover_current_ranking():
 def auto_settings():
     try:
         data = json.loads((DATA_DIR / "auto_ranking.json").read_text(encoding="utf-8"))
-        return {"enabled": YEAR == 2026, **data} if isinstance(data, dict) else {"enabled": YEAR == 2026}
+        if isinstance(data, dict):
+            if data.get("checked_year") != YEAR:
+                data = {k: v for k, v in data.items() if k not in
+                        {"checked_year", "checked_at", "imported_year", "status", "last_error"}}
+            return {"enabled": YEAR >= 2026, **data}
+        return {"enabled": YEAR >= 2026}
     except (OSError, ValueError):
-        return {"enabled": YEAR == 2026}
+        return {"enabled": YEAR >= 2026}
 
 def save_auto_settings(data):
     import tempfile
@@ -2435,7 +2461,7 @@ def beheer():
         response.headers["Cache-Control"] = "no-store"
         return response
     melding = ""
-    gekozen_jaar = YEAR - 1 if datetime.now(TZ) < START else YEAR
+    gekozen_jaar = YEAR
     if request.method == "POST":
         if not hmac.compare_digest(request.form.get("csrf_token", "").encode("utf-8"), import_token.encode("ascii")):
             return "Ongeldig verzoek. Open de beheerpagina opnieuw.", 403
@@ -2613,7 +2639,7 @@ footer{text-align:right;color:#b4cbd0;font-size:12px;padding:16px 2px}
 {% for j in official_years %}<div class="status"><label style="margin:0"><input type="checkbox" name="download_year" value="{{ j }}" {% if (j in history_years and j not in archive_years) or download_info.running %}disabled{% endif %}> {{ j }}</label><strong class="{{ 'ok' if j in history_years else 'muted' }}">{{ "Geïmporteerd" if j in history_years else "Nog niet geïmporteerd" }}</strong></div>{% endfor %}
 {% if download_info.message %}<p class="notice" role="status">{{ download_info.message }}</p>{% endif %}
 {% if download_info.running %}<p class="muted">Download loopt. <a href="" data-refresh>Bekijk de voortgang</a>.</p>{% else %}<button name="ranking_action" value="download_selected">Importeer geselecteerde edities</button><button name="ranking_action" value="download_missing">Importeer alle ontbrekende officiële edities</button><button name="ranking_action" value="download_archive">Importeer historische database 1999–2025</button><p class="muted">Vrijwillige download van <a href="https://top2000database.wordpress.com/" target="_blank" rel="noopener noreferrer">Top 2000 Database – Erwin Groenhof</a> (onofficieel; alleen ontbrekende edities).</p>{% endif %}</form>
-<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><h2 style="margin-top:20px">Automatische import {{ jaar }}</h2><label><input type="checkbox" name="auto_enabled" value="yes" {% if auto.enabled %}checked{% endif %}> Nieuwe officiële editie automatisch ophalen</label><p class="muted">Voor 2026: vanaf 14 december 12.30 uur iedere vijf minuten, tot de lijst is geïmporteerd. Andere edities: maximaal elke zes uur. {{ "Editie geladen; controle gestopt." if jaar in history_years else auto.status|default("Nog niet gecontroleerd") }}</p><button name="ranking_action" value="auto_settings">Instelling opslaan</button></form><details id="ranking-management"><summary>Geïmporteerde ranglijsten beheren</summary>{% for j in history_years %}<div class="status"><span>{{ j }}{% if j in archive_years %} · Top 2000 Database{% endif %}</span>{% if j == editie %}<strong class="ok">Actieve editie · beschermd</strong>{% elif download_info.running %}<span class="muted">Download loopt</span>{% else %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="delete_year" value="{{ j }}"><label><input type="checkbox" name="confirm_delete" value="yes" required> Verwijderen bevestigen</label><button name="ranking_action" value="delete">Verwijder {{ j }}</button></form>{% endif %}</div>{% else %}<p class="muted">Geen edities geïmporteerd.</p>{% endfor %}</details><details id="ranking-manual"><summary>Handmatig importeren</summary><form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><h2 style="margin-top:20px">Automatische import {{ jaar }}</h2><label><input type="checkbox" name="auto_enabled" value="yes" {% if auto.enabled %}checked{% endif %}> Nieuwe officiële editie automatisch ophalen</label><p class="muted">Bij een bevestigde bekendmaking: vanaf het aangekondigde tijdstip elke vijf minuten. Zonder bevestigde datum: vanaf 1 december maximaal elke zes uur. De controle stopt zodra de lijst is geïmporteerd. {{ "Editie geladen; controle gestopt." if jaar in history_years else auto.status|default("Nog niet gecontroleerd") }}</p><button name="ranking_action" value="auto_settings">Instelling opslaan</button></form><details id="ranking-management"><summary>Geïmporteerde ranglijsten beheren</summary>{% for j in history_years %}<div class="status"><span>{{ j }}{% if j in archive_years %} · Top 2000 Database{% endif %}</span>{% if j == editie %}<strong class="ok">Actieve editie · beschermd</strong>{% elif download_info.running %}<span class="muted">Download loopt</span>{% else %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="delete_year" value="{{ j }}"><label><input type="checkbox" name="confirm_delete" value="yes" required> Verwijderen bevestigen</label><button name="ranking_action" value="delete">Verwijder {{ j }}</button></form>{% endif %}</div>{% else %}<p class="muted">Geen edities geïmporteerd.</p>{% endfor %}</details><details id="ranking-manual"><summary>Handmatig importeren</summary><form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 <label for="jaar">Editie</label><select id="jaar" name="jaar">{% for j in range(jaar, min_edition_year - 1, -1) %}<option {% if gekozen_jaar == j %}selected{% endif %}>{{ j }}</option>{% endfor %}</select>
 <p class="muted">Beschikbare edities: {{ history_years|join(", ") or "Geen" }}. Oudere edities worden alleen voor historie gebruikt.</p>
 <label for="bestand">Officieel Excel-bestand</label><input id="bestand" name="bestand" type="file" accept=".xls,.xlsx" required aria-describedby="bestand-hulp">
